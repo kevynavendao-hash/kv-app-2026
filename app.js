@@ -199,7 +199,7 @@ const CALCS = [
     id: 'conductor', icon: '🧵', titulo: 'Sección de conductor', sub: 'RIC N°04 · Tablas 4.4, 4.6, 4.7',
     fields: [
       sistemaField,
-      { id: 'uso', label: 'Uso', type: 'select', options: [['circuito', 'Circuito final (mín. 1,5 mm²)'], ['subalimentador', 'Subalimentador (mín. 2,5 mm²)'], ['alimentador', 'Alimentador (mín. 4 mm²)'], ['motor3hp', 'Motor sobre 3 HP (mín. 2,5 mm²)']], def: 'circuito' },
+      { id: 'uso', label: 'Uso', type: 'select', options: [['circuito', 'Circuito de iluminación (mín. 1,5 mm²)'], ['enchufes', 'Circuito de enchufes o mixto (mín. 2,5 mm²)'], ['subalimentador', 'Subalimentador (mín. 2,5 mm²)'], ['alimentador', 'Alimentador (mín. 4 mm²)'], ['motor3hp', 'Motor sobre 3 HP (mín. 2,5 mm²)']], def: 'circuito' },
       { id: 'I', label: 'Corriente de diseño (A)', hint: 'Para motores usa 1,25 × In (calculadora de motores).' },
       { id: 'V', label: 'Tensión (V)', def: '220' },
       { id: 'L', label: 'Largo (m)' },
@@ -230,7 +230,7 @@ const CALCS = [
         <tr><td>Caída con esta sección</td><td>${fmt(r.caida.pct)} %</td></tr>
         <tr><td>Conductor de protección</td><td>${sl(r.Spe)}</td></tr></table>
         <p class="formula">Ic = It · fn · ft ≥ I</p>
-        ${ref('RIC N°04 tablas 4.4, 4.6 y 4.7, punto 6.2.6. RIC N°03 punto 5.1.2 (mínimos). RIC N°06 anexo 6.7 (protección).')}
+        ${ref('RIC N°04 tablas 4.4, 4.6 y 4.7, punto 6.2.6. RIC N°04 punto 5.4 y RIC N°03 punto 5.1.2 (mínimos). RIC N°06 anexo 6.7 (protección).')}
         <p class="note">La protección del circuito debe quedar entre la corriente de diseño y Ic (usa la calculadora de protecciones).</p>`;
     },
   },
@@ -299,14 +299,14 @@ const CALCS = [
   {
     id: 'tt', icon: '🔌', titulo: 'Diferencial y tierra (TN-S o TT)', sub: 'RIC N°05 · Zs × Ia ≤ UL o RA × Ia ≤ UL',
     fields: [
-      { id: 'esquema', label: 'Esquema de conexión a tierra', type: 'seg', options: [['tns', 'TN-S (neutralización)'], ['tt', 'TT']], def: 'tns', hint: 'En viviendas el esquema es TN-S (RIC N°10, 5.2 f).' },
+      { id: 'esquema', label: 'Esquema de conexión a tierra', type: 'seg', options: [['tns', 'TN-S (neutralización)'], ['tt', 'TT (otros casos)']], def: 'tns', hint: 'En viviendas siempre TN-S (RIC N°10, 5.2 f). TT solo en instalaciones que no son vivienda o en casas antiguas hechas con la NCh 4/2003.' },
       { id: 'Zs', label: 'Impedancia del bucle de falla Zs (Ω)', hint: 'Medida con instrumento IEC 61557-3 entre fase y tierra de protección (RIC N°19, 7.6.6).', show: (v) => v.esquema !== 'tt' },
       { id: 'disp', label: 'Protección que debe cortar la falla', type: 'seg', options: [['dif', 'Diferencial'], ['aut', 'Automático']], def: 'dif', show: (v) => v.esquema !== 'tt' },
       { id: 'curva', label: 'Curva del automático', type: 'select', options: [['B', 'B'], ['C', 'C'], ['D', 'D']], def: 'C', show: (v) => v.esquema !== 'tt' && v.disp === 'aut' },
       { id: 'In', label: 'Corriente nominal del automático (A)', show: (v) => v.esquema !== 'tt' && v.disp === 'aut' },
       { id: 'RA', label: 'Resistencia de tierra RA (Ω)', show: (v) => v.esquema === 'tt' },
       { id: 'Ia', label: 'Sensibilidad del diferencial (mA)', type: 'select', options: [['30', '30 mA'], ['100', '100 mA'], ['300', '300 mA'], ['500', '500 mA']], def: '30', show: (v) => v.esquema === 'tt' || v.disp !== 'aut' },
-      { id: 'UL', label: 'Tensión de contacto límite UL', type: 'select', options: [['50', '50 V (lugares secos)'], ['24', '24 V (lugares húmedos)']], def: '50' },
+      { id: 'UL', label: 'Tensión de contacto límite UL', type: 'select', options: [['50', '50 V (lugares secos)'], ['24', '24 V (lugares húmedos)']], def: '50', show: (v) => v.esquema === 'tt' || v.disp !== 'aut' },
     ],
     ejemplo: { esquema: 'tns', Zs: '1,2', disp: 'dif', Ia: '30', UL: '50' }, ejemploTxt: 'Vivienda TN-S: bucle de 1,2 Ω medido en un enchufe, circuito con diferencial de 30 mA.',
     calc(v) {
@@ -322,23 +322,27 @@ const CALCS = [
           ${tabla}${ref('RIC N°05, puntos 5.8, 6.5 y 8.7.7. Tensión de seguridad 50 V CA en lugares secos y 24 V CA en húmedos.')}`;
       }
       if (v.Zs == null) return null;
-      let Ia; let txtIa;
+      const nota = `<p class="note">En TN-S (neutralización) una falla a masa es un cortocircuito por el conductor de protección. Neutro y tierra de protección van separados en toda la instalación y se unen solo en el electrodo y en el tablero principal, con bajadas independientes; los diferenciales siempre van aguas abajo de esa unión (RIC N°05, 6.4.3 y 8.7.6.6). Usa diferenciales de 30 mA o menos (8.7.6.3).</p>`;
       if (v.disp === 'aut') {
-        if (!v.In) return null;
-        Ia = C.rangoDisparo({ curva: v.curva || 'C', In: v.In }).Imax;
-        txtIa = `Disparo instantáneo curva ${v.curva || 'C'} (${D.CURVAS[v.curva || 'C'].max} × ${fmt(v.In)} A)`;
-      } else {
-        if (!v.Ia) return null;
-        Ia = v.Ia / 1000; txtIa = `Sensibilidad del diferencial (${v.Ia} mA)`;
+        const t = v.In ? C.zsMaxAutomatico({ curva: v.curva || 'C', In: v.In }) : null;
+        if (!t) return null;
+        const cumple = v.Zs <= t.ZsMax;
+        return `<div class="big">Zs ${fmt(v.Zs, 2)} Ω ${ok(cumple)}</div>
+          <table class="kv"><tr><td>Disparo magnético curva ${v.curva || 'C'} (Ia = ${C.IA_TABLA_19_2_1[v.curva || 'C']} × ${fmt(v.In)} A)</td><td>${fmt(t.Ia, 0)} A</td></tr>
+          <tr><td>Zs máxima (220 V / Ia, tabla 19.2.1)</td><td>${fmt(t.ZsMax, 2)} Ω</td></tr>
+          <tr><td>Corriente de falla fase–tierra Ipcc = 220 × 1,06 / Zs</td><td>${fmt((220 * 1.06) / v.Zs, 0)} A</td></tr></table>
+          <p class="note">Mide Zs en la última toma de cada circuito (RIC N°19, procedimiento de impedancia de bucle). Si no cumple, revisa conexiones y sección del conductor de protección; el diferencial de 30 mA del circuito sigue siendo obligatorio (RIC N°10, 5.2 c).</p>
+          ${nota}${tabla}${ref('RIC N°19, 7.6.2, 7.6.6 y tabla 19.2.1. RIC N°05, 6.4 y 8.7.6. RIC N°10, 5.2 f.')}`;
       }
+      if (!v.Ia) return null;
+      const Ia = v.Ia / 1000;
       const r = C.verificarTN({ Zs: v.Zs, Ia, UL: v.UL });
       return `<div class="big">${fmt(r.Ut)} V ${ok(r.cumple)}</div>
-        <table class="kv"><tr><td>${txtIa}</td><td>${fmt(Ia, 3)} A</td></tr>
-        <tr><td>Zs × Ia</td><td>${fmt(r.Ut)} V (máx. ${fmt(v.UL)} V)</td></tr>
+        <table class="kv"><tr><td>Sensibilidad del diferencial (${v.Ia} mA)</td><td>${fmt(Ia, 3)} A</td></tr>
+        <tr><td>Zs × IΔn</td><td>${fmt(r.Ut)} V (máx. ${fmt(v.UL)} V)</td></tr>
         <tr><td>Zs máxima admisible</td><td>${fmt(r.ZsMax, 2)} Ω</td></tr>
         ${r.Ipcc ? `<tr><td>Corriente de falla fase–tierra Ipcc = 220 × 1,06 / Zs</td><td>${fmt(r.Ipcc, 0)} A</td></tr>` : ''}</table>
-        <p class="note">En TN-S (neutralización) una falla a masa es un cortocircuito por el conductor de protección. Neutro y tierra de protección van separados en toda la instalación y se unen solo en el electrodo y en el tablero principal, con bajadas independientes; los diferenciales siempre van aguas abajo de esa unión (6.4.3 y 8.7.6.6). Usa diferenciales de 30 mA o menos (8.7.6.3).</p>
-        ${v.disp === 'aut' && !r.cumple ? '<p class="note">El RIC N°05 compara Zs × Ia con UL (50 o 24 V), así que un automático casi nunca cumple solo en una casa: la protección contra contactos indirectos la da el diferencial de 30 mA de cada circuito (RIC N°10, 5.2 c). La IEC 60364 compara con U0 (220 V); úsala solo como referencia.</p>' : ''}
+        ${nota}
         ${tabla}${ref('RIC N°05, puntos 6.4, 6.7.1.2 y 8.7.6. RIC N°10, 5.2 f. RIC N°19, 7.6.2 y 7.6.6.')}`;
     },
   },

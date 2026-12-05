@@ -320,7 +320,7 @@ function resultado(r, s) {
     </table>
     <ul class="small">
       <li>Diferencial de ${ac.IDn} mA como máximo para ${r.P <= 5 ? 'hasta 5 kW' : r.P <= 10 ? 'más de 5 y hasta 10 kW' : 'más de 10 y hasta 300 kW'}. Tipo ${ac.tipoDif}${ac.tipoDif === 'B' ? ' porque el inversor puede inyectar más de 1 % de CC' : ' si el inversor inyecta 1 % de CC o menos; si inyecta más, tipo B'}. Uno por circuito fotovoltaico.</li>
-      <li>Aunque el fabricante del inversor recomiende un diferencial de mayor sensibilidad (más mA), manda el máximo de la RGR. Los disparos intempestivos se evitan eligiendo bien el tipo (A o B) y con selectividad, nunca subiendo los mA (REX N°33.038/2025, punto 14.16).</li>
+      <li>Aunque el fabricante del inversor recomiende un diferencial menos sensible (de más mA), manda el máximo de la RGR. Los disparos intempestivos se evitan eligiendo bien el tipo (A o B) y con selectividad, nunca subiendo los mA (REX N°33.038/2025, punto 14.16).</li>
       <li>El interruptor general debe ser manual, con indicador On-Off visible y capacidad de ruptura mayor que el cortocircuito que informe la distribuidora en el punto de conexión.</li>
       <li>La caída entre el empalme y la protección RI debe ser menor a 3 %: si el tablero está lejos del empalme, súmale la caída de ese tramo.</li>
       ${exig.tableroFV ? '<li><b>El inversor está a más de 30 m de sus protecciones de CA:</b> instala un tablero de distribución fotovoltaica cerca del inversor.</li>' : ''}

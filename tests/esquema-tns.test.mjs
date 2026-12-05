@@ -36,3 +36,19 @@ test('buscador encuentra el esquema TN-S de viviendas (RIC N°10 5.2 f)', () => 
   assert.equal(`${r[0].pliego} ${r[0].punto}`, 'RIC N°10 5.2');
   assert.match(r[0].texto, /TN-S/);
 });
+
+test('Zs máxima con automático según RIC N°19 tabla 19.2.1', () => {
+  near(C.zsMaxAutomatico({ curva: 'C', In: 16 }).ZsMax, 1.375); // tabla: 1,4
+  near(C.zsMaxAutomatico({ curva: 'B', In: 10 }).ZsMax, 4.4);
+  near(C.zsMaxAutomatico({ curva: 'D', In: 63 }).ZsMax, 0.1746, 0.001); // tabla: 0,17
+  assert.equal(C.zsMaxAutomatico({ curva: 'K', In: 16 }), null);
+});
+
+test('verificación inicial evalúa Zs en TN-S con la protección del circuito', () => {
+  assert.deepEqual(V.leerProteccion('C16'), { curva: 'C', In: 16 });
+  assert.deepEqual(V.leerProteccion('2x25 C'), { curva: 'C', In: 25 });
+  assert.equal(V.leerProteccion('diferencial'), null);
+  assert.ok(V.evaluarCircuito({ prot: 'C16', zs: '1,8' }, '500', 'TN-S').malos.includes('zs'));
+  assert.equal(V.evaluarCircuito({ prot: 'C16', zs: '1,2' }, '500', 'TN-S').cumple, true);
+  assert.equal(V.evaluarCircuito({ prot: 'C16', zs: '1,8' }, '500', 'TT').cumple, true);
+});

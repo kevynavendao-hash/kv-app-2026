@@ -208,14 +208,31 @@ export const T_DIF_MAX = 300; // ms, disparo a IΔn de un diferencial de tipo ge
 export const CAIDA_MAX = 5; // %, total al punto más desfavorable (RIC N°03)
 
 // Evalúa una fila de mediciones de un circuito: devuelve los valores fuera de rango
-export function evaluarCircuito(m, tensionEnsayo = '500') {
+// Protección escrita como "C16", "2x25 C" o "B 10": curva y corriente nominal
+export function leerProteccion(txt) {
+  const s = String(txt || '').toUpperCase().replace(/\s+/g, '');
+  const m = s.match(/(?:^|[^A-Z])([BCD])(\d+(?:[.,]\d+)?)A?$/) || s.match(/^(?:\d+[X×P])?([BCD])?(\d+(?:[.,]\d+)?)A?([BCD])$/);
+  if (!m) return null;
+  const curva = m[3] || m[1]; const In = Number(String(m[2]).replace(',', '.'));
+  return curva && In > 0 ? { curva, In } : null;
+}
+// Zs máxima en TN-S con el automático del circuito (RIC N°19, tabla 19.2.1: 220 V / Ia, Ia = 5, 10 o 20 × In)
+export function zsMaxCircuito(prot) {
+  const p = leerProteccion(prot);
+  if (!p) return null;
+  return Math.round((220 / ({ B: 5, C: 10, D: 20 }[p.curva] * p.In)) * 100) / 100;
+}
+
+export function evaluarCircuito(m, tensionEnsayo = '500', esquema = 'TN-S') {
   const min = MIN_AISLACION[tensionEnsayo] ?? 0.5;
   const malos = [];
+  const zsMax = String(esquema).startsWith('TN') ? zsMaxCircuito(m.prot) : null;
+  const zs = num(m.zs); if (zs != null && zsMax != null && zs > zsMax) malos.push('zs');
   for (const k of ['aFF', 'aFN', 'aFT', 'aNT']) { const v = num(m[k]); if (v != null && v < min) malos.push(k); }
   const t = num(m.tdis); if (t != null && t > T_DIF_MAX) malos.push('tdis');
   const c = num(m.caida); if (c != null && c > CAIDA_MAX) malos.push('caida');
   const hay = ['aFF', 'aFN', 'aFT', 'aNT', 'tdis', 'caida', 'cont', 'zs'].some((k) => num(m[k]) != null);
-  return { malos, cumple: hay ? malos.length === 0 : null, min };
+  return { malos, cumple: hay ? malos.length === 0 : null, min, zsMax };
 }
 
 // Puesta a tierra: valor final, límites y si cumple
@@ -244,7 +261,7 @@ export function calibracionVigente(fechaCal, hoy = new Date().toISOString().slic
 export function conclusionSugerida(inf) {
   const a = avance(inf);
   const malas = inf.tipo === 'inicial'
-    ? (inf.datos.mediciones || []).filter((m) => evaluarCircuito(m, inf.datos.tensionEnsayo).cumple === false).length
+    ? (inf.datos.mediciones || []).filter((m) => evaluarCircuito(m, inf.datos.tensionEnsayo, inf.datos.esquema).cumple === false).length
     : inf.tipo === 'spt' ? (evaluarSPT(inf.datos).cumple === false ? 1 : 0) : 0;
   if (inf.tipo === 'fvAislada') {
     if (a.hechos < a.total) return `Faltan ${a.total - a.hechos} puntos por revisar.`;

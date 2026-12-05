@@ -147,7 +147,7 @@ export function seccionProteccion(S) {
 export function dimensionarConductor(p) {
   const porCorriente = seccionPorCorriente(p);
   const porCaida = seccionPorCaida({ ...p, pctMax: p.pctMax });
-  const minimo = p.uso === 'alimentador' ? 4 : p.uso === 'subalimentador' ? 2.5 : p.uso === 'motor3hp' ? 2.5 : 1.5;
+  const minimo = p.uso === 'alimentador' ? 4 : ['subalimentador', 'enchufes', 'motor3hp'].includes(p.uso) ? 2.5 : 1.5; // RIC N°04 5.4, RIC N°03 5.1.2, RIC N°07 5.5.1
   const candidatos = [porCorriente?.S, porCaida.Snorm, minimo].filter((x) => x != null);
   const lista = p.lista || SECCIONES;
   const S = porCorriente && porCaida.Snorm ? seccionNormalizada(Math.max(...candidatos), lista) : null;
@@ -202,6 +202,14 @@ export function rangoDisparo({ curva, In }) {
 // RIC N°05, 8.7.7.3: esquema TT, RA × Ia ≤ UL
 export function verificarTT({ RA, Ia, UL = 50 }) {
   return { Ut: RA * Ia, RAmax: UL / Ia, cumple: RA * Ia <= UL };
+}
+// RIC N°19, tabla 19.2.1: Zs máxima en TN a 220 V fase-neutro con automático B, C o D (Ia = 5, 10 o 20 × In, 0,2 s).
+export const IA_TABLA_19_2_1 = { B: 5, C: 10, D: 20 };
+export function zsMaxAutomatico({ curva, In, U0 = 220 }) {
+  const k = IA_TABLA_19_2_1[curva];
+  if (!k || !(In > 0)) return null;
+  const Ia = k * In;
+  return { Ia, ZsMax: U0 / Ia };
 }
 // RIC N°05, 8.7.6.2: esquema TN (TN-S o neutralización), Zs × Ia ≤ UL.
 // Ia: sensibilidad del diferencial, o corriente de disparo instantáneo del automático (tope de su curva × In).

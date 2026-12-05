@@ -22,7 +22,7 @@ export const MODOS = {
 export function diferencialRecarga({ modo, protDCIntegrada = false, Ptotal = 0 }) {
   const m = Number(modo);
   if (m === 1 || m === 2) return { tipo: 'A', mA: 30, txt: 'Diferencial tipo A de 30 mA como máximo', ref: m === 1 ? '12.5.2' : '12.5.3' };
-  if (m === 4) return { tipo: 'A', mA: Ptotal > 100 ? 300 : 30, txt: `Diferencial tipo A de ${Ptotal > 100 ? '300' : '30'} mA como mínimo exigido`, ref: '12.5.6' };
+  if (m === 4) return { tipo: 'A', mA: Ptotal > 100 ? 300 : 30, txt: Ptotal > 100 ? 'Diferencial tipo A de 30 mA; sobre 100 kW se permite hasta 300 mA' : 'Diferencial tipo A de 30 mA como mínimo', ref: '12.5.6' };
   const mA = Ptotal > 100 ? 300 : 30;
   if (protDCIntegrada) return { tipo: 'A', mA, txt: `Diferencial tipo A de hasta ${mA} mA (el cargador ya detecta fugas de CC de 6 mA)`, ref: '12.5.5' };
   return { tipo: 'B', mA: 30, txt: 'Diferencial tipo B de 30 mA, o tipo A de 30 mA más un dispositivo que corte ante fugas de CC sobre 6 mA (RDC-DD)', ref: '12.5.4' };

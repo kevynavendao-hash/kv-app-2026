@@ -107,7 +107,7 @@ export const FALLAS_CASA = [
       'Repara o reemplaza el artefacto con fuga, o seca y sella la caja con humedad (usa el IP adecuado al exterior).',
       'Separa neutro y tierra después del diferencial y corrige los neutros cruzados.',
       'Reparte los circuitos con mucha electrónica en más de un diferencial de 30 mA.',
-      'Si el diferencial falla la prueba o dispara con fugas muy bajas, cámbialo. Nunca lo puentees ni lo reemplaces por uno de mayor sensibilidad en circuitos de alumbrado y enchufes.',
+      'Si el diferencial falla la prueba o dispara con fugas muy bajas, cámbialo. Nunca lo puentees ni lo reemplaces por uno de más mA (menos sensible): en circuitos de alumbrado y enchufes va de 30 mA o menos.',
     ],
     ric: 'RIC N°10, 5.1.3.5 (todo circuito de alumbrado y enchufes con diferencial de 30 mA o menos); RIC N°05, 7.8.2; RIC N°19, tabla 19.1 (aislamiento mínimo 0,5 MΩ a 500 V).',
     calc: ['aislamiento'],
@@ -126,7 +126,7 @@ export const FALLAS_CASA = [
       'Si sube, ve subiendo los automáticos de uno en uno. El que lo hace caer es el circuito con falla: mide aislamiento con megger.',
     ],
     solucion: [
-      'Reemplaza el diferencial dañado por uno de igual o menor sensibilidad (30 mA en alumbrado y enchufes).',
+      'Reemplaza el diferencial dañado por uno de los mismos mA o menos (30 mA o menos en alumbrado y enchufes).',
       'Corrige la falla de aislamiento o la unión neutro-tierra del circuito encontrado.',
     ],
     ric: 'RIC N°10, 5.1.3.5; RIC N°19, tabla 19.1.',
