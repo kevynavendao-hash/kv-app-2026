@@ -299,7 +299,7 @@ const CALCS = [
   {
     id: 'tt', icon: '🔌', titulo: 'Diferencial y tierra (TN-S o TT)', sub: 'RIC N°05 · Zs × Ia ≤ UL o RA × Ia ≤ UL',
     fields: [
-      { id: 'esquema', label: 'Esquema de conexión a tierra', type: 'seg', options: [['tns', 'TN-S (neutralización)'], ['tt', 'TT']], def: 'tns', hint: 'En viviendas el esquema es TN-S (RIC N°10, 5.2 f).' },
+      { id: 'esquema', label: 'Esquema de conexión a tierra', type: 'seg', options: [['tns', 'TN-S (neutralización)'], ['tt', 'TT (otros casos)']], def: 'tns', hint: 'En viviendas siempre TN-S (RIC N°10, 5.2 f). TT solo en instalaciones que no son vivienda o en casas antiguas hechas con la NCh 4/2003.' },
       { id: 'Zs', label: 'Impedancia del bucle de falla Zs (Ω)', hint: 'Medida con instrumento IEC 61557-3 entre fase y tierra de protección (RIC N°19, 7.6.6).', show: (v) => v.esquema !== 'tt' },
       { id: 'disp', label: 'Protección que debe cortar la falla', type: 'seg', options: [['dif', 'Diferencial'], ['aut', 'Automático']], def: 'dif', show: (v) => v.esquema !== 'tt' },
       { id: 'curva', label: 'Curva del automático', type: 'select', options: [['B', 'B'], ['C', 'C'], ['D', 'D']], def: 'C', show: (v) => v.esquema !== 'tt' && v.disp === 'aut' },
