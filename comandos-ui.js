@@ -223,7 +223,8 @@ function fallas(app, setTitle) {
       <li>Usa guantes y lentes, y un multímetro categoría CAT III 600 V o superior en tableros.</li>
       <li>El condensador de un motor monofásico o de un banco puede quedar cargado: descárgalo antes de tocar.</li>
       <li>Solo mide con tensión lo indispensable y con una mano, sin apoyarte en partes metálicas.</li></ul>
-      ${ref('RIC N°17 (operación y mantenimiento).')}</section>`;
+      ${ref('RIC N°17 (operación y mantenimiento).')}</section>
+    <p class="note">¿La falla es de la casa y no del motor? Ve a <a href="#/fallas-casa">Fallas domiciliarias</a>.</p>`;
   if (abrir) setTimeout(() => app.querySelector(`[data-id="${abrir}"]`)?.scrollIntoView({ block: 'start' }), 0);
   app.querySelector('#f-q').addEventListener('input', (ev) => {
     const q = ev.target.value.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
