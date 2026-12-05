@@ -469,3 +469,141 @@ export function descripcionCotizacionFV(r) {
     + `con inversor de ${coma(r.Pac)} kW ${r.ac.tri ? 'trifásico' : 'monofásico'}, según la instrucción técnica RGR N°02/2024, `
     + `y declaración TE4 ante la SEC para generación distribuida (net billing, Ley 20.571). Producción estimada: ${Math.round(r.prodMes)} kWh al mes.`;
 }
+
+// ---------- Sistema fotovoltaico aislado de la red (off-grid), ITG RIC N°9.1/2021 ----------
+// Arquitectura T2I (anexo 7, ejemplificación A): strings → controlador de carga MPPT → barra CC con el banco de
+// baterías → inversor aislado (grid forming) → tablero CA con general y diferencial → consumos. Sin empalme.
+export const TENSIONES_BANCO = [12, 24, 48];
+export const INVERSORES_AISLADOS_KW = [0.5, 1, 1.5, 2, 3, 3.5, 5, 6, 8, 10, 15];
+export const CONTROLADORES_A = [10, 15, 20, 30, 40, 50, 60, 70, 85, 100, 150, 200, 250];
+export const PROTECCIONES_CC_BAT = [32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500];
+export const DOD_AISLADA = { litio: 0.8, plomo: 0.5 }; // profundidad de descarga de diseño (RGR N°06 anexo D: máx. 90 % y 80 %)
+export const MES_DISENO = 5; // junio: el mes de menos sol en Chile
+const ETA_INV = 0.92;
+export const FACTOR_INVIERNO = 0.65;
+
+// Tensión máxima de entrada FV típica de un controlador MPPT según el banco
+export const vmaxControladorDefecto = (Vbanco) => (Vbanco >= 48 ? 250 : 150);
+
+export function fvAislada(p) {
+  const def = (o) => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => v != null && v !== ''));
+  const panel = { ...PANEL_DEFECTO, ...def(p.panel) };
+  const c = ciudad(p.ciudad);
+  const hspH = p.hsp || c?.[2];
+  const lat = p.lat || c?.[1];
+  const faltan = [];
+  if (!p.kWhMes) faltan.push('el consumo mensual');
+  if (!p.Psim) faltan.push('la potencia máxima que se usa a la vez');
+  if (!p.hspDiseno && !(hspH && lat)) faltan.push('la ciudad o la latitud y las horas sol pico');
+  if (faltan.length) return { faltan, aislada: true };
+  const coefVoc = -Math.abs(panel.coefVoc); const coefP = -Math.abs(panel.coefP);
+  const Tmin = p.Tmin ?? -5; const Tcel = p.Tcel ?? 70;
+  const Vbanco = TENSIONES_BANCO.includes(p.Vbanco) ? p.Vbanco : 48;
+  const quimica = p.quimica === 'plomo' ? 'plomo' : 'litio';
+  const autonomia = p.autonomia ?? 2;
+  const pr = (p.pr ?? 70) / 100;
+  const Edia = p.kWhMes / 30;
+
+  // Radiación de diseño: el mes de menos sol (junio) sobre el plano de los paneles
+  const incl = p.incl ?? (lat ? inclinacionOptima({ lat, hsp: hspH, meses: [MES_DISENO] }).beta : null);
+  const az = p.az ?? 0;
+  // El modelo usa la claridad promedio del año; en invierno hay más nubes y difusa, así que se corrige con
+  // FACTOR_INVIERNO (comparado con el Explorador Solar en Santiago, Concepción y Puerto Montt).
+  const hspCalc = lat && hspH ? (radiacionPlano({ lat, hsp: hspH, beta: incl, az, meses: [MES_DISENO] }).plano / 30) * FACTOR_INVIERNO : null;
+  const hsp = p.hspDiseno || hspCalc;
+
+  // Paneles
+  const kWpNec = Edia / (hsp * pr);
+  const n = Math.max(1, Math.ceil((kWpNec * 1000) / panel.Wp - 1e-9));
+  // Strings para el controlador MPPT: Voc en frío ≤ tensión máxima del controlador (13.12 a) y Vmp en calor
+  // sobre la tensión de carga del banco (≈ 1,2 · Vbanco) para que el MPPT pueda cargar.
+  const VmaxCtrl = p.VmaxCtrl || vmaxControladorDefecto(Vbanco);
+  const NsMax = Math.floor(VmaxCtrl / porTemp(panel.Voc, coefVoc, Tmin) + 1e-9);
+  const NsMin = Math.max(1, Math.ceil((1.2 * Vbanco) / porTemp(panel.Vmp, coefP, Tcel) - 1e-9));
+  // Strings lo más largos posible (menos corriente y menos cable hasta el controlador)
+  const cfg = NsMax >= NsMin ? (() => { const Np = Math.ceil(n / NsMax); return { Ns: NsMax, Np, m: 1, strings: Np, total: NsMax * Np }; })() : null;
+  if (!cfg) {
+    return { faltan: null, aislada: true, error: `Con un controlador de ${VmaxCtrl} V de entrada FV no se puede armar un string que cargue un banco de ${Vbanco} V (Voc en frío del panel ${fmtN(porTemp(panel.Voc, coefVoc, Tmin))} V). Usa un controlador de mayor tensión o un banco de menor tensión.` };
+  }
+  const kWp = (cfg.total * panel.Wp) / 1000;
+  const VocFrio = cfg.Ns * porTemp(panel.Voc, coefVoc, Tmin);
+  const VmpCalor = cfg.Ns * porTemp(panel.Vmp, coefP, Tcel);
+  const prot = proteccionesDC({ Isc: panel.Isc, Voc: panel.Voc, Ns: cfg.Ns, Np: cfg.Np, coefVoc, Tmin, Irev: panel.Irev, S: 4 });
+  const rho = 0.0206;
+  const Ldc = p.Ldc || 0;
+  const necPV = Ldc ? seccionDC({ L: Ldc, I: cfg.Np * panel.Imp, V: cfg.Ns * panel.Vmp, rho, Iz: idisDC(panel.Isc, cfg.Np) }) : null;
+  const Sdc = Math.max(4, necPV?.S ?? 4);
+  const dc = Ldc ? tramoDC({ Ns: cfg.Ns, Vmp: panel.Vmp, Imp: panel.Imp, Isc: panel.Isc, Np: cfg.Np, L: Ldc, S: Sdc, rho }) : null;
+
+  // Controlador de carga: corriente de salida al banco
+  const Ictrl = (kWp * 1000) / Vbanco;
+  const controladorA = arriba(CONTROLADORES_A, Ictrl) ?? null;
+  const IscArreglo = cfg.Np * panel.Isc * 1.25;
+
+  // Banco de baterías: energía de los días de autonomía, por la profundidad de descarga y el rendimiento del inversor
+  const dod = DOD_AISLADA[quimica];
+  const kWhBanco = (Edia * autonomia) / (dod * ETA_INV);
+  const Ah = (kWhBanco * 1000) / Vbanco;
+
+  // Inversor aislado: cubre la potencia simultánea
+  const Pinv = arriba(INVERSORES_AISLADOS_KW, p.Psim) ?? null;
+  const Ibat = Pinv ? (Pinv * 1000) / (Vbanco * 0.9 * ETA_INV) : null; // a tensión mínima del banco
+  const IbatDis = Ibat ? 1.25 * Ibat : null;
+  const protInv = IbatDis ? arriba(PROTECCIONES_CC_BAT, IbatDis) : null;
+  const protCtrl = arriba(PROTECCIONES_CC_BAT, 1.25 * Ictrl);
+  const protBat = arriba(PROTECCIONES_CC_BAT, Math.max(IbatDis || 0, 1.25 * Ictrl));
+  const cableCC = (I) => (I ? seccionPorCorriente({ I, tipo: 90, metodo: 'B1', temp: 30, nConductores: 2, lista: MM2 })?.S ?? null : null);
+  const Sbat = cableCC(protBat); const Sinv = cableCC(protInv); const Sctrl = cableCC(protCtrl);
+
+  // Lado CA (punto 14.10 a 14.16): general bipolar e diferencial ≤ 300 mA tipo A (AC hasta 3 kW), a no más de 2 m
+  const ac = Pinv ? ladoCA({ Pac: Pinv, sistema: 'mono', L: p.Lac || 0, P: Pinv, metodo: p.metodoAC }) : null;
+  const avisos = [];
+  if (Pinv && Pinv > 3 && Vbanco === 12) avisos.push('Sobre 3 kW un banco de 12 V da corrientes muy altas en CC: usa 24 V o, mejor, 48 V.');
+  if (Pinv && Pinv > 5 && Vbanco === 24) avisos.push('Sobre 5 kW conviene un banco de 48 V para bajar la corriente de CC.');
+  if (!controladorA) avisos.push(`La corriente de carga (${fmtN(Ictrl)} A) pasa un controlador de 250 A: divide el arreglo en varios controladores en paralelo (13.11).`);
+  if (!Pinv) avisos.push('La potencia simultánea pasa 15 kW: usa varios inversores aislados en paralelo con uno maestro (12.12).');
+  if (p.Lac > 2) avisos.push('El tablero con el general y el diferencial debe quedar a no más de 2 m del inversor (14.16).');
+  const prod = kWp * hsp * pr;
+  return {
+    aislada: true, panel, hsp, hspCalc, incl, az, lat, Edia, kWpNec, n, kWp, cfg, NsMin, NsMax, VmaxCtrl, VocFrio, VmpCalor,
+    prot, Sdc, dc, Ldc, rho, Vbanco, quimica, autonomia, dod, kWhBanco, Ah, Ictrl, controladorA, IscArreglo,
+    Pinv, Ibat, protInv, protCtrl, protBat, Sbat, Sinv, Sctrl, ac, Pac: Pinv, P: Pinv, prodDiaInvierno: prod,
+    tipoDif: Pinv && Pinv <= 3 ? 'A (o AC hasta 3 kW)' : 'A', IDnMax: 300, avisos,
+  };
+}
+
+export function materialesFVAislada(r) {
+  const items = [];
+  const add = (grupo, desc, unidad, cant) => { if (cant > 0) items.push({ grupo, desc, unidad, cant, precio: '' }); };
+  const { cfg, panel, ac, prot } = r;
+  const Ldc = r.Ldc || 15;
+  add('mat', `Panel fotovoltaico ${panel.Wp} Wp`, 'un', cfg.total);
+  add('mat', `Estructura de montaje para ${cfg.total} paneles (rieles, anclajes, grapas y unión a tierra)`, 'gl', 1);
+  add('mat', `Controlador de carga MPPT ${r.controladorA ?? ''} A, ${r.Vbanco} V, entrada FV ≥ ${Math.ceil(r.VocFrio)} V, autorizado por la SEC`, 'un', 1);
+  add('mat', `Banco de baterías ${r.quimica === 'litio' ? 'de litio (LFP) con BMS' : 'de plomo ácido VRLA'} ${r.Vbanco} V ${Math.ceil(r.Ah)} Ah (${coma(r.kWhBanco)} kWh)`, 'gl', 1);
+  if (r.Pinv) add('mat', `Inversor aislado (off-grid) ${coma(r.Pinv)} kW, ${r.Vbanco} V CC / 220 V 50 Hz, autorizado por la SEC`, 'un', 1);
+  add('mat', `Cable solar H1Z2Z2-K ${coma(r.Sdc)} mm² rojo (+)`, 'm', red5(cfg.strings * Ldc * 1.1));
+  add('mat', `Cable solar H1Z2Z2-K ${coma(r.Sdc)} mm² negro (−)`, 'm', red5(cfg.strings * Ldc * 1.1));
+  add('mat', 'Conectores MC4 (par macho y hembra)', 'un', cfg.strings * 2 + 2);
+  add('mat', `Caja de conexión CC IP65 con seccionador bajo carga ${prot.seccionador ?? ''} A, DPS tipo 2 CC${prot.requiereFusibles ? ' y portafusibles' : ''}`, 'un', 1);
+  if (prot.requiereFusibles) add('mat', `Fusible gPV ${prot.fusible ?? ''} A ${prot.tensionFusible ?? ''} V CC (polo positivo y negativo de cada string)`, 'un', cfg.strings * 2);
+  add('mat', `Tablero CC con barras + y −, protección de batería ${r.protBat ?? ''} A, del controlador ${r.protCtrl ?? ''} A y del inversor ${r.protInv ?? ''} A (CC)`, 'un', 1);
+  if (r.Sbat) add('mat', `Cable flexible ${coma(Math.max(r.Sbat, r.Sinv || 0))} mm² rojo y negro para batería e inversor`, 'm', 6);
+  add('mat', 'Tablero CA con puerta, riel DIN, barras N y T.P. y placa de identificación', 'un', 1);
+  if (ac?.In) add('mat', `Interruptor termomagnético general 2P ${ac.In} A`, 'un', 1);
+  if (ac?.InDif) add('mat', `Protector diferencial 2P ${ac.InDif} A 30 mA tipo ${r.Pinv <= 3 ? 'A o AC' : 'A'}`, 'un', 1);
+  add('mat', 'Barra Copperweld 5/8" × 1,5 m con conector, para T.P. y T.S. (RIC N°06)', 'un', 2);
+  add('mat', 'Conductor de protección 4 mm² verde/amarillo (estructura, controlador, inversor y tableros)', 'm', red5(Ldc + 15));
+  add('mat', 'Señalética de peligro, placas de identificación y rótulos (ITG RIC N°9.1, sección 16)', 'gl', 1);
+  add('mo', 'Montaje de estructura y paneles', 'un', cfg.total);
+  add('mo', 'Instalación de controlador, baterías, inversor, tableros CC y CA y cableado', 'gl', 1);
+  add('mo', 'Pruebas, mediciones y puesta en servicio (ITG RIC N°9.1, punto 18.3)', 'gl', 1);
+  add('otros', 'Planos y declaración de la instalación ante la SEC (TE1)', 'gl', 1);
+  return items;
+}
+
+export function descripcionCotizacionFVAislada(r) {
+  return `Suministro e instalación de sistema fotovoltaico aislado de la red (off-grid) de ${coma(r.kWp)} kWp (${r.cfg.total} paneles de ${r.panel.Wp} Wp), `
+    + `controlador de carga MPPT, banco de baterías de ${coma(r.kWhBanco)} kWh a ${r.Vbanco} V e inversor aislado de ${coma(r.Pinv)} kW, `
+    + 'según la instrucción técnica ITG RIC N°9.1/2021 de la SEC.';
+}

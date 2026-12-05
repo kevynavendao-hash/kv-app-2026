@@ -2,9 +2,9 @@
 // Sigue el ejemplo del anexo 18.5 y la simbología del anexo 18.3 del RIC N°18: empalme con medidor e interruptor,
 // puesta a tierra (T.P. y T.S.), alimentador, tablero con protección general, diferenciales, automáticos y circuitos.
 
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const n1 = (x, d = 1) => Number(x).toLocaleString('es-CL', { maximumFractionDigits: d });
-const mm = (s) => `${n1(s)} mm²`;
+export const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+export const n1 = (x, d = 1) => Number(x).toLocaleString('es-CL', { maximumFractionDigits: d });
+export const mm = (s) => `${n1(s)} mm²`;
 
 const CORTOS = { 'Iluminación': 'Ilum.', 'Enchufes': 'Ench.', 'Enchufes cocina y lavadero (exclusivo)': 'Ench. cocina', 'Iluminación y enchufes': 'Ilum. y ench.', 'Iluminación y equipos': 'Ilum. y eq.', 'Equipos': 'Equipos' };
 export function nombreCorto(c) {
@@ -15,25 +15,25 @@ export function nombreCorto(c) {
 
 // ---------- Símbolos ----------
 // Interruptor automático (termomagnético): dos contactos y el arco con la marca de disparo
-const automatico = (x, y, extra = '') => `<g ${extra}>
+export const automatico = (x, y, extra = '') => `<g ${extra}>
   <circle cx="${x}" cy="${y + 3}" r="2.6" fill="none"/><circle cx="${x}" cy="${y + 23}" r="2.6" fill="none"/>
   <path d="M${x + 2} ${y + 5} Q${x + 12} ${y + 13} ${x + 2} ${y + 21}" fill="none"/>
   <line x1="${x + 4}" y1="${y + 13}" x2="${x + 12}" y2="${y + 13}"/></g>`;
 // Protector diferencial: rectángulo con diagonal, P y D
-const diferencial = (x, y) => `<g><rect x="${x - 8}" y="${y}" width="16" height="22" fill="none"/>
+export const diferencial = (x, y) => `<g><rect x="${x - 8}" y="${y}" width="16" height="22" fill="none"/>
   <line x1="${x - 8}" y1="${y + 22}" x2="${x + 8}" y2="${y}"/>
   <text x="${x - 6.5}" y="${y + 7}" font-size="6" stroke="none">P</text><text x="${x + 2.5}" y="${y + 20}" font-size="6" stroke="none">D</text></g>`;
 // Medidor
-const medidor = (x, y) => `<g><rect x="${x - 8}" y="${y}" width="16" height="30" fill="none"/>
+export const medidor = (x, y) => `<g><rect x="${x - 8}" y="${y}" width="16" height="30" fill="none"/>
   <rect x="${x - 6}" y="${y + 3}" width="12" height="9" fill="none"/><text x="${x}" y="${y + 10.5}" font-size="7" text-anchor="middle" stroke="none">M</text></g>`;
 // Tierra de protección (masa, rayada) y tierra de servicio (tres líneas)
-const tierraP = (x, y) => `<g><line x1="${x - 8}" y1="${y}" x2="${x + 8}" y2="${y}"/>
+export const tierraP = (x, y) => `<g><line x1="${x - 8}" y1="${y}" x2="${x + 8}" y2="${y}"/>
   ${[-8, -4, 0, 4].map((d) => `<line x1="${x + d + 4}" y1="${y}" x2="${x + d}" y2="${y + 5}"/>`).join('')}</g>`;
-const tierraS = (x, y) => `<g><line x1="${x - 8}" y1="${y}" x2="${x + 8}" y2="${y}"/><line x1="${x - 5}" y1="${y + 3}" x2="${x + 5}" y2="${y + 3}"/><line x1="${x - 2}" y1="${y + 6}" x2="${x + 2}" y2="${y + 6}"/></g>`;
+export const tierraS = (x, y) => `<g><line x1="${x - 8}" y1="${y}" x2="${x + 8}" y2="${y}"/><line x1="${x - 5}" y1="${y + 3}" x2="${x + 5}" y2="${y + 3}"/><line x1="${x - 2}" y1="${y + 6}" x2="${x + 2}" y2="${y + 6}"/></g>`;
 // Marcas de cantidad de conductores sobre una línea
-const marcas = (x, y, n) => Array.from({ length: n }, (_, i) => `<line x1="${x - 4}" y1="${y + i * 4 + 3}" x2="${x + 4}" y2="${y + i * 4 - 1}"/>`).join('');
-const punto = (x, y) => `<circle cx="${x}" cy="${y}" r="2.4" fill="currentColor" stroke="none"/>`;
-const txt = (x, y, s, o = '') => `<text x="${x}" y="${y}" stroke="none" ${o}>${esc(s)}</text>`;
+export const marcas = (x, y, n) => Array.from({ length: n }, (_, i) => `<line x1="${x - 4}" y1="${y + i * 4 + 3}" x2="${x + 4}" y2="${y + i * 4 - 1}"/>`).join('');
+export const punto = (x, y) => `<circle cx="${x}" cy="${y}" r="2.4" fill="currentColor" stroke="none"/>`;
+export const txt = (x, y, s, o = '') => `<text x="${x}" y="${y}" stroke="none" ${o}>${esc(s)}</text>`;
 
 /**
  * Devuelve el SVG del diagrama unilineal de una instalación calculada con calcularInstalacion().

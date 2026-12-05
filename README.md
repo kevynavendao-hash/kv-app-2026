@@ -110,7 +110,13 @@ Pestaña ☀️ de *Nueva instalación* (`#/instalacion-fv`). Con el consumo men
 - Lista de materiales y botón para crear la cotización con materiales, mano de obra y trámite TE4.
 - Actualizado con la RGR N°02/2024 V11 y la REX N°33.038/2025: desde el 01-01-2026 solo inversores con AFCI integrado (o proyecto especial con AFCI externo), Modbus sobre 5 kW por inversor o 20 kW sumando varios, canalización conjunta de CC (punto 11.3) y sensibilidad del diferencial según potencia (punto 14.16).
 
-Lógica en `fv.js` (`fvInstalacion`, `configurarStrings`, `ladoCA`, `documentosTE4`, `materialesFV`) e interfaz en `fv-ui.js`.
+- **Tipo de sistema:** selector *Conectado a la red (on-grid)* / *Aislado (off-grid)*.
+- **Off-grid (ITG RIC N°9.1/2021, arquitectura T2I):** con el consumo, la potencia que se usa a la vez, los días de autonomía, la tensión y el tipo de batería dimensiona los paneles para junio (horas sol pico sobre el plano de los paneles con un factor de invierno de 0,65, o las que se escriban del Explorador Solar), arma strings lo más largos posible para el controlador MPPT (Voc en frío bajo su tensión máxima y Vmp en calor sobre 1,2 veces el banco), el controlador, el banco de baterías (kWh y Ah con descarga de 80 % en litio y 50 % en plomo), el inversor aislado, las protecciones de CC del controlador, del banco y del inversor, y el lado CA (general bipolar, diferencial de hasta 300 mA tipo A, o AC hasta 3 kW, tablero a no más de 2 m). Avisos por banco de 12 o 24 V con mucha potencia, controlador sobre 250 A o tablero lejos. Materiales y cotización propios.
+- **Diagrama unilineal de referencia** (SVG, se guarda o comparte como PNG), según el tipo:
+  - *On-grid:* sigue los diagramas tipo de la RGR N°02/2024 (anexos 1 y 2) y RGR N°01/2024 (punto 5 f y anexo 2.1): empalme con medidor bidireccional e interruptor, puesta a tierra T.P. y T.S., T.D.A. con la general y la neutralización TN-S (RIC N°05 6.4.3), interruptor de desconexión con la red y diferencial del circuito FV, tablero FV junto al inversor si está a más de 30 m (punto 14.21), conductor de CA, inversor con AFCI y RI, conductor de CC, caja de conexión CC (seccionador, DPS tipo 2 y fusibles gPV si corresponden) y strings, con las estructuras a T.P.
+  - *Off-grid:* sigue el anexo 7 de la ITG RIC N°9.1: strings, caja CC, controlador de carga, barra CC con el banco de baterías (fusible y seccionador), protección e inversor aislado, tablero CA con general, neutralización TN-S (ITG 15.5) y diferencial, circuitos de consumo y puesta a tierra. Sin empalme ni medidor.
+
+Lógica en `fv.js` (`fvInstalacion`, `configurarStrings`, `ladoCA`, `documentosTE4`, `materialesFV`, `fvAislada`, `materialesFVAislada`), diagramas en `unilineal-fv.js`, exportación a PNG en `exportar-svg.js` e interfaz en `fv-ui.js`.
 
 ## Baterías (RGR N°06/2024 v4)
 
@@ -211,6 +217,7 @@ npm test
 - `plano.js`, `plano-ui.js`: plano editable y estimación de canalización y cable.
 - `memoria.js`, `memoria-ui.js`, `pdf-memoria.js`: memoria de cálculo industrial y comercial, y su PDF.
 - `unilineal.js`: diagrama unilineal de referencia.
+- `unilineal-fv.js`: diagramas unilineales fotovoltaicos (on-grid y off-grid). `exportar-svg.js`: guarda un SVG como PNG.
 - `cotizacion.js`, `cotizaciones.js`, `pdf-cotizacion.js`: cotizaciones y PDF.
 - `app.js`: interfaz.
 - `sw.js`, `manifest.webmanifest`: funcionamiento sin conexión e instalación.
