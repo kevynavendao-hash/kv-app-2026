@@ -3,6 +3,8 @@
 import * as FV from './fv.js';
 import { crearCotizacionCon } from './cotizaciones.js';
 import * as MF from './modelos-fv.js';
+import { unilinealFVRed, unilinealFVAislada } from './unilineal-fv.js';
+import { exportarSvgPng } from './exportar-svg.js';
 
 const fmt = (x, d = 2) => (x == null || !Number.isFinite(x) ? '–' : Number(x).toLocaleString('es-CL', { maximumFractionDigits: d }));
 const num = (v) => {
@@ -28,12 +30,20 @@ const VACIO = (sistema = 'mono') => ({
   kWhMes: '', ciudad: 'Santiago', hsp: '', lat: '', incl: '', orient: 'N', az: '', cobertura: '100', pr: '80', sistema, Iempalme: '',
   modeloPanel: '', ...PANEL_TXT, modeloInv: '', Pac: '', Iac: '', IscMppt: '', ...invTxt(sistema === 'tri'), inyeccionDC: false,
   Tmin: '-5', Tcel: '70', Ldc: '20', Lac: '15', metodoAC: 'B1',
+  // Off-grid (ITG RIC N°9.1)
+  tipo: 'red', Psim: '', autonomia: '2', Vbanco: '48', quimica: 'litio', VmaxCtrl: '', hspDiseno: '', prA: '70', LacA: '2',
 });
+// Campos del off-grid que pueden faltar en un estado guardado con una versión anterior
+const DEF_AISLADA = { tipo: 'red', Psim: '', autonomia: '2', Vbanco: '48', quimica: 'litio', VmaxCtrl: '', hspDiseno: '', prA: '70', LacA: '2' };
 
 const EJEMPLOS = {
   casa: {
     txt: 'Casa en Santiago que consume 350 kWh al mes, empalme monofásico de 25 A, paneles a 20 m del inversor y tablero a 15 m.',
     datos: { ...VACIO('mono'), kWhMes: '350', ciudad: 'Santiago', Iempalme: '25', Ldc: '20', Lac: '15' },
+  },
+  aislada: {
+    txt: 'Parcela en Chillán sin red que consume 150 kWh al mes y usa como máximo 2,5 kW a la vez, con baterías de litio de 48 V para 2 días.',
+    datos: { ...VACIO('mono'), tipo: 'aislada', kWhMes: '150', ciudad: 'Chillán', Psim: '2,5', Vbanco: '48', quimica: 'litio', autonomia: '2', Ldc: '10', LacA: '2' },
   },
   comercio: {
     txt: 'Local comercial en Rancagua que consume 2.500 kWh al mes, empalme trifásico de 63 A, paneles a 35 m del inversor y tablero a 40 m.',
@@ -56,6 +66,16 @@ export function paramsFV(s) {
   };
 }
 
+// Parámetros numéricos para FV.fvAislada
+export function paramsFVAislada(s) {
+  const b = paramsFV(s);
+  return {
+    kWhMes: b.kWhMes, ciudad: b.ciudad, hsp: b.hsp, lat: b.lat, incl: b.incl, az: b.az, panel: b.panel, Tmin: b.Tmin, Tcel: b.Tcel, Ldc: b.Ldc, metodoAC: b.metodoAC,
+    Psim: num(s.Psim), autonomia: num(s.autonomia) ?? 2, Vbanco: num(s.Vbanco) ?? 48, quimica: s.quimica || 'litio',
+    VmaxCtrl: num(s.VmaxCtrl), hspDiseno: num(s.hspDiseno), pr: num(s.prA) ?? 70, Lac: num(s.LacA) ?? 2,
+  };
+}
+
 // Pestañas compartidas entre "Nueva instalación" (consumo) y la fotovoltaica
 export const pestanasInstalacion = (activa) => `<nav class="tabs" aria-label="Tipo de instalación">
   <a href="#/instalacion" class="${activa === 'consumo' ? 'on' : ''}">🏠 Instalación de consumo</a>
@@ -64,6 +84,8 @@ export const pestanasInstalacion = (activa) => `<nav class="tabs" aria-label="Ti
 export function vistaFV(app, state, save, setTitle) {
   state.fv ??= VACIO(state.instalacion?.sistema === 'tri' ? 'tri' : 'mono');
   const s = state.fv;
+  for (const [k, v] of Object.entries(DEF_AISLADA)) s[k] ??= v;
+  const aislada = () => s.tipo === 'aislada';
   setTitle('Instalación fotovoltaica');
   // Inclinación y orientación que vienen de la calculadora de ángulo
   let desdeAngulo = false;
@@ -90,28 +112,35 @@ export function vistaFV(app, state, save, setTitle) {
     const mi = modeloSelect('inversor', `Modelo de inversor ${s.sistema === 'tri' ? 'trifásico' : 'monofásico'}`);
     const pac = num(s.kWhMes) && FV.inversorSugerido(FV.dimensionarPaneles({ kWhMes: num(s.kWhMes) || 0, hsp: FV.ciudad(s.ciudad)?.[2] || num(s.hsp) || 4.5, Wp: num(s.Wp) || 550, pr: (num(s.pr) || 80) / 100, cobertura: num(s.cobertura) || 100 }).kWp);
     app.innerHTML = `${pestanasInstalacion('fv')}
-      <p class="intro">Sistema fotovoltaico conectado a la red para autoconsumo (net billing). Con el consumo y el lugar dimensiono los paneles, armo los strings para el inversor y te doy los conductores y protecciones de CC y CA según la RGR N°02/2024, y lo que pide la SEC para el TE4.</p>
-      <div class="actions ej3"><button type="button" data-ej="casa">Ejemplo casa</button><button type="button" data-ej="comercio">Ejemplo comercio</button></div>
+      <label class="field"><span>Tipo de sistema</span><div class="seg">${[['red', '🔌 Conectado a la red (on-grid)'], ['aislada', '🔋 Aislado (off-grid)']].map(([k, l]) => `<button type="button" data-seg="tipo" data-val="${k}" class="${s.tipo === k ? 'on' : ''}">${l}</button>`).join('')}</div></label>
+      ${aislada()
+    ? `<p class="intro">Sistema fotovoltaico aislado de la red, con baterías. Con el consumo, la potencia que se usa a la vez y el lugar dimensiono los paneles para el mes de menos sol, el controlador de carga, el banco de baterías y el inversor aislado, con sus protecciones de CC y CA según la ITG RIC N°9.1/2021, y dibujo el diagrama unilineal.</p>
+      <div class="actions ej3"><button type="button" data-ej="aislada">Ejemplo parcela sin red</button></div>`
+    : `<p class="intro">Sistema fotovoltaico conectado a la red para autoconsumo (net billing). Con el consumo y el lugar dimensiono los paneles, armo los strings para el inversor y te doy los conductores y protecciones de CC y CA según la RGR N°02/2024, lo que pide la SEC para el TE4 y el diagrama unilineal.</p>
+      <div class="actions ej3"><button type="button" data-ej="casa">Ejemplo casa</button><button type="button" data-ej="comercio">Ejemplo comercio</button></div>`}
       <form class="calc wiz" autocomplete="off">
         <h3>1. Consumo y lugar</h3>
         <div class="g2">
           ${campo('kWhMes', 'Consumo mensual (kWh)', { hint: 'El promedio de los últimos 12 meses de la boleta.' })}
-          ${campo('cobertura', 'Parte del consumo a cubrir (%)', { hint: '100 % para cubrir el consumo completo en el año.' })}
+          ${aislada() ? campo('Psim', 'Potencia máxima a la vez (kW)', { hint: 'La suma de lo que puede estar encendido al mismo tiempo. Define el inversor.' }) : campo('cobertura', 'Parte del consumo a cubrir (%)', { hint: '100 % para cubrir el consumo completo en el año.' })}
         </div>
         ${select('ciudad', 'Ciudad', [...FV.CIUDADES.map((c) => [c[0], `${c[0]} (${fmt(c[2], 1)} HSP)`]), ['otra', 'Otra: escribo HSP y latitud']], 'HSP: horas sol pico, la radiación diaria promedio del año. Para un proyecto usa el Explorador Solar del Ministerio de Energía.')}
         ${s.ciudad === 'otra' ? `<div class="g2">${campo('hsp', 'Horas sol pico (kWh/m² día)')}${campo('lat', 'Latitud sur (°)')}</div>` : ''}
         ${desdeAngulo ? '<p class="example">📐 Inclinación y orientación traídas de la calculadora de ángulo.</p>' : ''}
         <div class="g2">
-          ${campo('incl', 'Inclinación de los paneles (°)', { ph: 'opcional', hint: 'Con ella y la orientación uso la radiación sobre los paneles. Vacío usa la del plano horizontal.' })}
+          ${aislada() ? campo('incl', 'Inclinación de los paneles (°)', { ph: 'óptima de invierno', hint: 'Vacío usa la inclinación que más capta en junio.' }) : campo('incl', 'Inclinación de los paneles (°)', { ph: 'opcional', hint: 'Con ella y la orientación uso la radiación sobre los paneles. Vacío usa la del plano horizontal.' })}
           ${select('orient', 'Hacia dónde miran', [...FV.ORIENTACIONES.map((o) => [o[0], o[1]]), ['otra', 'Otro azimut']])}
         </div>
         ${s.orient === 'otra' ? campo('az', 'Azimut (° desde el norte, hacia el este)', { hint: 'Norte 0°, este 90°, sur 180°, oeste 270°.' }) : ''}
         <p class="note"><a href="#/fv-angulo">📐 Calcular el ángulo y ver cuánto se pierde según el techo</a></p>
-        <label class="field"><span>Empalme</span><div class="seg">${[['mono', 'Monofásico 220 V'], ['tri', 'Trifásico 380 V']].map(([k, l]) => `<button type="button" data-seg="sistema" data-val="${k}" class="${s.sistema === k ? 'on' : ''}">${l}</button>`).join('')}</div></label>
+        ${aislada() ? `<div class="g2">
+          ${campo('hspDiseno', 'Horas sol pico de junio sobre los paneles', { ph: 'estimación', hint: 'Del Explorador Solar (mes de menos sol, en el plano de los paneles). Vacío uso una estimación conservadora.' })}
+          ${campo('prA', 'Rendimiento del sistema PR (%)', { hint: 'Temperatura, cables, controlador y suciedad. Típico 65 a 75 % con baterías.' })}
+        </div>` : `<label class="field"><span>Empalme</span><div class="seg">${[['mono', 'Monofásico 220 V'], ['tri', 'Trifásico 380 V']].map(([k, l]) => `<button type="button" data-seg="sistema" data-val="${k}" class="${s.sistema === k ? 'on' : ''}">${l}</button>`).join('')}</div></label>
         <div class="g2">
           ${campo('Iempalme', 'Capacidad del empalme (A)', { ph: 'opcional' })}
           ${campo('pr', 'Rendimiento del sistema PR (%)', { hint: 'Pérdidas por temperatura, cables, inversor y suciedad. Típico 75 a 85 %.' })}
-        </div>
+        </div>`}
         <h3>2. Panel</h3>
         ${mp.sel}
         ${s.modeloPanel ? '' : '<p class="note">Si no está en la lista, escribe los datos de la ficha técnica del panel. Parte con los de un panel típico de 550 W.</p>'}
@@ -123,7 +152,13 @@ export function vistaFV(app, state, save, setTitle) {
           ${campo('Irev', 'Corriente inversa máx. (A)', { hint: '"Maximum series fuse rating".' })}
         </div>
         ${mp.accion}
-        <h3>3. Inversor</h3>
+        ${aislada() ? `<h3>3. Baterías, controlador e inversor aislado</h3>
+        <div class="g2">
+          ${select('Vbanco', 'Tensión del banco de baterías', FV.TENSIONES_BANCO.map((v) => [String(v), `${v} V`]), '48 V sobre 3 kW: menos corriente y cables más delgados.')}
+          ${select('quimica', 'Tipo de batería', [['litio', 'Litio (LFP) con BMS'], ['plomo', 'Plomo ácido (VRLA, gel, AGM)']])}
+          ${campo('autonomia', 'Días de autonomía', { hint: 'Días sin sol que deben cubrir las baterías. Típico 1 a 3.' })}
+          ${campo('VmaxCtrl', 'Tensión máx. de entrada FV del controlador (V)', { ph: `${FV.vmaxControladorDefecto(num(s.Vbanco) ?? 48)} típico`, hint: 'De la ficha del controlador MPPT (o del inversor con controlador integrado).' })}
+        </div>` : `<h3>3. Inversor</h3>
         ${mi.sel}
         ${s.modeloInv ? '' : `<p class="note">Si dejas la potencia en blanco uso un inversor comercial de ${pac ? `${fmt(pac)} kW` : 'la potencia que corresponda'} (paneles hasta 1,25 veces el inversor). Los datos de entrada son de un inversor ${s.sistema === 'tri' ? 'trifásico' : 'monofásico'} típico: cámbialos por los de su ficha.</p>`}
         <div class="g2">
@@ -133,13 +168,13 @@ export function vistaFV(app, state, save, setTitle) {
           ${campo('ImaxMppt', 'Corriente máx. de entrada por MPPT (A)', { hint: '"Max. input current per MPPT".' })}${campo('IscMppt', 'Isc máx. por MPPT (A)', { ph: 'opcional', hint: '"Max. short-circuit current". Vacío compara la Isc con la corriente máx. de entrada.' })}
         </div>
         ${mi.accion}
-        <label class="chk"><input type="checkbox" data-g="inyeccionDC" ${s.inyeccionDC ? 'checked' : ''}> El inversor puede inyectar más de 1 % de corriente continua a la red (la ficha no lo garantiza)</label>
+        <label class="chk"><input type="checkbox" data-g="inyeccionDC" ${s.inyeccionDC ? 'checked' : ''}> El inversor puede inyectar más de 1 % de corriente continua a la red (la ficha no lo garantiza)</label>`}
         <h3>4. Temperaturas y distancias</h3>
         <div class="g2">
           ${select('Tmin', 'Temperatura mínima del lugar', TEMPS_MIN.map((t) => [String(t), `${String(t).replace('-', '−')} °C`]), 'En el altiplano y en la Patagonia baja de −10 °C.')}
           ${select('Tcel', 'Temperatura máx. de celda', [60, 65, 70, 75, 80].map((t) => [String(t), `${t} °C`]), 'En verano la celda llega a 65-75 °C.')}
-          ${campo('Ldc', 'Largo paneles → inversor (m)', { hint: 'Distancia de ida del cable de CC.' })}
-          ${campo('Lac', 'Largo inversor → tablero (m)', { hint: 'Hasta el tablero donde se conecta a la instalación.' })}
+          ${aislada() ? campo('Ldc', 'Largo paneles → controlador (m)', { hint: 'Distancia de ida del cable de CC.' }) : campo('Ldc', 'Largo paneles → inversor (m)', { hint: 'Distancia de ida del cable de CC.' })}
+          ${aislada() ? campo('LacA', 'Largo inversor → tablero CA (m)', { hint: 'Máximo 2 m (ITG RIC N°9.1, 14.16).' }) : campo('Lac', 'Largo inversor → tablero (m)', { hint: 'Hasta el tablero donde se conecta a la instalación.' })}
         </div>
         ${select('metodoAC', 'Canalización del lado CA', METODOS_AC)}
         <div class="actions"><button type="button" id="calcular">Calcular proyecto</button><button type="button" id="limpiar" class="ghost">Empezar de nuevo</button></div>
@@ -152,12 +187,21 @@ export function vistaFV(app, state, save, setTitle) {
     const out = document.getElementById('wres');
     if (!out) return;
     try {
-      const r = FV.fvInstalacion(paramsFV(s));
-      out.innerHTML = resultado(r, s);
+      const ais = aislada();
+      const p = ais ? paramsFVAislada(s) : paramsFV(s);
+      const r = ais ? FV.fvAislada(p) : FV.fvInstalacion(p);
+      out.innerHTML = ais ? resultadoAislada(r, s, p) : resultado(r, s, p);
       const bc = out.querySelector('#fv-cotizar');
       if (bc) bc.onclick = () => {
-        const id = crearCotizacionCon({ tipoTrabajo: 'Sistema fotovoltaico (TE4)', descripcion: FV.descripcionCotizacionFV(r), items: FV.materialesFV(r) });
+        const id = ais
+          ? crearCotizacionCon({ tipoTrabajo: 'Sistema fotovoltaico aislado (off-grid)', descripcion: FV.descripcionCotizacionFVAislada(r), items: FV.materialesFVAislada(r) })
+          : crearCotizacionCon({ tipoTrabajo: 'Sistema fotovoltaico (TE4)', descripcion: FV.descripcionCotizacionFV(r), items: FV.materialesFV(r) });
         location.hash = `#/cotizaciones/${id}`;
+      };
+      const bi = out.querySelector('#unifilar-img');
+      if (bi) bi.onclick = () => {
+        const dibujar = ais ? unilinealFVAislada : unilinealFVRed;
+        exportarSvgPng(dibujar(r, p, { tinta: '#14202b', fondo: '#ffffff', escala: 1 }), ais ? 'unilineal-fv-aislada.png' : 'unilineal-fv.png', 'Diagrama unilineal fotovoltaico', out.querySelector('#unifilar-msg'));
       };
     } catch (err) { console.error(err); out.innerHTML = '<p class="warn">Revisa los datos ingresados.</p>'; }
     if (scroll) out.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -211,6 +255,10 @@ export function vistaFV(app, state, save, setTitle) {
       else if (antes !== s.sistema && CAMPOS_INV.every((k) => num(s[k]) === num(tipicoAntes[k]))) Object.assign(s, invTxt(s.sistema === 'tri'));
       s._ej = null; save(); keepScroll(render);
     });
+    // Tipo de sistema (está fuera del formulario)
+    app.querySelectorAll('button[data-seg="tipo"]').forEach((b) => {
+      b.onclick = () => { if (s.tipo === b.dataset.val) return; s.tipo = b.dataset.val; s._ej = null; save(); keepScroll(render); if (num(s.kWhMes)) recalc(false); };
+    });
     app.querySelectorAll('[data-ej]').forEach((b) => {
       b.onclick = () => { state.fv = structuredClone(EJEMPLOS[b.dataset.ej].datos); state.fv._ej = b.dataset.ej; save(); vistaFV(app, state, save, setTitle); setTimeout(() => document.getElementById('calcular')?.click(), 0); };
     });
@@ -223,7 +271,7 @@ export function vistaFV(app, state, save, setTitle) {
   if (num(s.kWhMes)) recalc(false);
 }
 
-function resultado(r, s) {
+function resultado(r, s, p = paramsFV(s)) {
   const ej = s._ej ? `<p class="example">💡 Ejemplo: ${EJEMPLOS[s._ej].txt}</p>` : '';
   if (r.faltan) return `<div class="result">${ej}<p class="placeholder">Falta ${r.faltan.join(' y ')}.</p></div>`;
   if (r.error) return `<div class="result falt">${ej}<h3>No se puede armar el sistema</h3><p>${esc(r.error)}</p>
@@ -262,7 +310,8 @@ function resultado(r, s) {
     <ul>${r.docs.map((d) => `<li>${esc(d.doc)}.</li>`).join('')}</ul>
     <p class="note">La declara un instalador autorizado clase A o B (clase C o D solo con microinversores de hasta 60 V en CC, con límites de largo y potencia).</p>
     <p><a class="linkbtn" href="#/iviv/nuevo">📸 Armar el informe IVIV con fotos y GPS ›</a></p>
-    <p class="note">¿Sistema aislado de la red (off-grid)? Como no se conecta a la red no tiene empalme y, según el oficio SEC 132215/2022 no se exige la protección mínima de 25 A del empalme de vivienda (RIC N°10, 5.2.1), y la protección general y las de cada circuito se ajustan a la capacidad de la fuente de generación. Se diseña según la instrucción técnica RIC N°9.1 de sistemas fotovoltaicos aislados. <a href="#/verificacion/nueva?tipo=fvAislada">🔋 Hacer la verificación FV aislada (ITG 9.1, 18.3)</a></p>
+    <p><a class="linkbtn" href="#/verificacion/nueva?tipo=fvRed">☀️ Hacer el informe de ensayos y mediciones del generador (RGR N°02, punto 24) ›</a></p>
+    <p class="note">¿Sistema aislado de la red (off-grid)? Elige <b>🔋 Aislado (off-grid)</b> arriba. Como no se conecta a la red no tiene empalme y, según el oficio SEC 132215/2022 no se exige la protección mínima de 25 A del empalme de vivienda (RIC N°10, 5.2.1), y la protección general y las de cada circuito se ajustan a la capacidad de la fuente de generación. Se diseña según la instrucción técnica RIC N°9.1 de sistemas fotovoltaicos aislados. <a href="#/verificacion/nueva?tipo=fvAislada">🔋 Hacer la verificación FV aislada (ITG 9.1, 18.3)</a></p>
     ${ref('RGR N°01/2024, tabla N°1 y punto 5.')}
   </div>
 
@@ -330,6 +379,16 @@ function resultado(r, s) {
   </div>
 
   <div class="result">
+    <h3>Diagrama unilineal de referencia</h3>
+    <div class="unifilar-wrap">${unilinealFVRed(r, p)}</div>
+    <p class="min">Desliza el diagrama para verlo completo.</p>
+    <p class="note">Desde el empalme hasta los paneles: medidor bidireccional e interruptor del empalme, puesta a tierra T.P. y T.S., tablero con la general y la neutralización TN-S, interruptor de desconexión con la red y diferencial del circuito FV${ac.tableroFV ? ', tablero fotovoltaico junto al inversor (está a más de 30 m)' : ''}, inversor, conductores de CA y CC, caja de conexión CC y strings. Las rayas indican la cantidad de conductores. Antes de presentarlo completa el poder de ruptura (kA), las curvas, las marcas y modelos y los valores medidos de tierra.</p>
+    <div class="actions"><button type="button" id="unifilar-img" class="ghost">🖼 Guardar o compartir imagen</button></div>
+    <p id="unifilar-msg" class="note"></p>
+    ${ref('RGR N°01/2024, punto 5 f (diagrama unilineal del TE4) y anexo 2.1. RGR N°02/2024, anexos 1 y 2 (diagramas tipo). RIC N°18, anexo 18.3 (simbología). RIC N°05, 6.4.3 (TN-S).')}
+  </div>
+
+  <div class="result">
     <h3>Montaje, tierra y rotulación</h3>
     <ul class="small">
       <li><b>Inversor:</b> en un lugar de fácil acceso, entre 0,60 y 2,0 m de altura, con 15 cm libres a cada lado. No en baños, cocinas ni dormitorios, ni donde haya riesgo de inundación o explosión. A la intemperie solo con IP55 o más y protegido del sol directo.</li>
@@ -345,6 +404,89 @@ function resultado(r, s) {
     <div class="actions"><button type="button" id="fv-cotizar">🧾 Crear cotización con estos materiales</button></div>
     <p class="note">La cotización queda con los materiales, la mano de obra y el trámite TE4; solo te falta poner los precios y el cliente.</p>
   </div>
-  <p class="aviso-ref">⚠️ Resultados referenciales: pueden tener errores. Compruébalos siempre con las fichas técnicas y la RGR vigente antes de usarlos.</p>
+  <p class="aviso-ref">⚠️ Resultados y diagrama referenciales: pueden tener errores. Compruébalos siempre con las fichas técnicas y la RGR vigente antes de usarlos.</p>
   <p class="disclaimer">Propuesta preliminar para orientar el proyecto. Revisa las fichas técnicas del panel y del inversor y la versión vigente de las instrucciones técnicas RGR. El proyecto lo debe firmar un instalador eléctrico autorizado.</p>`;
+}
+
+function resultadoAislada(r, s, p) {
+  const ej = s._ej ? `<p class="example">💡 Ejemplo: ${EJEMPLOS[s._ej].txt}</p>` : '';
+  if (r.faltan) return `<div class="result">${ej}<p class="placeholder">Falta ${r.faltan.join(' y ')}.</p></div>`;
+  if (r.error) return `<div class="result falt">${ej}<h3>No se puede armar el sistema</h3><p>${esc(r.error)}</p></div>`;
+  const { cfg, panel, prot, ac } = r;
+  const bat = r.quimica === 'litio' ? 'litio (LFP) con BMS' : 'plomo ácido';
+  return `
+  <div class="result">
+    ${ej}
+    <h3>Resumen</h3>
+    <div class="big">${fmt(r.kWp)} kWp · ${cfg.total} paneles · ${fmt(r.kWhBanco, 1)} kWh de baterías</div>
+    <table class="kv">
+      <tr><td>Consumo de diseño</td><td>${fmt(r.Edia, 1)} kWh al día</td></tr>
+      <tr><td>Horas sol pico de junio sobre los paneles</td><td>${fmt(r.hsp, 2)}${s.hspDiseno ? '' : ' <small>(estimación conservadora)</small>'}${r.incl != null ? ` · ${fmt(r.incl, 0)}° al ${FV.nombreOrientacion(r.az).toLowerCase()}` : ''}</td></tr>
+      <tr><td>Paneles</td><td>${cfg.total} × ${fmt(panel.Wp, 0)} Wp <small>(${cfg.Np} string${cfg.Np > 1 ? 's' : ''} de ${cfg.Ns})</small></td></tr>
+      <tr><td>Producción en junio</td><td>${fmt(r.prodDiaInvierno, 1)} kWh al día ${ok(r.prodDiaInvierno >= r.Edia - 1e-9, 'Cubre', 'No cubre')}</td></tr>
+      <tr><td>Banco de baterías</td><td>${bat}, ${r.Vbanco} V · ${fmt(Math.ceil(r.Ah), 0)} Ah (${fmt(r.kWhBanco, 1)} kWh)</td></tr>
+      <tr><td>Controlador de carga MPPT</td><td>${r.controladorA ?? '–'} A a ${r.Vbanco} V <small>(carga ${fmt(r.Ictrl, 1)} A)</small></td></tr>
+      <tr><td>Inversor aislado</td><td>${r.Pinv ? `${fmt(r.Pinv)} kW, 220 V 50 Hz` : '–'}</td></tr>
+    </table>
+    ${r.avisos.map((a) => `<p class="warn-s">${esc(a)}</p>`).join('')}
+    <p class="note">Se dimensiona para el mes de menos sol (junio), con ${fmt(r.autonomia)} día${r.autonomia === 1 ? '' : 's'} de autonomía y una descarga de ${fmt(r.dod * 100, 0)} % de las baterías${r.quimica === 'plomo' ? ' (en plomo ácido conviene no pasar del 50 % para alargar su vida)' : ''}. La radiación es una estimación: para un proyecto usa el Explorador Solar del Ministerio de Energía y escribe las horas sol pico de junio sobre los paneles.</p>
+    ${ref('ITG RIC N°9.1/2021, puntos 12 y 13. RGR N°06/2024, anexo D (profundidad de descarga).')}
+  </div>
+
+  <div class="result">
+    <h3>Lado de corriente continua</h3>
+    <table class="kv">
+      <tr><td>Voc del string en frío ≤ ${fmt(r.VmaxCtrl, 0)} V del controlador</td><td>${fmt(r.VocFrio, 0)} V ${ok(r.VocFrio <= r.VmaxCtrl)}</td></tr>
+      <tr><td>Vmp en calor sobre la carga del banco (≈ ${fmt(1.2 * r.Vbanco, 0)} V)</td><td>${fmt(r.VmpCalor, 0)} V ${ok(r.VmpCalor >= 1.2 * r.Vbanco)}</td></tr>
+      <tr><td>Isc del arreglo ×1,25 (contra la Isc máx. del controlador)</td><td>${fmt(r.IscArreglo, 1)} A</td></tr>
+      <tr><td>Cable de los paneles</td><td>${fmt(r.Sdc)} mm² H1Z2Z2-K${r.dc ? ` · caída ${fmt(r.dc.pct)} %` : ''}</td></tr>
+      <tr><td>Protección por string</td><td>${prot.requiereFusibles ? `Fusible gPV ${prot.fusible ?? '–'} A, ${prot.tensionFusible ?? '–'} V CC ${ok(prot.fusibleOk, 'Cumple', 'Supera Irev')}` : 'No obligatoria (hasta 2 strings)'}</td></tr>
+      <tr><td>Seccionador bajo carga y DPS tipo 2</td><td>${prot.seccionador ?? '–'} A, ≥ ${fmt(prot.VocMax, 0)} V CC</td></tr>
+      <tr><td>Protección controlador → barra CC</td><td>${r.protCtrl ?? '–'} A CC · ${r.Sctrl ? `${fmt(r.Sctrl)} mm²` : '–'}</td></tr>
+      <tr><td>Protección del banco de baterías</td><td>${r.protBat ?? '–'} A CC con seccionador · ${r.Sbat ? `${fmt(r.Sbat)} mm²` : '–'}</td></tr>
+      <tr><td>Protección barra CC → inversor</td><td>${r.protInv ?? '–'} A CC · ${r.Sinv ? `${fmt(r.Sinv)} mm²` : '–'} <small>(${r.Ibat ? fmt(r.Ibat, 0) : '–'} A a plena carga)</small></td></tr>
+    </table>
+    <ul class="small">
+      <li>Fusibles gPV (IEC 60269-6), interruptores y seccionadores de CC (IEC 60947-2 o 60947-3) capaces de cortar arcos en CC; DPS tipo 2 (IEC 61643-11). Lado CC con aislamiento clase II (14.4 a 14.9).</li>
+      <li>Elementos de seccionamiento para desconectar el controlador, las baterías y el inversor de todas sus fuentes a la vez (6.3).</li>
+      <li>Protecciones de CC en un tablero de CC y las de CA en uno de CA; hasta 3 kW pueden ir en un solo tablero, separadas y rotuladas CC y CA (14.12).</li>
+      <li>El controlador va lo más cerca posible de las baterías, nunca encima de ellas salvo que el fabricante lo permita (13.5).</li>
+    </ul>
+    ${ref('ITG RIC N°9.1/2021, puntos 6.3, 9, 13 y 14. RGR N°06/2024 (baterías).')}
+  </div>
+
+  <div class="result">
+    <h3>Lado de corriente alterna</h3>
+    <table class="kv">
+      <tr><td>Corriente del inversor</td><td>${ac ? fmt(ac.I, 1) : '–'} A</td></tr>
+      <tr><td>Interruptor general termomagnético</td><td>Bipolar ${ac?.In ?? '–'} A, manual y con indicador On-Off (14.19)</td></tr>
+      <tr><td>Protector diferencial</td><td>2P ${ac?.InDif ?? '–'} A, máximo 300 mA, tipo ${esc(r.tipoDif)}</td></tr>
+      <tr><td>Conductor inversor → tablero</td><td>${ac?.S ? `${fmt(ac.S)} mm² · tierra ${fmt(ac.Spe)} mm²` : '–'}</td></tr>
+    </table>
+    <ul class="small">
+      <li>El general y el diferencial van en el tablero de distribución, a no más de 2 m del inversor (14.16).</li>
+      <li>Esquema TN-S: el neutro de salida del inversor se une a la tierra de protección solo en ese tablero, antes de los diferenciales (ITG 15.5, RIC N°05 6.4.3). Estructuras, controlador, inversor y tableros a la T.P.</li>
+      <li>Sin empalme no se exige la protección mínima de 25 A de vivienda: la general y los circuitos se ajustan a la capacidad del inversor (oficio SEC 132.215/2022). Los circuitos de consumo siguen el RIC N°10 (diferencial de 30 mA en viviendas).</li>
+    </ul>
+    <p><a class="linkbtn" href="#/verificacion/nueva?tipo=fvAislada">🔋 Hacer la verificación FV aislada (ITG 9.1, 18.3) ›</a></p>
+    ${ref('ITG RIC N°9.1/2021, puntos 14.10 a 14.19 y 15.')}
+  </div>
+
+  <div class="result">
+    <h3>Diagrama unilineal de referencia</h3>
+    <div class="unifilar-wrap">${unilinealFVAislada(r, p)}</div>
+    <p class="min">Desliza el diagrama para verlo completo.</p>
+    <p class="note">De los paneles a los consumos: strings, caja de conexión CC, controlador de carga, barra CC con el banco de baterías y sus protecciones, inversor aislado, tablero CA con la general, la neutralización TN-S y el diferencial, y la puesta a tierra. No hay empalme ni medidor. Antes de presentarlo completa el poder de ruptura (kA), las curvas, las marcas y modelos y los valores medidos de tierra.</p>
+    <div class="actions"><button type="button" id="unifilar-img" class="ghost">🖼 Guardar o compartir imagen</button></div>
+    <p id="unifilar-msg" class="note"></p>
+    ${ref('ITG RIC N°9.1/2021, anexo 7 (arquitectura T2I) y puntos 14 a 16. RIC N°18, anexo 18.3 (simbología). RIC N°05, 6.4.3 (TN-S).')}
+  </div>
+
+  <div class="result">
+    <h3>Materiales</h3>
+    <table class="kv">${FV.materialesFVAislada(r).filter((i) => i.grupo === 'mat').map((i) => `<tr><td>${esc(i.desc)}</td><td>${fmt(i.cant, 0)} ${esc(i.unidad)}</td></tr>`).join('')}</table>
+    <div class="actions"><button type="button" id="fv-cotizar">🧾 Crear cotización con estos materiales</button></div>
+  </div>
+  <p class="aviso-ref">⚠️ Resultados y diagrama referenciales: pueden tener errores. Compruébalos siempre con las fichas técnicas y la ITG RIC N°9.1 vigente antes de usarlos.</p>
+  <p class="disclaimer">Propuesta preliminar para orientar el proyecto. El proyecto lo debe firmar un instalador eléctrico autorizado.</p>`;
 }

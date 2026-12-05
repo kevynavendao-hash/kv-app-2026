@@ -4,7 +4,7 @@ import { diagramaUnilineal } from './unilineal.js';
 import { montarPlano } from './plano-ui.js';
 import { estimacionDesdeEstado } from './plano.js';
 import { memoriaDesdeInstalacion, exigenciasRIC18 } from './memoria.js';
-import { esNativo, guardarArchivo, compartirArchivo } from './nativo.js';
+import { exportarSvgPng } from './exportar-svg.js';
 import { pestanasInstalacion } from './fv-ui.js';
 
 const fmt = (x, d = 2) => (x == null || !Number.isFinite(x) ? '–' : Number(x).toLocaleString('es-CL', { maximumFractionDigits: d }));
@@ -517,32 +517,4 @@ function resultado(r, p, ej) {
 }
 
 // Exporta el diagrama unilineal como PNG (fondo blanco, el doble de resolución)
-async function exportarUnilineal(r, p, msgEl) {
-  const msg = (t) => { if (msgEl) msgEl.textContent = t; };
-  try {
-    const svg = diagramaUnilineal(r, p, { tinta: '#14202b', fondo: '#ffffff', escala: 1 });
-    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
-    const img = new Image();
-    await new Promise((ok, err) => { img.onload = ok; img.onerror = err; img.src = url; });
-    const k = 2.5;
-    const cv = document.createElement('canvas');
-    cv.width = img.width * k; cv.height = img.height * k;
-    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-    URL.revokeObjectURL(url);
-    const blob = await new Promise((ok) => cv.toBlob(ok, 'image/png'));
-    const nombre = 'diagrama-unilineal.png';
-    if (esNativo()) {
-      try { await guardarArchivo(blob, nombre); msg('Imagen guardada en Mis archivos › Documentos › Calculadoras RIC.'); }
-      catch { await compartirArchivo(blob, nombre, 'Diagrama unilineal'); }
-      return;
-    }
-    const file = new File([blob], nombre, { type: 'image/png' });
-    if (navigator.canShare?.({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: 'Diagrama unilineal' }); return; } catch (e) { if (e.name === 'AbortError') return; }
-    }
-    const u = URL.createObjectURL(blob);
-    const a = document.createElement('a'); a.href = u; a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(u), 60000);
-    msg(`Imagen descargada: ${nombre}`);
-  } catch (err) { console.error(err); msg('No se pudo generar la imagen.'); }
-}
+const exportarUnilineal = (r, p, msgEl) => exportarSvgPng(diagramaUnilineal(r, p, { tinta: '#14202b', fondo: '#ffffff', escala: 1 }), 'diagrama-unilineal.png', 'Diagrama unilineal', msgEl);

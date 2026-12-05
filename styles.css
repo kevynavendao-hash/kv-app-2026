@@ -289,6 +289,7 @@ details.metodo{margin:10px 0;font-size:14px}details.metodo p{margin:6px 0}
 .vf-ed{grid-template-columns:1fr}
 .vf-ed input{font-size:13px;padding:6px 10px}
 .vf-sec-t{font-weight:700;font-size:16px;flex:1}
+.vf-guia{margin:4px 0;font-size:14px;border-bottom:1px solid var(--line);padding-bottom:6px}.vf-guia summary{font-weight:600}.vf-guia ol{margin:6px 0;padding-left:20px}.vf-guia li{margin:3px 0}.vf-guia p{margin:6px 0}
 .vf-circ .g4{margin-top:4px}
 .vf-lect{align-items:end;grid-template-columns:2fr 1fr 1fr auto}
 .bad-in{border-color:var(--bad)!important;color:var(--bad);font-weight:700}

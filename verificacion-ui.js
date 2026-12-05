@@ -1,5 +1,6 @@
 // Pantallas de los informes de verificación inicial (RIC N°19) y de puesta a tierra (RIC N°06).
-import { TIPOS_INFORME, ESTADOS_ITEM, PLANTILLAS, nuevoInforme, avance, evaluarCircuito, evaluarSPT, calibracionVigente, conclusionSugerida, plantillaDesde, seccionesDesde, MIN_AISLACION, T_DIF_MAX, CAIDA_MAX, aUTM, textoUTM } from './verificacion.js';
+import { TIPOS_INFORME, ESTADOS_ITEM, PLANTILLAS, nuevoInforme, avance, evaluarCircuito, evaluarSPT, calibracionVigente, conclusionSugerida, plantillaDesde, seccionesDesde, MIN_AISLACION, T_DIF_MAX, CAIDA_MAX, aUTM, textoUTM, ensayoAislacionFV, evaluarString, evaluarTiemposFV, difIRVE, DIF_IRVE, VOC_MAX_STRING, DESVIO_VOC } from './verificacion.js';
+import { GUIAS_MEDICION, GUIAS_TIPO } from './guias-medicion.js';
 import { obtenerGPS } from './iviv-ui.js';
 import { generarPDFInforme, nombreArchivoInforme } from './pdf-verificacion.js';
 import { fechaLarga } from './pdf-cotizacion.js';
@@ -42,7 +43,7 @@ function lista(app, ctx) {
   ctx.setTitle('Informes de verificación');
   const ins = [...db.informes].sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
   app.innerHTML = `
-    <p class="intro">Checklists para revisar la instalación en terreno, anotar las mediciones y entregar el informe en PDF. Puedes agregar, cambiar o quitar puntos.</p>
+    <p class="intro">Checklists para revisar la instalación en terreno, anotar las mediciones y entregar el informe de pruebas en PDF. Cada informe explica cómo hacer cada medición. Puedes agregar, cambiar o quitar puntos.</p>
     ${Object.entries(TIPOS_INFORME).map(([k, t]) => `<a class="hero verif-hero" href="#/verificacion/nueva?tipo=${k}"><span class="ic">${t.icon}</span><span><b>+ Nuevo informe: ${t.titulo}</b><small>${t.sub}</small></span></a>`).join('')}
     <a class="hero verif-hero" href="#/iviv"><span class="ic">📸</span><span><b>Informe visual IVIV (TE4)</b><small>Fotos georreferenciadas de la instalación fotovoltaica en el orden que pide la RGR N°01/2024, con PDF.</small></span></a>
     <h3>Mis informes</h3>
@@ -53,7 +54,7 @@ function lista(app, ctx) {
         <div>${esc(x.cliente?.nombre || 'Sin cliente')}${x.cliente?.direccion ? ` · ${esc(x.cliente.direccion)}` : ''}</div>
         <div class="cot-f"><small>${fechaLarga(x.fecha)}</small></div></a>`;
     }).join('') : '<p class="placeholder">Aún no tienes informes.</p>'}</section>
-    <p class="disclaimer">Los informes y sus fotos se guardan solo en este equipo; inclúyelos en tu <a href="#/respaldo">respaldo</a>. El checklist resume los pliegos RIC N°19 y N°06: revisa siempre el pliego vigente y las exigencias propias de cada instalación.</p>`;
+    <p class="disclaimer">Los informes y sus fotos se guardan solo en este equipo; inclúyelos en tu <a href="#/respaldo">respaldo</a>. El checklist resume los pliegos RIC N°19, N°06 y N°15, la RGR N°02 y la ITG RIC N°9.1: revisa siempre el pliego vigente y las exigencias propias de cada instalación.</p>`;
 }
 
 // ---------- Editor ----------
@@ -62,6 +63,7 @@ function editor(app, inf, ctx) {
   ctx.setTitle(T.titulo);
   const c = cot();
   const d = inf.datos;
+  if (inf.tipo === 'fvAislada' || inf.tipo === 'fvRed') { d.strings ??= []; d.metodo ??= '1'; d.vocStc ??= ''; } // informes antiguos
   let editar = false;
   const host = document.createElement('div');
   app.replaceChildren(host);
@@ -121,28 +123,77 @@ function editor(app, inf, ctx) {
       <button type="button" class="ghost" data-a="gps">📍 Usar mi ubicación (UTM)</button>` : `<div class="g2">${g('datos.profesion', 'Profesión del instalador')}${g('datos.clase', 'Clase de licencia', 'placeholder="A, B, C o D"')}</div>`}
     <p class="note">${inf.tipo === 'emergF' ? 'Si alguna prueba no cumple o hay riesgo, la instalación queda desconectada y se informa a SENAPRED. Si cumple, el TE1 "Proceso Catástrofe" se declara dentro de 5 días hábiles desde las pruebas y la conexión al empalme provisional, adjuntando este anexo y un plano o croquis (con coordenadas en sectores rurales).' : 'El certificado es requisito para que la distribuidora energice con el empalme definitivo; tiene 10 días hábiles desde que lo recibe para normalizar el empalme. Rige hasta el 31-12-2026.'}</p>`;
 
+  // Strings fotovoltaicos: Voc, Isc, polaridad y aislación (RGR N°02 tabla 2)
+  const ensHTML = () => { const e = ensayoAislacionFV(d.vocStc); return e ? `Tensión del sistema ${String(e.sistema).replace('.', ',')} V (Voc STC × 1,25): ensayo a <b>${e.tension} V</b>, mínimo <b>${String(e.min).replace('.', ',')} MΩ</b>.` : 'Escribe la Voc STC del string más largo para saber la tensión de ensayo y el mínimo.'; };
+  const strHTML = (x, i) => {
+    const e = evaluarString(x, d.vocStc, d.metodo);
+    const mal = (k) => (e.malos.includes(k) ? 'class="bad-in"' : '');
+    const n = (k, l, ph = '') => `<label><span>${l}</span><input data-sm="${k}" inputmode="decimal" value="${esc(x[k])}" placeholder="${ph}" ${mal(k)}></label>`;
+    return `<div class="item vf-str" data-si="${i}">
+      <div class="cot-h"><b>String ${i + 1}</b><span data-ev>${evBadge(e)}</span><button type="button" class="del" data-a="delstr" aria-label="Quitar string">✕</button></div>
+      <div class="g4"><label><span>Nombre</span><input data-sm="nombre" value="${esc(x.nombre)}" placeholder="MPPT1-A"></label>${n('mod', 'Módulos', '10')}${n('vocEsp', 'Voc esperada V')}${n('voc', 'Voc medida V')}</div>
+      <div class="g4">${n('isc', 'Isc A')}<label><span>Polaridad</span><select data-sm="pol" ${mal('pol')}>${Object.entries({ '': '—', ok: 'Correcta', no: 'Invertida' }).map(([v, t]) => `<option value="${v}" ${(x.pol || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+      ${d.metodo === '2' ? n('aCorto', '(+ y −) a T MΩ') : `${n('aPos', '+ a tierra MΩ')}${n('aNeg', '− a tierra MΩ')}`}</div>
+    </div>`;
+  };
+  const stringsHTML = () => `
+    <h3>Mediciones por string</h3>
+    <div class="g2">${g('datos.vocStc', 'Voc STC del string mayor (V)', 'inputmode="decimal" placeholder="Voc módulo × módulos"')}${sel('datos.metodo', 'Método de aislación (tabla 2)', { 1: 'Método 1: + y − por separado', 2: 'Método 2: + y − en cortocircuito' })}</div>
+    <p class="note" id="fvens">${ensHTML()}</p>
+    <small class="min">Voc de cada string bajo ${VOC_MAX_STRING} V. Si escribes la Voc esperada, se marca en rojo la que difiera más de ${DESVIO_VOC} %.</small>
+    <section id="strs">${d.strings.map(strHTML).join('')}</section>
+    <button type="button" class="add" data-a="addstr">+ Agregar string</button>`;
+
+  const tiemposHTML = () => { const t = evaluarTiemposFV(d); const m = (ok) => (ok == null ? '' : ok ? ' ✓' : ' ✗'); return `Reconexión: 60 s o más${m(t.reconexion)} · Limitación de inyección: 5 s o menos${m(t.limitacion)}`; };
+  const fvRedHTML = () => `
+    <h3>Datos del generador</h3>
+    <div class="g2">${g('datos.kwp', 'Potencia FV (kWp)', 'inputmode="decimal"')}${g('datos.kwInv', 'Potencia del inversor (kW)', 'inputmode="decimal"')}</div>
+    <div class="g2">${g('datos.inversor', 'Inversor (marca y modelo)')}${g('datos.empalme', 'Empalme', 'placeholder="Monofásico 25 A"')}</div>
+    ${g('datos.rTierra', 'Resist. puesta a tierra (Ω)', 'inputmode="decimal"')}
+    ${stringsHTML()}
+    <h3>Pruebas al inversor</h3>
+    <div class="g2">${g('datos.tReconexion', 'Tiempo de reconexión (s)', 'inputmode="decimal" placeholder="60 o más"')}${g('datos.tLimitacion', 'Limitación de inyección (s)', 'inputmode="decimal" placeholder="Vacío si no tiene"')}</div>
+    <small class="min" id="fvtiempos">${tiemposHTML()}</small>
+    <p class="note">La distribuidora revisa estas pruebas en el protocolo de conexión y puede pedirte que las repitas delante de ella (RGR N°02, punto 24).</p>`;
+
+  const irveHTML = () => { const dv = difIRVE(d.modo, d.difTipo); return `
+    <h3>Datos de la recarga</h3>
+    <div class="g2">${g('datos.cargador', 'Cargador (marca y modelo)')}${g('datos.potencia', 'Potencia del cargador (kW)', 'inputmode="decimal"')}</div>
+    <div class="g2">${sel('datos.modo', 'Modo de carga', { 1: 'Modo 1 (enchufe común)', 2: 'Modo 2 (cable con control)', 3: 'Modo 3 (cargador de muro)', 4: 'Modo 4 (carga rápida CC)' })}${sel('datos.difTipo', 'Diferencial del circuito', DIF_IRVE)}</div>
+    <p class="${dv.ok ? 'min' : 'note bad-t'}">${dv.ok ? '✓' : '✗'} ${dv.txt}</p>
+    <div class="g2">${sel('datos.instalacion', 'Conexión', { existente: 'A un tablero existente', nuevo: 'Tablero general nuevo (13.3)' })}${sel('datos.sistema', 'Sistema', { mono: 'Monofásico', tri: 'Trifásico' })}</div>`; };
+
+  const circuitosHTML = () => `
+    <h3>Mediciones por circuito</h3>
+    <p class="note">Tabla 19.1: aislación mínima ${String(MIN_AISLACION[d.tensionEnsayo] ?? 0.5).replace('.', ',')} MΩ con los equipos desconectados. Diferencial: disparo a IΔn en ${T_DIF_MAX} ms como máximo. Caída de tensión total: ${CAIDA_MAX}% como máximo. Los valores fuera de rango se marcan en rojo.</p>
+    <section id="circs">${d.mediciones.map(circHTML).join('')}</section>
+    <button type="button" class="add" data-a="addcirc">+ Agregar circuito</button>`;
+
+  // Paso a paso de cada medición
+  const guiasHTML = () => { const ks = GUIAS_TIPO[inf.tipo] || []; return ks.length ? `<h3>¿Cómo se mide?</h3>${ks.map((k) => { const G = GUIAS_MEDICION[k]; return `<details class="vf-guia"><summary>${G.titulo}</summary>
+      <p class="min">📘 ${G.ref}</p><p><b>Instrumento:</b> ${G.equipo}</p><ol>${G.pasos.map((p) => `<li>${p}</li>`).join('')}</ol><p class="note"><b>Resultado:</b> ${G.criterio}</p></details>`; }).join('')}` : ''; };
+
   const aisladaHTML = () => `
     <h3>Datos del sistema aislado</h3>
     <div class="g2">${g('datos.kwp', 'Potencia FV (kWp)', 'inputmode="decimal"')}${g('datos.kwh', 'Banco de baterías (kWh)', 'inputmode="decimal"')}</div>
     <div class="g2">${g('datos.vbanco', 'Tensión del banco (V CC)', 'inputmode="decimal"')}${sel('datos.quimica', 'Química', { litio: 'Litio (con BMS)', plomo: 'Plomo ácido VRLA' })}</div>
     <div class="g2">${g('datos.inversor', 'Inversor (marca y modelo)')}${g('datos.controlador', 'Controlador de carga')}</div>
     <div class="g2">${g('datos.voc', 'Voc máx. del string (V)', 'inputmode="decimal"')}${g('datos.rTierra', 'Resist. puesta a tierra (Ω)', 'inputmode="decimal"')}</div>
-    <p class="note">Solo se permiten baterías de plomo ácido reguladas por válvula (VRLA) o de litio (ITG 9.1, 17.2); con litio, el BMS debe ser compatible con el controlador y el inversor (17.5). La tensión máxima en CC es de 1 kV (5.3). Sin conexión a la red no hay empalme ni protección mínima de 25 A (oficio SEC 132215).</p>`;
+    <p class="note">Solo se permiten baterías de plomo ácido reguladas por válvula (VRLA) o de litio (ITG 9.1, 17.2); con litio, el BMS debe ser compatible con el controlador y el inversor (17.5). La tensión máxima en CC es de 1 kV (5.3). Sin conexión a la red no hay empalme ni protección mínima de 25 A (oficio SEC 132215).</p>
+    ${stringsHTML()}`;
 
-  const medicionesHTML = () => (inf.tipo === 'fvAislada' ? aisladaHTML() : inf.tipo === 'emergF' || inf.tipo === 'emergE' ? emergHTML() : inf.tipo === 'inicial' ? `
-    <h3>Datos de la instalación</h3>
+  const medicionesHTML = () => (inf.tipo === 'fvAislada' ? aisladaHTML() : inf.tipo === 'fvRed' ? fvRedHTML() : inf.tipo === 'emergF' || inf.tipo === 'emergE' ? emergHTML() : inf.tipo === 'inicial' || inf.tipo === 'irve' ? `
+    ${inf.tipo === 'irve' ? irveHTML() : ''}
+    <h3>${inf.tipo === 'irve' ? 'Circuito del cargador' : 'Datos de la instalación'}</h3>
     <div class="g2">
-      ${sel('datos.sistema', 'Sistema', { mono: 'Monofásico', tri: 'Trifásico' })}
+      ${inf.tipo === 'irve' ? '' : sel('datos.sistema', 'Sistema', { mono: 'Monofásico', tri: 'Trifásico' })}
       ${sel('datos.tension', 'Tensión (V)', { 220: '220 V', 380: '380 V', 400: '400 V' })}
       ${sel('datos.esquema', 'Esquema de tierra', { 'TN-S': 'TN-S (neutralización)', TT: 'TT', IT: 'IT', 'TN-C-S': 'TN-C-S (solo justificado)' })}
-      ${g('datos.potencia', 'Potencia (kW)', 'inputmode="decimal"')}
+      ${inf.tipo === 'irve' ? '' : g('datos.potencia', 'Potencia (kW)', 'inputmode="decimal"')}
       ${sel('datos.tensionEnsayo', 'Tensión de ensayo aislación', { 250: '250 V (MBTS/MBTP)', 500: '500 V (hasta 500 V)', 1000: '1000 V (sobre 500 V)' })}
       ${g('datos.rTierra', 'Resist. puesta a tierra (Ω)', 'inputmode="decimal"')}
     </div>
-    <h3>Mediciones por circuito</h3>
-    <p class="note">Tabla 19.1: aislación mínima ${String(MIN_AISLACION[d.tensionEnsayo] ?? 0.5).replace('.', ',')} MΩ con los equipos desconectados. Diferencial: disparo a IΔn en ${T_DIF_MAX} ms como máximo. Caída de tensión total: ${CAIDA_MAX}% como máximo. Los valores fuera de rango se marcan en rojo.</p>
-    <section id="circs">${d.mediciones.map(circHTML).join('')}</section>
-    <button type="button" class="add" data-a="addcirc">+ Agregar circuito</button>`
+    ${circuitosHTML()}`
     : `
     <h3>Sistema de puesta a tierra</h3>
     <div class="g2">
@@ -180,6 +231,7 @@ function editor(app, inf, ctx) {
       <label class="field"><span>Fecha de calibración</span><input type="date" data-p="instrumento.calibracion" value="${esc(inf.instrumento.calibracion)}"></label>
       <small class="min" id="calmsg">${calHTML()}</small>
       ${medicionesHTML()}
+      ${guiasHTML()}
       <div class="vf-head"><h3>Checklist</h3><button type="button" class="ghost" data-a="editar">${editar ? '✓ Listo' : '✏️ Editar puntos'}</button></div>
       <p class="vf-av" id="vfav">${avanceHTML()}</p>
       ${editar ? '<p class="note">Cambia el texto de los puntos, quita los que no uses o agrega los tuyos. Después puedes guardarlos como tu plantilla para los próximos informes.</p>' : ''}
@@ -200,6 +252,11 @@ function editor(app, inf, ctx) {
     <p id="vfmsg" class="note"></p>
     <div class="actions"><button type="button" class="ghost" data-a="dup">Duplicar</button><button type="button" class="ghost danger" data-a="del">Eliminar informe</button></div>`;
   };
+  const evStr = (st) => {
+    const ev = evaluarString(d.strings[st.dataset.si], d.vocStc, d.metodo);
+    st.querySelector('[data-ev]').innerHTML = evBadge(ev);
+    st.querySelectorAll('[data-sm]').forEach((x) => x.classList.toggle('bad-in', ev.malos.includes(x.dataset.sm)));
+  };
   const msg = (s) => { const el = host.querySelector('#vfmsg'); if (el) el.textContent = s; };
   const keep = () => { const y = window.scrollY; render(); window.scrollTo(0, y); };
 
@@ -208,6 +265,8 @@ function editor(app, inf, ctx) {
     if (t.dataset.p && t.type !== 'checkbox' && t.tagName !== 'SELECT') { setP(inf, t.dataset.p, t.value); guardar();
       if (t.dataset.p.startsWith('instrumento.') || t.dataset.p === 'fecha') host.querySelector('#calmsg').textContent = calHTML();
       if (inf.tipo === 'spt' && t.dataset.p.startsWith('datos.')) host.querySelector('#sptev').innerHTML = sptHTML();
+      if (t.dataset.p === 'datos.vocStc') { host.querySelector('#fvens').innerHTML = ensHTML(); host.querySelectorAll('.vf-str').forEach(evStr); }
+      if (t.dataset.p.startsWith('datos.t') && inf.tipo === 'fvRed') host.querySelector('#fvtiempos').textContent = tiemposHTML();
       return; }
     if (t.dataset.sec != null) { inf.secciones[t.dataset.sec].titulo = t.value; guardar(); return; }
     const it = t.closest('.vf-item');
@@ -220,6 +279,8 @@ function editor(app, inf, ctx) {
       cm.querySelectorAll('[data-m]').forEach((x) => x.classList.toggle('bad-in', ev.malos.includes(x.dataset.m)));
       return;
     }
+    const st = t.closest('.vf-str');
+    if (st && t.dataset.sm) { d.strings[st.dataset.si][t.dataset.sm] = t.value; guardar(); evStr(st); return; }
     const lc = t.closest('.vf-lect');
     if (lc && t.dataset.l) { d.lecturas[lc.dataset.li][t.dataset.l] = t.value; guardar(); host.querySelector('#sptev').innerHTML = sptHTML(); return; }
     const fg = t.closest('figure');
@@ -268,6 +329,8 @@ function editor(app, inf, ctx) {
     if (a === 'fabrica') { delete db.plantillas[inf.tipo]; guardar(); keep(); msg('Tus próximos informes usarán la plantilla original. Este informe no cambia.'); }
     if (a === 'addcirc') { const ult = d.mediciones.at(-1); d.mediciones.push({ tablero: ult?.tablero || '' }); guardar(); keep(); host.querySelector('.vf-circ:last-of-type [data-m="circuito"]')?.focus(); }
     if (a === 'delcirc') { d.mediciones.splice(Number(b.closest('.vf-circ').dataset.mi), 1); guardar(); keep(); }
+    if (a === 'addstr') { const ult = d.strings.at(-1); d.strings.push({ mod: ult?.mod || '', vocEsp: ult?.vocEsp || '' }); guardar(); keep(); host.querySelector('.vf-str:last-of-type [data-sm="nombre"]')?.focus(); }
+    if (a === 'delstr') { d.strings.splice(Number(b.closest('.vf-str').dataset.si), 1); guardar(); keep(); }
     if (a === 'addlect') { d.lecturas.push({ punto: '', dist: '', r: '' }); guardar(); keep(); }
     if (a === 'dellect') { d.lecturas.splice(Number(b.closest('.vf-lect').dataset.li), 1); guardar(); keep(); }
     if (a === 'delfoto') { inf.fotos.splice(Number(b.closest('figure').dataset.fi), 1); guardar(); keep(); }

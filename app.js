@@ -1123,6 +1123,7 @@ const CALCS = [
           ${ex.sgcRemoto ? '<li>Sobre 100 kW los cargadores deben poder gestionar su potencia con un SGC remoto (16.3.10).</li>' : ''}
           ${m === 2 ? '<li>Modo 2: el cable de carga (IC-CPD) trae su propio diferencial de 30 mA sensible a CC de 6 mA. En enchufe doméstico (tipo L o F) su corriente no puede pasar de 10 A (16.2).</li>' : ''}
         </ul>
+        <p><a class="linkbtn" href="#/verificacion/nueva?tipo=irve">🔌 Hacer el informe de pruebas del cargador (RIC N°15 y N°19) ›</a></p>
         ${ref(`RIC N°15 (2024), puntos ${r.dif.ref}, 12.1 a 12.6, 10.4, 13, 15 y 16.3.`)}`;
     },
   },
@@ -1430,7 +1431,7 @@ const PANTALLAS = [
   { id: 'memoria', icon: '📐', titulo: 'Memoria de cálculo', sub: 'Cuadro de cargas, alimentadores y cortocircuito, con PDF' },
   { id: 'comandos', icon: '🎛️', titulo: 'Esquemas de comandos', sub: '15 circuitos de fuerza y mando, lógica y fallas' },
   { id: 'fallas-casa', icon: '🩺', titulo: 'Fallas domiciliarias', sub: 'Síntoma, causas, cómo medir y solución' },
-  { id: 'verificacion', icon: '📋', titulo: 'Informes de verificación', sub: 'Inicial, tierra, FV aislada y catástrofe, con PDF' },
+  { id: 'verificacion', icon: '📋', titulo: 'Informes de verificación', sub: 'Pruebas inicial, tierra, FV, electromovilidad y catástrofe, con PDF' },
   { id: 'iviv', icon: '📸', titulo: 'Informe visual IVIV', sub: 'Fotos con GPS para el TE4 · RGR N°01' },
   { id: 'declarar', icon: '🗂️', titulo: 'Preparar TE1 a TE4', sub: 'Preguntas, adjuntos y checklist SEC' },
   { id: 'conexion-nb', icon: '🔆', titulo: 'Conexión net billing', sub: 'SI, SC, plazos y expeditivo · Ley 21.118' },

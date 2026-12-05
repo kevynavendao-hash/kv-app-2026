@@ -5,6 +5,8 @@ export const TIPOS_INFORME = {
   inicial: { titulo: 'Verificación inicial', sub: 'Inspección, pruebas y ensayos antes de la puesta en servicio · RIC N°19', icon: '📋', pliego: 'RIC N°19' },
   spt: { titulo: 'Puesta a tierra', sub: 'Inspección y medición del sistema de puesta a tierra · RIC N°06', icon: '⏚', pliego: 'RIC N°06' },
   emergF: { titulo: 'Vivienda de emergencia (Anexo F)', sub: 'Pruebas mínimas de verificación · procedimiento de excepción por catástrofe, Ñuble y Biobío (REX SEC 37325/2026)', icon: '🏕️', pliego: 'REX 37325 Anexo F' },
+  fvRed: { titulo: 'FV conectada a la red (on-grid)', sub: 'Informe de ensayos y mediciones del generador, verificación inicial · RGR N°02/2024, punto 24', icon: '☀️', pliego: 'RGR N°02/2024' },
+  irve: { titulo: 'Electromovilidad (cargador)', sub: 'Pruebas de la instalación de recarga de vehículos eléctricos antes del TE6 · RIC N°15 y RIC N°19', icon: '🔌', pliego: 'RIC N°15' },
   fvAislada: { titulo: 'FV aislada (off-grid)', sub: 'Verificación antes de la puesta en servicio de un sistema fotovoltaico aislado · ITG RIC N°9.1/2021, punto 18.3', icon: '🔋', pliego: 'ITG RIC N°9.1' },
   emergE: { titulo: 'Instalación apta para energización (Anexo E)', sub: 'Certificado para viviendas existentes con daños menores · procedimiento de excepción por catástrofe (REX SEC 37325/2026)', icon: '🔥', pliego: 'REX 37325 Anexo E' },
 };
@@ -81,6 +83,86 @@ export const PLANTILLAS = {
       ['Caja de conexión exterior IP54 de 100 × 100 mm mínimo, fuera del alcance de niños y bajo el alero; aterrizada si es metálica', 'Anexo A I.10'],
       ['Conductor TDA a caja exterior (fase, neutro y tierra) de 4 mm² RV-K, con 20 cm de largo dentro de la caja', 'Anexo A I.11'],
       ['Uniones aisladas al nivel del conductor (cinta de goma más cinta aislante)', 'Anexo A I.12'],
+    ] },
+  ],
+  fvRed: [
+    { titulo: 'Montaje y rotulación', items: [
+      ['UG, módulos, tableros, conductores y componentes con el etiquetado, rotulación y señalética de la instrucción técnica', 'RGR N°02 24'],
+      ['Fijación de la estructura', 'RGR N°02 24'],
+      ['Fijación de los módulos fotovoltaicos a la estructura', 'RGR N°02 24'],
+      ['Módulos fotovoltaicos sin daños', 'RGR N°02 24'],
+    ] },
+    { titulo: 'Conductores y puesta a tierra', items: [
+      ['Todas las partes metálicas (estructuras de soporte y carcasas de equipos) conectadas a la tierra de protección', 'RGR N°02 24'],
+      ['Conductores y conexiones sin esfuerzos mecánicos permanentes ni accidentales', 'RGR N°02 24'],
+      ['Conductores y canalización según RIC N°03 y N°04 y la sección 11 de la instrucción', 'RGR N°02 24 y 11'],
+      ['La capacidad del conductor CC de la UG es mayor que la de su protección de sobrecorriente', 'RGR N°02 24'],
+      ['Código de colores CC: rojo positivo, negro negativo, verde o verde/amarillo tierra', 'RGR N°02 24 y 11.24'],
+      ['Código de colores de CA según el RIC N°04', 'RGR N°02 24'],
+      ['Conductor fotovoltaico H1Z2Z2-K o equivalente, aislación de 1.000 V o más en CC', 'RGR N°02 24 y 11'],
+    ] },
+    { titulo: 'Equipos, cajas y tableros', items: [
+      ['Caja de diodos de los módulos, inversores y demás componentes con el grado IP exigido', 'RGR N°02 24'],
+      ['Tableros con el grado IP del lugar donde están instalados', 'RGR N°02 24'],
+      ['Conexiones eléctricas según la sección 9', 'RGR N°02 24 y 9'],
+      ['Funcionamiento del seccionador y de las cajas de conexión (junction box)', 'RGR N°02 24'],
+      ['Cajas de conexión según los puntos 9.9, 9.11, 9.12 y 9.13', 'RGR N°02 24'],
+      ['Corriente y tensión máximas del string dentro de los rangos de entrada del inversor', 'RGR N°02 24'],
+      ['La potencia de generación no supera la capacidad del empalme ni la del alimentador', 'RGR N°02 24 y 11'],
+      ['La UG tiene en el tablero general o de distribución un automático y un diferencial de 300 mA o menos propios', 'RGR N°02 24'],
+    ] },
+    { titulo: 'Pruebas y mediciones', items: [
+      ['Verificación de polaridad de cada string', 'RGR N°02 24'],
+      ['Resistencia de aislamiento del generador según la tabla 2', 'RGR N°02 24 y 11, tabla 2'],
+      ['Continuidad del sistema de puesta a tierra y de la red equipotencial', 'RGR N°02 24'],
+      ['Puesta a tierra de servicio y protección dentro de lo exigido por el RIC N°06', 'RGR N°02 24'],
+      ['Corriente, tensión y frecuencia en los lados CC y CA del inversor (con microinversores, solo CA)', 'RGR N°02 24'],
+      ['Tensión de circuito abierto de cada string bajo 1.000 V', 'RGR N°02 24'],
+    ] },
+    { titulo: 'Pruebas al inversor y protecciones', items: [
+      ['Arranque y paro automático del inversor', 'RGR N°02 24 a'],
+      ['Prueba básica anti-isla: al abrir el automático del empalme, el inversor se desconecta solo', 'RGR N°02 24 b'],
+      ['El inversor se reconecta en un tiempo no inferior a 60 segundos', 'RGR N°02 24 c'],
+      ['Protección RI centralizada: botón de prueba, acoplamiento normal y desacoplamiento ante falla del enlace (si existe)', 'RGR N°02 24'],
+      ['Limitación de inyección: ante pérdida de comunicación, señal o alimentación reduce la inyección en 5 s o menos (si existe)', 'RGR N°02 24'],
+      ['Protección diferencial electrónica con su transformador toroidal y contactor (si existe)', 'RGR N°02 24 y 14.19'],
+      ['Frecuencia, tensión y ajuste de protecciones según la NT Net Billing', 'RGR N°02 24'],
+    ] },
+    { titulo: 'Documentación en el lugar', items: [
+      ['Procedimiento de apagado de emergencia, que parte desconectando la corriente alterna', 'RGR N°02 24'],
+      ['Diagrama unilineal y, si hay baterías, su conexionado y procedimientos de carga, descarga y emergencia', 'RGR N°02 24'],
+      ['Instrucción o procedimiento de lectura del medidor', 'RGR N°02 24'],
+    ] },
+  ],
+  irve: [
+    { titulo: 'Tablero existente donde se conecta (si aplica)', items: [
+      ['Todos los circuitos del tablero intervenido con protección diferencial (en instalaciones anteriores al DS 8, al menos los enchufes)', 'RIC N°15 13.2.1'],
+      ['Las protecciones de cada circuito existente protegen la capacidad de sus conductores', 'RIC N°15 13.2.2'],
+      ['Tablero sin puntos calientes: inspección visual hasta 10 kW, termografía sobre 10 kW', 'RIC N°15 13.2.3'],
+      ['Si no se interviene el tablero: nuevo tablero general con protecciones según 13.3 y diferencial de 300 mA o menos para la instalación de consumo', 'RIC N°15 13.3'],
+    ] },
+    { titulo: 'Circuitos y protecciones', items: [
+      ['Circuito exclusivo e individual para cada SAVE o PCS', 'RIC N°15 12.1 y 12.2'],
+      ['Conductores de 2,5 mm² o más, protegidos por su protección de sobrecorriente', 'RIC N°15 12.3 y 12.4'],
+      ['Modo 1 y 2: diferencial tipo A de 30 mA o menos', 'RIC N°15 12.5.2 y 12.5.3'],
+      ['Modo 3: diferencial tipo B, o tipo A de 30 mA más detección de fuga CC de 6 mA (en el cargador o aparte)', 'RIC N°15 12.5.4 y 12.5.5'],
+      ['Modo 4: diferencial tipo A de 30 mA (hasta 300 mA sobre 100 kW)', 'RIC N°15 12.5.6'],
+      ['Protección general del tablero de la IRVE con corte omnipolar', 'RIC N°15 13.3.2'],
+    ] },
+    { titulo: 'Puesta a tierra', items: [
+      ['Tomas de modo 1 y PCS en esquema TN-S; SAVE en TN-S o TT', 'RIC N°15 11.2 y 11.3'],
+      ['Todas las partes metálicas de la IRVE conectadas a la tierra de protección', 'RIC N°15 11.4'],
+      ['Resistencia de puesta a tierra medida por caída de potencial (o pinza si aplica) y dentro de lo exigido por el RIC N°05 y N°06', 'RIC N°15 11.5 a 11.7'],
+      ['Si hay tierra nueva junto a una existente, ambas unidas con soldadura exotérmica o compresión', 'RIC N°15 11.7.2'],
+    ] },
+    { titulo: 'Pruebas y ensayos (RIC N°19)', items: [
+      ['Continuidad de los conductores de protección', 'RIC N°19 7.2'],
+      ['Resistencia de aislamiento del circuito del cargador, con el equipo desconectado', 'RIC N°19 7.3'],
+      ['Impedancia del bucle de falla (Zs) en el punto de conexión del cargador', 'RIC N°19 7.6.6'],
+      ['Disparo del diferencial con instrumento, según su tipo (A o B)', 'RIC N°19 7.6.7'],
+      ['Polaridad y tensión en el punto de conexión', 'RIC N°19 7.8'],
+      ['Orden de fases en cargadores trifásicos', 'RIC N°19 7.9'],
+      ['Prueba de carga: el cargador inicia, carga y corta con el vehículo o con un simulador de vehículo', 'RIC N°19 7.11'],
     ] },
   ],
   fvAislada: [
@@ -186,7 +268,9 @@ export function nuevoInforme(tipo, { plantilla, perfil = {}, hoy = new Date().to
     instrumento: { marca: '', serie: '', calibracion: '' }, secciones: seccionesDesde(plantilla || PLANTILLAS[tipo]), observaciones: '', conclusion: '', fotos: [],
     inspector: { nombre: perfil.nombre || '', licencia: perfil.licencia || '', rut: perfil.rut || '' } };
   if (tipo === 'inicial') Object.assign(base, { datos: { tension: '220', sistema: 'mono', esquema: 'TN-S', potencia: '', tensionEnsayo: '500', rTierra: '', mediciones: [] } });
-  else if (tipo === 'fvAislada') Object.assign(base, { datos: { kwp: '', kwh: '', vbanco: '', quimica: 'litio', inversor: '', controlador: '', voc: '', rTierra: '' } });
+  else if (tipo === 'irve') Object.assign(base, { datos: { tension: '220', sistema: 'mono', esquema: 'TN-S', potencia: '', tensionEnsayo: '500', rTierra: '', mediciones: [], modo: '3', difTipo: 'A6', cargador: '', instalacion: 'existente' } });
+  else if (tipo === 'fvRed') Object.assign(base, { datos: { kwp: '', kwInv: '', inversor: '', empalme: '', vocStc: '', metodo: '1', rTierra: '', tReconexion: '', tLimitacion: '', strings: [] } });
+  else if (tipo === 'fvAislada') Object.assign(base, { datos: { kwp: '', kwh: '', vbanco: '', quimica: 'litio', inversor: '', controlador: '', voc: '', rTierra: '', vocStc: '', metodo: '1', strings: [] } });
   else if (tipo === 'emergF' || tipo === 'emergE') Object.assign(base, { datos: { numCliente: '', region: '', fibe: '', utm: '', hora: '', celular: '', profesion: '', clase: '' } });
   else Object.assign(base, { datos: { uso: 'ambas', electrodo: 'Barra copperweld', metodo: 'Caída de potencial (62%)', suelo: 'seco', lecturas: [], rFinal: '', cond62: false, vs: '50', i0: '0,03' } });
   return base;
@@ -235,6 +319,45 @@ export function evaluarCircuito(m, tensionEnsayo = '500', esquema = 'TN-S') {
   return { malos, cumple: hay ? malos.length === 0 : null, min, zsMax };
 }
 
+// ---------- Fotovoltaica: aislación del generador y strings (RGR N°02 tabla 2; ITG RIC N°9.1 11.28) ----------
+export const VOC_MAX_STRING = 1000; // V, RGR N°02 punto 24
+export const DESVIO_VOC = 5; // %, buena práctica (IEC 62446-1): strings iguales no deberían diferir más que esto
+// Tensión del sistema = Voc STC del string × 1,25; define la tensión de ensayo y el mínimo
+export function ensayoAislacionFV(vocStc) {
+  const v = num(vocStc);
+  if (v == null || v <= 0) return null;
+  const sistema = Math.round(v * 1.25 * 10) / 10;
+  const r = sistema < 120 ? { tension: 250, min: 0.5 } : sistema <= 500 ? { tension: 500, min: 1 } : { tension: 1000, min: 1 };
+  return { sistema, ...r };
+}
+// Una fila de string: Voc y Isc medidos, polaridad y aislación (+ a tierra, − a tierra, o + y − en cortocircuito a tierra)
+export function evaluarString(s, vocStc, metodo = '1') {
+  const e = ensayoAislacionFV(num(s.vocStc) ?? vocStc);
+  const min = e ? e.min : 1;
+  const malos = [];
+  const voc = num(s.voc); const esp = num(s.vocEsp);
+  if (voc != null && voc > VOC_MAX_STRING) malos.push('voc');
+  else if (voc != null && esp && Math.abs(voc - esp) / esp * 100 > DESVIO_VOC) malos.push('voc');
+  if (s.pol === 'no') malos.push('pol');
+  const ks = metodo === '2' ? ['aCorto'] : ['aPos', 'aNeg'];
+  for (const k of ks) { const v = num(s[k]); if (v != null && v < min) malos.push(k); }
+  const hay = ['voc', 'isc', ...ks].some((k) => num(s[k]) != null) || !!s.pol;
+  return { malos, cumple: hay ? malos.length === 0 : null, min, tension: e?.tension ?? null };
+}
+// Pruebas de tiempo del inversor (RGR N°02 punto 24): reconexión de 60 s o más y limitación de inyección en 5 s o menos
+export function evaluarTiemposFV(d) {
+  const tr = num(d.tReconexion); const tl = num(d.tLimitacion);
+  return { reconexion: tr == null ? null : tr >= 60, limitacion: tl == null ? null : tl <= 5 };
+}
+const stringsMalos = (d) => (d.strings || []).filter((x) => evaluarString(x, d.vocStc, d.metodo).cumple === false).length;
+
+// ---------- Electromovilidad: diferencial según el modo de carga (RIC N°15 12.5) ----------
+export const DIF_IRVE = { A: 'Tipo A 30 mA', A6: 'Tipo A 30 mA + detección CC 6 mA', B: 'Tipo B 30 mA' };
+export function difIRVE(modo, tipo) {
+  if (modo === '3') return tipo === 'B' || tipo === 'A6' ? { ok: true, txt: 'Cumple 12.5.4' } : { ok: false, txt: 'En modo 3 el tipo A solo sirve si el cargador o un equipo aparte detecta fuga CC de 6 mA (12.5.4)' };
+  return { ok: true, txt: `Modo ${modo}: tipo A de 30 mA como mínimo (${modo === '4' ? '12.5.6' : '12.5.2 y 12.5.3'})` };
+}
+
 // Puesta a tierra: valor final, límites y si cumple
 export function evaluarSPT(d) {
   const lects = (d.lecturas || []).map((l) => num(l.r)).filter((x) => x != null);
@@ -260,13 +383,25 @@ export function calibracionVigente(fechaCal, hoy = new Date().toISOString().slic
 // Conclusión sugerida según lo marcado y medido
 export function conclusionSugerida(inf) {
   const a = avance(inf);
-  const malas = inf.tipo === 'inicial'
-    ? (inf.datos.mediciones || []).filter((m) => evaluarCircuito(m, inf.datos.tensionEnsayo, inf.datos.esquema).cumple === false).length
-    : inf.tipo === 'spt' ? (evaluarSPT(inf.datos).cumple === false ? 1 : 0) : 0;
-  if (inf.tipo === 'fvAislada') {
+  const d = inf.datos || {};
+  const t = evaluarTiemposFV(d);
+  const malas = inf.tipo === 'inicial' || inf.tipo === 'irve'
+    ? (d.mediciones || []).filter((m) => evaluarCircuito(m, d.tensionEnsayo, d.esquema).cumple === false).length + (inf.tipo === 'irve' && !difIRVE(d.modo, d.difTipo).ok ? 1 : 0)
+    : inf.tipo === 'fvRed' ? stringsMalos(d) + (t.reconexion === false ? 1 : 0) + (t.limitacion === false ? 1 : 0)
+      : inf.tipo === 'fvAislada' ? stringsMalos(d)
+        : inf.tipo === 'spt' ? (evaluarSPT(d).cumple === false ? 1 : 0) : 0;
+  const detalle = () => `${a.no ? `${a.no} punto${a.no > 1 ? 's' : ''} de inspección con observaciones` : ''}${a.no && malas ? ' y ' : ''}${malas ? `${malas} medición${malas > 1 ? 'es' : ''} fuera de rango` : ''}`;
+  if (inf.tipo === 'fvAislada' || inf.tipo === 'fvRed') {
     if (a.hechos < a.total) return `Faltan ${a.total - a.hechos} puntos por revisar.`;
-    if (a.no) return `La instalación NO cumple: ${a.no} punto${a.no > 1 ? 's' : ''} con observaciones. Deben corregirse y repetirse las pruebas antes de la puesta en marcha (ITG RIC N°9.1, 18.2).`;
-    return 'Se verificaron los aspectos del punto 18.3 de la ITG RIC N°9.1/2021 con resultados conformes. El sistema fotovoltaico aislado está en condiciones de ponerse en servicio.';
+    if (a.no || malas) return `La instalación NO cumple: ${detalle()}. Deben corregirse y repetirse las pruebas antes de la puesta en marcha (${inf.tipo === 'fvRed' ? 'RGR N°02/2024, punto 24' : 'ITG RIC N°9.1, 18.2'}).`;
+    return inf.tipo === 'fvRed'
+      ? 'Se realizaron las verificaciones, ensayos y mediciones del punto 24 de la Instrucción Técnica RGR N°02/2024 (continuidad, aislamiento, puesta a tierra, protecciones y funcionamiento del inversor) con resultados conformes. El generador fotovoltaico está en condiciones de declararse (TE4) y de realizar el protocolo de conexión con la empresa distribuidora.'
+      : 'Se verificaron los aspectos del punto 18.3 de la ITG RIC N°9.1/2021 con resultados conformes. El sistema fotovoltaico aislado está en condiciones de ponerse en servicio.';
+  }
+  if (inf.tipo === 'irve') {
+    if (a.hechos < a.total) return `Faltan ${a.total - a.hechos} puntos por revisar.`;
+    if (a.no || malas) return `La instalación NO cumple: ${detalle()}. Deben corregirse y repetirse los ensayos afectados antes de declararla (RIC N°19 7.1.6).`;
+    return 'Se verificó la instalación de recarga de vehículos eléctricos según el Pliego Técnico RIC N°15 y se realizaron las pruebas del RIC N°19 con resultados conformes. La instalación está en condiciones de declararse (TE6) y ponerse en servicio.';
   }
   if (inf.tipo === 'emergF' || inf.tipo === 'emergE') {
     if (a.hechos < a.total) return `Faltan ${a.total - a.hechos} puntos por revisar.`;
@@ -278,7 +413,7 @@ export function conclusionSugerida(inf) {
       : 'Se revisó la instalación, se hicieron las reparaciones y normalizaciones necesarias y las pruebas del RIC N°19 con resultados satisfactorios. La instalación está apta para su puesta en servicio y no presenta riesgos para las personas y cosas.';
   }
   if (a.hechos < a.total) return `Faltan ${a.total - a.hechos} puntos por revisar.`;
-  if (a.no || malas) return `La instalación NO cumple: ${a.no ? `${a.no} punto${a.no > 1 ? 's' : ''} de inspección con observaciones` : ''}${a.no && malas ? ' y ' : ''}${malas ? `${malas} medición${malas > 1 ? 'es' : ''} fuera de rango` : ''}. Deben corregirse y repetirse los ensayos afectados antes de declarar la instalación (RIC N°19 7.1.6 y 8.1.2.2).`;
+  if (a.no || malas) return `La instalación NO cumple: ${detalle()}. Deben corregirse y repetirse los ensayos afectados antes de declarar la instalación (RIC N°19 7.1.6 y 8.1.2.2).`;
   return inf.tipo === 'inicial'
     ? 'Se realizó la inspección, las pruebas y los ensayos indicados en el Pliego Técnico RIC N°19, con resultados conformes. La instalación está en condiciones de ser declarada y puesta en servicio.'
     : 'Se inspeccionó y midió el sistema de puesta a tierra según el Pliego Técnico RIC N°06, con resultados conformes.';
