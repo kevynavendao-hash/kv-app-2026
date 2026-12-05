@@ -333,7 +333,7 @@ function resultado(r, s) {
     <h3>Montaje, tierra y rotulación</h3>
     <ul class="small">
       <li><b>Inversor:</b> en un lugar de fácil acceso, entre 0,60 y 2,0 m de altura, con 15 cm libres a cada lado. No en baños, cocinas ni dormitorios, ni donde haya riesgo de inundación o explosión. A la intemperie solo con IP55 o más y protegido del sol directo.</li>
-      <li><b>Puesta a tierra:</b> según RIC N°06. Estructuras, carcasas y partes metálicas a la tierra de protección; sin transformador (sin separación galvánica) el sistema es TT o TN. No uses cañerías de agua o gas como tierra.</li>
+      <li><b>Puesta a tierra:</b> según RIC N°06. Estructuras, carcasas y partes metálicas a la tierra de protección; sin transformador (sin separación galvánica) el lado CC queda con el esquema de la instalación, que en una vivienda es TN-S (RIC N°10, 5.2 f). No uses cañerías de agua o gas como tierra.</li>
       <li><b>Rotulación:</b> placa "PRECAUCIÓN: ESTA PROPIEDAD CUENTA CON UN SISTEMA DE GENERACIÓN FOTOVOLTAICA" en el medidor (mínimo 70 × 40 mm, letra de 5 mm); señalética de peligro cerca de los paneles y en las cajas de paso; placa en el tablero fotovoltaico con corriente, tensión de operación y tensión máxima en CC, potencia máxima en CA y si opera en isla; strings numerados en ambos extremos; procedimiento de apagado de emergencia junto al inversor (letra de 6 mm).</li>
     </ul>
     ${ref('RGR N°02/2024, puntos 12, 17 y 18.')}

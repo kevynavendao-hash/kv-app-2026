@@ -181,7 +181,7 @@ Buscador sin conexión sobre el texto de los 19 pliegos RIC y las 6 instruccione
 | Sección de conductor (capacidad + caída + mínimos + conductor de protección), en mm² o AWG/kcmil | RIC N°04 tablas 4.4, 4.6, 4.7; RIC N°03 5.1.2; RIC N°06 anexo 6.7 |
 | Demanda de alimentadores | RIC N°03 tablas 3.1 y 3.2 |
 | Protecciones y curvas | RIC N°10 5.1.3 y 5.1.4; curvas IEC 60898-1 |
-| Diferencial y tierra TT | RIC N°05 5.8, 8.7, tabla 5.1 |
+| Diferencial y tierra (TN-S o TT) | RIC N°05 5.8, 6.4, 8.7.6, 8.7.7, tabla 5.1; RIC N°10 5.2 f |
 | Puesta a tierra (Wenner, Schlumberger, electrodos) | RIC N°06 tablas 6.2 a 6.4, 6.1, 6.2, 7.3, anexo 6.6 |
 | Motores | RIC N°07 5.4.11, 5.5, tabla 7.1, 5.6.1.2, 5.6.1.3, 5.6.2, 5.6.3, cap. 6 |
 | Ducto y llenado | RIC N°04 tablas 4.17, 4.19 y 4.21 |

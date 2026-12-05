@@ -9,6 +9,7 @@ const SINONIMOS = {
   diferencial: ['diferencial', 'residual'], tierra: ['tierra', 'puesta'], bano: ['bano', 'volumen'], tablero: ['tablero', 'gabinete'],
   empotrado: ['embutido', 'embutida'], embutido: ['embutido', 'embutida', 'embutidas'], sobrepuesto: ['vista', 'sobrepuesta'], enterrado: ['subterranea', 'enterrados'],
   caida: ['caida', 'tension'], maxima: ['superar', 'exceder', 'maximo'], maximo: ['superar', 'exceder', 'maxima'],
+  casa: ['vivienda'], domiciliario: ['vivienda'], domiciliaria: ['vivienda'], neutralizacion: ['neutralizacion', 'tn'], tn: ['neutralizacion'],
   circuito: ['circuito', 'derivar'], prohibido: ['prohibe', 'permitira'], instalar: ['instalacion', 'permitira'], seccion: ['seccion', 'mm2'], moldura: ['moldura', 'molduras', 'bandeja'],
 };
 
@@ -111,6 +112,7 @@ const SUGERENCIAS = [
   '¿Dónde no se puede instalar un tablero?',
   '¿Qué conductores se usan en lugares de reunión de personas?',
   '¿Cuál es la resistencia máxima de la puesta a tierra de servicio?',
+  '¿Qué esquema de tierra lleva una vivienda?',
   '¿Qué enchufes se permiten en el baño?',
   '¿Se pueden usar circuitos mixtos en una casa?',
 ];

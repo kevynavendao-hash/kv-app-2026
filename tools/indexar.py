@@ -14,7 +14,7 @@ for f in sorted(glob.glob(os.path.join(src, '*.txt'))):
     cur = {'p': code, 'n': '', 't': []}
     last_num = None
     def flush():
-        txt = re.sub(r'\s+', ' ', ' '.join(cur['t']).replace('\uf0b7', '•').replace('\uf0a7', '•')).strip()
+        txt = re.sub(r'\s+', ' ', ' '.join(cur['t']).replace('\uf0b7', '•').replace('\uf0a7', '•').replace('Él es quema', 'El esquema')).strip()
         if len(txt) > 40:
             # dividir textos largos
             while len(txt) > 1600:
