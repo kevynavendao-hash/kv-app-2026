@@ -8,6 +8,8 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         // Plugin propio de la app (no viene de npm): cobro de la suscripción con Google Play
         registerPlugin(SuscripcionPlugin.class);
+        // Lector de texto de fotos (facturas de compra) con ML Kit, sin internet
+        registerPlugin(LectorTextoPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

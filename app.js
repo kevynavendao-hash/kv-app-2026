@@ -19,6 +19,7 @@ import * as EV from './ev.js';
 import * as BESS from './bess.js';
 import { rutaCobros } from './cobros-ui.js';
 import { rutaBodega, leerBodega, guardarBodega } from './bodega-ui.js';
+import { rutaCompras, subCompras } from './compras-ui.js';
 import { alertas as alertasBodega } from './bodega.js';
 import { rutaVerificacion } from './verificacion-ui.js';
 import { rutaPartidas } from './partidas-ui.js';
@@ -1446,6 +1447,7 @@ const PANTALLAS = [
   { id: 'clientes', icon: '👥', titulo: 'Clientes', sub: 'Contactos y cotizaciones' },
   { id: 'cobros', icon: '💵', titulo: 'Cobros', sub: 'Pagos y deudas por obra' },
   { id: 'bodega', icon: '📦', titulo: 'Bodega', sub: 'Stock de materiales y alertas' },
+  { id: 'compras', icon: '🛒', titulo: 'Facturas de compra', sub: 'Compras, IVA crédito y precios' },
 ];
 
 // Secciones del inicio: se abren y cierran con un toque y la app recuerda cuáles quedaron abiertas.
@@ -1464,11 +1466,11 @@ const SECCIONES_INICIO = [
   { id: 'terreno', titulo: '📋 Terreno y verificación', ids: ['fallas-casa', 'verificacion', 'iviv'] },
   { id: 'tramites', titulo: '📜 Trámites SEC', ids: ['declarar', 'ev-te6', 'conexion-nb', 'alumbrado', 'catastrofe'] },
   { id: 'normativa', titulo: '📚 Normativa', ids: ['preguntas', 'biblioteca', 'norma-aplica', 'empalmes'] },
-  { id: 'negocio', titulo: '💼 Mi negocio', ids: ['cotizaciones', 'partidas', 'clientes', 'cobros', 'bodega'] },
+  { id: 'negocio', titulo: '💼 Mi negocio', ids: ['cotizaciones', 'partidas', 'clientes', 'cobros', 'compras', 'bodega'] },
 ];
 const ABIERTAS = 'inicio-abiertas';
 const abiertas = () => { try { return JSON.parse(localStorage.getItem(ABIERTAS)) || ['proyectar']; } catch { return ['proyectar']; } };
-const tile = (c) => `<a class="tile" href="#/${c.id}"><span class="ic">${c.icon}</span><b>${c.titulo}</b><small>${c.id === 'bodega' ? subBodega() : c.sub}</small></a>`;
+const tile = (c) => `<a class="tile" href="#/${c.id}"><span class="ic">${c.icon}</span><b>${c.titulo}</b><small>${c.id === 'bodega' ? subBodega() : c.id === 'compras' ? subCompras() : c.sub}</small></a>`;
 // La tarjeta de Bodega avisa si hay materiales con stock bajo (solo con la bodega activa)
 function subBodega() {
   const b = leerBodega();
@@ -1512,7 +1514,7 @@ function vistaAjustes(setTitle) {
     <a class="hero" href="#/cotizaciones/perfil" id="aj-perfil"><span class="ic">👤</span><span><b>Mis datos</b><small>Nombre, RUT, licencia SEC y logo para cotizaciones e informes.</small></span></a>
     <a class="hero" href="#" id="aj-tema"><span class="ic">🎨</span><span><b>Apariencia</b><small>Elige el tema y los colores de la app.</small></span></a>
     <label class="hero aj-sw"><span class="ic">📦</span><span><b>Bodega</b><small>Lleva el stock de tus materiales: se descuentan al aceptar una cotización y te avisa si falta algo. Apágala si no tienes bodega.</small></span><input type="checkbox" id="aj-bodega" role="switch" ${leerBodega().activa ? 'checked' : ''}></label>
-    <a class="hero" href="#/respaldo" id="aj-resp"><span class="ic">💾</span><span><b>Respaldo</b><small>Guarda o recupera tus cotizaciones, clientes, bodega, informes y cálculos.</small></span></a>
+    <a class="hero" href="#/respaldo" id="aj-resp"><span class="ic">💾</span><span><b>Respaldo</b><small>Guarda o recupera tus cotizaciones, clientes, bodega, compras, informes y cálculos.</small></span></a>
     ${esPlay() ? '<a class="hero" href="#" id="mi-suscripcion"><span class="ic">⭐</span><span><b>Mi suscripción</b><small>Administrarla en Google Play.</small></span></a>' : ''}
   </div>`;
   const desde = () => { volverAjustes = '#/ajustes'; };
@@ -1698,6 +1700,7 @@ function route() {
   else if (id.startsWith('clientes')) { $('#back').hidden = false; rutaClientes(app, id.split('/')[1], { state, setTitle }); }
   else if (id === 'bodega' || id.startsWith('bodega/')) { $('#back').hidden = false; rutaBodega(app, id.split('/')[1], { setTitle }); }
   else if (id.startsWith('cobros')) { $('#back').hidden = false; rutaCobros(app, id.split('/')[1], { setTitle }, params); }
+  else if (id === 'compras' || id.startsWith('compras/')) { $('#back').hidden = false; rutaCompras(app, id.split('/')[1], { setTitle }, params); }
   else if (id.startsWith('partidas')) { $('#back').hidden = false; rutaPartidas(app, id.split('/')[1], { setTitle }); }
   else if (id.startsWith('comandos')) { $('#back').hidden = false; rutaComandos(app, id.split('/')[1], { setTitle }); }
   else if (id === 'fallas-casa' || id.startsWith('fallas-casa/')) { $('#back').hidden = false; rutaFallasCasa(app, id.split('/')[1], { setTitle }); }
@@ -1733,6 +1736,7 @@ function atras() {
   if (/^#\/clientes\/./.test(h)) return '#/clientes';
   if (/^#\/cobros\/./.test(h)) return '#/cobros';
   if (/^#\/bodega\/./.test(h)) return '#/bodega';
+  if (/^#\/compras\/./.test(h)) return '#/compras';
   if (/^#\/partidas\/./.test(h)) return '#/partidas';
   if (/^#\/verificacion\/./.test(h)) return '#/verificacion';
   if (/^#\/iviv\/./.test(h)) return '#/iviv';

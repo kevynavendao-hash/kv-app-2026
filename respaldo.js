@@ -10,6 +10,7 @@ export const CLAVES = {
   'ric-iviv-v1': 'Informes visuales IVIV del TE4, con sus fotos y coordenadas',
   'ric-partidas-v1': 'Cotizador por partidas: tus precios y los últimos datos ingresados',
   'ric-bodega-v1': 'Bodega: materiales, stock y movimientos',
+  'ric-compras-v1': 'Facturas de compra: proveedores, montos y detalle (sin las fotos)',
 };
 export const FORMATO = 'calculadoras-ric-respaldo';
 const PREVIO = 'ric-respaldo-previo'; // copia de los datos que había antes de restaurar, para deshacer
@@ -51,6 +52,7 @@ export function resumenRespaldo(r) {
     informes: r.datos['ric-verif-v1']?.informes?.length || 0,
     iviv: r.datos['ric-iviv-v1']?.informes?.length || 0,
     bodega: r.datos['ric-bodega-v1']?.materiales?.length || 0,
+    compras: r.datos['ric-compras-v1']?.docs?.length || 0,
     perfil: !!(c.perfil?.nombre || c.perfil?.empresa),
     instalacion: !!s.instalacion, fv: !!s.fv, memoria: !!s.memoria,
   };
@@ -62,6 +64,7 @@ export function textoResumen(x) {
   if (x.informes) partes.push(p(x.informes, 'informe de verificación', 'informes de verificación'));
   if (x.iviv) partes.push(p(x.iviv, 'informe IVIV', 'informes IVIV'));
   if (x.bodega) partes.push(p(x.bodega, 'material en bodega', 'materiales en bodega'));
+  if (x.compras) partes.push(p(x.compras, 'factura de compra', 'facturas de compra'));
   if (x.perfil) partes.push('tus datos de instalador');
   const proy = [x.instalacion && 'Nueva instalación', x.fv && 'fotovoltaica', x.memoria && 'memoria de cálculo'].filter(Boolean);
   if (proy.length) partes.push(`proyectos abiertos (${proy.join(', ')})`);

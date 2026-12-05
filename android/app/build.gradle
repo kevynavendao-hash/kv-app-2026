@@ -78,6 +78,8 @@ dependencies {
     implementation project(':capacitor-android')
     // Cobro de la suscripción (SuscripcionPlugin.java). Play exige la versión 8 o más nueva.
     implementation "com.android.billingclient:billing:$billingVersion"
+    // Lectura de facturas de compra (LectorTextoPlugin.java). Modelo incluido en la app: funciona sin internet.
+    implementation "com.google.mlkit:text-recognition:$mlkitTextVersion"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

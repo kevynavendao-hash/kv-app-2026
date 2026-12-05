@@ -7,6 +7,9 @@ on:
     tags: ['v*']
     branches: [main]
     paths: ['android/**', 'package.json', 'package-lock.json', 'capacitor.config.json', 'nativo.js', '.github/workflows/android.yml']
+  # En los PR que tocan la parte Android solo se compila (sin publicar), para revisar que el APK se arme
+  pull_request:
+    paths: ['android/**', 'package.json', 'package-lock.json', 'capacitor.config.json', 'nativo.js', '.github/workflows/android.yml']
   workflow_dispatch:
 
 permissions:
