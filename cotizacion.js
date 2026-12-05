@@ -204,10 +204,11 @@ export const PLANTILLAS = {
   },
   tierra: {
     nombre: 'Puesta a tierra',
-    descripcion: 'Construcción de puesta a tierra con barra Copperweld y camarilla de registro, medición de resistencia según RIC N°06.',
+    descripcion: 'Construcción de puesta a tierra con barra Copperweld y camarilla de registro, esquema TN-S (neutralización): bajadas independientes de tierra de servicio y de protección unidas en el electrodo y en el tablero principal, antes de los diferenciales (RIC N°05 6.4.3). Medición de resistencia según RIC N°06.',
     items: [
       it('mat', 'Barra Copperweld 5/8" x 1,5 m con conector', 'un'),
       it('mat', 'Conductor de cobre desnudo o aislado para tierra', 'm', 10),
+      it('mat', 'Conductores de bajada de tierra de servicio y de protección, mínimo 4 mm² cada uno (RIC N°06 6.6.2)', 'm', 6),
       it('mat', 'Camarilla de registro (Ø mínimo 160 mm, RIC N°06 5.15)', 'un'),
       it('mat', 'Aditivo mejorador de terreno', 'un'),
       itT('puesta_tierra'),

@@ -203,6 +203,14 @@ export function rangoDisparo({ curva, In }) {
 export function verificarTT({ RA, Ia, UL = 50 }) {
   return { Ut: RA * Ia, RAmax: UL / Ia, cumple: RA * Ia <= UL };
 }
+// RIC N°19, tabla 19.2.1: Zs máxima en TN a 220 V fase-neutro con automático B, C o D (Ia = 5, 10 o 20 × In, 0,2 s).
+export const IA_TABLA_19_2_1 = { B: 5, C: 10, D: 20 };
+export function zsMaxAutomatico({ curva, In, U0 = 220 }) {
+  const k = IA_TABLA_19_2_1[curva];
+  if (!k || !(In > 0)) return null;
+  const Ia = k * In;
+  return { Ia, ZsMax: U0 / Ia };
+}
 // RIC N°05, 8.7.6.2: esquema TN (TN-S o neutralización), Zs × Ia ≤ UL.
 // Ia: sensibilidad del diferencial, o corriente de disparo instantáneo del automático (tope de su curva × In).
 export function verificarTN({ Zs, Ia, UL = 50 }) {

@@ -133,6 +133,13 @@ export function diagramaUnilineal(r, p = {}, opciones = {}) {
   const xN = tabR - 22;
   L.push(`<line x1="${xN - 10}" y1="${yBarra - 22}" x2="${xN + 10}" y2="${yBarra - 22}" stroke-width="3.5"/>`);
   L.push(txt(xN, yBarra - 28, 'N', 'font-size="7" text-anchor="middle"'));
+  // Neutralización (TN-S, RIC N°05 6.4.3): el neutro que llega después de la general se une a la barra T.P.
+  // solo aquí, aguas arriba de los diferenciales. A la derecha, el mismo neutro va a la barra N.
+  const yNeu = yBarra - 22;
+  L.push(`<line x1="${xTP + 10}" y1="${yNeu}" x2="${xMain}" y2="${yNeu}" stroke-width="1.6"/>`);
+  L.push(`<line x1="${xMain}" y1="${yNeu}" x2="${xN - 10}" y2="${yNeu}"/>`);
+  L.push(punto(xMain, yNeu)); L.push(punto(xTP + 10, yNeu));
+  L.push(txt(xMain + 16, yNeu + 11, 'Neutralización TN-S: puente N–T.P. (RIC N°05, 6.4.3)', 'font-size="7" font-weight="700"'));
   // Barra de distribución
   const xb1 = Math.min(xMain, gx[0]?.xc ?? xMain) - 6; const xb2 = Math.max(xMain, gx[gx.length - 1]?.xc ?? xMain, xRes) + 6;
   L.push(`<line x1="${xb1}" y1="${yBarra}" x2="${xb2}" y2="${yBarra}" stroke-width="3.5"/>`);

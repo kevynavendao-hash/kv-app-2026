@@ -90,7 +90,7 @@ function editor(app, inf, ctx) {
 
   // Mediciones de la verificación inicial, una tarjeta por circuito
   const circHTML = (m, i) => {
-    const e = evaluarCircuito(m, d.tensionEnsayo);
+    const e = evaluarCircuito(m, d.tensionEnsayo, d.esquema);
     const mal = (k) => (e.malos.includes(k) ? 'class="bad-in"' : '');
     const n = (k, l, ph = '') => `<label><span>${l}</span><input data-m="${k}" inputmode="decimal" value="${esc(m[k])}" placeholder="${ph}" ${mal(k)}></label>`;
     return `<div class="item vf-circ" data-mi="${i}">
@@ -98,7 +98,7 @@ function editor(app, inf, ctx) {
       <div class="g4"><label><span>Tablero</span><input data-m="tablero" value="${esc(m.tablero)}" placeholder="TG, TDA…"></label><label><span>Circuito</span><input data-m="circuito" value="${esc(m.circuito)}" placeholder="Enchufes cocina"></label><label><span>Protección</span><input data-m="prot" value="${esc(m.prot)}" placeholder="C16"></label>${n('dif', 'Dif. mA', '30')}</div>
       <small class="min">Aislación en MΩ (mínimo ${String(e.min).replace('.', ',')} MΩ)</small>
       <div class="g4">${n('aFF', 'F-F')}${n('aFN', 'F-N')}${n('aFT', 'F-T')}${n('aNT', 'N-T')}</div>
-      <div class="g4">${n('cont', 'Contin. PE Ω')}${n('zs', 'Bucle Zs Ω')}${n('tdis', 'Disparo ms')}${n('caida', 'Caída %')}</div>
+      <div class="g4">${n('cont', 'Contin. PE Ω')}${n('zs', e.zsMax != null ? `Zs Ω (máx. ${String(e.zsMax).replace('.', ',')})` : 'Bucle Zs Ω')}${n('tdis', 'Disparo ms')}${n('caida', 'Caída %')}</div>
     </div>`;
   };
   const evBadge = (e) => (e.cumple == null ? '' : e.cumple ? '<span class="est est-aceptada">Cumple</span>' : '<span class="est est-rechazada">Revisar</span>');
@@ -215,7 +215,7 @@ function editor(app, inf, ctx) {
     const cm = t.closest('.vf-circ');
     if (cm && t.dataset.m) {
       const m = d.mediciones[cm.dataset.mi]; m[t.dataset.m] = t.value; guardar();
-      const ev = evaluarCircuito(m, d.tensionEnsayo);
+      const ev = evaluarCircuito(m, d.tensionEnsayo, d.esquema);
       cm.querySelector('[data-ev]').innerHTML = evBadge(ev);
       cm.querySelectorAll('[data-m]').forEach((x) => x.classList.toggle('bad-in', ev.malos.includes(x.dataset.m)));
       return;
