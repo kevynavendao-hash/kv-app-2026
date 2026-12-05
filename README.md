@@ -156,12 +156,16 @@ Antes de generar el PDF la app recuerda revisar cantidades, precios y datos del 
 
 *Cobros* (atajo en el inicio, en Cotizaciones y en la ficha del cliente) lleva el seguimiento de lo que te pagan por cada obra o proyecto: monto acordado (se toma de la cotización aceptada), facturas, boletas, anticipos y estados de pago con su vencimiento y lo abonado. Muestra lo que te deben en total, lo vencido, lo que falta por cobrar y lo cobrado en el mes, y arma un recordatorio de cobro por WhatsApp. Es un control personal: no emite documentos tributarios. Lógica en `cobros.js`, pantallas en `cobros-ui.js`.
 
-## Informes de verificación (RIC N°19 y N°06)
+## Informes de verificación y pruebas
 
-*Informes de verificación* trae dos checklists editables con sus mediciones y PDF:
+*Informes de verificación* (en Terreno) trae checklists editables con sus mediciones y PDF:
 
 - **Verificación inicial (RIC N°19):** revisión documental (6.2), inspección visual (6.3.1 a 6.3.15), pruebas y ensayos (7.2 a 7.11) y cierre del informe (8.1.2). Mediciones por circuito: aislación F-F, F-N, F-T y N-T contra la tabla 19.1 según la tensión de ensayo, continuidad del PE, impedancia de bucle, disparo del diferencial (300 ms a IΔn) y caída de tensión (5% total).
 - **Puesta a tierra (RIC N°06):** inspección (5.11 a 8.11), pruebas (12.2) y registro (11.4 y 12.3). Lecturas con método y distancia; compara con 20 Ω u 80 Ω para la tierra de servicio (6.1 y 6.2) y con RTP = Vs / I0 para la de protección (7.3). Avisa si la calibración del instrumento tiene más de 24 meses.
+- **FV conectada a la red (RGR N°02/2024, punto 24):** el "Informe de Ensayos y Mediciones del Generador – Verificación Inicial". Checklist del punto 24, tabla por string (Voc esperada y medida, Isc, polaridad y aislación + y − a tierra, o + y − en cortocircuito) con la tensión de ensayo y el mínimo de la tabla 2 según Voc STC × 1,25, y tiempos de reconexión (60 s o más) y de limitación de inyección (5 s o menos). Atajo desde el TE4 de *Nueva instalación FV*.
+- **FV aislada (ITG RIC N°9.1, 18.3):** el checklist del 18.3 más la misma tabla de strings (tabla N°2, punto 11.28).
+- **Electromovilidad (RIC N°15):** tablero existente (13.2 y 13.3), circuito y diferencial según el modo de carga (12.5: en modo 3, tipo B o tipo A con detección CC de 6 mA), puesta a tierra (11) y las pruebas del RIC N°19 con la tabla de mediciones por circuito. Atajo desde la calculadora del cargador.
+- **¿Cómo se mide?:** cada informe trae el paso a paso de sus pruebas (aislación, continuidad del PE, puesta a tierra al 62 %, diferencial, Zs, polaridad, orden de fases, aislación FV, Voc/Isc, anti-isla y cargador), con el instrumento, la referencia y el valor exigido. En `guias-medicion.js`.
 
 Cada punto se marca Cumple, No cumple (con observación) o No aplica. Los puntos se pueden cambiar, quitar o agregar, y guardar como plantilla propia. Admite hasta 8 fotos por informe y sugiere la conclusión. Lógica en `verificacion.js`, pantallas en `verificacion-ui.js`, PDF en `pdf-verificacion.js`.
 

@@ -1,15 +1,15 @@
 // PDF de los informes de verificación inicial (RIC N°19) y de puesta a tierra (RIC N°06), con jsPDF.
 import { cargarJsPDF, fechaLarga } from './pdf-cotizacion.js';
 import { formatearRut } from './cotizacion.js';
-import { TIPOS_INFORME, ESTADOS_ITEM, avance, evaluarCircuito, evaluarSPT, calibracionVigente, MIN_AISLACION, T_DIF_MAX, CAIDA_MAX } from './verificacion.js';
+import { TIPOS_INFORME, ESTADOS_ITEM, avance, evaluarCircuito, evaluarSPT, calibracionVigente, MIN_AISLACION, T_DIF_MAX, CAIDA_MAX, ensayoAislacionFV, evaluarString, evaluarTiemposFV, difIRVE, DIF_IRVE } from './verificacion.js';
 
-const t = (s) => String(s ?? '').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/→/g, '->').replace(/Ω/g, 'ohm').replace(/Δ/g, 'D').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[^\x09\x0A\x0D\x20-\x7E -ÿ•–—€]/g, '');
+const t = (s) => String(s ?? '').replace(/−/g, '-').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/→/g, '->').replace(/Ω/g, 'ohm').replace(/Δ/g, 'D').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[^\x09\x0A\x0D\x20-\x7E -ÿ•–—€]/g, '');
 const AZUL = [15, 61, 94]; const GRIS = [242, 244, 246]; const VERDE = [29, 122, 70]; const ROJO = [179, 38, 30];
 const coma = (v) => (v === '' || v == null ? '-' : String(v).replace('.', ','));
 
 export function nombreArchivoInforme(inf) {
   const cli = (inf.cliente?.nombre || 'instalacion').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').slice(0, 30);
-  const base = { spt: 'Informe-puesta-a-tierra', emergF: 'Anexo-F-vivienda-emergencia', emergE: 'Anexo-E-certificado-apta-energizacion', fvAislada: 'Verificacion-FV-aislada' }[inf.tipo] || 'Informe-verificacion-inicial';
+  const base = { spt: 'Informe-puesta-a-tierra', emergF: 'Anexo-F-vivienda-emergencia', emergE: 'Anexo-E-certificado-apta-energizacion', fvAislada: 'Verificacion-FV-aislada', fvRed: 'Ensayos-generador-FV-verificacion-inicial', irve: 'Verificacion-electromovilidad' }[inf.tipo] || 'Informe-verificacion-inicial';
   return `${base}-${cli}-${inf.fecha}.pdf`;
 }
 
@@ -42,7 +42,7 @@ export async function generarPDFInforme(inf, perfil = {}) {
   const bx = W - M - 62;
   doc.setFillColor(...AZUL); doc.roundedRect(bx, y, 62, 24, 2, 2, 'F');
   doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
-  const cab = { spt: ['INFORME DE PUESTA A TIERRA', 'RIC N°06'], emergF: ['PRUEBAS MÍNIMAS VIVIENDA', 'DE EMERGENCIA · ANEXO F'], emergE: ['CERTIFICADO INSTALACIÓN', 'APTA ENERGIZACIÓN · ANEXO E'], fvAislada: ['VERIFICACIÓN SISTEMA FV', 'AISLADO · ITG RIC N°9.1'] }[inf.tipo] || ['INFORME DE VERIFICACIÓN', 'INICIAL · RIC N°19'];
+  const cab = { spt: ['INFORME DE PUESTA A TIERRA', 'RIC N°06'], emergF: ['PRUEBAS MÍNIMAS VIVIENDA', 'DE EMERGENCIA · ANEXO F'], emergE: ['CERTIFICADO INSTALACIÓN', 'APTA ENERGIZACIÓN · ANEXO E'], fvAislada: ['VERIFICACIÓN SISTEMA FV', 'AISLADO · ITG RIC N°9.1'], fvRed: ['ENSAYOS Y MEDICIONES DEL', 'GENERADOR FV · RGR N°02'], irve: ['VERIFICACIÓN RECARGA', 'VEHÍCULOS ELÉCTRICOS · RIC N°15'] }[inf.tipo] || ['INFORME DE VERIFICACIÓN', 'INICIAL · RIC N°19'];
   texto(cab[0], bx + 31, y + 6.5, { align: 'center' });
   texto(cab[1], bx + 31, y + 11.5, { align: 'center' });
   doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5);
@@ -64,6 +64,12 @@ export async function generarPDFInforme(inf, perfil = {}) {
     filas.push(['Sistema', [d.kwp ? `${coma(d.kwp)} kWp` : '', d.kwh ? `baterías ${coma(d.kwh)} kWh` : '', d.vbanco ? `${coma(d.vbanco)} V CC` : '', d.quimica === 'plomo' ? 'plomo ácido VRLA' : 'litio'].filter(Boolean).join(' · ')]);
     filas.push(['Inversor / controlador', [d.inversor, d.controlador].filter(Boolean).join(' · ')]);
     if (d.voc || d.rTierra) filas.push(['Mediciones', [d.voc ? `Voc string ${coma(d.voc)} V` : '', d.rTierra ? `puesta a tierra ${coma(d.rTierra)} Ω` : ''].filter(Boolean).join(' · ')]);
+  } else if (inf.tipo === 'fvRed') {
+    filas.push(['Generador', [d.kwp ? `${coma(d.kwp)} kWp` : '', d.kwInv ? `inversor ${coma(d.kwInv)} kW` : '', d.inversor, d.empalme ? `empalme ${d.empalme}` : ''].filter(Boolean).join(' · ')]);
+    if (d.rTierra) filas.push(['Puesta a tierra', `${coma(d.rTierra)} Ω`]);
+  } else if (inf.tipo === 'irve') {
+    filas.push(['Cargador', [d.cargador, d.potencia ? `${coma(d.potencia)} kW` : '', `modo ${d.modo}`, d.sistema === 'tri' ? 'trifásico' : 'monofásico'].filter(Boolean).join(' · ')]);
+    filas.push(['Diferencial / esquema', `${DIF_IRVE[d.difTipo] || '-'} · ${d.esquema || '-'} · ${d.instalacion === 'nuevo' ? 'tablero general nuevo' : 'tablero existente'}`]);
   } else if (inf.tipo === 'inicial') filas.push(['Instalación', `${d.sistema === 'tri' ? 'Trifásica' : 'Monofásica'} ${coma(d.tension)} V · esquema ${d.esquema || '-'}${d.potencia ? ` · ${coma(d.potencia)} kW` : ''}`]);
   else filas.push(['Sistema', `${{ servicio: 'Tierra de servicio', proteccion: 'Tierra de protección', ambas: 'Tierra de servicio y de protección' }[d.uso] || ''} · ${d.electrodo || ''}`]);
   const ins = inf.instrumento || {};
@@ -128,7 +134,33 @@ export async function generarPDFInforme(inf, perfil = {}) {
     y += 3;
   };
 
-  if (inf.tipo === 'fvAislada') {
+  const parrafo = (txt, size = 7.8) => { doc.setFontSize(size); doc.setTextColor(70); doc.setFont('helvetica', 'normal'); for (const l of lineas(txt, ANCHO)) { salto(4); texto(l, M, y); y += size * 0.44; } y += 2; };
+  if (inf.tipo === 'fvAislada' || inf.tipo === 'fvRed') {
+    titulo('Mediciones por string'); y += 3;
+    const e = ensayoAislacionFV(d.vocStc); const m2 = d.metodo === '2';
+    parrafo(`Aislación del generador según la tabla 2 de la RGR N°02/2024${inf.tipo === 'fvAislada' ? ' (tabla N°2 de la ITG RIC N°9.1, 11.28)' : ''}, método ${m2 ? '2 (terminales + y − en cortocircuito, contra tierra)' : '1 (terminal + y terminal − por separado, contra tierra)'}. ${e ? `Tensión del sistema ${coma(e.sistema)} V (Voc STC ${coma(d.vocStc)} V × 1,25): ensayo a ${e.tension} V, mínimo ${coma(e.min)} MΩ.` : 'Voc STC no informada.'} Voc de cada string bajo 1.000 V.`);
+    const sts = (d.strings || []);
+    if (sts.length) {
+      const cols = [{ t: 'String', w: 22 }, { t: 'Módulos', w: 14 }, { t: 'Voc esperada V', w: 19 }, { t: 'Voc medida V', w: 19 }, { t: 'Isc A', w: 15 }, { t: 'Polaridad', w: 19 },
+        ...(m2 ? [{ t: '(+ y −) a tierra MΩ', w: 34 }] : [{ t: '+ a tierra MΩ', w: 17 }, { t: '− a tierra MΩ', w: 17 }]), { t: 'Resultado', w: 38 }];
+      const keys = ['nombre', 'mod', 'vocEsp', 'voc', 'isc', 'pol', ...(m2 ? ['aCorto'] : ['aPos', 'aNeg'])];
+      const rc = keys.length;
+      tabla(cols, sts.map((x, i) => { const ev = evaluarString(x, d.vocStc, d.metodo); return [...keys.map((k) => (k === 'nombre' ? x.nombre || `${i + 1}` : k === 'pol' ? ({ ok: 'Correcta', no: 'Invertida' }[x.pol] || '-') : coma(x[k]))), ev.cumple == null ? '-' : ev.cumple ? 'Cumple' : 'No cumple', ev.malos]; }),
+        (r) => Object.fromEntries([...r[rc + 1].map((k) => [keys.indexOf(k), true]), [rc, r[rc] === 'No cumple']]));
+    } else { doc.setTextColor(110); doc.setFontSize(8.5); texto('Sin mediciones de strings registradas.', M, y); y += 6; }
+    if (inf.tipo === 'fvRed') {
+      const tt = evaluarTiemposFV(d);
+      const r = (v, ok, u) => (v ? `${coma(v)} ${u}${ok == null ? '' : ok ? ' (cumple)' : ' (NO cumple)'}` : 'no medido');
+      titulo('Pruebas al inversor'); y += 3;
+      parrafo(`Tiempo de reconexión tras volver la red: ${r(d.tReconexion, tt.reconexion, 's')} (mínimo 60 s). Limitación de inyección ante pérdida de comunicación: ${r(d.tLimitacion, tt.limitacion, 's')} (máximo 5 s). La prueba anti-isla y las demás pruebas al inversor se registran en el checklist.`, 8.5);
+    }
+  }
+  if (inf.tipo === 'fvRed') {
+    titulo('Nota'); y += 3;
+    doc.setFontSize(9); doc.setTextColor(30); doc.setFont('helvetica', 'normal');
+    for (const l of lineas('Informe de Ensayos y Mediciones del Generador – Verificación Inicial, según el punto 24 de la Instrucción Técnica RGR N°02/2024 (equipamiento de generación fotovoltaica conectado a la red de distribución). Las pruebas fueron realizadas por el instalador eléctrico autorizado responsable de la declaración TE4 y pueden ser revisadas por la empresa distribuidora en el protocolo de conexión.', ANCHO)) { salto(5); texto(l, M, y); y += 4.3; }
+    y += 2;
+  } else if (inf.tipo === 'fvAislada') {
     titulo('Nota'); y += 3;
     doc.setFontSize(9); doc.setTextColor(30); doc.setFont('helvetica', 'normal');
     for (const l of lineas('Verificaciones mínimas antes de la puesta en servicio según el punto 18.3 de la Instrucción Técnica General RIC N°9.1/2021 (REX SEC N°6669), sistemas fotovoltaicos aislados de la red de distribución.', ANCHO)) { salto(5); texto(l, M, y); y += 4.3; }
@@ -142,8 +174,9 @@ export async function generarPDFInforme(inf, perfil = {}) {
     doc.setFontSize(9); doc.setTextColor(30); doc.setFont('helvetica', 'normal');
     for (const l of lineas(txt, ANCHO)) { salto(5); texto(l, M, y); y += 4.3; }
     y += 2;
-  } else if (inf.tipo === 'inicial') {
+  } else if (inf.tipo === 'inicial' || inf.tipo === 'irve') {
     const ms = d.mediciones || [];
+    if (inf.tipo === 'irve') { const dv = difIRVE(d.modo, d.difTipo); titulo('Protección diferencial (RIC N°15 12.5)'); y += 3; parrafo(`${DIF_IRVE[d.difTipo] || '-'} en modo de carga ${d.modo}: ${dv.ok ? 'cumple' : 'NO cumple'}. ${dv.txt}.`, 8.5); }
     titulo('Mediciones por circuito'); y += 3;
     const min = MIN_AISLACION[d.tensionEnsayo] ?? 0.5;
     doc.setFontSize(7.8); doc.setTextColor(70); doc.setFont('helvetica', 'normal');

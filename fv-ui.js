@@ -310,6 +310,7 @@ function resultado(r, s, p = paramsFV(s)) {
     <ul>${r.docs.map((d) => `<li>${esc(d.doc)}.</li>`).join('')}</ul>
     <p class="note">La declara un instalador autorizado clase A o B (clase C o D solo con microinversores de hasta 60 V en CC, con límites de largo y potencia).</p>
     <p><a class="linkbtn" href="#/iviv/nuevo">📸 Armar el informe IVIV con fotos y GPS ›</a></p>
+    <p><a class="linkbtn" href="#/verificacion/nueva?tipo=fvRed">☀️ Hacer el informe de ensayos y mediciones del generador (RGR N°02, punto 24) ›</a></p>
     <p class="note">¿Sistema aislado de la red (off-grid)? Elige <b>🔋 Aislado (off-grid)</b> arriba. Como no se conecta a la red no tiene empalme y, según el oficio SEC 132215/2022 no se exige la protección mínima de 25 A del empalme de vivienda (RIC N°10, 5.2.1), y la protección general y las de cada circuito se ajustan a la capacidad de la fuente de generación. Se diseña según la instrucción técnica RIC N°9.1 de sistemas fotovoltaicos aislados. <a href="#/verificacion/nueva?tipo=fvAislada">🔋 Hacer la verificación FV aislada (ITG 9.1, 18.3)</a></p>
     ${ref('RGR N°01/2024, tabla N°1 y punto 5.')}
   </div>
