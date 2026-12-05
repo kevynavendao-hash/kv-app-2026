@@ -100,6 +100,8 @@ export function diagramaUnilineal(r, p = {}, opciones = {}) {
   L.push(txt(xg2, yNodo + 33, 'T.S.', 'font-size="7" text-anchor="middle"'));
   L.push(txt(ax, yNodo - 4, 'Puesta a tierra T.P. y T.S. (RIC N°06):', 'font-size="8" font-weight="700"'));
   L.push(txt(ax, yNodo + 8, 'anotar valor medido (Ω), método e instrumento', 'font-size="8"'));
+  L.push(txt(ax, yNodo + 20, 'Esquema TN-S: bajadas T.P. y T.S. separadas,', 'font-size="7.5"'));
+  L.push(txt(ax, yNodo + 30, 'unión N–T.P. en el tablero, antes de los diferenciales', 'font-size="7.5"'));
 
   // Alimentador
   L.push(`<line x1="${xMain}" y1="${yNodo}" x2="${xMain}" y2="${yGen + 0.4}"/>`);

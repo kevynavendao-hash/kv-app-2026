@@ -333,7 +333,9 @@ export function tierra(t = {}, IkA = null) {
   const R = sw ? sw.R : Rsimple;
   const VS = n(t.VS, 50); const I0 = n(t.I0);
   const criterios = R != null ? [
-    { id: 'servicio', texto: 'Tierra de servicio ≤ 20 Ω (RIC N°06, 6.1)', max: 20 },
+    t.cond62 && !t.subestacion
+      ? { id: 'servicio', texto: 'Tierra de servicio ≤ 80 Ω con neutralización TN-S (RIC N°06, 6.2)', max: 80 }
+      : { id: 'servicio', texto: 'Tierra de servicio ≤ 20 Ω (RIC N°06, 6.1)', max: 20 },
     ...(t.subestacion ? [{ id: 'subestacion', texto: 'Con subestación propia ≤ 5 Ω (RIC N°06, 6.7.3)', max: 5 }] : []),
     ...(I0 > 0 ? [{ id: 'proteccion', texto: `Tierra de protección RTP ≤ ${VS} V / ${String(I0).replace('.', ',')} A (RIC N°06, 7.3)`, max: VS / I0 }] : []),
   ].map((c) => ({ ...c, cumple: R <= c.max })) : [];

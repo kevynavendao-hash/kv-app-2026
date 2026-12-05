@@ -30,6 +30,7 @@ export const PLANTILLAS = {
       ['Equipos y protecciones adecuados al ambiente (humedad, polvo, sol, altura, explosividad)', 'RIC N°19 6.3.6'],
       ['Código de colores: neutro, tierra de protección y fases identificados; circuitos rotulados', 'RIC N°19 6.3.7'],
       ['Seccionamiento unipolar, bipolar, tripolar o tetrapolar correcto en fases y neutro', 'RIC N°19 6.3.8'],
+      ['Esquema TN-S (obligatorio en viviendas): neutro y tierra de protección unidos solo en el tablero principal y en el electrodo, con los diferenciales aguas abajo de esa unión; después, neutro y tierra no se tocan', 'RIC N°05 6.4.3 y RIC N°10 5.2 f'],
       ['Tableros rotulados, diagrama unilineal en el tablero y señalética de advertencia', 'RIC N°19 6.3.9'],
       ['Circuitos, protecciones, bornes, barras y alimentadores identificados', 'RIC N°19 6.3.10'],
       ['Conexiones firmes y aisladas, con terminales adecuados', 'RIC N°19 6.3.11'],
@@ -44,7 +45,7 @@ export const PLANTILLAS = {
       ['Separación de circuitos MBTS, MBTP o separación eléctrica, si existe', 'RIC N°19 7.4'],
       ['Aislamiento de suelos y paredes, si se usa como medida de protección', 'RIC N°19 7.5'],
       ['Resistencia de la puesta a tierra medida con corriente alterna', 'RIC N°19 7.6.5 y RIC N°06'],
-      ['Impedancia del bucle de falla (instrumento IEC 61557-3)', 'RIC N°19 7.6.6'],
+      ['Impedancia del bucle de falla (instrumento IEC 61557-3); en TN-S se cumple Zs × Ia ≤ UL', 'RIC N°19 7.6.2 y 7.6.6, RIC N°05 8.7.6.2'],
       ['Disparo de protectores diferenciales con instrumento (IEC 61557-6), no solo con el botón', 'RIC N°19 7.6.7 y 7.7'],
       ['Polaridad: los interruptores unipolares cortan solo la fase', 'RIC N°19 7.8'],
       ['Orden de fases en circuitos trifásicos (IEC 61557-7)', 'RIC N°19 7.9'],
@@ -149,6 +150,7 @@ export const PLANTILLAS = {
       ['Sin interruptores ni fusibles en el conductor de protección', 'RIC N°06 7.6'],
       ['No se usan cañerías de agua o gas, estructuras, ductos flexibles ni bandejas como conductor de protección', 'RIC N°06 5.12 y 7.10'],
       ['Neutro conectado a la tierra de servicio lo más cerca posible del empalme', 'RIC N°06 6.3 y 6.4'],
+      ['TN-S: bajadas independientes de tierra de servicio y de protección, unidas en el electrodo y en el tablero principal, aguas arriba de los diferenciales', 'RIC N°05 6.4.3 y 8.7.6.6'],
       ['Protección general con corte omnipolar (fase y neutro)', 'RIC N°06 6.5'],
       ['Masas metálicas de equipos y tableros conectadas a la tierra de protección', 'RIC N°06 7.2'],
       ['Estructura metálica del edificio conectada al sistema de puesta a tierra', 'RIC N°06 5.9'],
@@ -183,7 +185,7 @@ export function nuevoInforme(tipo, { plantilla, perfil = {}, hoy = new Date().to
   const base = { id: nid(), tipo, fecha: hoy, numero: '', clienteId: '', cliente: { nombre: '', rut: '', direccion: '', comuna: '' }, obraId: '',
     instrumento: { marca: '', serie: '', calibracion: '' }, secciones: seccionesDesde(plantilla || PLANTILLAS[tipo]), observaciones: '', conclusion: '', fotos: [],
     inspector: { nombre: perfil.nombre || '', licencia: perfil.licencia || '', rut: perfil.rut || '' } };
-  if (tipo === 'inicial') Object.assign(base, { datos: { tension: '220', sistema: 'mono', esquema: 'TT', potencia: '', tensionEnsayo: '500', rTierra: '', mediciones: [] } });
+  if (tipo === 'inicial') Object.assign(base, { datos: { tension: '220', sistema: 'mono', esquema: 'TN-S', potencia: '', tensionEnsayo: '500', rTierra: '', mediciones: [] } });
   else if (tipo === 'fvAislada') Object.assign(base, { datos: { kwp: '', kwh: '', vbanco: '', quimica: 'litio', inversor: '', controlador: '', voc: '', rTierra: '' } });
   else if (tipo === 'emergF' || tipo === 'emergE') Object.assign(base, { datos: { numCliente: '', region: '', fibe: '', utm: '', hora: '', celular: '', profesion: '', clase: '' } });
   else Object.assign(base, { datos: { uso: 'ambas', electrodo: 'Barra copperweld', metodo: 'Caída de potencial (62%)', suelo: 'seco', lecturas: [], rFinal: '', cond62: false, vs: '50', i0: '0,03' } });

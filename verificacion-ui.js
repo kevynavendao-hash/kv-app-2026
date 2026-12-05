@@ -134,7 +134,7 @@ function editor(app, inf, ctx) {
     <div class="g2">
       ${sel('datos.sistema', 'Sistema', { mono: 'Monofásico', tri: 'Trifásico' })}
       ${sel('datos.tension', 'Tensión (V)', { 220: '220 V', 380: '380 V', 400: '400 V' })}
-      ${sel('datos.esquema', 'Esquema de tierra', { TT: 'TT', 'TN-S': 'TN-S', 'TN-C-S': 'TN-C-S (neutralización)', IT: 'IT' })}
+      ${sel('datos.esquema', 'Esquema de tierra', { 'TN-S': 'TN-S (neutralización)', TT: 'TT', IT: 'IT', 'TN-C-S': 'TN-C-S (solo justificado)' })}
       ${g('datos.potencia', 'Potencia (kW)', 'inputmode="decimal"')}
       ${sel('datos.tensionEnsayo', 'Tensión de ensayo aislación', { 250: '250 V (MBTS/MBTP)', 500: '500 V (hasta 500 V)', 1000: '1000 V (sobre 500 V)' })}
       ${g('datos.rTierra', 'Resist. puesta a tierra (Ω)', 'inputmode="decimal"')}
