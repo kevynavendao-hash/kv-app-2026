@@ -26,8 +26,8 @@ test('rango de tensión de la NT de calidad de servicio', () => {
   assert.deepEqual(F.rangoTension(true).map((x) => Math.round(x)), [198, 242]);
 });
 
-test('caso 220 → 180 V con neutro-tierra alto apunta al neutro', () => {
-  const r = F.analizarTension({ V0: 220, Vc: 180, I: 30, Vlt: 216, Vnt: 34 });
+test('TT: caso 220 → 180 V con neutro-tierra alto apunta al neutro', () => {
+  const r = F.analizarTension({ V0: 220, Vc: 180, I: 30, Vlt: 216, Vnt: 34, esquema: 'TT' });
   assert.equal(r.nivel, 'falla');
   assert.ok(Math.abs(r.pct - 18.18) < 0.01);
   assert.ok(Math.abs(r.Z - 1.333) < 0.01);
@@ -35,9 +35,30 @@ test('caso 220 → 180 V con neutro-tierra alto apunta al neutro', () => {
   assert.ok(r.hallazgos.some((h) => h.includes('neutro')));
 });
 
-test('caída en la fase con neutro-tierra bajo apunta a fase o red', () => {
-  const r = F.analizarTension({ V0: 220, Vc: 190, Vlt: 191, Vnt: 1 });
+test('TT: caída en la fase con neutro-tierra bajo apunta a fase o red', () => {
+  const r = F.analizarTension({ V0: 220, Vc: 190, Vlt: 191, Vnt: 1, esquema: 'TT' });
   assert.equal(r.sospecha, 'fase');
+});
+
+test('TN-S: corriente por la bajada a tierra apunta al neutro de la acometida', () => {
+  const r = F.analizarTension({ V0: 220, Vc: 180, I: 30, Ipe: 12, Vnt: 0 });
+  assert.equal(r.sospecha, 'neutro-acometida');
+  assert.ok(r.hallazgos.some((h) => h.includes('electrodo')));
+});
+
+test('TN-S: sin corriente por tierra apunta a la fase o la red', () => {
+  assert.equal(F.analizarTension({ V0: 220, Vc: 185, I: 30, Ipe: 0.2 }).sospecha, 'fase');
+});
+
+test('TN-S: sin pinza en la tierra pide medirla; neutro-tierra en el tablero general debe ser ~0', () => {
+  const r = F.analizarTension({ V0: 220, Vc: 180, Vnt: 6 });
+  assert.equal(r.sospecha, null);
+  assert.ok(r.hallazgos.some((h) => h.includes('bajada al electrodo')));
+  assert.ok(r.hallazgos.some((h) => h.includes('puente neutro-tierra')));
+});
+
+test('TN-S: neutro-tierra alto en un enchufe apunta al neutro del circuito', () => {
+  assert.equal(F.analizarTension({ V0: 220, Vc: 200, Vnt: 12, donde: 'enchufe' }).sospecha, 'neutro-circuito');
 });
 
 test('caída pequeña es normal y sin datos no calcula', () => {

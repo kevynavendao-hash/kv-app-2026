@@ -20,7 +20,7 @@ export const FALLAS_CASA = [
     ],
     pasos: [
       'Sin carga, mide fase-neutro en el tablero. Luego enciende la carga grande (hervidor, horno, estufa) y vuelve a medir. Anota los dos valores y la corriente con pinza.',
-      'Con la carga encendida, mide también fase-tierra y neutro-tierra. Si fase-tierra se mantiene cerca de 220 V y neutro-tierra sube varios volts, el problema está en el neutro. Usa "Analizar tensión con carga" más abajo.',
+      'Con la carga encendida, mide con pinza la bajada al electrodo de tierra. En neutralización (TN-S, lo habitual en casas) el neutro y la tierra están unidos en el tablero: si por la bajada circula más de 1 A, la corriente está volviendo por tierra porque el neutro de la acometida está malo. En TT, mide neutro-tierra: si sube varios volts, el problema está en el neutro. Usa "Analizar tensión con carga" más abajo.',
       'Repite la medición en la salida del medidor (bornes del empalme). Si ahí también baja, la falla está en la acometida o en la red: es de la distribuidora. Si ahí está bien, la falla está entre el medidor y tu tablero.',
       'Toca con la mano (sin tensión) o mide con termómetro infrarrojo las uniones del neutro y la fase después de unos minutos con carga: una unión floja se calienta.',
       'Revisa visualmente el concéntrico en la mufa y en la caja del medidor: aislación derretida, hilos del neutro cortados, oxidación verde o negra.',
@@ -183,7 +183,7 @@ export const FALLAS_CASA = [
       'Enchufe sin conexión de tierra o adaptador que la elimina',
       'Puesta a tierra con resistencia muy alta o electrodo desconectado',
       'Fase y neutro invertidos en el enchufe con un artefacto mal aislado',
-      'Neutro con alta resistencia: el neutro y la tierra quedan a tensiones distintas',
+      'Neutro de la acometida cortado o quemado en neutralización (TN-S): la corriente vuelve por el electrodo y todas las masas de la casa quedan con tensión',
     ],
     pasos: [
       'Desconecta el artefacto y no lo uses hasta revisarlo.',
@@ -305,33 +305,55 @@ export function buscarFallasCasa(q) {
 
 // Analiza la caída de tensión al conectar carga y sugiere dónde está la falla.
 //  V0: fase-neutro sin carga; Vc: fase-neutro con carga; I: corriente con carga (A, opcional)
-//  Vlt: fase-tierra con carga (opcional); Vnt: neutro-tierra con carga (opcional)
-//  donde: 'tablero' o 'empalme' (salida del medidor)
-export function analizarTension({ V0, Vc, I, Vlt, Vnt, donde = 'tablero', rural = false }) {
+//  Vlt: fase-tierra con carga; Vnt: neutro-tierra con carga; Ipe: corriente en la bajada al electrodo con carga (A)
+//  esquema: 'TN-S' (neutralización, RIC N°05 6.4.3: neutro y tierra unidos en el tablero principal y en el electrodo) o 'TT'
+//  donde: 'enchufe' (un circuito), 'tablero' (tablero general) o 'empalme' (salida del medidor)
+//
+// En TN-S el neutro y la tierra están unidos en el tablero general, así que ahí neutro-tierra siempre marca ~0 V
+// y fase-tierra baja igual que fase-neutro: la tierra no sirve de referencia para ver la acometida. Si el neutro
+// de la acometida está malo, parte de la corriente vuelve por el electrodo: eso se ve con pinza en la bajada a tierra.
+// Aguas abajo (en un enchufe), neutro-tierra sí muestra la caída en el neutro del circuito.
+// En TT la tierra de la casa es independiente: neutro-tierra con carga muestra la caída en todo el neutro.
+export function analizarTension({ V0, Vc, I, Vlt, Vnt, Ipe, esquema = 'TN-S', donde = 'tablero', rural = false }) {
   if (!(V0 > 0) || !(Vc > 0)) return null;
   const dV = V0 - Vc;
   const pct = (dV / V0) * 100;
   const [vmin, vmax] = rangoTension(rural);
   const Z = I > 0 && dV > 0 ? dV / I : null;
   const nivel = pct <= 3 ? 'ok' : pct <= 5 ? 'atencion' : 'falla';
+  const tn = esquema !== 'TT';
   const hallazgos = [];
   let sospecha = null;
 
-  if (V0 < vmin) hallazgos.push(`Sin carga ya hay ${n(V0, 0)} V, bajo el mínimo de ${n(vmin, 1)} V: la red llega baja. Mide en otras casas y haz el reclamo a la distribuidora.`);
-  if (V0 > vmax) hallazgos.push(`Sin carga hay ${n(V0, 0)} V, sobre el máximo de ${n(vmax, 1)} V.`);
-  if (Vc < vmin) hallazgos.push(`Con carga quedan ${n(Vc, 0)} V, bajo el mínimo de ${n(vmin, 1)} V.`);
-  if (Vc > vmax) hallazgos.push(`Con carga sube a ${n(Vc, 0)} V: si al conectar carga la tensión sube, piensa en neutro abierto en una instalación trifásica.`);
+  if (V0 < vmin) hallazgos.push(`Sin carga ya hay ${n(V0)} V, bajo el mínimo de ${n(vmin, 1)} V: la red llega baja. Mide en otras casas y haz el reclamo a la distribuidora.`);
+  if (V0 > vmax) hallazgos.push(`Sin carga hay ${n(V0)} V, sobre el máximo de ${n(vmax, 1)} V.`);
+  if (Vc < vmin) hallazgos.push(`Con carga quedan ${n(Vc)} V, bajo el mínimo de ${n(vmin, 1)} V.`);
+  if (Vc > vmax) hallazgos.push(`Con carga sube a ${n(Vc)} V: si al conectar carga la tensión sube, piensa en neutro abierto en una instalación trifásica.`);
 
-  // Reparto de la caída entre neutro y fase (orientativo: la tierra sirve de referencia)
+  const falla = dV > 0 && nivel !== 'ok';
   let parteNeutro = null;
-  if (Vnt != null && Vnt >= 0 && dV > 0) parteNeutro = Math.min(1, Vnt / dV);
-  if (parteNeutro != null && Vnt >= 5 && parteNeutro >= 0.5) sospecha = 'neutro';
-  else if (Vlt != null && Vlt > 0 && dV > 0 && V0 - Vlt >= 0.5 * dV) sospecha = 'fase';
-  else if (Vnt != null && Vnt >= 10) sospecha = 'neutro';
+  // Corriente que vuelve por el electrodo en TN-S (neutro de la acometida con alta resistencia)
+  const retornoTierra = tn && Ipe != null && Ipe >= 1 && (!(I > 0) || Ipe >= 0.1 * I);
 
-  if (dV > 0 && nivel !== 'ok') {
-    if (sospecha === 'neutro') hallazgos.push(`Neutro-tierra con carga marca ${n(Vnt, 0)} V: la mayor parte de la caída está en el neutro. Revisa uniones del neutro en tablero, medidor, mufa y concéntrico.`);
-    else if (sospecha === 'fase') hallazgos.push(`Fase-tierra también baja (${n(Vlt, 0)} V): la caída está en la fase o en la red. Revisa bornes de fase, automático general y acometida.`);
+  if (tn) {
+    if (donde === 'tablero' && Vnt != null && Vnt >= 2) hallazgos.push(`En TN-S el neutro y la tierra están unidos en el tablero general: ahí neutro-tierra debería marcar casi 0 V y mide ${n(Vnt)} V. Revisa el puente neutro-tierra y las barras del tablero.`);
+    if (donde === 'enchufe' && Vnt != null && dV > 0) parteNeutro = Math.min(1, Vnt / dV);
+    if (retornoTierra) sospecha = 'neutro-acometida';
+    else if (donde === 'enchufe' && Vnt != null && Vnt >= 5 && parteNeutro >= 0.4) sospecha = 'neutro-circuito';
+    else if (falla && Ipe != null && Ipe < 1) sospecha = 'fase';
+  } else {
+    if (Vnt != null && Vnt >= 0 && dV > 0) parteNeutro = Math.min(1, Vnt / dV);
+    if (parteNeutro != null && Vnt >= 5 && parteNeutro >= 0.5) sospecha = 'neutro';
+    else if (Vlt != null && Vlt > 0 && dV > 0 && V0 - Vlt >= 0.5 * dV) sospecha = 'fase';
+    else if (Vnt != null && Vnt >= 10) sospecha = 'neutro';
+  }
+
+  if (falla) {
+    if (sospecha === 'neutro-acometida') hallazgos.push(`Con carga circulan ${n(Ipe, 1)} A por la bajada a tierra: parte de la corriente está volviendo por el electrodo porque el neutro de la acometida (concéntrico, mufa o medidor) tiene alta resistencia o está cortado. Las masas de la casa pueden quedar con tensión.`);
+    else if (sospecha === 'neutro-circuito') hallazgos.push(`Neutro-tierra en el enchufe marca ${n(Vnt)} V con carga: la caída está en el neutro de ese circuito. Revisa sus uniones y el borne del neutro en el tablero.`);
+    else if (sospecha === 'neutro') hallazgos.push(`Neutro-tierra con carga marca ${n(Vnt)} V: la mayor parte de la caída está en el neutro. Revisa uniones del neutro en tablero, medidor, mufa y concéntrico.`);
+    else if (sospecha === 'fase') hallazgos.push(tn ? 'Casi no circula corriente por la bajada a tierra: el neutro de la acometida conduce bien. La caída está en la fase, en un conductor delgado o en la red.' : `Fase-tierra también baja (${n(Vlt)} V): la caída está en la fase o en la red. Revisa bornes de fase, automático general y acometida.`);
+    else if (tn && Ipe == null) hallazgos.push('En TN-S, para saber si es el neutro de la acometida, mide con pinza la bajada al electrodo con la carga encendida: más de 1 A indica que la corriente vuelve por tierra.');
     if (donde === 'empalme') hallazgos.push('Mediste en la salida del medidor: la falla está en la acometida o en la red. No la intervengas, es de la distribuidora.');
     else hallazgos.push('Repite la medición en la salida del medidor: si allí no baja, la falla está entre el medidor y el tablero.');
   }
@@ -340,8 +362,8 @@ export function analizarTension({ V0, Vc, I, Vlt, Vnt, donde = 'tablero', rural 
     else if (Z > 0.5) hallazgos.push(`La impedancia aparente del lazo es ${n(Z, 2)} Ω: algo alta, revisa conexiones y largo de la acometida.`);
   }
   if (dV > 0 && I > 0 && Z != null) {
-    const P = (dV * I) / 1000;
-    if (P >= 0.1) hallazgos.push(`En las uniones y conductores se están perdiendo unos ${n((P * 1000), 0)} W en calor: eso es lo que quema el neutro.`);
+    const P = dV * I;
+    if (P >= 100) hallazgos.push(`En las uniones y conductores se están perdiendo unos ${n(P)} W en calor: eso es lo que quema el neutro.`);
   }
   return { dV, pct, nivel, Z, vmin, vmax, sospecha, parteNeutro, hallazgos };
 }

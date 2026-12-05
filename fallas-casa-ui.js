@@ -53,35 +53,46 @@ function guia(app, setTitle) {
 
 function tension(app, setTitle) {
   setTitle('Tensión con carga');
-  const v = st.tension ||= { donde: 'tablero', rural: 'no' };
+  const v = st.tension ||= {};
+  v.esquema ||= 'TN-S'; v.donde ||= 'tablero'; v.rural ||= 'no';
+  const tn = v.esquema !== 'TT';
   const campo = (k, label, hint) => `<label class="field"><span>${label}</span><input inputmode="decimal" data-in="${k}" value="${String(v[k] ?? '').replace(/"/g, '')}"><small>${hint}</small></label>`;
-  app.innerHTML = `<p class="intro">Mide sin carga y luego con la carga grande encendida (hervidor, horno, estufa). Con fase-tierra y neutro-tierra la app te dice si la caída está en el neutro, en la fase o en la red.</p>
+  const seg = (k, ops) => `<div class="seg" data-seg="${k}">${ops.map(([x, l]) => `<button type="button" data-v="${x}" class="${v[k] === x ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  app.innerHTML = `<p class="intro">Mide sin carga y luego con la carga grande encendida (hervidor, horno, estufa). Con la corriente por la tierra o la tensión neutro-tierra, la app te dice si la caída está en el neutro, en la fase o en la red.</p>
     <form class="calc" autocomplete="off" onsubmit="return false">
-      <div class="seg" data-seg="donde"><button type="button" data-v="tablero" class="${v.donde === 'tablero' ? 'on' : ''}">En el tablero</button><button type="button" data-v="empalme" class="${v.donde === 'empalme' ? 'on' : ''}">Salida del medidor</button></div>
+      <label class="field"><span>Esquema de tierra</span>${seg('esquema', [['TN-S', 'TN-S (neutralización)'], ['TT', 'TT']])}</label>
+      <label class="field"><span>Dónde mides</span>${seg('donde', [['enchufe', 'Enchufe'], ['tablero', 'Tablero general'], ['empalme', 'Salida medidor']])}</label>
       ${campo('V0', 'Fase-neutro sin carga (V)', 'Por ejemplo 220')}
       ${campo('Vc', 'Fase-neutro con carga (V)', 'Por ejemplo 180')}
       ${campo('I', 'Corriente con carga (A)', 'Opcional: con pinza en la fase')}
-      ${campo('Vlt', 'Fase-tierra con carga (V)', 'Opcional')}
-      ${campo('Vnt', 'Neutro-tierra con carga (V)', 'Opcional: es la medición que delata el neutro')}
-      <div class="seg" data-seg="rural"><button type="button" data-v="no" class="${v.rural !== 'si' ? 'on' : ''}">Zona urbana (±7,5 %)</button><button type="button" data-v="si" class="${v.rural === 'si' ? 'on' : ''}">Rural (±10 %)</button></div>
+      ${tn ? campo('Ipe', 'Corriente en la bajada a tierra con carga (A)', 'Pinza en el conductor que va al electrodo: es la medición que delata el neutro de la acometida en TN-S') : campo('Vlt', 'Fase-tierra con carga (V)', 'Opcional')}
+      ${campo('Vnt', 'Neutro-tierra con carga (V)', tn ? 'Opcional: en un enchufe muestra la caída del neutro de ese circuito' : 'Opcional: es la medición que delata el neutro')}
+      <label class="field"><span>Zona</span>${seg('rural', [['no', 'Urbana (±7,5 %)'], ['si', 'Rural (±10 %)']])}</label>
     </form>
     <div id="fc-res"></div>
     <section class="result"><h4>Cómo leer las mediciones</h4>
+      ${tn ? `<p class="note">En neutralización (TN-S) el neutro y la tierra de protección se unen en el tablero principal y en el electrodo (RIC N°05, 6.4.3). Por eso en el tablero general neutro-tierra marca casi 0 V aunque el neutro de la acometida esté malo, y fase-tierra baja igual que fase-neutro.</p>
+      <table class="grid"><tr><th>Con carga</th><th>Lo más probable</th></tr>
+      <tr><td>Circula corriente por la bajada a tierra (más de 1 A)</td><td>Neutro de la acometida, mufa o medidor con mala conexión o cortado</td></tr>
+      <tr><td>Neutro-tierra sube en un enchufe, pero no en el tablero</td><td>Neutro del circuito con mala conexión</td></tr>
+      <tr><td>Neutro-tierra distinto de 0 en el tablero general</td><td>Falta o está suelto el puente neutro-tierra</td></tr>
+      <tr><td>Sin corriente por tierra y baja igual en la salida del medidor</td><td>Fase de la acometida o red: reclamo a la distribuidora</td></tr>
+      <tr><td>Al conectar carga una fase sube y otra baja</td><td>Neutro abierto en trifásico: peligro de sobretensión</td></tr></table>`
+    : `<p class="note">En TT la tierra de la casa es independiente del neutro (RIC N°05, 6.5.1), así que sirve de referencia para ver dónde cae la tensión.</p>
       <table class="grid"><tr><th>Con carga</th><th>Lo más probable</th></tr>
       <tr><td>Fase-tierra ≈ 220 V y neutro-tierra sube</td><td>Neutro con mala conexión o cortado</td></tr>
       <tr><td>Fase-tierra baja y neutro-tierra ≈ 0 V</td><td>Unión floja en la fase, conductor delgado o red baja</td></tr>
       <tr><td>Baja igual en la salida del medidor</td><td>Acometida o red: reclamo a la distribuidora</td></tr>
-      <tr><td>Baja también en casas vecinas</td><td>Red o transformador de la distribuidora</td></tr>
-      <tr><td>Al conectar carga una fase sube y otra baja</td><td>Neutro abierto en trifásico: peligro de sobretensión</td></tr></table>
-      <p class="note">La tierra se usa como referencia: en esquemas TT la lectura es orientativa porque la tierra de la casa no está unida al neutro. Confirma siempre encontrando la unión caliente o dañada.</p>
-      ${ref('RIC N°03, 5.1.3 (caída máxima 3 % en alimentadores y 5 % total); NT de Calidad de Servicio para Sistemas de Distribución, art. 3-1.')}</section>
+      <tr><td>Al conectar carga una fase sube y otra baja</td><td>Neutro abierto en trifásico: peligro de sobretensión</td></tr></table>`}
+      <p class="note">Si también baja en las casas vecinas, es la red o el transformador de la distribuidora. Confirma siempre encontrando la unión caliente o dañada.</p>
+      ${ref('RIC N°05, 6.4.3 y 6.5.1 (esquemas TN-S y TT); RIC N°03, 5.1.3 (caída máxima 3 % en alimentadores y 5 % total); NT de Calidad de Servicio para Sistemas de Distribución, art. 3-1.')}</section>
     <p><a href="#/fallas-casa?f=baja-con-carga">‹ Volver a la guía: la tensión baja al encender artefactos</a></p>`;
   const res = app.querySelector('#fc-res');
   const pintar = () => {
-    const r = F.analizarTension({ V0: num(v.V0), Vc: num(v.Vc), I: num(v.I), Vlt: num(v.Vlt), Vnt: num(v.Vnt), donde: v.donde, rural: v.rural === 'si' });
+    const r = F.analizarTension({ V0: num(v.V0), Vc: num(v.Vc), I: num(v.I), Vlt: tn ? null : num(v.Vlt), Ipe: tn ? num(v.Ipe) : null, Vnt: num(v.Vnt), esquema: v.esquema, donde: v.donde, rural: v.rural === 'si' });
     if (!r) { res.innerHTML = '<p class="note">Ingresa al menos la tensión sin carga y con carga.</p>'; return; }
     const est = { ok: ['ok', '✅ Caída normal'], atencion: ['warn', '⚠️ Caída alta'], falla: ['bad', '⛔ Caída excesiva: hay falla'] }[r.nivel];
-    const sosp = { neutro: '🔎 Sospecha: el neutro', fase: '🔎 Sospecha: la fase o la red' }[r.sospecha] || '';
+    const sosp = { neutro: '🔎 Sospecha: el neutro', 'neutro-acometida': '🔎 Sospecha: el neutro de la acometida', 'neutro-circuito': '🔎 Sospecha: el neutro del circuito', fase: '🔎 Sospecha: la fase o la red' }[r.sospecha] || '';
     res.innerHTML = `<section class="result">
       <p class="big"><span class="badge ${est[0]}">${est[1]}</span></p>
       <table class="grid"><tr><td>Caída</td><td><b>${fmt(r.dV)} V (${fmt(r.pct)} %)</b></td></tr>
@@ -95,6 +106,7 @@ function tension(app, setTitle) {
   app.querySelector('form').addEventListener('input', (ev) => { const k = ev.target.dataset.in; if (!k) return; v[k] = ev.target.value; guardar(); pintar(); });
   app.querySelectorAll('[data-seg] button').forEach((b) => b.addEventListener('click', () => {
     const k = b.closest('[data-seg]').dataset.seg; v[k] = b.dataset.v; guardar();
+    if (k === 'esquema') { const y = window.scrollY; tension(app, setTitle); window.scrollTo(0, y); return; }
     b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); pintar();
   }));
   pintar();
