@@ -139,7 +139,7 @@ export function traerDeMisMateriales(b, precios = []) {
   return n;
 }
 
-export const MOTIVOS = { entrada: 'Entrada', salida: 'Salida', ajuste: 'Ajuste por conteo', cotizacion: 'Cotización aceptada', devolucion: 'Devuelto a bodega' };
+export const MOTIVOS = { entrada: 'Entrada', salida: 'Salida', ajuste: 'Ajuste por conteo', cotizacion: 'Cotización aceptada', devolucion: 'Devuelto a bodega', compra: 'Compra', 'compra-anulada': 'Compra eliminada' };
 
 export function textoCambios(cambios) {
   const sal = cambios.filter((x) => x.cant < 0).length; const vol = cambios.filter((x) => x.cant > 0).length;

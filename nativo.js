@@ -26,6 +26,24 @@ export async function compartirArchivo(blob, nombre, titulo) {
   await nativo('Share', 'share', { title: titulo, dialogTitle: titulo, files: [uri] });
 }
 
+// Lector de texto del teléfono (ML Kit, sin internet): plugin propio LectorTextoPlugin.java.
+// Devuelve { texto, lineas: [{ t, x, y, w, h }] }. imagen = JPEG en base64 (sin "data:...,").
+export const hayLectorTexto = () => esNativo() && !!window.Capacitor?.isPluginAvailable?.('LectorTexto');
+export const leerTextoFoto = (imagen) => nativo('LectorTexto', 'leer', { imagen });
+
+// Fotos de las facturas de compra: quedan como archivo dentro de la app (no ocupan el espacio de los datos)
+const rutaFoto = (id) => `facturas/${id}.jpg`;
+export async function guardarFotoFactura(id, dataUrl) {
+  await nativo('Filesystem', 'writeFile', { path: rutaFoto(id), data: String(dataUrl).split(',')[1], directory: 'DATA', recursive: true });
+}
+export async function leerFotoFactura(id) {
+  const r = await nativo('Filesystem', 'readFile', { path: rutaFoto(id), directory: 'DATA' });
+  return `data:image/jpeg;base64,${r.data}`;
+}
+export async function borrarFotoFactura(id) {
+  try { await nativo('Filesystem', 'deleteFile', { path: rutaFoto(id), directory: 'DATA' }); } catch { /* no había foto */ }
+}
+
 // Abre un enlace externo: en la app, en la aplicación que corresponda (WhatsApp, navegador)
 export function abrirExterno(url) {
   if (esNativo()) location.href = url;

@@ -156,6 +156,18 @@ Antes de generar el PDF la app recuerda revisar cantidades, precios y datos del 
 
 *Cobros* (atajo en el inicio, en Cotizaciones y en la ficha del cliente) lleva el seguimiento de lo que te pagan por cada obra o proyecto: monto acordado (se toma de la cotización aceptada), facturas, boletas, anticipos y estados de pago con su vencimiento y lo abonado. Muestra lo que te deben en total, lo vencido, lo que falta por cobrar y lo cobrado en el mes, y arma un recordatorio de cobro por WhatsApp. Es un control personal: no emite documentos tributarios. Lógica en `cobros.js`, pantallas en `cobros-ui.js`.
 
+## Facturas de compra
+
+*Mi negocio › Facturas de compra* lleva lo que compras a tus proveedores. Cada factura, boleta o nota de crédito se ingresa con **📷 Tomar foto**, **⬆️ Subir foto** o **＋ Ingresar a mano**. La foto se lee en el teléfono con ML Kit (el modelo va dentro de la app: sin internet y sin servicios pagados) y abre una pantalla para revisar y corregir proveedor, RUT, N°, fecha, neto, IVA, total y el detalle antes de guardar; lo que no se encontró queda marcado. Si la foto salió de lado, *↻ Girar y leer otra vez*. En el navegador no hay lector: se sube la foto y se completa a mano.
+
+- **Totales:** compras del mes y del año, documentos y proveedores, con buscador (proveedor, N° o material) y filtros por proveedor y tipo.
+- **Bodega:** con la bodega activa, los ítems marcados suman stock al guardar (la nota de crédito descuenta), se ajusta la diferencia si editas la factura y se descuenta si la eliminas. Si el nombre de la factura no es el de tu bodega, eliges el material y la app lo recuerda para la próxima. Con la bodega apagada no se toca nada.
+- **IVA crédito:** por mes de emisión, facturas menos notas de crédito (las boletas no dan crédito). Es referencial: el SII toma el Registro de Compras y Ventas.
+- **Margen por cotización:** cada compra se puede asociar a una cotización. Con factura se compara neto cobrado con neto comprado (las boletas cuentan con IVA); con honorarios o sin documento, todo con IVA. También muestra materiales cobrados frente a comprados.
+- **Precios por proveedor:** precio neto por unidad de cada material en cada compra, el más barato primero.
+
+Las facturas entran en el respaldo; las fotos quedan como archivo dentro de la app (no en el respaldo). Lectura en `lector-factura.js`, lógica en `compras.js`, pantallas en `compras-ui.js` y lector nativo en `android/app/src/main/java/cl/ric/calculadoras/LectorTextoPlugin.java`.
+
 ## Informes de verificación y pruebas
 
 *Informes de verificación* (en Terreno) trae checklists editables con sus mediciones y PDF:
@@ -223,6 +235,7 @@ npm test
 - `unilineal.js`: diagrama unilineal de referencia.
 - `unilineal-fv.js`: diagramas unilineales fotovoltaicos (on-grid y off-grid). `exportar-svg.js`: guarda un SVG como PNG.
 - `cotizacion.js`, `cotizaciones.js`, `pdf-cotizacion.js`: cotizaciones y PDF.
+- `lector-factura.js`, `compras.js`, `compras-ui.js`: facturas de compra (lectura de la foto, IVA crédito, margen y precios).
 - `app.js`: interfaz.
 - `sw.js`, `manifest.webmanifest`: funcionamiento sin conexión e instalación.
 
