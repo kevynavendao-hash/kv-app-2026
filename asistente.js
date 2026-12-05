@@ -484,7 +484,7 @@ function resultado(r, p, ej) {
       <li>Barra de neutro y barra de tierra de protección. En esquema TN-S (neutralización) se unen solo en este tablero, antes de los diferenciales; aguas abajo el neutro y la tierra no se vuelven a tocar.</li>
       <li><b>Gabinete</b>: ${r.tablero.modulos} módulos usados + 25% de reserva = ${r.tablero.modulosConReserva} → gabinete de ${r.tablero.gabinete} módulos.</li>
     </ul>
-    <p class="note">Máximo 3 circuitos por diferencial, y el diferencial debe ser mayor o igual a la protección de arriba o a la suma de los automáticos que alimenta. La curva de la general se define con el estudio de selectividad (RIC N°10 indica D o K como referencia).</p>
+    <p class="note">Máximo 3 circuitos por diferencial, sin que uno solo cubra toda la instalación, y el diferencial debe ser mayor o igual a la protección de arriba o a la suma de los automáticos que alimenta. La curva de la general se define con el estudio de selectividad (RIC N°10 indica D o K como referencia).</p>
     <p class="note">Tierra de servicio: máximo 20 Ω. Con TN-S se acepta hasta 80 Ω si la instalación es de 10 kW o menos, la general corta fase y neutro, el alimentador tiene un diferencial de 300 mA (selectivo, tipo S) y todos los circuitos tienen 30 mA (RIC N°06, 6.2.1).</p>
     <p class="ref">📘 RIC N°10, 5.1.3.5 a 5.1.3.7, 5.1.4.2 y 5.2 f. RIC N°05, 6.4.3. RIC N°06, 6.1 y 6.2. RIC N°02, 6.1.16.3 (reserva de 25%).</p>
   </div>

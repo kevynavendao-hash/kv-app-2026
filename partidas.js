@@ -2,6 +2,9 @@
 // (con su referencia) y arma la mano de obra y los materiales con precios de referencia editables.
 import { corrienteDesdePotencia, caidaTension, seccionNormalizada, seccionPorCorriente, dimensionarDucto, corrienteMotor, SECCIONES_MM2 } from './calc.js';
 
+// Diferenciales mínimos para n circuitos: hasta 3 por diferencial, y si agrupa varios no puede cubrir toda la instalación (RIC N°10, 5.1.3.7)
+export const difsMinimos = (n) => (n <= 1 ? n : Math.max(2, Math.ceil(n / 3)));
+
 const num = (v) => { const x = Number(String(v ?? '').trim().replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 const red = (x, d = 2) => Math.round(x * 10 ** d) / 10 ** d;
 const coma = (x) => String(x).replace('.', ',');
@@ -237,7 +240,7 @@ export const PARTIDAS = [
       const cAlum = Math.max(nc ? 1 : 0, Math.ceil((nc * 100) / (0.9 * 10 * 220)));
       const cEnch = Math.max(ne ? 1 : 0, Math.ceil((ne * 250) / (0.9 * 16 * 220)));
       const circ = cAlum + cEnch + (v.cocina ? 1 : 0);
-      const difs = Math.ceil(circ / 3);
+      const difs = difsMinimos(circ);
       const k = { embutido: 'punto_embutido', tabique: 'punto_tabique', vista: 'punto_vista' }[v.tipo] || 'punto_embutido';
       A.add(k, pts);
       A.add('circuito_nuevo', circ);
@@ -299,7 +302,7 @@ export const PARTIDAS = [
     calc(v, A) {
       const nc = Math.round(num(v.circuitos)); if (!nc) return null;
       const tri = v.sistema === 'tri';
-      const nd = v.difs === '' || v.difs == null ? Math.ceil(nc / 3) : Math.round(num(v.difs));
+      const nd = v.difs === '' || v.difs == null ? (v.trabajo === 'ampliar' ? Math.ceil(nc / 3) : difsMinimos(nc)) : Math.round(num(v.difs));
       const mods = Math.ceil((nc + nd * (tri ? 4 : 2) + (tri ? 4 : 2)) * (v.reserva ? 1.25 : 1));
       const modsStd = [8, 12, 18, 24, 36, 48, 54, 72].find((m) => m >= mods) || mods;
       if (v.trabajo === 'cambio') A.add('tablero_cambio', 1); else if (v.trabajo === 'nuevo') A.add('tablero_armado', 1);
@@ -315,7 +318,7 @@ export const PARTIDAS = [
           ['Diferenciales', `${nd} de 30 mA, máximo 3 circuitos por diferencial`, 'RIC N°10 5.1.3.5 y 5.1.3.7'],
           ['Rotulación', 'Cuadro indicador con número y función de cada circuito, y rotulado de cada protección', 'RIC N°02 5.3.6.1 y 5.3.7'],
         ],
-        alertas: nd * 3 < nc ? ['Hay más de 3 circuitos por diferencial (RIC N°10 5.1.3.7).'] : [],
+        alertas: [...(nd * 3 < nc ? ['Hay más de 3 circuitos por diferencial (RIC N°10 5.1.3.7).'] : []), ...(v.trabajo !== 'ampliar' && nd === 1 && nc > 1 ? ['Un solo diferencial para todos los circuitos: si agrupa varios circuitos no puede cubrir el 100 % de la instalación (RIC N°10 5.1.3.7). Usa al menos 2.'] : [])],
         descripcion: `${{ cambio: 'Cambio de tablero', nuevo: 'Tablero nuevo', ampliar: 'Ampliación de tablero' }[v.trabajo]} ${tri ? 'trifásico' : 'monofásico'} con ${nc} circuitos y ${nd} diferencial${nd > 1 ? 'es' : ''} de 30 mA, rotulado según RIC N°02.`,
       };
     },

@@ -46,15 +46,16 @@ export function minimosRecinto(tipoInst, r) {
     if (r.tipo === 'cocina') out.enchufes = 3;
     if (r.tipo === 'lavadero') out.enchufes = 1;
     out.ref = 'RIC N°10, 5.2.3';
-  } else if (tipoInst === 'oficina' || r.tipo === 'oficina') {
+  } else if (r.tipo === 'oficina' || (tipoInst === 'oficina' && ['local', 'sala', 'estar'].includes(r.tipo))) {
     if (area) out.enchufes = area < 40 ? Math.ceil(perim / 6) : 5 + 3 * Math.ceil((area - 40) / 40);
     out.ref = 'RIC N°10, 5.3';
   } else if (tipoInst === 'comercio' && r.tipo === 'local') {
     if (area) out.enchufes = Math.max(3, Math.ceil(area / 15));
     out.ref = 'RIC N°10, 5.3';
   } else if (r.tipo === 'aula') {
-    if (area) out.enchufes = Math.ceil(area / 5);
-    out.ref = 'RIC N°11, 4.3.6 (recintos educacionales)';
+    // Salas de clases: mínimo 3 enchufes triples (4.3.3); el punto 4.3.6 (1 cada 5 m²) excluye las salas de clases
+    out.enchufes = 3;
+    out.ref = 'RIC N°11, 4.3.3 (salas de clases)';
   }
   if (r.tipo === 'bano') out.notas.push('Respeta los volúmenes 0 a 3 del baño: sin enchufes ni interruptores en volúmenes 0, 1 y 2, y equipos IPX4 en volúmenes 1 y 2 (RIC N°11, sección 6).');
   if (r.tipo === 'exterior') out.notas.push('Equipos exteriores IP44 bajo alero e IP54 expuestos a la lluvia, con protección UV si les da el sol (RIC N°10, 5.2.4).');
@@ -490,9 +491,16 @@ export function calcularInstalacion(p) {
   const DIFS = [25, 40, 63, 80, 100];
   const diferenciales = [];
   const pendientes = tri ? ['L1', 'L2', 'L3'].flatMap((f) => circuitos.filter((c) => c.fase === f)).concat(circuitos.filter((c) => !c.fase)) : [...circuitos];
+  // Si un diferencial agrupa varios circuitos, no puede cubrir el 100 % de la instalación (5.1.3.7):
+  // con 3 circuitos o menos se reparten en al menos dos diferenciales.
+  const maxPorDif = circuitos.length > 1 ? Math.min(3, circuitos.length - 1) : 1;
   while (pendientes.length) {
     const fase = pendientes[0].fase;
-    const n = pendientes.slice(0, 3).filter((c) => c.fase === fase).length;
+    // Recintos educacionales: cada circuito de enchufes con su propio diferencial (RIC N°11, 4.3.5)
+    const educ = recintos.some((r) => r.tipo === 'aula');
+    const dedicado = (c) => educ && conEnchufes(c);
+    let n = dedicado(pendientes[0]) ? 1 : pendientes.slice(0, maxPorDif).filter((c) => c.fase === fase).length;
+    if (n > 1) n = pendientes.slice(0, n).findIndex(dedicado) > 0 ? pendientes.slice(0, n).findIndex(dedicado) : n;
     let grupo = pendientes.splice(0, n);
     const req = (g) => Math.min(g.reduce((a, c) => a + c.In, 0), InGeneral ?? Infinity);
     while (grupo.length > 1 && !DIFS.find((d) => d >= req(grupo))) pendientes.unshift(grupo.pop());
@@ -517,7 +525,8 @@ export function calcularInstalacion(p) {
 
   if (!p.largoCircuito) avisos.push('No indicaste el largo típico de los circuitos; se usaron 15 m para la caída de tensión.');
   if (p.tipo === 'vivienda') avisos.push('Esquema de tierra TN-S, protección general con corte omnipolar y diferencial de 30 mA en todos los circuitos (RIC N°10, 5.2).');
-  avisos.push('El tablero no puede ir en dormitorios, baños, lavaderos ni cocinas (RIC N°10, 5.1.3.2).');
+  avisos.push('El tablero no puede ir en dormitorios, baños, lavaderos, closets no destinados a uso eléctrico ni lugares de difícil acceso (RIC N°10, 5.1.3.2).');
+  if (recintos.some((r) => r.tipo === 'aula')) avisos.push('Recinto educacional: cada circuito de enchufes lleva su propio diferencial, los de iluminación también van con diferencial, y los enchufes son de alvéolos protegidos (RIC N°11, 4.3.5). En salas de párvulos, mínimo 2 enchufes triples a 1,5 m de altura (4.3.3 y 4.3.4).');
 
   return {
     tipoInfo, Pluz, Penchufes, Pequipos, Ptotal, demanda: dem, kWdem, Idem, Idis, InGeneral, Vsis,

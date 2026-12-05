@@ -199,7 +199,7 @@ const CALCS = [
     id: 'conductor', icon: '🧵', titulo: 'Sección de conductor', sub: 'RIC N°04 · Tablas 4.4, 4.6, 4.7',
     fields: [
       sistemaField,
-      { id: 'uso', label: 'Uso', type: 'select', options: [['circuito', 'Circuito final (mín. 1,5 mm²)'], ['subalimentador', 'Subalimentador (mín. 2,5 mm²)'], ['alimentador', 'Alimentador (mín. 4 mm²)'], ['motor3hp', 'Motor sobre 3 HP (mín. 2,5 mm²)']], def: 'circuito' },
+      { id: 'uso', label: 'Uso', type: 'select', options: [['circuito', 'Circuito de iluminación (mín. 1,5 mm²)'], ['enchufes', 'Circuito de enchufes o mixto (mín. 2,5 mm²)'], ['subalimentador', 'Subalimentador (mín. 2,5 mm²)'], ['alimentador', 'Alimentador (mín. 4 mm²)'], ['motor3hp', 'Motor sobre 3 HP (mín. 2,5 mm²)']], def: 'circuito' },
       { id: 'I', label: 'Corriente de diseño (A)', hint: 'Para motores usa 1,25 × In (calculadora de motores).' },
       { id: 'V', label: 'Tensión (V)', def: '220' },
       { id: 'L', label: 'Largo (m)' },
@@ -230,7 +230,7 @@ const CALCS = [
         <tr><td>Caída con esta sección</td><td>${fmt(r.caida.pct)} %</td></tr>
         <tr><td>Conductor de protección</td><td>${sl(r.Spe)}</td></tr></table>
         <p class="formula">Ic = It · fn · ft ≥ I</p>
-        ${ref('RIC N°04 tablas 4.4, 4.6 y 4.7, punto 6.2.6. RIC N°03 punto 5.1.2 (mínimos). RIC N°06 anexo 6.7 (protección).')}
+        ${ref('RIC N°04 tablas 4.4, 4.6 y 4.7, punto 6.2.6. RIC N°04 punto 5.4 y RIC N°03 punto 5.1.2 (mínimos). RIC N°06 anexo 6.7 (protección).')}
         <p class="note">La protección del circuito debe quedar entre la corriente de diseño y Ic (usa la calculadora de protecciones).</p>`;
     },
   },

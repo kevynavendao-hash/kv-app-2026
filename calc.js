@@ -147,7 +147,7 @@ export function seccionProteccion(S) {
 export function dimensionarConductor(p) {
   const porCorriente = seccionPorCorriente(p);
   const porCaida = seccionPorCaida({ ...p, pctMax: p.pctMax });
-  const minimo = p.uso === 'alimentador' ? 4 : p.uso === 'subalimentador' ? 2.5 : p.uso === 'motor3hp' ? 2.5 : 1.5;
+  const minimo = p.uso === 'alimentador' ? 4 : ['subalimentador', 'enchufes', 'motor3hp'].includes(p.uso) ? 2.5 : 1.5; // RIC N°04 5.4, RIC N°03 5.1.2, RIC N°07 5.5.1
   const candidatos = [porCorriente?.S, porCaida.Snorm, minimo].filter((x) => x != null);
   const lista = p.lista || SECCIONES;
   const S = porCorriente && porCaida.Snorm ? seccionNormalizada(Math.max(...candidatos), lista) : null;
