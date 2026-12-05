@@ -115,6 +115,8 @@ export function vistaMemoria(host, state, save, setTitle) {
         <div class="result memo-r" id="r-bd"></div>`)}
       ${det('ti', '6. Puesta a tierra', `${sel('Electrodo', 'tierra.electrodo', Object.entries(M.ELECTRODOS), 'data-re')}
         <label class="chk"><input type="checkbox" data-p="tierra.subestacion" ${ti.subestacion ? 'checked' : ''}> La instalación tiene subestación propia (exige 5 Ω, RIC N°06, 6.7.3)</label>
+        <label class="chk"><input type="checkbox" data-p="tierra.cond62" ${ti.cond62 ? 'checked' : ''}> Esquema TN-S (neutralización) que cumple el punto 6.2 del RIC N°06: tierra de servicio hasta 80 Ω</label>
+        <p class="min">6.2.1: hasta 10 kW, general omnipolar, alimentadores con diferencial de 300 mA y todos los circuitos con 30 mA. 6.2.2: disyuntor omnipolar y protección contra sobretensiones permanentes (UNE-EN 50550) y transitorias (IEC 61643-11) en todos los tableros.</p>
         <h4>Mediciones Schlumberger${malla ? '' : ' (opcional)'}</h4>
         ${(ti.med || []).map((f, j) => `<div class="memo-fila">${inp(j ? '' : 'n', `tierra.med.${j}.n`)}${inp(j ? '' : 'a (m)', `tierra.med.${j}.a`)}${inp(j ? '' : 'R (Ω)', `tierra.med.${j}.R`)}<button type="button" class="del" data-del="tierra.med.${j}" aria-label="Quitar">✕</button></div>`).join('')}
         <button type="button" class="add" data-add="tierra.med">+ Medición</button>

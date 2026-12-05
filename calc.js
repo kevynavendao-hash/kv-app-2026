@@ -199,9 +199,14 @@ export function rangoDisparo({ curva, In }) {
   const c = CURVAS[curva];
   return { Imin: c.min * In, Imax: c.max * In };
 }
-// RIC N°05, 8.7: esquema TT, RA × Ia ≤ UL
+// RIC N°05, 8.7.7.3: esquema TT, RA × Ia ≤ UL
 export function verificarTT({ RA, Ia, UL = 50 }) {
   return { Ut: RA * Ia, RAmax: UL / Ia, cumple: RA * Ia <= UL };
+}
+// RIC N°05, 8.7.6.2: esquema TN (TN-S o neutralización), Zs × Ia ≤ UL.
+// Ia: sensibilidad del diferencial, o corriente de disparo instantáneo del automático (tope de su curva × In).
+export function verificarTN({ Zs, Ia, UL = 50 }) {
+  return { Ut: Zs * Ia, ZsMax: UL / Ia, Ipcc: Zs > 0 ? (220 * 1.06) / Zs : null, cumple: Zs * Ia <= UL };
 }
 
 // ---------- Puesta a tierra (RIC N°06) ----------
