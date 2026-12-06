@@ -246,7 +246,8 @@ export function refsTerreno({ st, save, ref }) {
         <p class="note">Las frecuencias son una recomendación de buena práctica: ajústalas según el fabricante, las horas de uso, el ambiente (polvo, humedad, vibración) y el historial de fallas.</p>
         ${ref('RIC N°17, puntos 5.3, 6.1 y 6.3.2. RIC N°06, punto 12. RIC N°08, puntos 6.9 a 6.11.')}</section>`;
     },
-    despues(el, rehacer) {
+    despues(app, rehacer) {
+      const el = app.querySelector('section'); // se reemplaza en cada render: los eventos no se acumulan
       const s = st()['mant-plan'];
       el.addEventListener('click', (e) => {
         const b = e.target.closest('button[data-equipo]');

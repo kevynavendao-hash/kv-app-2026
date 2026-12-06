@@ -188,3 +188,207 @@ export function faraday({ modo = 'espiras', V, f = 50, B = 1.2, Acm2, V1, N1, N2
   const a = N1 / N2;
   return { a, V2: V1 / a, I1: Number.isFinite(I2) ? I2 / a : null };
 }
+
+// ---------- Circuito mixto escrito como expresión ----------
+// "100 + (220 // 330)": + es serie, // (o |, ∥) es paralelo y tiene prioridad sobre +, como × sobre +.
+// Devuelve un árbol { t: 'R', v, n } | { t: 'S' | 'P', h: [hijos] } con las resistencias numeradas en orden.
+export function leerMixto(txt) {
+  const s = String(txt || '').replace(/∥|\|\||\|/g, '//');
+  const tokens = s.match(/\/\/|\+|\(|\)|[^\s+()/]+/g) || [];
+  let i = 0; let n = 0;
+  const unir = (t, a, b) => ({ t, h: [...(a.t === t ? a.h : [a]), ...(b.t === t ? b.h : [b])] });
+  function factor() {
+    const tok = tokens[i++];
+    if (tok === '(') { const e = suma(); if (tokens[i++] !== ')') throw new Error('Falta cerrar un paréntesis'); return e; }
+    const v = leerValor(tok ?? '');
+    if (!(v > 0)) throw new Error(tok == null ? 'La expresión está incompleta' : `No entiendo "${tok}"`);
+    return { t: 'R', v, n: ++n };
+  }
+  function paralelo() { let a = factor(); while (tokens[i] === '//') { i++; a = unir('P', a, factor()); } return a; }
+  function suma() { let a = paralelo(); while (tokens[i] === '+') { i++; a = unir('S', a, paralelo()); } return a; }
+  try {
+    if (!tokens.length) return null;
+    const arbol = suma();
+    if (i < tokens.length) throw new Error(`Sobra "${tokens[i]}"`);
+    return arbol;
+  } catch (e) { return { error: e.message }; }
+}
+// tipo: 'R' resistencias (Ω), 'C' condensadores (µF) o 'L' bobinas (mH, sin acoplamiento entre ellas).
+// Los condensadores se combinan al revés: en paralelo se suman y en serie se suman sus inversos.
+const zHoja = (tipo, v) => (tipo === 'C' ? 1 / v : v);
+function zArbol(a, tipo) {
+  if (a.t === 'R') return zHoja(tipo, a.v);
+  return a.t === 'S' ? a.h.reduce((s, x) => s + zArbol(x, tipo), 0) : 1 / a.h.reduce((s, x) => s + 1 / zArbol(x, tipo), 0);
+}
+export function reqArbol(a, tipo = 'R') {
+  const z = zArbol(a, tipo);
+  return tipo === 'C' ? 1 / z : z;
+}
+// Reparte la tensión por el árbol. R: V, I y P de cada una. C: V, carga Q (µC) y energía (J).
+// L: V e I en alterna a la frecuencia f (la tensión se reparte en proporción a la reactancia).
+export function resolverArbol(a, V, tipo = 'R', f = 50) {
+  const Req = reqArbol(a, tipo); const hojas = [];
+  (function rep(x, Vx) {
+    if (x.t === 'R') {
+      const v = x.v;
+      if (tipo === 'C') return hojas.push({ n: x.n, C: v, V: Vx, Q: v * Vx, E: 0.5 * v * 1e-6 * Vx * Vx });
+      if (tipo === 'L') { const XL = 2 * Math.PI * f * v / 1000; return hojas.push({ n: x.n, L: v, XL, V: Vx, I: Vx / XL }); }
+      return hojas.push({ n: x.n, R: v, V: Vx, I: Vx / v, P: (Vx * Vx) / v });
+    }
+    const Ix = Vx / zArbol(x, tipo);
+    for (const h of x.h) rep(h, x.t === 'P' ? Vx : Ix * zArbol(h, tipo));
+  })(a, V > 0 ? V : 0);
+  const out = { Req, ramas: V > 0 ? hojas : null };
+  if (!(V > 0)) return out;
+  if (tipo === 'C') return { ...out, Q: Req * V, E: 0.5 * Req * 1e-6 * V * V };
+  if (tipo === 'L') { const XL = 2 * Math.PI * f * Req / 1000; return { ...out, XL, I: V / XL }; }
+  return { ...out, I: V / Req, P: (V * V) / Req };
+}
+export function textoArbol(a, raiz = true, letra = 'R') {
+  if (a.t === 'R') return `${letra}${a.n}`;
+  const t = a.h.map((x) => textoArbol(x, false, letra)).join(a.t === 'S' ? ' + ' : ' ∥ ');
+  return raiz ? t : `(${t})`;
+}
+
+// Escribe el árbol como expresión: 4700 → "4,7k"
+export function valorTexto(v) {
+  const [d, s] = v >= 1e6 ? [v / 1e6, 'M'] : v >= 1e3 ? [v / 1e3, 'k'] : [v, ''];
+  return `${String(Math.round(d * 1000) / 1000).replace('.', ',')}${s}`;
+}
+export function arbolATexto(a, dentro = false) {
+  if (!a) return '';
+  if (a.t === 'R') return valorTexto(a.v);
+  const t = a.h.map((x) => arbolATexto(x, true)).join(a.t === 'S' ? ' + ' : ' // ');
+  return dentro ? `(${t})` : t;
+}
+const aplanar = (a) => {
+  if (a.t === 'R') return a;
+  const h = a.h.map(aplanar).flatMap((x) => (x.t === a.t ? x.h : [x]));
+  return h.length === 1 ? h[0] : { t: a.t, h };
+};
+const hojas = (a) => (a.t === 'R' ? [a] : a.h.flatMap(hojas));
+
+// Arma el circuito paso a paso. op: 'serie' | 'paralelo' (junto a la resistencia n, o a todo el circuito si n es 0),
+// 'cambiar', 'quitar'. Devuelve { arbol, sel } con sel = número de la resistencia nueva o editada.
+export function editarArbol(arbol, op, n, v) {
+  if (!arbol) return op === 'serie' || op === 'paralelo' ? (v > 0 ? { arbol: { t: 'R', v, n: 1 }, sel: 1 } : null) : null;
+  const a = structuredClone(arbol);
+  const nuevo = { t: 'R', v, nuevo: true };
+  let raiz = a;
+  if ((op === 'serie' || op === 'paralelo') && !(v > 0)) return null;
+  if (op === 'cambiar' && !(v > 0)) return null;
+  if (!n && (op === 'serie' || op === 'paralelo')) raiz = { t: op === 'serie' ? 'S' : 'P', h: [a, nuevo] };
+  else {
+    const camino = [];
+    const buscar = (x) => { if (x.t === 'R') return x.n === n; for (let i = 0; i < x.h.length; i++) { camino.push([x, i]); if (buscar(x.h[i])) return true; camino.pop(); } return false; };
+    if (!buscar(a)) return null;
+    const [padre, i] = camino[camino.length - 1] || [];
+    const hoja = padre ? padre.h[i] : a;
+    if (op === 'cambiar') { hoja.v = v; hoja.nuevo = true; }
+    else if (op === 'quitar') {
+      if (!padre) return { arbol: null, sel: 0 };
+      padre.h.splice(i, 1);
+    } else {
+      const t = op === 'serie' ? 'S' : 'P';
+      if (padre && padre.t === t) padre.h.splice(i + 1, 0, nuevo);
+      else if (padre) padre.h[i] = { t, h: [hoja, nuevo] };
+      else raiz = { t, h: [hoja, nuevo] };
+    }
+  }
+  raiz = aplanar(raiz);
+  let sel = 0;
+  hojas(raiz).forEach((h, k) => { h.n = k + 1; if (h.nuevo) { sel = k + 1; delete h.nuevo; } });
+  return { arbol: raiz, sel };
+}
+
+// Reducción paso a paso: junta primero los grupos más internos.
+export function pasosReq(arbol, tipo = 'R') {
+  const pasos = [];
+  let letra = 0;
+  const nombre = (x) => x.nombre || `${tipo}${x.n}`;
+  // R y L: en serie se suman. C: en paralelo se suman. En el otro caso, se suman los inversos.
+  const comb = (t, vs) => ((t === 'S') !== (tipo === 'C') ? vs.reduce((s, v) => s + v, 0) : 1 / vs.reduce((s, v) => s + 1 / v, 0));
+  (function red(x) {
+    if (x.t === 'R') return x;
+    const h = x.h.map(red);
+    const valor = comb(x.t, h.map((c) => c.v));
+    const nom = `${tipo}${letra < 26 ? String.fromCharCode(97 + letra) : letra + 1}`; // Ra, Rb, Rc…
+    letra++;
+    pasos.push({ tipo: x.t === 'S' ? 'serie' : 'paralelo', partes: h.map((c) => [nombre(c), c.v]), nombre: nom, v: valor });
+    return { t: 'R', v: valor, nombre: nom };
+  })(arbol);
+  return pasos;
+}
+
+// ---------- Red armada por el usuario: análisis nodal (MNA) ----------
+// elementos: [{ tipo: 'R' | 'V' | 'I', a, b, valor }]. Nodos con nombre; 'tierra' es la referencia (0 V).
+// R: entre a y b (Ω). V: fuente de tensión con + en a y − en b (V). I: fuente de corriente que empuja
+// la corriente desde b hacia a por dentro de la fuente, o sea, entrega I al nodo a (A).
+function gauss(M, y) {
+  const n = y.length; const A = M.map((f, i) => [...f, y[i]]);
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let f = c + 1; f < n; f++) if (Math.abs(A[f][c]) > Math.abs(A[p][c])) p = f;
+    if (Math.abs(A[p][c]) < 1e-12) return null;
+    [A[c], A[p]] = [A[p], A[c]];
+    for (let f = 0; f < n; f++) if (f !== c) { const k = A[f][c] / A[c][c]; for (let j = c; j <= n; j++) A[f][j] -= k * A[c][j]; }
+  }
+  return A.map((f, i) => f[n] / f[i]);
+}
+function mna(elementos, nodos, extra = []) {
+  const idx = Object.fromEntries(nodos.map((n, i) => [n, i]));
+  const fuentesV = elementos.filter((e) => e.tipo === 'V');
+  const N = nodos.length + fuentesV.length;
+  const G = Array.from({ length: N }, () => Array(N).fill(0)); const y = Array(N).fill(0);
+  const add = (f, c, v) => { if (f != null && c != null) G[f][c] += v; };
+  for (const e of [...elementos, ...extra]) {
+    const a = idx[e.a]; const b = idx[e.b];
+    if (e.tipo === 'R') { const g = 1 / e.valor; add(a, a, g); add(b, b, g); add(a, b, -g); add(b, a, -g); }
+    if (e.tipo === 'I') { if (a != null) y[a] += e.valor; if (b != null) y[b] -= e.valor; }
+  }
+  fuentesV.forEach((e, k) => {
+    const f = nodos.length + k; const a = idx[e.a]; const b = idx[e.b];
+    if (a != null) { G[a][f] += 1; G[f][a] += 1; }
+    if (b != null) { G[b][f] -= 1; G[f][b] -= 1; }
+    y[f] = e.valor;
+  });
+  const x = gauss(G, y);
+  if (!x) return null;
+  const V = { tierra: 0 }; nodos.forEach((n, i) => { V[n] = x[i]; });
+  return { V, Ifuente: fuentesV.map((_, k) => x[nodos.length + k]) };
+}
+export function resolverRed(elementos, thev = null) {
+  const els = (elementos || []).filter((e) => ['R', 'V', 'I'].includes(e.tipo) && e.a && e.b && e.a !== e.b && Number.isFinite(e.valor) && (e.tipo !== 'R' || e.valor > 0));
+  if (!els.length) return null;
+  const nodos = [...new Set(els.flatMap((e) => [e.a, e.b]))].filter((n) => n !== 'tierra').sort();
+  if (!els.some((e) => e.a === 'tierra' || e.b === 'tierra')) return { error: 'Conecta al menos un elemento al nodo 0 V (referencia).' };
+  const s = mna(els, nodos);
+  if (!s) return { error: 'El circuito no tiene solución única: revisa que no haya nodos sueltos (conectados por un solo lado), fuentes de tensión en paralelo o fuentes de corriente en serie.' };
+  let k = 0;
+  const ramas = els.map((e) => {
+    const Vab = s.V[e.a] - s.V[e.b];
+    // I: corriente que va de a hacia b por fuera de la fuente (por el elemento, en R)
+    if (e.tipo === 'R') return { ...e, Vab, I: Vab / e.valor, P: (Vab * Vab) / e.valor };
+    if (e.tipo === 'V') { const I = s.Ifuente[k++]; return { ...e, Vab, I: -I, P: -Vab * I }; } // P > 0: entrega energía
+    return { ...e, Vab, I: e.valor, P: Vab * e.valor };
+  });
+  // Ley de corrientes: en cada nodo, lo que sale por los elementos suma cero
+  const lck = nodos.map((n) => {
+    let sale = 0;
+    for (const r of ramas) {
+      const Isale = r.tipo === 'R' ? r.I : r.tipo === 'V' ? -r.I : -r.valor; // por la fuente, la corriente sale por a
+      if (r.a === n) sale += Isale;
+      if (r.b === n) sale -= Isale;
+    }
+    return { nodo: n, suma: sale };
+  });
+  const out = { nodos, V: s.V, ramas, lck };
+  if (thev && thev.x && thev.y && thev.x !== thev.y && (s.V[thev.x] != null) && (s.V[thev.y] != null)) {
+    const Vth = s.V[thev.x] - s.V[thev.y];
+    // Rth: fuentes de tensión en cortocircuito (0 V), fuentes de corriente abiertas, y se inyecta 1 A entre x e y
+    const apagadas = els.filter((e) => e.tipo !== 'I').map((e) => (e.tipo === 'V' ? { ...e, valor: 0 } : e));
+    const t = mna(apagadas, nodos, [{ tipo: 'I', a: thev.x, b: thev.y, valor: 1 }]);
+    const Rth = t ? t.V[thev.x] - t.V[thev.y] : Infinity;
+    out.thev = { ...thev, Vth, Rth, IN: Rth > 1e-12 && Number.isFinite(Rth) ? Vth / Rth : null, Pmax: Rth > 1e-12 && Number.isFinite(Rth) ? (Vth * Vth) / (4 * Rth) : null };
+  }
+  return out;
+}

@@ -29,6 +29,7 @@ import { rutaFallasCasa } from './fallas-casa-ui.js';
 import { calcsTerreno, refsTerreno } from './calcs-terreno.js';
 import { calcsAutomatizacion, refsAutomatizacion } from './automatizacion-ui.js';
 import { calcsFundamentos, refsFundamentos } from './fundamentos-ui.js';
+import { refsTableros } from './tableros-ui.js';
 import { vistaManual, seccionAyuda } from './manual.js';
 import { vistaAlumbrado, vistaNormaAplica, vistaEmpalmes, vistaCatastrofe, vistaDeclarar, vistaConexionNB } from './guias-ui.js';
 
@@ -1415,6 +1416,7 @@ const REFS = [
       ${ref('RIC N°04, tablas 4.17 a 4.21.')}</section>`,
   },
   ...refsTerreno({ st: () => state, save: () => save(), ref }),
+  ...refsTableros({ st: () => state, save: () => save(), ref }),
   ...refsAutomatizacion({ ref }),
   ...refsFundamentos({ ref }),
 ];
@@ -1464,7 +1466,7 @@ const PANTALLAS = [
 // Secciones del inicio: se abren y cierran con un toque y la app recuerda cuáles quedaron abiertas.
 // Cada sección tiene una lista de accesos o subgrupos con su propia lista.
 const SECCIONES_INICIO = [
-  { id: 'proyectar', titulo: '🏗️ Proyectar', ids: ['instalacion', 'instalacion-fv', 'memoria'] },
+  { id: 'proyectar', titulo: '🏗️ Proyectar', ids: ['instalacion', 'instalacion-fv', 'arbol-tableros', 'memoria'] },
   { id: 'calculadoras', titulo: '🧮 Calculadoras', grupos: [
     { titulo: 'Básicos', ids: ['basicos', 'ohm'] },
     { titulo: 'Conductores y ductos', ids: ['caida', 'conductor', 'cableprot', 'demanda', 'ducto'] },

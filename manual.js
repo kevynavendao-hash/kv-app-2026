@@ -14,7 +14,7 @@ const tip = (t) => `<p class="man-tip">💡 ${t}</p>`;
 export const GRUPOS_MANUAL = [
   { titulo: 'Para empezar', ids: ['primeros-pasos', 'ajustes', 'respaldo', 'suscripcion'] },
   { titulo: 'Paso a paso', ids: ['flujo-obra', 'pdf'] },
-  { titulo: 'Proyectar', ids: ['instalacion', 'plano', 'instalacion-fv', 'memoria'] },
+  { titulo: 'Proyectar', ids: ['instalacion', 'plano', 'instalacion-fv', 'arbol-tableros', 'memoria'] },
   { titulo: 'Calcular y consultar', ids: ['calculadoras', 'historial', 'motores', 'automatizacion', 'normativa'] },
   { titulo: 'En terreno y ante la SEC', ids: ['terreno', 'informes', 'iviv', 'tramites'] },
   { titulo: 'Mi negocio', ids: ['negocio', 'cotizaciones', 'bodega', 'compras', 'cobros', 'clientes', 'partidas'] },
@@ -186,6 +186,18 @@ export const MANUAL = [
     ])}
     ${tip('Desde Nueva instalación, el botón <b>📐 Abrir en Memoria de cálculo</b> trae el proyecto de una vivienda o local ya armado.')}
     ${ir('memoria', 'Abrir Memoria de cálculo')}`,
+  },
+  {
+    id: 'arbol-tableros', icon: '🌳', titulo: 'Árbol de tableros', rutas: ['arbol-tableros'],
+    html: `<p>Sirve para revisar rápido una instalación con varios tableros: muestra la caída de tensión de cada tramo y la acumulada desde el empalme, la demanda que pasa por cada alimentador y la corriente de cortocircuito en cada tablero.</p>
+    ${pasos([
+      'Abre Proyectar › <b>Árbol de tableros</b>. Viene armado un ejemplo con un tablero general, un subtablero y cuatro circuitos.',
+      'Arriba indica el empalme: trifásico o monofásico, la tensión y la corriente de cortocircuito que informa la distribuidora (o la potencia y Ucc si tienes transformador propio).',
+      'Toca un tablero o circuito para editarlo: nombre, largo, sección, material y potencia. En un tablero usa <b>+ Circuito</b> o <b>+ Subtablero</b> para colgar más cosas de él.',
+      'Cada fila muestra en verde o rojo la caída acumulada: 3 % como máximo hasta cada tablero y 5 % hasta el final de cada circuito (RIC N°03).',
+    ])}
+    ${tip('Si un circuito queda en rojo, mira el % de cada tramo del camino: muchas veces conviene subir la sección del alimentador, porque ayuda a todos los circuitos que cuelgan de él.')}
+    ${ir('arbol-tableros', 'Abrir Árbol de tableros')}`,
   },
   {
     id: 'calculadoras', icon: '🧮', titulo: 'Calculadoras', inicio: 'calculadoras',
