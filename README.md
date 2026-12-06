@@ -226,7 +226,7 @@ Cada punto se marca Cumple, No cumple (con observación) o No aplica. Los puntos
 
 ## Manual de usuario
 
-`#/ayuda`: manual dentro de la app, sin internet. Se abre desde *⚙ Ajustes › Manual de usuario* o con el botón **?** de la barra, que lleva a la sección que explica la pantalla actual (en una calculadora, la resalta en la lista). Tiene índice por temas, buscador sin tildes y flujos paso a paso (una obra de principio a fin, cotizar y descontar stock, informes y PDF, respaldo y escanear facturas). Las listas de pantallas de cada sección del inicio se arman solas desde `SECCIONES_INICIO`, así una pantalla nueva aparece en el manual sin tocarlo. Texto y búsqueda en `manual.js`, pruebas en `tests/manual.test.mjs`.
+`#/ayuda`: manual dentro de la app, sin internet. Se abre desde *⚙ Ajustes › Manual de usuario* o con el botón **?** de la barra, que lleva a la sección que explica la pantalla actual (en una calculadora, la resalta en la lista). Tiene índice por temas, buscador sin tildes y flujos paso a paso (una obra de principio a fin, cotizar y descontar stock, informes y PDF, respaldo y escanear facturas). Las listas de pantallas de cada sección del inicio se arman solas desde `SECCIONES_INICIO`, así una pantalla nueva aparece en el manual sin tocarlo. Incluye *Circuitos y leyes de la electricidad* (armador de circuitos mixtos, Kirchhoff y Thévenin con circuito propio, Joule y Faraday), el *Árbol de tableros*, el *Sondeo eléctrico vertical* y las placas de bornes de motores. Texto y búsqueda en `manual.js`, pruebas en `tests/manual.test.mjs` (los números de ejemplo del manual se comprueban contra las calculadoras).
 
 ## Avisos de resultado referencial
 
