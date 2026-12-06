@@ -450,3 +450,4 @@ html .sec-inicio>summary .grupo-h{margin:0;flex:1}
 .sev-k-pt{width:9px;height:9px;border:0;border-radius:50%;background:var(--pri)}
 .sev-k-aj{border-color:var(--acc)}.sev-k-esc{border-top-style:dashed;border-color:var(--pri)}
 .sev-k-fam{border-top-width:1px;border-color:var(--mute)}.sev-k-mejor{border-color:var(--ok)}
+.bornes-par{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.bornes-par .simb{max-width:250px}.bornes-par figcaption{line-height:1.4}

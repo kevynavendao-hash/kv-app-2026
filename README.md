@@ -85,6 +85,7 @@ Grupo propio en el inicio, pensado para el mantenimiento de motores monofásicos
 - **Aislamiento del motor:** megger corregido a 40 °C, DAR, índice de polarización (IEEE 43) y desbalance de resistencia de bobinas.
 - **Motor monofásico: condensador:** prueba de µF con capacímetro o con tensión y corriente.
 - **Checklist de mantenimiento** (se guarda en el teléfono, con las 5 reglas de oro del RIC N°17) y **Conexiones y planos de mando** (bornes Y/Δ, numeración de contactos, letras IEC 81346 y lectura de una partida directa).
+- **Esquemas de placa de bornes** (en *Conexiones y planos de mando*): dibujos en SVG de la placa de 6 bornes en estrella y triángulo, Dahlander de par constante o variable (Δ/YY, Y/YY) y de potencia constante (YY/Δ) en baja y alta, y motor de dos devanados separados. Cada dibujo muestra a qué bornes llega L1, L2 y L3, las pletinas y los bornes que quedan libres, con marcas IEC 60034-8. Incluye cómo reconocer cada tipo y la protección por cada velocidad (RIC N°07, 5.2.4, 5.3.1 y 5.6.1.7). Datos y dibujo en `bornes.js`, pruebas en `tests/bornes.test.mjs` (revisan la conexión resultante de cada placa).
 
 Lógica en `motores.js`, pruebas en `tests/motores.test.mjs`.
 
