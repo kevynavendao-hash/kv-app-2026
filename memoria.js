@@ -403,7 +403,7 @@ export function ejemploTaller() {
     ],
     cc: { modo: 'transformador', Ured: '6.6', Ikred: '16', Str: '630', ucc: '4', Pcu: '7600', U2: '400', c: '1.05', tramos: [
       { id: uid(), nombre: 'Red a empalme', L: '50', S: '35', x: '0.1' },
-      { id: uid(), nombre: 'Empalme a T.G.', L: '32', S: '53.5', x: '0.09' },
+      { id: uid(), nombre: 'Empalme a T.G.', L: '32', S: '120', x: '0.08' }, // la misma sección que el alimentador del T.G.
     ] },
     bandeja: { ancho: '300', alto: '100', cables: [
       { id: uid(), nombre: 'H07Z1-K 2,5 mm²', D: '4', n: '30' },

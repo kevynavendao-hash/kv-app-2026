@@ -598,7 +598,7 @@ const CALCS = [
         <tr><td>Contactor de triángulo (KM2)</td><td>${fmt(et.triangulo)} A → ${M.contactorAC3(et.triangulo)} A AC-3</td></tr>
         <tr><td>Contactor de estrella (KM3)</td><td>${fmt(et.estrella)} A → ${M.contactorAC3(et.estrella)} A AC-3</td></tr>
         <tr><td>Relé térmico (en el triángulo)</td><td>${fmt(et.termico)} A</td></tr>
-        <tr><td>Placa del motor en red de ${fmt(v.V || 380, 0)} V</td><td>${fmt(v.V || 380, 0)}/${fmt((v.V || 380) * Math.sqrt(3), 0)} V (Δ/Y)</td></tr></table>
+        <tr><td>Placa del motor en red de ${fmt(v.V || 380, 0)} V</td><td>${fmt(v.V || 380, 0)}/${fmt(Math.round(((v.V || 380) * Math.sqrt(3)) / 10) * 10, 0)} V (Δ/Y)</td></tr></table>
         <p class="note">El tiempo en estrella se ajusta hasta que el motor llega a cerca del 80 a 90 % de su velocidad (normalmente 5 a 10 s). KM2 y KM3 nunca deben cerrarse a la vez: llevan enclavamiento eléctrico y, si se puede, mecánico.</p>
         ${ref('RIC N°07, 5.6.3.1 (tipos de partida), 5.6.3.2 (la distribuidora fija la potencia máxima con partida directa, no menos de 3 kW), 5.6.3.5 (el partidor debe poder abrir la corriente de rotor trabado) y 5.6.1.3 (térmico en el triángulo).')}`;
     },
@@ -1058,8 +1058,8 @@ const CALCS = [
       { id: 'IscMppt', label: 'Corriente de cortocircuito máxima por MPPT (A), opcional', hint: 'En la ficha, "Max. short-circuit current". Si la dejas vacía, la Isc se compara con la corriente máxima de entrada.', de: 'modeloInv' },
       guardarField('modeloInv'),
     ],
-    ejemplo: { modeloPanel: 'ja-jam72s30-550', Wp: '550', Voc: '49,9', Vmp: '41,96', Isc: '14', Imp: '13,11', coefVoc: '0,275', coefP: '0,35', Tmin: '-5', Tcel: '70', Ns: '6', Np: '1', nMppt: '2', modeloInv: 'hw-6ktl-l1', Pac: '6', Vmax: '600', mpptMin: '90', mpptMax: '530', ImaxMppt: '13,5', IscMppt: '20' },
-    ejemploTxt: '12 paneles JA Solar de 550 W en dos strings de 6, con un inversor Huawei de 6 kW de dos MPPT.',
+    ejemplo: { modeloPanel: 'ja-jam72s30-550', Wp: '550', Voc: '49,9', Vmp: '41,96', Isc: '14', Imp: '13,11', coefVoc: '0,275', coefP: '0,35', Tmin: '-5', Tcel: '70', Ns: '6', Np: '1', nMppt: '2', modeloInv: 'gw-min6000', Pac: '6', Vmax: '550', mpptMin: '80', mpptMax: '550', ImaxMppt: '13,5', IscMppt: '16,9' },
+    ejemploTxt: '12 paneles JA Solar de 550 W en dos strings de 6, con un inversor Growatt MIN 6000TL-X de 6 kW y dos MPPT.',
     calc(v) {
       if (!v.Wp || !v.Voc || !v.Vmp || !v.Isc || !v.Ns || !v.Pac || !v.Vmax || !v.mpptMin || !v.mpptMax) return null;
       const r = FV.verificarInversor({ ...v, coefVoc: -Math.abs(v.coefVoc ?? 0.28), coefP: -Math.abs(v.coefP ?? 0.35), Tmin: v.Tmin ?? -5, Tcel: v.Tcel ?? 70, Np: v.Np || 1, nMppt: v.nMppt || 1 });
@@ -1166,6 +1166,7 @@ const CALCS = [
           ${a.caida ? `<tr><td>Caída del alimentador (${fmt(v.L)} m) ≤ 3 %</td><td>${fmt(a.caida.pct)} % ${ok(a.caida.pct <= 3)}</td></tr>` : ''}
           <tr><td>Empalme: IRVE + existente</td><td>${fmt(d.instalada + (v.kWExist || 0), 1)} kW</td></tr>
         </table>
+        ${d.demanda > d.instalada + 1e-9 ? `<p class="note">La demanda del alimentador (${fmt(d.demanda, 1)} kW) sale mayor que la potencia instalada con SGC (${fmt(d.instalada, 1)} kW) y no es un error: la potencia instalada (7.5) usa el factor de gestión mínimo del SGC y es la que define el empalme, pero el alimentador se dimensiona con los factores de la tabla 15.1 (9.4.1), cada uno con su mínimo por tramo.</p>` : ''}
         ${v.sgc === 'si' ? '<p class="note">Con SGC se aplican como mínimo los factores de la tabla 15.1 (se usa el menor de cada rango). Sin SGC el factor es 1. Los subalimentadores van con factor 1 (9.4.2).</p>' : '<p class="note">Sin sistema de gestión de carga el factor de demanda es 1 (9.4.1).</p>'}
         <h4>Antes de declarar el TE6 (errores frecuentes de la SEC)</h4>
         <ul class="small">

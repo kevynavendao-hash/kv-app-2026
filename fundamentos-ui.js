@@ -451,7 +451,7 @@ export function refsFundamentos({ ref }) {
         <ul><li>v(t) = Vp · sen(ω · t + φ), con ω = 2π · f. En Chile f = 50 Hz, así que un ciclo dura 20 ms y ω ≈ 314 rad/s.</li>
           <li><b>Valor eficaz (rms):</b> el que produce el mismo calor que una corriente continua del mismo valor. Es el que miden los multímetros y el que se usa en los cálculos: 220 V es eficaz.</li>
           <li><b>Valor peak:</b> Vp = √2 · Vrms. Para 220 V: ${Math.round(o.Vp)} V peak y ${Math.round(o.Vpp)} V peak a peak. La aislación de los equipos debe soportar el peak.</li>
-          <li><b>Valor medio</b> de media onda: 0,637 · Vp (${Math.round(o.Vmed)} V). El de una onda completa es cero.</li>
+          <li><b>Valor medio</b> de un semiciclo: 0,637 · Vp (${Math.round(o.Vmed)} V). El de un ciclo completo es cero.</li>
           <li><b>Desfase:</b> ángulo entre la tensión y la corriente. En una resistencia están en fase; en una bobina la corriente se atrasa 90°; en un condensador se adelanta 90°.</li></ul>
         <h4>Elementos en alterna</h4>
         <table class="grid"><tr><th>Elemento</th><th>Oposición</th><th>Fórmula</th><th>Con la frecuencia</th></tr>

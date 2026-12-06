@@ -43,9 +43,11 @@ export function svgSchlumberger() {
 
 const fmt = (x, d = 1) => Number(x).toLocaleString('es-CL', { maximumFractionDigits: d });
 
-// Ejemplos de sondeo (lecturas ilustrativas, terreno de dos capas: superficie húmeda sobre grava seca)
-const EJ_WENNER = [[1, 9.5], [2, 4.4], [4, 2.6], [8, 1.9], [16, 1.6], [32, 1.1]];
-const EJ_SCHL = [[1, 1, 7.0], [1, 2, 2.6], [1, 4, 1.1], [1, 8, 0.42], [2, 8, 0.27], [2, 16, 0.085]];
+// Ejemplos de sondeo (lecturas ilustrativas, terreno de dos capas: superficie húmeda sobre grava seca).
+// Wenner: lecturas calculadas con un modelo de 55 Ω·m y 5 m sobre 350 Ω·m (redondeadas como en un telurómetro).
+// Schlumberger: se ajustan a 41 Ω·m y 1,9 m sobre 158 Ω·m con 1,6 % de error. Comprobado en tests/ejemplos-reales.
+export const EJ_WENNER = [[1, 8.8], [2, 4.5], [4, 2.6], [8, 1.93], [16, 1.53], [32, 1.11]];
+export const EJ_SCHL = [[1, 1, 7.0], [1, 2, 2.6], [1, 4, 1.1], [1, 8, 0.42], [2, 8, 0.27], [2, 16, 0.085]];
 
 export function guiaMedicion(metodo) {
   if (metodo === 'schl') {
@@ -81,7 +83,7 @@ export function guiaMedicion(metodo) {
     <p class="formula">ρ = 2 · π · a · R</p>
     <h4>Ejemplo de sondeo</h4>
     <table class="grid"><tr><th>a (m)</th><th>Prof. aprox. (m)</th><th>R (Ω)</th><th>ρ (Ω·m)</th></tr>${filas}</table>
-    <p class="note">Cálculo de la segunda fila: ρ = 2 · π · 2 · 4,4 = 55,3 Ω·m. La resistividad sube con la profundidad (de 60 a 221 Ω·m), lo que indica una capa húmeda sobre suelo más seco. Lecturas ilustrativas, no de un terreno real.</p>
+    <p class="note">Cálculo de la segunda fila: ρ = 2 · π · 2 · 4,5 = 56,5 Ω·m. La resistividad sube con la profundidad (de 55 a 223 Ω·m), lo que indica una capa húmeda sobre suelo más seco. Lecturas ilustrativas, no de un terreno real.</p>
   </div>`;
 }
 
