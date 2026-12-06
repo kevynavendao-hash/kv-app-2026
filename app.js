@@ -15,6 +15,7 @@ import { vistaFV } from './fv-ui.js';
 import { vistaRespaldo } from './respaldo.js';
 import * as MF from './modelos-fv.js';
 import * as M from './motores.js';
+import { htmlPlacas } from './bornes.js';
 import * as EV from './ev.js';
 import * as BESS from './bess.js';
 import { rutaCobros } from './cobros-ui.js';
@@ -1345,7 +1346,7 @@ const REFS = [
     },
   },
   {
-    id: 'motor-conexiones', grupo: 'motores', icon: '🔌', titulo: 'Conexiones y planos de mando', sub: 'Bornes Y/Δ, contactos y letras',
+    id: 'motor-conexiones', grupo: 'motores', icon: '🔌', titulo: 'Conexiones y planos de mando', sub: 'Bornes Y/Δ, Dahlander, contactos y letras',
     html: () => `<section class="result">
       <h4>Bornera del motor trifásico (6 bornes)</h4>
       <table class="grid"><tr><th>Conexión</th><th>Puentes</th><th>Red a</th></tr>
@@ -1355,6 +1356,18 @@ const REFS = [
         <li>Placa 380/660 V Δ/Y: en red de 380 V va en <b>triángulo</b>. Sirve para partida estrella-triángulo.</li>
         <li>Para invertir el giro se intercambian dos fases cualquiera de la alimentación.</li>
         <li>En bornes antiguos: U-V-W = X-Y-Z o 1-2-3 / 4-5-6.</li></ul>
+      <h4>Esquemas de placa de bornes</h4>
+      <p class="note">Las pletinas van en color bronce y los bornes punteados quedan libres. Los conductores de red llevan el color del RIC N°04, 5.32 (L1 azul, L2 negro, L3 rojo). Las marcas son las de la IEC 60034-8: en los motores de dos velocidades la cifra va antes de la letra y crece con la velocidad (1U, 1V, 1W baja; 2U, 2V, 2W alta). La posición física de los bornes de dos velocidades cambia según el fabricante: guíate por las marcas y por el esquema de la tapa de la caja de bornes.</p>
+      ${htmlPlacas()}
+      <h4>Motores de dos velocidades: lo que hay que saber</h4>
+      <ul><li><b>Cómo reconocerlos:</b> la placa trae dos velocidades (por ejemplo 1.450/2.900 rpm) y dos corrientes. Dahlander siempre en relación 1:2 (4/2, 8/4 polos); dos devanados en cualquier relación (6/4, 8/6 polos).</li>
+        <li><b>Par constante (Δ/YY):</b> mismo torque en las dos velocidades; la potencia en alta es cerca del doble (cintas, ascensores de carga, máquinas herramienta). <b>Par variable (Y/YY):</b> para ventiladores y bombas centrífugas; en la placa es igual que el de par constante. <b>Potencia constante (YY/Δ):</b> misma potencia en las dos, más torque en baja (tornos, bobinadoras).</li>
+        <li>La placa debe indicar potencia y corriente de cada velocidad (RIC N°07, 5.2.4). El conductor se dimensiona con la mayor de las corrientes (5.3.1), pero cada conexión se protege por separado: un relé térmico por velocidad, ajustado a su corriente (5.3.1 y 5.6.1.7).</li>
+        <li>Los contactores de baja y alta van con enclavamiento eléctrico y mecánico. En el Dahlander de par constante o variable, la alta usa además un contactor que une 1U-1V-1W; en el de potencia constante ese contactor une 2U-2V-2W en baja.</li>
+        <li>No pases de alta a baja con el motor girando rápido: frena como generador y da un golpe de corriente y de torque. Deja una pausa con un temporizador o detén primero.</li>
+        <li>Con la red conectada en orden L1-L2-L3 a U-V-W, el motor gira en el mismo sentido en las dos velocidades. Si en una velocidad gira al revés, hay dos fases cambiadas en ese contactor.</li>
+        <li>En dos devanados nunca se energizan los dos a la vez y el devanado que no trabaja queda abierto. Si internamente es un triángulo cerrado, por él circula corriente inducida: por eso estos motores vienen en estrella interna o con el triángulo abierto en bornes aparte (más de 6 bornes, sigue el esquema del fabricante).</li>
+        <li>Un motor de dos velocidades no admite partida estrella-triángulo con 6 bornes: la partida es directa en cada velocidad, o con partidor suave o variador.</li></ul>
       <h4>Numeración de contactos (IEC 60947 / EN 50005)</h4>
       <table class="grid"><tr><th>Bornes</th><th>Qué es</th></tr>
       <tr><td>1-2, 3-4, 5-6</td><td>Contactos principales (fuerza): 1, 3, 5 entrada de la red; 2, 4, 6 salida al motor</td></tr>
@@ -1380,7 +1393,7 @@ const REFS = [
         <li>Mando: fase → parada S0 (NC) → partida S1 (NA) → bobina KM1 (A1-A2) → 95-96 del térmico → neutro.</li>
         <li>El auxiliar 13-14 de KM1 va en paralelo con S1: al soltar el pulsador, la bobina sigue alimentada (autorretención).</li>
         <li>S0 o el 95-96 del térmico cortan la bobina y el motor se detiene. Tras un corte de luz no vuelve a partir solo (RIC N°07, 5.6.3.14).</li></ol>
-      ${ref('RIC N°07, 5.6.3 (partidores e interruptores) y 5.6.4 (circuitos de control). Simbología de planos en el anexo 18.3 del RIC N°18.')}</section>`,
+      ${ref('RIC N°07, 5.2.4 y 5.3.1 (motores de varias velocidades), 5.6.1.7 (protección por cada conexión), 5.6.3 (partidores e interruptores) y 5.6.4 (circuitos de control). Marcas de bornes y sentido de giro según IEC 60034-8. Simbología de planos en el anexo 18.3 del RIC N°18.')}</section>`,
   },
   {
     id: 'colores', icon: '🎨', titulo: 'Colores de conductores', sub: 'Código RIC N°04 y el importado',
