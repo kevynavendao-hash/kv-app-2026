@@ -415,7 +415,8 @@ export function ejemploTaller() {
     tierra: {
       med: [[0.5, 51.6], [1, 25.8], [1.5, 15.11], [2, 10.01], [3, 5.16], [5, 3.41], [7, 2.02], [10, 1.08], [15, 0.55], [20, 0.35], [25, 0.26], [30, 0.21], [40, 0.16], [50, 0.13]]
         .map(([nn, R]) => ({ id: uid(), n: String(nn), a: '1', R: String(R) })),
-      capas: [{ id: uid(), E: '0.33', rho: '21.2' }, { id: uid(), E: '0.99', rho: '106' }, { id: uid(), E: '0.33', rho: '424' }, { id: uid(), E: '', rho: '∞' }],
+      // Capas ajustadas a estas mismas mediciones con el módulo SEV (3 capas, error RMS 7,5 %)
+      capas: [{ id: uid(), E: '1', rho: '119' }, { id: uid(), E: '17.7', rho: '423' }, { id: uid(), E: '', rho: '∞' }],
       electrodo: 'malla', subestacion: false, Le: '', Pe: '',
       A: '10', B: '10', he: '1', ret: '1', Sc: '26.7', union: 'exotermica', t: '0.5', If: '', VS: '50', I0: '', rhoManual: '',
     },

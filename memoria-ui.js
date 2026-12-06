@@ -368,7 +368,7 @@ export function vistaMemoria(host, state, save, setTitle) {
       state.memoria = M.ejemploTaller();
       state.memoria.info = { proyecto: 'Taller metalmecánico (ejemplo)', cliente: '', direccion: '', autor: '' };
       ['info', 'tab', 'res', 'fp', 'cc', 'ti'].forEach((s) => abiertos.add(s));
-      render(); aviso('Ejemplo cargado con los datos de la memoria del taller, ya corregidos (P/η, Xtransfo, sección del tramo 2 y ρeq sin redondear). Las cantidades de cables en la bandeja son de ejemplo.');
+      render(); aviso('Ejemplo cargado con los datos de la memoria del taller, ya corregidos (P/η, Xtransfo, sección del tramo 2; las capas del terreno salen del ajuste de sus mediciones en el módulo SEV). Las cantidades de cables en la bandeja son de ejemplo.');
       return;
     }
     if (b.id === 'mm-nuevo') {
