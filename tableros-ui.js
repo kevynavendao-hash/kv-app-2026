@@ -1,0 +1,102 @@
+// Pantalla "Árbol de tableros" (Proyectar). Se guarda en el teléfono como el resto de los datos.
+import * as T from './tableros.js';
+import { SECCIONES_MM2 } from './calc.js';
+
+const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = (x, d = 2) => (Number.isFinite(x) ? Number(x).toLocaleString('es-CL', { maximumFractionDigits: d }) : '–');
+const num = (t) => { const n = Number(String(t ?? '').replace(',', '.')); return Number.isFinite(n) ? n : null; };
+
+export function refsTableros({ st, save, ref }) {
+  const datos = () => (st()['arbol-tableros'] ??= { ...structuredClone(T.EJEMPLO_ARBOL), sel: 'tg' });
+  return [{
+    id: 'arbol-tableros', icon: '🌳', titulo: 'Árbol de tableros', sub: 'Caída acumulada, demanda y cortocircuito en cada tablero',
+    html: () => {
+      const d = datos();
+      const r = T.calcularArbol(d);
+      const orden = T.ordenArbol(d.nodos);
+      const sel = d.nodos.find((n) => n.id === d.sel) || null;
+      const f = d.fuente;
+      const fila = (n) => {
+        const x = r.res[n.id]; if (!x) return '';
+        const padre = d.nodos.find((p) => p.id === n.padre);
+        const icc = n.tipo === 'tablero'
+          ? (x.Ik != null ? `Icc en barra ${fmt(x.Ik, 2)} kA · automáticos de ${x.icu ? `${fmt(x.icu, 1)} kA` : 'más de 50 kA'} o más` : '')
+          : (padre && r.res[padre.id]?.Ik != null ? `Protección en ${esc(padre.nombre)}: ${fmt(r.res[padre.id].icu ?? 50, 1)} kA o más` : '');
+        return `<button type="button" class="arbol-n${n.id === d.sel ? ' on' : ''}" data-nodo="${n.id}" style="--prof:${x.prof}">
+          <span class="arbol-t"><b>${n.tipo === 'tablero' ? '▣' : '↳'} ${esc(n.nombre || 'Sin nombre')}</b><span class="badge ${x.ok ? 'ok' : 'bad'}">${fmt(x.total, 2)} %</span></span>
+          <small>${n.tipo === 'tablero' ? 'Demanda' : 'Carga'} ${fmt(x.P, 2)} kW · ${fmt(x.I, 1)} A · ${n.fases === 'tri' ? '3F' : '1F'} · ${fmt(num(n.L), 0)} m de ${fmt(num(n.S), 1)} mm² ${n.material === 'al' ? 'Al' : 'Cu'} · tramo ${fmt(x.caida, 2)} %</small>
+          ${icc ? `<small>${icc}</small>` : ''}</button>`;
+      };
+      const campo = (k, label, val, extra = '') => `<label class="lbl">${label}<input data-campo="${k}" type="text" inputmode="decimal" value="${esc(String(val ?? '').replace('.', ','))}" ${extra}></label>`;
+      const editor = sel ? `<div class="armador arbol-ed" style="--prof:${r.res[sel.id]?.prof ?? 0}">
+        <h4>${sel.tipo === 'tablero' ? 'Tablero' : 'Circuito'}: ${esc(sel.nombre)}</h4>
+        <label class="lbl">Nombre<input data-campo="nombre" type="text" value="${esc(sel.nombre)}"></label>
+        <div class="seg" data-grupo="fases">${[['mono', 'Monofásico'], ['tri', 'Trifásico']].map(([k, t]) => `<button type="button" data-fases="${k}" class="${(sel.fases || 'mono') === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+        <div class="g2">${campo('L', `Largo del ${sel.tipo === 'tablero' ? 'alimentador' : 'circuito'} (m)`, sel.L)}
+          <label class="lbl">Sección (mm²)<select data-campo="S">${SECCIONES_MM2.map((s) => `<option value="${s}"${Number(sel.S) === s ? ' selected' : ''}>${fmt(s, 1)}</option>`).join('')}</select></label></div>
+        <div class="seg">${[['cu', 'Cobre'], ['al', 'Aluminio']].map(([k, t]) => `<button type="button" data-material="${k}" class="${(sel.material || 'cu') === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+        ${sel.tipo === 'circuito' ? `<div class="g2">${campo('kW', 'Potencia (kW)', sel.kW)}${campo('fp', 'Factor de potencia', sel.fp)}</div>`
+          : campo('fd', 'Factor de demanda del tablero (0 a 1)', sel.fd, 'placeholder="1"')}
+        <div class="seg arm-bot">${sel.tipo === 'tablero' ? '<button type="button" data-agregar="circuito">＋ Circuito</button><button type="button" data-agregar="tablero">＋ Subtablero</button>' : ''}
+          <button type="button" data-quitar-nodo>${sel.padre ? 'Quitar' : 'Quitar todo'}</button></div>
+        ${sel.tipo === 'tablero' ? '<p class="note">El factor de demanda reduce la suma de lo que cuelga del tablero porque no todo funciona a la vez. Para viviendas usa la tabla 3.1 del RIC N°03 (calculadora Demanda de alimentadores); sin datos, deja 1.</p>' : ''}
+      </div>` : '<p class="note">Toca un tablero o circuito para editarlo.</p>';
+      const peor = r.peor ? d.nodos.find((n) => n.id === r.peor.id) : null;
+      return `<section class="result arbol-pantalla">
+        <p class="note">Arma la instalación desde el empalme: tablero general, subtableros y circuitos. Toca cada elemento para cambiar su largo, sección y carga. Todo se recalcula al instante y queda guardado en el teléfono.</p>
+        <h4>Empalme</h4>
+        <div class="seg">${[['empalme', 'Empalme de la distribuidora'], ['trafo', 'Transformador propio']].map(([k, t]) => `<button type="button" data-fuente-modo="${k}" class="${f.modo === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+        <div class="seg">${[['1', 'Trifásico'], ['0', 'Monofásico']].map(([k, t]) => `<button type="button" data-fuente-tri="${k}" class="${(f.tri !== false) === (k === '1') ? 'on' : ''}">${t}</button>`).join('')}</div>
+        <div class="g2">${f.modo === 'trafo' ? `<label class="lbl">Potencia (kVA)<input data-fuente="S" type="text" inputmode="decimal" value="${esc(f.S)}"></label><label class="lbl">Ucc (%)<input data-fuente="ucc" type="text" inputmode="decimal" value="${esc(f.ucc)}"></label>`
+          : `<label class="lbl">Icc en el empalme (kA)<input data-fuente="Ik" type="text" inputmode="decimal" value="${esc(f.Ik)}"></label>`}
+          <label class="lbl">Tensión (V)<input data-fuente="U" type="text" inputmode="decimal" value="${esc(f.U)}"></label></div>
+        ${f.modo !== 'trafo' ? '<p class="note">La corriente de cortocircuito del empalme la informa la distribuidora. Si no la tienes, 10 kA es un valor conservador para empalmes en baja tensión urbanos.</p>' : ''}
+        <h4>Instalación</h4>
+        <div class="arbol">${orden.map((n) => fila(n) + (n.id === d.sel ? editor : '')).join('') || '<p class="note">No hay tableros.</p>'}</div>
+        ${d.nodos.length ? (sel ? '' : editor) : '<div class="actions"><button type="button" data-agregar-raiz>＋ Tablero general</button></div>'}
+        <h4>Resumen</h4>
+        <table class="kv">${peor ? `<tr><td>Punto más desfavorable</td><td>${esc(peor.nombre)}: ${fmt(r.peor.total, 2)} %</td></tr>` : ''}
+          <tr><td>Límites (RIC N°03)</td><td>3 % hasta cada tablero · 5 % hasta el final de cada circuito</td></tr>
+          <tr><td>Fuera de límite</td><td>${r.fallas.length ? r.fallas.map((id) => esc(d.nodos.find((n) => n.id === id)?.nombre)).join(', ') : 'Ninguno'}</td></tr></table>
+        ${r.fallas.length ? '<p class="warn-s">Para bajar la caída, sube la sección del tramo que más aporta (mira el % de cada tramo) o acorta el recorrido. Subir el alimentador ayuda a todos los circuitos que cuelgan de él.</p>' : ''}
+        <p class="note">La caída se calcula con la corriente de demanda de cada tramo, resistencia del cobre 0,018 Ω·mm²/m (aluminio 0,029) y reactancia 0,08 mΩ/m, igual que la calculadora Caída de tensión. El cortocircuito es el máximo trifásico en cada tablero (monofásico si el tablero es monofásico), con el método de impedancias de la calculadora Cortocircuito. Revisa además que cada conductor soporte su corriente (Conductor por capacidad).</p>
+        <div class="actions"><button type="button" class="ghost" data-reiniciar-arbol>Volver al ejemplo</button><a class="btn ghost" href="#/caida">📉 Caída de tensión</a><a class="btn ghost" href="#/cortocircuito">💥 Cortocircuito</a></div>
+        ${ref('RIC N°03: caída de tensión máxima 3 % en alimentadores y 5 % hasta el punto más desfavorable; demanda con las tablas 3.1 y 3.2. Poder de ruptura de las protecciones: RIC N°05.')}</section>`;
+    },
+    despues(app, rehacer) {
+      const el = app.querySelector('.arbol-pantalla'); // se reemplaza en cada render: los eventos no se acumulan
+      const d = datos();
+      const sel = () => d.nodos.find((n) => n.id === d.sel);
+      const guardar = () => { save(); rehacer(); };
+      el.addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.nodo) { d.sel = b.dataset.nodo; return guardar(); }
+        if (b.dataset.fuenteModo) { d.fuente.modo = b.dataset.fuenteModo; return guardar(); }
+        if (b.dataset.fuenteTri) { d.fuente.tri = b.dataset.fuenteTri === '1'; if (!d.fuente.tri) { d.fuente.U = 220; d.nodos.forEach((n) => { n.fases = 'mono'; }); } else if (Number(d.fuente.U) === 220) d.fuente.U = 380; return guardar(); }
+        if (b.dataset.fases && sel()) { sel().fases = d.fuente.tri === false ? 'mono' : b.dataset.fases; return guardar(); }
+        if (b.dataset.material && sel()) { sel().material = b.dataset.material; return guardar(); }
+        if (b.dataset.agregar && sel()) {
+          const tablero = b.dataset.agregar === 'tablero';
+          const id = T.nuevoId(d.nodos, tablero ? 'st' : 'c');
+          d.nodos.push(tablero ? { id, padre: sel().id, nombre: `Subtablero ${id.slice(2)}`, tipo: 'tablero', fases: d.fuente.tri === false ? 'mono' : 'tri', L: 20, S: 6, material: 'cu', fd: 1 }
+            : { id, padre: sel().id, nombre: `Circuito ${id.slice(1)}`, tipo: 'circuito', fases: 'mono', L: 20, S: 2.5, material: 'cu', kW: 1, fp: 0.95 });
+          d.sel = id; return guardar();
+        }
+        if ('quitarNodo' in b.dataset && sel()) {
+          if (b.dataset.conf !== '1') { b.dataset.conf = '1'; b.textContent = 'Toca otra vez para quitar'; return; }
+          const p = sel().padre; d.nodos = T.quitarNodo(d.nodos, d.sel); d.sel = p; return guardar();
+        }
+        if ('agregarRaiz' in b.dataset) { d.nodos.push({ id: 'tg', padre: null, nombre: 'Tablero general', tipo: 'tablero', fases: d.fuente.tri === false ? 'mono' : 'tri', L: 20, S: 10, material: 'cu', fd: 1 }); d.sel = 'tg'; return guardar(); }
+        if ('reiniciarArbol' in b.dataset) {
+          if (b.dataset.conf !== '1') { b.dataset.conf = '1'; b.textContent = 'Toca otra vez: se borra lo que armaste'; return; }
+          st()['arbol-tableros'] = { ...structuredClone(T.EJEMPLO_ARBOL), sel: 'tg' }; return guardar();
+        }
+      });
+      el.addEventListener('change', (e) => {
+        const t = e.target;
+        if (t.dataset.fuente) { d.fuente[t.dataset.fuente] = num(t.value) ?? t.value; return guardar(); }
+        if (t.dataset.campo && sel()) { const k = t.dataset.campo; sel()[k] = k === 'nombre' ? t.value : num(t.value); return guardar(); }
+      });
+    },
+  }];
+}

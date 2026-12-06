@@ -1,6 +1,6 @@
 // Dibuja circuitos de resistencias, bobinas y condensadores en serie, en paralelo o mixtos.
 // Recibe el mismo árbol que leerMixto: { t: 'R' | 'L' | 'C', n, etiqueta } | { t: 'S' | 'P', h: [...] }.
-const ANCHO = 76; const ALTO = 46; const GAP = 14;
+const ANCHO = 76; const ALTO = 50; const GAP = 14;
 
 function medir(x) {
   if (!x.h) return Object.assign(x, { w: ANCHO, hh: ALTO });
@@ -20,7 +20,7 @@ function elemento(x, x0, y) {
     cuerpo = `<line x1="${x0}" y1="${y}" x2="${cx - 20}" y2="${y}"/><rect x="${cx - 20}" y="${y - 7}" width="40" height="14" rx="2"/><line x1="${cx + 20}" y1="${y}" x2="${x0 + ANCHO}" y2="${y}"/>`;
   }
   const hit = x.toque ? `<rect data-n="${x.n}" x="${x0 + 4}" y="${y - ALTO / 2}" width="${ANCHO - 8}" height="${ALTO}" rx="6" fill="rgba(0,0,0,0)" stroke="none" style="cursor:pointer"/>` : '';
-  return `<g${x.sel ? ' class="sel"' : ''}>${x.sel ? `<rect x="${x0 + 4}" y="${y - ALTO / 2 + 1}" width="${ANCHO - 8}" height="${ALTO - 2}" rx="6" class="marca"/>` : ''}${cuerpo}<text x="${cx}" y="${y - 12}" class="n">${nombre}</text>${x.etiqueta ? `<text x="${cx}" y="${y + 21}">${x.etiqueta}</text>` : ''}${hit}</g>`;
+  return `<g${x.sel ? ' class="sel"' : ''}>${x.sel ? `<rect x="${x0 + 4}" y="${y - ALTO / 2 + 1}" width="${ANCHO - 8}" height="${ALTO - 2}" rx="6" class="marca"/>` : ''}${cuerpo}<text x="${cx}" y="${y - (x.t === 'C' ? 14 : 12)}" class="n">${nombre}</text>${x.etiqueta ? `<text x="${cx}" y="${y + 21}">${x.etiqueta}</text>` : ''}${hit}</g>`;
 }
 
 // Dibuja el bloque x con su borne izquierdo en (x0, y) y su borne derecho en (x0 + x.w, y)
@@ -66,4 +66,21 @@ export function circuitoSVG(arbol, fuente = null) {
       <circle cx="8" cy="${yc}" r="3.5" fill="var(--card)"/><circle cx="${W - 8}" cy="${yc}" r="3.5" fill="var(--card)"/>`;
   }
   return `<div class="circuito"><svg class="simb" viewBox="${fuente ? -36 : 0} 0 ${W + (fuente ? 36 : 0)} ${H}" width="${W + (fuente ? 36 : 0)}" height="${H}" role="img" aria-label="Esquema del circuito" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><style>.circuito text{fill:currentColor;stroke:none;font:500 10px system-ui,sans-serif;text-anchor:middle}.circuito text.n{font-weight:700;font-size:11px}.circuito .sel{color:var(--pri)}.circuito .marca{fill:var(--pri);fill-opacity:.12;stroke:none}</style>${cuerpo}</svg></div>`;
+}
+
+// Un elemento de una red armada por el usuario, entre dos nodos: a ──[símbolo]── b
+const nodoTxt = (n) => (n === 'tierra' ? '0 V' : n);
+export function ramaSVG({ tipo, a, b, nombre, etiqueta }) {
+  const W = 230; const y = 22; const cx = W / 2;
+  let s;
+  if (tipo === 'V') { // + del lado de a (izquierda)
+    s = `<line x1="34" y1="${y}" x2="${cx - 4}" y2="${y}"/><line x1="${cx - 4}" y1="${y - 11}" x2="${cx - 4}" y2="${y + 11}"/><line x1="${cx + 4}" y1="${y - 6}" x2="${cx + 4}" y2="${y + 6}" stroke-width="3"/><line x1="${cx + 4}" y1="${y}" x2="${W - 34}" y2="${y}"/><text x="${cx - 12}" y="${y - 7}" class="n">+</text>`;
+  } else if (tipo === 'I') { // flecha hacia a: entrega corriente al nodo a
+    s = `<line x1="34" y1="${y}" x2="${cx - 12}" y2="${y}"/><circle cx="${cx}" cy="${y}" r="12"/><line x1="${cx + 6}" y1="${y}" x2="${cx - 6}" y2="${y}"/><polygon points="${cx - 7},${y} ${cx - 2},${y - 4} ${cx - 2},${y + 4}" fill="currentColor"/><line x1="${cx + 12}" y1="${y}" x2="${W - 34}" y2="${y}"/>`;
+  } else {
+    s = `<line x1="34" y1="${y}" x2="${cx - 20}" y2="${y}"/><rect x="${cx - 20}" y="${y - 7}" width="40" height="14" rx="2"/><line x1="${cx + 20}" y1="${y}" x2="${W - 34}" y2="${y}"/>`;
+  }
+  const nodo = (x, n) => `<circle cx="${x}" cy="${y}" r="12" class="nodo"/><text x="${x}" y="${y + 4}" class="n">${nodoTxt(n)}</text>`;
+  return `<svg class="simb rama" viewBox="0 0 ${W} 48" width="${W}" height="48" role="img" aria-label="${nombre} entre ${nodoTxt(a)} y ${nodoTxt(b)}" fill="none" stroke="currentColor" stroke-width="1.6"><style>.rama text{fill:currentColor;stroke:none;font:500 10px system-ui,sans-serif;text-anchor:middle}.rama text.n{font-weight:700;font-size:10px}.rama .nodo{fill:var(--bg)}</style>
+    ${s}${nodo(22, a)}${nodo(W - 22, b)}<text x="${cx}" y="${y - 14}" class="n">${nombre}</text><text x="${cx}" y="${y + 22}">${etiqueta || ''}</text></svg>`;
 }

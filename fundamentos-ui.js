@@ -1,6 +1,6 @@
 // Fichas y calculadoras de fundamentos de corriente continua y alterna. Mismo formato que CALCS y REFS.
 import * as FU from './fundamentos.js';
-import { circuitoSVG } from './circuito-svg.js';
+import { circuitoSVG, ramaSVG } from './circuito-svg.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // Ω con prefijo: 4.700 → 4,7 kΩ
@@ -47,21 +47,75 @@ function rlcEsquema(v) {
   return circuitoSVG(arbol, v.V > 0 ? { tipo: 'ca', texto: `${fmt(v.V)} V` } : null);
 }
 
+// ---------- Red armada por el usuario (Kirchhoff y Thévenin) ----------
+const NODOS = ['A', 'B', 'C', 'D', 'E', 'F', 'tierra'];
+const nodoNom = (n) => (n === 'tierra' ? '0 V' : n);
+// El mismo circuito de dos fuentes, armado elemento por elemento
+const RED_INICIAL = [
+  { tipo: 'V', a: 'A', b: 'tierra', valor: 12 }, { tipo: 'R', a: 'A', b: 'B', valor: 2 },
+  { tipo: 'R', a: 'B', b: 'tierra', valor: 8 }, { tipo: 'R', a: 'B', b: 'C', valor: 4 }, { tipo: 'V', a: 'C', b: 'tierra', valor: 6 },
+];
+const leerNuevo = (res) => ({ tipo: res.querySelector('[data-tipo-nuevo].on')?.dataset.tipoNuevo || 'R', a: res.querySelector('#red-a').value, b: res.querySelector('#red-b').value, valor: res.querySelector('#red-val').value });
+function redArmada(v) {
+  const fmt = (x, d = 3) => (Number.isFinite(x) ? x.toLocaleString('es-CL', { maximumFractionDigits: d }) : '–');
+  const pre = (x, u) => conPrefijo(fmt, x, u);
+  let red = []; try { red = JSON.parse(v.red || '[]'); } catch { red = []; }
+  const nombres = {}; const cuenta = { R: 0, V: 0, I: 0 };
+  red.forEach((e, i) => { nombres[i] = `${e.tipo}${++cuenta[e.tipo]}`; });
+  const etiqueta = (e) => (e.tipo === 'R' ? pre(e.valor) : e.tipo === 'V' ? `${fmt(e.valor)} V` : `${fmt(e.valor)} A`);
+  const nuevo = this._nuevo || { tipo: 'R', a: 'A', b: 'B', valor: '' };
+  const opNodos = (sel) => NODOS.map((n) => `<option value="${n}"${n === sel ? ' selected' : ''}>${nodoNom(n)}</option>`).join('');
+  const editor = `<div class="armador">
+    <p class="note">Ponle nombre a cada punto de unión del circuito (A, B, C…) y usa 0 V para la referencia (tierra o negativo común). Después agrega cada elemento indicando entre qué nodos va.</p>
+    <div class="seg">${[['R', 'Resistencia'], ['V', 'Fuente de tensión'], ['I', 'Fuente de corriente']].map(([k, t]) => `<button type="button" data-tipo-nuevo="${k}" class="${nuevo.tipo === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <div class="red-fila"><label>${nuevo.tipo === 'V' ? 'Polo +' : nuevo.tipo === 'I' ? 'Hacia (flecha)' : 'Entre'}<select id="red-a">${opNodos(nuevo.a)}</select></label>
+      <label>${nuevo.tipo === 'V' ? 'Polo −' : nuevo.tipo === 'I' ? 'Desde' : 'y'}<select id="red-b">${opNodos(nuevo.b)}</select></label>
+      <label>${nuevo.tipo === 'R' ? 'Ω' : nuevo.tipo === 'V' ? 'Volt' : 'Ampere'}<input id="red-val" type="text" inputmode="decimal" placeholder="${nuevo.tipo === 'R' ? '4,7k' : '12'}" value="${esc(nuevo.valor || '')}"></label></div>
+    <div class="seg arm-bot"><button type="button" id="red-agregar">＋ Agregar ${nuevo.tipo === 'R' ? 'resistencia' : 'fuente'}</button><button type="button" data-reiniciar="vaciar">Empezar de cero</button><button type="button" data-reiniciar="ejemplo">Circuito de ejemplo</button></div>
+    <p class="warn-s" id="red-msg" aria-live="polite"></p></div>`;
+  const lista = red.length ? `<div class="red-lista">${red.map((e, i) => `<div class="red-el">${ramaSVG({ tipo: e.tipo, a: e.a, b: e.b, nombre: nombres[i], etiqueta: etiqueta(e) })}<button type="button" class="chip" data-quitar="${i}" aria-label="Quitar ${nombres[i]}">✕</button></div>`).join('')}</div>` : '<p class="note">Todavía no hay elementos.</p>';
+  const r = FU.resolverRed(red, { x: v.tx, y: v.ty });
+  if (!r) return `${editor}${lista}`;
+  if (r.error) return `${editor}${lista}<p class="warn">${esc(r.error)}</p>`;
+  const nodosTabla = `<table class="grid"><tr><th>Nodo</th><th>Tensión respecto a 0 V</th></tr>${r.nodos.map((n) => `<tr><td><b>${n}</b></td><td>${fmt(r.V[n])} V</td></tr>`).join('')}</table>`;
+  const ramas = `<table class="grid"><tr><th></th><th>Entre</th><th>Tensión</th><th>Corriente</th><th>Potencia</th></tr>${r.ramas.map((e, i) => `<tr><td><b>${nombres[i]}</b></td><td>${nodoNom(e.a)} → ${nodoNom(e.b)}</td><td>${fmt(e.Vab)} V</td><td>${pre(e.I, 'A')}</td><td>${e.tipo === 'R' ? `${pre(e.P, 'W')}` : e.P >= 0 ? `entrega ${pre(e.P, 'W')}` : `recibe ${pre(-e.P, 'W')}`}</td></tr>`).join('')}</table>
+    <p class="note">En las resistencias, la corriente positiva va del primer nodo al segundo; si sale negativa, circula al revés. En las fuentes de tensión es la corriente que sale por el polo +: si es negativa, la fuente está recibiendo energía (por ejemplo, una batería cargándose).</p>`;
+  const lck = `<p class="formula">${r.lck.map((x) => `Nodo ${x.nodo}: Σ I = ${fmt(Math.abs(x.suma) < 1e-9 ? 0 : x.suma, 6)} A`).join('<br>')}</p>`;
+  const sumaP = r.ramas.reduce((s, e) => s + (e.tipo === 'R' ? -e.P : e.P), 0);
+  const th = r.thev;
+  const thev = th ? `<h4>Thévenin entre ${nodoNom(th.x)} y ${nodoNom(th.y)}</h4>
+    <table class="kv"><tr><td>Vth (tensión entre esos nodos)</td><td>${fmt(th.Vth)} V</td></tr><tr><td>Rth (fuentes de tensión en corto y de corriente abiertas)</td><td>${Number.isFinite(th.Rth) ? pre(th.Rth) : 'Infinita: no hay camino entre esos nodos'}</td></tr>
+    ${th.IN != null ? `<tr><td>Corriente de Norton IN = Vth / Rth</td><td>${pre(th.IN, 'A')}</td></tr><tr><td>Potencia máxima a una carga (con Rcarga = Rth)</td><td>${pre(th.Pmax, 'W')}</td></tr>` : ''}</table>
+    <p class="note">Para el Thévenin de una carga, quita esa resistencia del circuito y elige sus dos nodos: Vth queda como la tensión en vacío. Si la dejas, el equivalente la incluye.</p>` : '<p class="note">Elige dos nodos distintos que estén en el circuito para ver su equivalente de Thévenin.</p>';
+  return `${editor}${lista}
+    <h4>Tensiones de los nodos</h4>${nodosTabla}
+    <h4>Corriente y potencia de cada elemento</h4>${ramas}
+    <h4>Comprobación de Kirchhoff</h4>
+    <p>Ley de corrientes: en cada nodo, la suma de las corrientes que salen es cero.</p>${lck}
+    <p>Balance de potencias: lo que entregan las fuentes es igual a lo que consumen las resistencias (diferencia ${fmt(Math.abs(sumaP) < 1e-9 ? 0 : sumaP, 6)} W).</p>
+    ${thev}`;
+}
+
 const opColor = (filtro) => FU.COLORES.filter(filtro).map(([n]) => [n, n]);
 
 export function calcsFundamentos({ fmt, ok }) {
   return [
     {
-      id: 'serie-paralelo', grupo: 'teoria', icon: 'Ω', titulo: 'Resistencias en serie y paralelo', sub: 'Arma el circuito, mira el esquema y la Req paso a paso',
+      id: 'serie-paralelo', grupo: 'teoria', icon: 'Ω', titulo: 'Serie y paralelo: R, C y L', sub: 'Arma circuitos mixtos y mira el esquema y el equivalente paso a paso',
       fields: [
+        { id: 'elem', label: 'Elementos', type: 'seg', options: [['R', 'Resistencias'], ['C', 'Condensadores'], ['L', 'Bobinas']], def: 'R' },
         { id: 'modo', label: 'Conexión', type: 'seg', options: [['serie', 'Serie'], ['paralelo', 'Paralelo'], ['mixto', 'Mixto (armar)']], def: 'serie' },
-        { id: 'R', label: 'Resistencias (Ω)', type: 'text', placeholder: '100 220 4,7k', hint: 'Sepáralas con espacio o punto y coma. Acepta k y M: 4,7k = 4.700 Ω, 1M = 1.000.000 Ω.', show: (v) => v.modo !== 'mixto' },
-        { id: 'expr', label: 'Circuito', type: 'text', def: '100 + (220 // 330)', placeholder: '100 + (220 // 330)', hint: 'Ármalo con los botones bajo el esquema, o escríbelo: + es serie y // es paralelo. Los paréntesis agrupan: 100 + (220 // 330) es 100 Ω en serie con el paralelo de 220 y 330 Ω.', show: (v) => v.modo === 'mixto' },
+        { id: 'R', label: 'Valores', type: 'text', placeholder: '100 220 4,7k', hint: 'En Ω, µF o mH según el elemento. Sepáralos con espacio o punto y coma. Acepta k y M: 4,7k = 4.700.', show: (v) => v.modo !== 'mixto' },
+        { id: 'expr', label: 'Circuito', type: 'text', def: '100 + (220 // 330)', placeholder: '100 + (220 // 330)', hint: 'Ármalo con los botones bajo el esquema, o escríbelo: + es serie y // es paralelo. Los paréntesis agrupan: 100 + (220 // 330) es 100 en serie con el paralelo de 220 y 330.', show: (v) => v.modo === 'mixto' },
         { id: 'V', label: 'Tensión aplicada (V), opcional' },
       ],
-      nota: 'En serie la corriente es la misma y las tensiones se reparten (divisor de tensión). En paralelo la tensión es la misma y las corrientes se reparten (divisor de corriente). En un circuito mixto se reduce por partes, desde los grupos más internos.',
-      ejemplo: { R: '100 220 330', modo: 'serie', V: '12' }, ejemploTxt: 'Tres resistencias de 100, 220 y 330 Ω en serie a 12 V.',
+      nota: 'Resistencias y bobinas: en serie se suman y en paralelo se suman sus inversos. Condensadores: al revés, en paralelo se suman y en serie se suman sus inversos. Un circuito mixto se reduce por partes, desde los grupos más internos.',
+      ejemplo: { elem: 'R', R: '100 220 330', modo: 'serie', V: '12' }, ejemploTxt: 'Tres resistencias de 100, 220 y 330 Ω en serie a 12 V.',
       calc(v) {
+        const T = ['R', 'C', 'L'].includes(v.elem) ? v.elem : 'R';
+        const U = { R: 'Ω', C: 'µF', L: 'mH' }[T];
+        const nombreEl = { R: 'resistencia', C: 'condensador', L: 'bobina' }[T];
+        const val = (x) => (T === 'R' ? conPrefijo(fmt, x) : `${fmt(x, 3)} ${U}`);
         const mixto = v.modo === 'mixto';
         let arbol;
         if (mixto) {
@@ -73,25 +127,42 @@ export function calcsFundamentos({ fmt, ok }) {
         }
         const sel = Number(this._sel) || 0;
         const armador = mixto ? `<div class="armador">
-          <p class="note">${arbol ? (sel ? `Seleccionada: <b>R${sel}</b>. Toca otra en el esquema para cambiar.` : 'Toca una resistencia del esquema para agregarle otra al lado, cambiarla o quitarla.') : 'Escribe el valor de la primera resistencia y toca Agregar.'}</p>
-          <label class="lbl" for="arm-v">Valor de la resistencia (Ω)</label><input id="arm-v" type="text" inputmode="decimal" placeholder="Ej. 470 o 4,7k" value="${esc(this._val || '')}">
-          <div class="seg arm-bot">${arbol ? (sel ? `<button type="button" data-op="serie">＋ En serie con R${sel}</button><button type="button" data-op="paralelo">＋ En paralelo con R${sel}</button><button type="button" data-op="cambiar">Cambiar R${sel}</button><button type="button" data-op="quitar">Quitar R${sel}</button>`
+          <p class="note">${arbol ? (sel ? `Seleccionado: <b>${T}${sel}</b>. Toca otro en el esquema para cambiar.` : `Toca un elemento del esquema para agregarle otro al lado, cambiarlo o quitarlo.`) : `Escribe el valor del primer elemento y toca Agregar.`}</p>
+          <label class="lbl" for="arm-v">Valor (${U})</label><input id="arm-v" type="text" inputmode="decimal" placeholder="${T === 'R' ? 'Ej. 470 o 4,7k' : 'Ej. 10 o 4,7'}" value="${esc(this._val || '')}">
+          <div class="seg arm-bot">${arbol ? (sel ? `<button type="button" data-op="serie">＋ En serie con ${T}${sel}</button><button type="button" data-op="paralelo">＋ En paralelo con ${T}${sel}</button><button type="button" data-op="cambiar">Cambiar ${T}${sel}</button><button type="button" data-op="quitar">Quitar ${T}${sel}</button>`
             : '<button type="button" data-op="serie">＋ En serie con todo</button><button type="button" data-op="paralelo">＋ En paralelo con todo</button>') : '<button type="button" data-op="serie">＋ Agregar</button>'}
           ${arbol ? '<button type="button" data-op="nuevo">Empezar de cero</button>' : ''}</div></div>` : '';
         if (!arbol) return mixto ? armador : null;
-        const r = FU.resolverArbol(arbol, v.V);
-        const marcar = (x) => (x.t === 'R' ? { ...x, etiqueta: conPrefijo(fmt, x.v), toque: mixto, sel: mixto && x.n === sel } : { ...x, h: x.h.map(marcar) });
-        const esquema = circuitoSVG(marcar(arbol), v.V > 0 ? { tipo: 'cc', texto: `${fmt(v.V, 2)} V` } : null);
-        const pasos = FU.pasosReq(arbol);
-        const formula = mixto ? `Req = ${FU.textoArbol(arbol)}` : v.modo === 'serie' ? 'Req = R1 + R2 + … + Rn' : '1 / Req = 1 / R1 + 1 / R2 + … + 1 / Rn';
+        const r = FU.resolverArbol(arbol, v.V, T);
+        const marcar = (x) => (x.t === 'R' ? { ...x, t: T, etiqueta: val(x.v), toque: mixto, sel: mixto && x.n === sel } : { ...x, h: x.h.map(marcar) });
+        const esquema = circuitoSVG(marcar(arbol), v.V > 0 ? { tipo: T === 'L' ? 'ca' : 'cc', texto: `${fmt(v.V, 2)} V` } : null);
+        const pasos = FU.pasosReq(arbol, T);
+        const sumaDirecta = (t) => (t === 'serie') !== (T === 'C');
+        const formula = mixto ? `Conexión: ${FU.textoArbol(arbol, true, T)}<br><small>+ es serie y ∥ es paralelo</small>`
+          : sumaDirecta(v.modo) ? `${T}eq = ${T}1 + ${T}2 + … + ${T}n` : `1 / ${T}eq = 1 / ${T}1 + 1 / ${T}2 + … + 1 / ${T}n`;
+        let tabla = '<p class="note">Escribe la tensión aplicada para ver cómo se reparte en cada elemento.</p>';
+        if (r.ramas) {
+          const filas = r.ramas.map((x) => (T === 'C' ? `<tr><td><b>C${x.n}</b></td><td>${val(x.C)}</td><td>${fmt(x.V, 3)} V</td><td>${fmt(x.Q, 3)} µC</td><td>${fmt(x.E * 1000, 3)} mJ</td></tr>`
+            : T === 'L' ? `<tr><td><b>L${x.n}</b></td><td>${val(x.L)}</td><td>${fmt(x.XL, 3)} Ω</td><td>${fmt(x.V, 3)} V</td><td>${conPrefijo(fmt, x.I, 'A')}</td></tr>`
+              : `<tr><td><b>R${x.n}</b></td><td>${conPrefijo(fmt, x.R)}</td><td>${fmt(x.V, 3)} V</td><td>${conPrefijo(fmt, x.I, 'A')}</td><td>${conPrefijo(fmt, x.P, 'W')}</td></tr>`)).join('');
+          const cab = T === 'C' ? '<th>C</th><th>V</th><th>Carga Q</th><th>Energía</th>' : T === 'L' ? '<th>L</th><th>XL</th><th>V</th><th>I</th>' : '<th>R</th><th>V</th><th>I</th><th>P</th>';
+          const tot = T === 'C' ? `<tr><td>Carga total Q = Ceq · V</td><td>${fmt(r.Q, 3)} µC</td></tr><tr><td>Energía almacenada ½ · C · V²</td><td>${fmt(r.E * 1000, 3)} mJ</td></tr>`
+            : T === 'L' ? `<tr><td>Reactancia total a 50 Hz</td><td>${fmt(r.XL, 3)} Ω</td></tr><tr><td>Corriente en alterna</td><td>${conPrefijo(fmt, r.I, 'A')}</td></tr>`
+              : `<tr><td>Corriente total</td><td>${conPrefijo(fmt, r.I, 'A')}</td></tr><tr><td>Potencia total</td><td>${conPrefijo(fmt, r.P, 'W')}</td></tr>`;
+          const nota = T === 'C' ? 'Los condensadores en serie tienen la misma carga, y el de menor capacidad se queda con la mayor tensión: revisa que ninguno pase su tensión nominal. Los que están en paralelo tienen la misma tensión.'
+            : T === 'L' ? 'En alterna la tensión se reparte en proporción a la reactancia (XL = 2π · f · L, a 50 Hz). Se supone que las bobinas no se influyen entre sí (sin acoplamiento magnético) y que su resistencia es despreciable. En continua una bobina ideal es un cortocircuito.'
+              : v.modo === 'serie' ? 'La suma de las tensiones de cada resistencia es igual a la tensión aplicada (ley de voltajes de Kirchhoff). La resistencia mayor se lleva la mayor tensión.'
+                : v.modo === 'paralelo' ? 'La suma de las corrientes de cada rama es igual a la corriente total (ley de corrientes de Kirchhoff). La equivalente siempre es menor que la menor de las resistencias.'
+                  : 'Las resistencias en serie llevan la misma corriente y las que están en paralelo tienen la misma tensión. La suma de las tensiones en cualquier camino de un borne al otro da la tensión aplicada.';
+          tabla = `<table class="kv">${tot}</table><table class="grid"><tr><th></th>${cab}</tr>${filas}</table><p class="note">${nota}</p>`;
+        }
         return `${esquema}${armador}
-          <div class="big">${conPrefijo(fmt, r.Req)}</div>
+          <div class="big">${val(r.Req)}</div>
           <p class="formula">${formula}</p>
-          ${pasos.length > 1 ? `<h4>Paso a paso</h4><ol class="pasos">${pasos.map((p) => `<li>${p.partes.map(([n]) => n).join(p.tipo === 'serie' ? ' + ' : ' ∥ ')} (${p.tipo}) = <b>${p.nombre} = ${conPrefijo(fmt, p.v)}</b>${p.tipo === 'paralelo' && p.partes.length === 2 ? `<br><small>Producto sobre suma: ${fmt(p.partes[0][1], 3)} · ${fmt(p.partes[1][1], 3)} / (${fmt(p.partes[0][1], 3)} + ${fmt(p.partes[1][1], 3)})</small>` : ''}</li>`).join('')}</ol>` : ''}
-          ${r.ramas ? `<table class="kv"><tr><td>Corriente total</td><td>${conPrefijo(fmt, r.I, 'A')}</td></tr><tr><td>Potencia total</td><td>${conPrefijo(fmt, r.P, 'W')}</td></tr></table>
-          <table class="grid"><tr><th></th><th>R</th><th>V</th><th>I</th><th>P</th></tr>${r.ramas.map((x) => `<tr><td><b>R${x.n}</b></td><td>${conPrefijo(fmt, x.R)}</td><td>${fmt(x.V, 3)} V</td><td>${conPrefijo(fmt, x.I, 'A')}</td><td>${conPrefijo(fmt, x.P, 'W')}</td></tr>`).join('')}</table>
-          <p class="note">${v.modo === 'serie' ? 'La suma de las tensiones de cada resistencia es igual a la tensión aplicada (ley de voltajes de Kirchhoff). La resistencia mayor se lleva la mayor tensión.' : v.modo === 'paralelo' ? 'La suma de las corrientes de cada rama es igual a la corriente total (ley de corrientes de Kirchhoff). La equivalente siempre es menor que la menor de las resistencias.' : 'Las resistencias en serie llevan la misma corriente y las que están en paralelo tienen la misma tensión. Revisa que la suma de las tensiones en cualquier camino de un borne al otro dé la tensión aplicada.'}</p>` : '<p class="note">Escribe la tensión aplicada para ver la tensión, la corriente y la potencia de cada resistencia.</p>'}
-          <p class="note">Comprueba que cada resistencia aguante su potencia: elige una de potencia nominal al menos el doble de la calculada.</p>`;
+          ${pasos.length > 1 ? `<h4>Paso a paso</h4><ol class="pasos">${pasos.map((p) => `<li>${T === 'C' ? `${p.partes.map(([n]) => n).join(' y ')} en ${p.tipo}` : `${p.partes.map(([n]) => n).join(p.tipo === 'serie' ? ' + ' : ' ∥ ')} (${p.tipo})`} → <b>${p.nombre} = ${val(p.v)}</b>${!sumaDirecta(p.tipo) && p.partes.length === 2 ? `<br><small>Producto sobre suma: ${fmt(p.partes[0][1], 3)} · ${fmt(p.partes[1][1], 3)} / (${fmt(p.partes[0][1], 3)} + ${fmt(p.partes[1][1], 3)})</small>` : ''}</li>`).join('')}</ol>` : ''}
+          ${tabla}
+          ${T === 'R' ? '<p class="note">Comprueba que cada resistencia aguante su potencia: elige una de potencia nominal al menos el doble de la calculada.</p>' : ''}
+          ${mixto ? `<p class="note">¿Quieres ver las corrientes de un circuito con varias fuentes? Usa <a href="#/kirchhoff">Kirchhoff y Thévenin</a>.</p>` : ''}`;
       },
       despues(res, raw, rerender) {
         const calc = this;
@@ -217,15 +288,20 @@ export function calcsFundamentos({ fmt, ok }) {
       },
     },
     {
-      id: 'kirchhoff', grupo: 'teoria', icon: '🔀', titulo: 'Kirchhoff, superposición y Thévenin', sub: 'Circuito de dos fuentes resuelto por tres caminos',
+      id: 'kirchhoff', grupo: 'teoria', icon: '🔀', titulo: 'Kirchhoff, superposición y Thévenin', sub: 'Arma tu circuito con fuentes y resistencias y resuélvelo',
       fields: [
-        { id: 'V1', label: 'Fuente V1 (V)' }, { id: 'R1', label: 'R1 (Ω), en serie con V1' },
-        { id: 'V2', label: 'Fuente V2 (V)', hint: 'Si la fuente está al revés, ponla negativa.' }, { id: 'R2', label: 'R2 (Ω), en serie con V2' },
-        { id: 'R3', label: 'R3 (Ω), la carga entre el nodo A y 0 V' },
+        { id: 'modo', label: 'Circuito', type: 'seg', options: [['armar', 'Armar mi circuito'], ['dos', 'Dos fuentes y una carga']], def: 'armar' },
+        { id: 'red', type: 'text', label: 'Red', def: JSON.stringify(RED_INICIAL), show: () => false },
+        { id: 'tx', label: 'Thévenin entre el nodo', type: 'select', options: NODOS.map((n) => [n, n === 'tierra' ? '0 V (referencia)' : n]), def: 'B', show: (v) => v.modo !== 'dos' },
+        { id: 'ty', label: 'y el nodo', type: 'select', options: NODOS.map((n) => [n, n === 'tierra' ? '0 V (referencia)' : n]), def: 'tierra', show: (v) => v.modo !== 'dos' },
+        { id: 'V1', label: 'Fuente V1 (V)', show: (v) => v.modo === 'dos' }, { id: 'R1', label: 'R1 (Ω), en serie con V1', show: (v) => v.modo === 'dos' },
+        { id: 'V2', label: 'Fuente V2 (V)', hint: 'Si la fuente está al revés, ponla negativa.', show: (v) => v.modo === 'dos' }, { id: 'R2', label: 'R2 (Ω), en serie con V2', show: (v) => v.modo === 'dos' },
+        { id: 'R3', label: 'R3 (Ω), la carga entre el nodo A y 0 V', show: (v) => v.modo === 'dos' },
       ],
-      nota: 'Es el circuito típico de dos fuentes en paralelo sobre una carga: por ejemplo, un cargador y una batería alimentando el mismo consumo, o dos rectificadores en paralelo. Las corrientes positivas van en el sentido de las flechas del dibujo.',
-      ejemplo: { V1: '12', R1: '2', V2: '6', R2: '4', R3: '8' }, ejemploTxt: 'V1 = 12 V con 2 Ω, V2 = 6 V con 4 Ω y una carga de 8 Ω.',
+      nota: 'Arma cualquier circuito de resistencias y fuentes, aunque tenga varias mallas: la app plantea las ecuaciones de nodos (Kirchhoff) y las resuelve. El modo Dos fuentes y una carga resuelve el caso típico, por ejemplo un cargador y una batería alimentando el mismo consumo, o dos rectificadores en paralelo. Las corrientes positivas van en el sentido de las flechas del dibujo.',
+      ejemplo: { modo: 'dos', V1: '12', R1: '2', V2: '6', R2: '4', R3: '8' }, ejemploTxt: 'V1 = 12 V con 2 Ω, V2 = 6 V con 4 Ω y una carga de 8 Ω.',
       calc(v) {
+        if (v.modo !== 'dos') return redArmada.call(this, v);
         const r = FU.dosFuentes(v);
         if (!r) return null;
         const f = (x, u) => conPrefijo(fmt, x, u);
@@ -247,6 +323,21 @@ export function calcsFundamentos({ fmt, ok }) {
           <tr><td>I3 = Vth / (Rth + R3)</td><td>${f(r.IthR3, 'A')}</td></tr>
           <tr><td>Potencia máxima posible en la carga (R3 = Rth)</td><td>${f(r.Pmax, 'W')}</td></tr></table>
           <p class="note">Con Thévenin puedes probar distintas cargas sin volver a resolver todo el circuito: solo cambias R3 en la última fórmula.</p>`;
+      },
+      despues(res, raw, rerender) {
+        const calc = this;
+        const red = () => { try { return JSON.parse(raw.red || '[]'); } catch { return []; } };
+        res.querySelectorAll('[data-quitar]').forEach((b) => { b.onclick = () => { const r = red(); r.splice(Number(b.dataset.quitar), 1); raw.red = JSON.stringify(r); raw._ej = false; rerender(); }; });
+        res.querySelectorAll('[data-tipo-nuevo]').forEach((b) => { b.onclick = () => { calc._nuevo = { ...leerNuevo(res), tipo: b.dataset.tipoNuevo }; rerender(); }; });
+        const ag = res.querySelector('#red-agregar');
+        if (ag) ag.onclick = () => {
+          const n = leerNuevo(res); const valor = FU.leerValor(String(n.valor).replace(/^-/, '')) * (String(n.valor).trim().startsWith('-') ? -1 : 1);
+          if (n.a === n.b) { res.querySelector('#red-msg').textContent = 'Los dos extremos deben ser nodos distintos.'; return; }
+          if (!Number.isFinite(valor) || (n.tipo === 'R' && !(valor > 0))) { res.querySelector('#red-msg').textContent = 'Escribe un valor válido.'; res.querySelector('#red-val').focus(); return; }
+          const r = red(); r.push({ tipo: n.tipo, a: n.a, b: n.b, valor }); raw.red = JSON.stringify(r); raw._ej = false;
+          calc._nuevo = { ...n, valor: '' }; rerender();
+        };
+        res.querySelectorAll('[data-reiniciar]').forEach((b) => { b.onclick = () => { raw.red = b.dataset.reiniciar === 'vaciar' ? '[]' : JSON.stringify(RED_INICIAL); raw._ej = false; rerender(); }; });
       },
     },
     {

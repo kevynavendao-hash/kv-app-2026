@@ -90,3 +90,38 @@ test('esquema del circuito', async () => {
   assert.doesNotMatch(svg, /NaN|undefined/);
   assert.equal((svg.match(/<rect x="[\d.]+" y="[\d.]+" width="40" height="14"/g) || []).length, 4);
 });
+
+test('condensadores y bobinas en el armador', () => {
+  const a = FU.leerMixto('10 + (22 // 33)');
+  near(FU.reqArbol(a, 'C'), 1 / (1 / 10 + 1 / 55), 1e-9); // en paralelo se suman, en serie los inversos
+  near(FU.reqArbol(a, 'L'), 10 + (22 * 33) / 55, 1e-9);
+  const c = FU.resolverArbol(a, 12, 'C');
+  near(c.ramas[0].Q, c.ramas[1].Q + c.ramas[2].Q, 1e-9); // la carga del condensador en serie llega a los del paralelo
+  near(c.ramas[0].V + c.ramas[1].V, 12, 1e-9);
+  near(c.Q, c.Req * 12, 1e-9);
+  assert.deepEqual(FU.pasosReq(a, 'C').map((p) => [p.nombre, Math.round(p.v * 1000) / 1000]), [['Ca', 55], ['Cb', 8.462]]);
+  const l = FU.resolverArbol(FU.leerMixto('100 + 100'), 220, 'L');
+  near(l.XL, 2 * Math.PI * 50 * 0.2, 1e-9);
+  near(l.ramas[0].V, 110, 1e-9);
+});
+
+test('red armada: nodos, Kirchhoff y Thévenin', () => {
+  const red = [
+    { tipo: 'V', a: 'A', b: 'tierra', valor: 12 }, { tipo: 'R', a: 'A', b: 'B', valor: 2 },
+    { tipo: 'R', a: 'B', b: 'tierra', valor: 8 }, { tipo: 'R', a: 'B', b: 'C', valor: 4 }, { tipo: 'V', a: 'C', b: 'tierra', valor: 6 },
+  ];
+  const r = FU.resolverRed(red, { x: 'B', y: 'tierra' });
+  const d = FU.dosFuentes({ V1: 12, V2: 6, R1: 2, R2: 4, R3: 8 });
+  near(r.V.B, d.VA, 1e-9);
+  near(r.ramas[2].I, d.I3, 1e-9);
+  for (const n of r.lck) near(n.suma, 0, 1e-9);
+  near(r.ramas.reduce((s, e) => s + (e.tipo === 'R' ? -e.P : e.P), 0), 0, 1e-9); // balance de potencias
+  // Thévenin sin la carga = el de la fórmula
+  const sin = FU.resolverRed(red.filter((_, i) => i !== 2), { x: 'B', y: 'tierra' });
+  near(sin.thev.Vth, 10, 1e-9); near(sin.thev.Rth, 4 / 3, 1e-9);
+  // Fuente de corriente: 2 A sobre 5 Ω → 10 V; Norton = 2 A
+  const n = FU.resolverRed([{ tipo: 'I', a: 'A', b: 'tierra', valor: 2 }, { tipo: 'R', a: 'A', b: 'tierra', valor: 5 }], { x: 'A', y: 'tierra' });
+  near(n.V.A, 10, 1e-9); near(n.thev.IN, 2, 1e-9);
+  assert.ok(FU.resolverRed([{ tipo: 'R', a: 'A', b: 'B', valor: 5 }]).error); // sin referencia
+  assert.ok(FU.resolverRed([{ tipo: 'V', a: 'A', b: 'tierra', valor: 5 }, { tipo: 'V', a: 'A', b: 'tierra', valor: 6 }]).error); // fuentes en paralelo
+});
