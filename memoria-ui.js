@@ -121,7 +121,7 @@ export function vistaMemoria(host, state, save, setTitle) {
         ${(ti.med || []).map((f, j) => `<div class="memo-fila">${inp(j ? '' : 'n', `tierra.med.${j}.n`)}${inp(j ? '' : 'a (m)', `tierra.med.${j}.a`)}${inp(j ? '' : 'R (Ω)', `tierra.med.${j}.R`)}<button type="button" class="del" data-del="tierra.med.${j}" aria-label="Quitar">✕</button></div>`).join('')}
         <button type="button" class="add" data-add="tierra.med">+ Medición</button>
         ${malla ? `<h4>Capas del terreno (de la curva patrón)</h4>
-        <p class="tref">Espesor y resistividad de cada capa. La última es de espesor infinito; escribe ∞ si su resistividad es infinita.</p>
+        <p class="tref">Espesor y resistividad de cada capa. La última es de espesor infinito; escribe ∞ si su resistividad es infinita. Puedes obtenerlas con <a href="#/sev">Sondeo eléctrico vertical (SEV)</a>, que ajusta las curvas y las trae aquí.</p>
         ${(ti.capas || []).map((c, j) => `<div class="memo-fila">${inp(`E${j + 1} (m)`, `tierra.capas.${j}.E`, { ph: j === ti.capas.length - 1 ? '∞' : '' })}${inp(`ρ${j + 1} (Ω·m)`, `tierra.capas.${j}.rho`, { txt: true })}<button type="button" class="del" data-del="tierra.capas.${j}" aria-label="Quitar">✕</button></div>`).join('')}
         <button type="button" class="add" data-add="tierra.capas">+ Capa</button>
         <h4>Malla</h4>

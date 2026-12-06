@@ -16,7 +16,7 @@ export const GRUPOS_MANUAL = [
   { titulo: 'Paso a paso', ids: ['flujo-obra', 'pdf'] },
   { titulo: 'Proyectar', ids: ['instalacion', 'plano', 'instalacion-fv', 'arbol-tableros', 'memoria'] },
   { titulo: 'Calcular y consultar', ids: ['calculadoras', 'historial', 'motores', 'automatizacion', 'normativa'] },
-  { titulo: 'En terreno y ante la SEC', ids: ['terreno', 'informes', 'iviv', 'tramites'] },
+  { titulo: 'En terreno y ante la SEC', ids: ['terreno', 'sev', 'informes', 'iviv', 'tramites'] },
   { titulo: 'Mi negocio', ids: ['negocio', 'cotizaciones', 'bodega', 'compras', 'cobros', 'clientes', 'partidas'] },
   { titulo: 'Ayuda', ids: ['problemas'] },
 ];
@@ -253,6 +253,26 @@ export const MANUAL = [
     <h3>Termografía</h3>
     <p>Con la diferencia de temperatura que mediste, la app te dice qué tan grave es la falla y qué hacer.</p>
     ${tip(`Los informes con PDF están en ${ver('informes', 'Informes de verificación')} e ${ver('iviv', 'Informe visual IVIV')}.`)}`,
+  },
+  {
+    id: 'sev', icon: '🪨', titulo: 'Sondeo eléctrico vertical (SEV)', rutas: ['sev'],
+    html: `<p>Interpreta la medición de resistividad del terreno (RIC N°06, anexo 6.6) como un terreno de capas: espesor y resistividad de cada una. Sirve para diseñar mallas de puesta a tierra y, con fines académicos, para prospección de agua subterránea.</p>
+    ${pasos([
+      'Abre Terreno › <b>Sondeo eléctrico vertical (SEV)</b>. Con <b>Ejemplo: terreno de 3 capas</b> ves cómo funciona.',
+      'Elige el arreglo (<b>Schlumberger</b> o <b>Wenner</b>) y si vas a escribir la lectura R del telurómetro o la ρa ya calculada.',
+      'Ingresa cada lectura: AB/2, MN/2 y R (en Wenner, la separación a y R). Si mediste con n y a del RIC: AB/2 = (n + ½) · a y MN/2 = a / 2. También puedes <b>pegar desde una planilla</b>.',
+      'La app dibuja los puntos en bilogarítmico y ajusta modelos de 1 a 5 capas por mínimos cuadrados. Bajo cada botón está el error: elige el menor número de capas que deje el error en 2 a 5 %.',
+      'En <b>Curvas patrón (Orellana-Mooney)</b> elige la familia (dos capas, o tres capas con ρ2/ρ1 y ρ3/ρ1) y mueve la cruz con las flechas, como si deslizaras el papel transparente. La curva verde es la que mejor sigue los puntos; <b>Afinar esta lectura</b> la ajusta por mínimos cuadrados.',
+      'Con las capas listas, ingresa el largo, ancho y profundidad de la malla: la app calcula la <b>resistividad equivalente</b> por Burgsdorf-Yakobs. <b>Llevar capas y malla a la memoria de cálculo</b> las copia a la sección de puesta a tierra de la memoria, donde se calcula la resistencia de la malla.',
+    ])}
+    ${lista([
+      '<b>Las curvas patrón se calculan</b> con el mismo modelo matemático del libro de Orellana y Mooney (filtro lineal), así que puedes ver cualquier combinación de capas, no solo las de las láminas impresas.',
+      '<b>Incertidumbre (±):</b> si un espesor o resistividad tiene ± grande, los datos no lo definen bien. Pasa con capas delgadas (principio de equivalencia).',
+      '<b>Probar mi propio modelo</b> te deja cambiar las capas a mano y ver cómo se mueve la curva: útil para clases.',
+      '<b>Uso hidrogeológico:</b> marca <b>Mostrar el posible material de cada capa</b> y revisa la guía de interpretación y los parámetros de Dar Zarrouk (S y T). Confirma siempre con un pozo o sondaje cercano.',
+    ])}
+    ${tip('Mide con AB/2 creciendo en escala logarítmica (por ejemplo 1; 1,5; 2; 3; 4; 5; 6; 8; 10; 15; 20; 30; 40; 50; 70; 100 m). Para ver a una profundidad z necesitas AB/2 de unas 3 a 4 veces z.')}
+    ${ir('sev', 'Abrir Sondeo eléctrico vertical')}`,
   },
   {
     id: 'informes', icon: '📋', titulo: 'Informes de verificación', rutas: ['verificacion'],
