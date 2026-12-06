@@ -52,3 +52,41 @@ test('estrella y triángulo', () => {
   const t = FU.cargaTrifasica({ VL: 380, Z: 22, conexion: 'triangulo' });
   near(y.If, 380 / Math.sqrt(3) / 22); near(t.P / y.P, 3, 1e-9);
 });
+
+test('circuito mixto: lectura, armado y reducción paso a paso', async () => {
+  const a = FU.leerMixto('100 + (220 // 330)');
+  assert.equal(FU.textoArbol(a), 'R1 + (R2 ∥ R3)');
+  assert.ok(Math.abs(FU.reqArbol(a) - 232) < 1e-9);
+  const r = FU.resolverArbol(a, 12);
+  assert.ok(Math.abs(r.ramas[1].V - r.ramas[2].V) < 1e-12); // paralelo: misma tensión
+  assert.ok(Math.abs(r.ramas[0].V + r.ramas[1].V - 12) < 1e-9); // malla
+  assert.ok(Math.abs(r.ramas[0].I - r.ramas[1].I - r.ramas[2].I) < 1e-12); // nodo
+  assert.deepEqual(FU.pasosReq(a).map((p) => [p.tipo, p.nombre, Math.round(p.v)]), [['paralelo', 'Ra', 132], ['serie', 'Rb', 232]]);
+  assert.ok(FU.leerMixto('100 + (').error);
+  assert.ok(FU.leerMixto('10 + x').error);
+  assert.equal(FU.textoArbol(FU.leerMixto('1k | 1k ∥ 2,2k')), 'R1 ∥ R2 ∥ R3');
+
+  let e = FU.editarArbol(null, 'serie', 0, 100);
+  e = FU.editarArbol(e.arbol, 'serie', 1, 220);
+  e = FU.editarArbol(e.arbol, 'paralelo', 2, 330);
+  assert.equal(FU.arbolATexto(e.arbol), '100 + (220 // 330)');
+  assert.equal(e.sel, 3);
+  e = FU.editarArbol(e.arbol, 'paralelo', 0, 4700);
+  assert.equal(FU.arbolATexto(e.arbol), '(100 + (220 // 330)) // 4,7k');
+  e = FU.editarArbol(e.arbol, 'quitar', 4);
+  assert.equal(FU.arbolATexto(e.arbol), '100 + (220 // 330)');
+  e = FU.editarArbol(e.arbol, 'quitar', 3);
+  assert.equal(FU.arbolATexto(e.arbol), '100 + 220');
+  e = FU.editarArbol(e.arbol, 'cambiar', 1, 47);
+  assert.equal(FU.arbolATexto(e.arbol), '47 + 220');
+  // el texto que escribe el armador se vuelve a leer igual
+  assert.ok(Math.abs(FU.reqArbol(FU.leerMixto(FU.arbolATexto(e.arbol))) - 267) < 1e-9);
+});
+
+test('esquema del circuito', async () => {
+  const { circuitoSVG } = await import('../circuito-svg.js');
+  const svg = circuitoSVG(FU.leerMixto('100 + (220 // 330) + 1k'), { tipo: 'cc', texto: '12 V' });
+  assert.match(svg, /<svg class="simb"/);
+  assert.doesNotMatch(svg, /NaN|undefined/);
+  assert.equal((svg.match(/<rect x="[\d.]+" y="[\d.]+" width="40" height="14"/g) || []).length, 4);
+});

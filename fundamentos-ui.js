@@ -1,5 +1,6 @@
 // Fichas y calculadoras de fundamentos de corriente continua y alterna. Mismo formato que CALCS y REFS.
 import * as FU from './fundamentos.js';
+import { circuitoSVG } from './circuito-svg.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // Ω con prefijo: 4.700 → 4,7 kΩ
@@ -37,29 +38,80 @@ function dosFuentesSVG() {
     <line x1="30" y1="110" x2="270" y2="110"/><text x="150" y="126" text-anchor="middle">0 V</text></svg>`;
 }
 
+// Esquema del circuito RLC con los elementos que el usuario ingresó
+function rlcEsquema(v) {
+  const fmt = (x) => String(Math.round(x * 1000) / 1000).replace('.', ',');
+  const el = [v.R > 0 && { t: 'R', n: '', etiqueta: `${fmt(v.R)} Ω` }, v.L > 0 && { t: 'L', n: '', etiqueta: `${fmt(v.L)} mH` }, v.C > 0 && { t: 'C', n: '', etiqueta: `${fmt(v.C)} µF` }].filter(Boolean);
+  if (!el.length) return '';
+  const arbol = el.length === 1 ? el[0] : { t: v.conexion === 'paralelo' ? 'P' : 'S', h: el };
+  return circuitoSVG(arbol, v.V > 0 ? { tipo: 'ca', texto: `${fmt(v.V)} V` } : null);
+}
+
 const opColor = (filtro) => FU.COLORES.filter(filtro).map(([n]) => [n, n]);
 
 export function calcsFundamentos({ fmt, ok }) {
   return [
     {
-      id: 'serie-paralelo', grupo: 'teoria', icon: 'Ω', titulo: 'Resistencias en serie y paralelo', sub: 'Equivalente, divisor de tensión y de corriente',
+      id: 'serie-paralelo', grupo: 'teoria', icon: 'Ω', titulo: 'Resistencias en serie y paralelo', sub: 'Arma el circuito, mira el esquema y la Req paso a paso',
       fields: [
-        { id: 'R', label: 'Resistencias (Ω)', type: 'text', placeholder: '100 220 4,7k', hint: 'Sepáralas con espacio o punto y coma. Acepta k y M: 4,7k = 4.700 Ω, 1M = 1.000.000 Ω.' },
-        { id: 'modo', label: 'Conexión', type: 'seg', options: [['serie', 'Serie'], ['paralelo', 'Paralelo']], def: 'serie' },
+        { id: 'modo', label: 'Conexión', type: 'seg', options: [['serie', 'Serie'], ['paralelo', 'Paralelo'], ['mixto', 'Mixto (armar)']], def: 'serie' },
+        { id: 'R', label: 'Resistencias (Ω)', type: 'text', placeholder: '100 220 4,7k', hint: 'Sepáralas con espacio o punto y coma. Acepta k y M: 4,7k = 4.700 Ω, 1M = 1.000.000 Ω.', show: (v) => v.modo !== 'mixto' },
+        { id: 'expr', label: 'Circuito', type: 'text', def: '100 + (220 // 330)', placeholder: '100 + (220 // 330)', hint: 'Ármalo con los botones bajo el esquema, o escríbelo: + es serie y // es paralelo. Los paréntesis agrupan: 100 + (220 // 330) es 100 Ω en serie con el paralelo de 220 y 330 Ω.', show: (v) => v.modo === 'mixto' },
         { id: 'V', label: 'Tensión aplicada (V), opcional' },
       ],
-      nota: 'En serie la corriente es la misma y las tensiones se reparten (divisor de tensión). En paralelo la tensión es la misma y las corrientes se reparten (divisor de corriente).',
+      nota: 'En serie la corriente es la misma y las tensiones se reparten (divisor de tensión). En paralelo la tensión es la misma y las corrientes se reparten (divisor de corriente). En un circuito mixto se reduce por partes, desde los grupos más internos.',
       ejemplo: { R: '100 220 330', modo: 'serie', V: '12' }, ejemploTxt: 'Tres resistencias de 100, 220 y 330 Ω en serie a 12 V.',
       calc(v) {
-        const R = FU.leerLista(v.R);
-        const r = FU.serieParalelo({ R, modo: v.modo, V: v.V });
-        if (!r) return null;
-        return `<div class="big">${conPrefijo(fmt, r.Req)}</div>
-          <p class="formula">${v.modo === 'serie' ? 'Req = R1 + R2 + … + Rn' : '1 / Req = 1 / R1 + 1 / R2 + … + 1 / Rn'}</p>
+        const mixto = v.modo === 'mixto';
+        let arbol;
+        if (mixto) {
+          arbol = FU.leerMixto(v.expr);
+          if (arbol?.error) return `<p class="warn">${esc(arbol.error)}. Usa números, + para serie, // para paralelo y paréntesis.</p>`;
+        } else {
+          const R = FU.leerLista(v.R).filter((x) => x > 0);
+          if (R.length) arbol = R.length === 1 ? { t: 'R', v: R[0], n: 1 } : { t: v.modo === 'paralelo' ? 'P' : 'S', h: R.map((x, i) => ({ t: 'R', v: x, n: i + 1 })) };
+        }
+        const sel = Number(this._sel) || 0;
+        const armador = mixto ? `<div class="armador">
+          <p class="note">${arbol ? (sel ? `Seleccionada: <b>R${sel}</b>. Toca otra en el esquema para cambiar.` : 'Toca una resistencia del esquema para agregarle otra al lado, cambiarla o quitarla.') : 'Escribe el valor de la primera resistencia y toca Agregar.'}</p>
+          <label class="lbl" for="arm-v">Valor de la resistencia (Ω)</label><input id="arm-v" type="text" inputmode="decimal" placeholder="Ej. 470 o 4,7k" value="${esc(this._val || '')}">
+          <div class="seg arm-bot">${arbol ? (sel ? `<button type="button" data-op="serie">＋ En serie con R${sel}</button><button type="button" data-op="paralelo">＋ En paralelo con R${sel}</button><button type="button" data-op="cambiar">Cambiar R${sel}</button><button type="button" data-op="quitar">Quitar R${sel}</button>`
+            : '<button type="button" data-op="serie">＋ En serie con todo</button><button type="button" data-op="paralelo">＋ En paralelo con todo</button>') : '<button type="button" data-op="serie">＋ Agregar</button>'}
+          ${arbol ? '<button type="button" data-op="nuevo">Empezar de cero</button>' : ''}</div></div>` : '';
+        if (!arbol) return mixto ? armador : null;
+        const r = FU.resolverArbol(arbol, v.V);
+        const marcar = (x) => (x.t === 'R' ? { ...x, etiqueta: conPrefijo(fmt, x.v), toque: mixto, sel: mixto && x.n === sel } : { ...x, h: x.h.map(marcar) });
+        const esquema = circuitoSVG(marcar(arbol), v.V > 0 ? { tipo: 'cc', texto: `${fmt(v.V, 2)} V` } : null);
+        const pasos = FU.pasosReq(arbol);
+        const formula = mixto ? `Req = ${FU.textoArbol(arbol)}` : v.modo === 'serie' ? 'Req = R1 + R2 + … + Rn' : '1 / Req = 1 / R1 + 1 / R2 + … + 1 / Rn';
+        return `${esquema}${armador}
+          <div class="big">${conPrefijo(fmt, r.Req)}</div>
+          <p class="formula">${formula}</p>
+          ${pasos.length > 1 ? `<h4>Paso a paso</h4><ol class="pasos">${pasos.map((p) => `<li>${p.partes.map(([n]) => n).join(p.tipo === 'serie' ? ' + ' : ' ∥ ')} (${p.tipo}) = <b>${p.nombre} = ${conPrefijo(fmt, p.v)}</b>${p.tipo === 'paralelo' && p.partes.length === 2 ? `<br><small>Producto sobre suma: ${fmt(p.partes[0][1], 3)} · ${fmt(p.partes[1][1], 3)} / (${fmt(p.partes[0][1], 3)} + ${fmt(p.partes[1][1], 3)})</small>` : ''}</li>`).join('')}</ol>` : ''}
           ${r.ramas ? `<table class="kv"><tr><td>Corriente total</td><td>${conPrefijo(fmt, r.I, 'A')}</td></tr><tr><td>Potencia total</td><td>${conPrefijo(fmt, r.P, 'W')}</td></tr></table>
-          <table class="grid"><tr><th>R</th><th>V</th><th>I</th><th>P</th></tr>${r.ramas.map((x) => `<tr><td>${conPrefijo(fmt, x.R)}</td><td>${fmt(x.V, 3)} V</td><td>${conPrefijo(fmt, x.I, 'A')}</td><td>${conPrefijo(fmt, x.P, 'W')}</td></tr>`).join('')}</table>
-          <p class="note">${v.modo === 'serie' ? 'La suma de las tensiones de cada resistencia es igual a la tensión aplicada (ley de voltajes de Kirchhoff). La resistencia mayor se lleva la mayor tensión.' : 'La suma de las corrientes de cada rama es igual a la corriente total (ley de corrientes de Kirchhoff). La equivalente siempre es menor que la menor de las resistencias.'}</p>` : ''}
+          <table class="grid"><tr><th></th><th>R</th><th>V</th><th>I</th><th>P</th></tr>${r.ramas.map((x) => `<tr><td><b>R${x.n}</b></td><td>${conPrefijo(fmt, x.R)}</td><td>${fmt(x.V, 3)} V</td><td>${conPrefijo(fmt, x.I, 'A')}</td><td>${conPrefijo(fmt, x.P, 'W')}</td></tr>`).join('')}</table>
+          <p class="note">${v.modo === 'serie' ? 'La suma de las tensiones de cada resistencia es igual a la tensión aplicada (ley de voltajes de Kirchhoff). La resistencia mayor se lleva la mayor tensión.' : v.modo === 'paralelo' ? 'La suma de las corrientes de cada rama es igual a la corriente total (ley de corrientes de Kirchhoff). La equivalente siempre es menor que la menor de las resistencias.' : 'Las resistencias en serie llevan la misma corriente y las que están en paralelo tienen la misma tensión. Revisa que la suma de las tensiones en cualquier camino de un borne al otro dé la tensión aplicada.'}</p>` : '<p class="note">Escribe la tensión aplicada para ver la tensión, la corriente y la potencia de cada resistencia.</p>'}
           <p class="note">Comprueba que cada resistencia aguante su potencia: elige una de potencia nominal al menos el doble de la calculada.</p>`;
+      },
+      despues(res, raw, rerender) {
+        const calc = this;
+        res.querySelectorAll('.circuito [data-n]').forEach((el) => {
+          el.addEventListener('click', () => { const n = Number(el.dataset.n); calc._sel = calc._sel === n ? 0 : n; calc._val = res.querySelector('#arm-v')?.value || ''; rerender(); });
+        });
+        res.querySelectorAll('.armador [data-op]').forEach((b) => {
+          b.onclick = () => {
+            const op = b.dataset.op; const txt = res.querySelector('#arm-v').value;
+            if (op === 'nuevo') { raw.expr = ''; calc._sel = 0; raw._ej = false; rerender(); return; }
+            const arbol = FU.leerMixto(raw.expr);
+            const val = FU.leerValor(txt);
+            if (op !== 'quitar' && !(val > 0)) { const i = res.querySelector('#arm-v'); i.focus(); i.placeholder = 'Primero escribe un valor'; return; }
+            const r = FU.editarArbol(arbol && !arbol.error ? arbol : null, op, Number(calc._sel) || 0, val);
+            if (!r) return;
+            raw.expr = FU.arbolATexto(r.arbol); raw._ej = false;
+            calc._sel = r.sel; calc._val = op === 'quitar' ? '' : txt;
+            rerender();
+          };
+        });
       },
     },
     {
@@ -111,12 +163,12 @@ export function calcsFundamentos({ fmt, ok }) {
         const r = FU.rlc({ R: v.R || 0, L: (v.L || 0) / 1000, C: (v.C || 0) / 1e6, f: v.f || 50, V: v.V, conexion: v.conexion });
         if (!r) return null;
         if (r.tipo === 'resonancia') {
-          return `<div class="big">Z = ∞ (resonancia)</div>
+          return `${rlcEsquema(v)}<div class="big">Z = ∞ (resonancia)</div>
             <table class="kv"><tr><td>XL = XC</td><td>${conPrefijo(fmt, r.XL)}</td></tr><tr><td>Frecuencia de resonancia f0</td><td>${fmt(r.f0, 2)} Hz</td></tr>
             ${r.IL != null ? `<tr><td>Corriente de la red</td><td>0 A</td></tr><tr><td>Corriente que circula entre L y C</td><td>${conPrefijo(fmt, r.IL, 'A')}</td></tr>` : ''}</table>
             <p class="note">Con L y C ideales en paralelo, a la frecuencia de resonancia la corriente de la bobina y la del condensador se anulan y la red no entrega corriente. En la práctica la resistencia de la bobina la limita: escríbela en R para ver el valor real.</p>`;
         }
-        return `<div class="big">Z = ${conPrefijo(fmt, r.Z)} ∠ ${fmt(r.phi, 1)}°</div>
+        return `${rlcEsquema(v)}<div class="big">Z = ${conPrefijo(fmt, r.Z)} ∠ ${fmt(r.phi, 1)}°</div>
           <table class="kv">${r.XL ? `<tr><td>XL = 2πfL</td><td>${conPrefijo(fmt, r.XL)}</td></tr>` : ''}${r.XC ? `<tr><td>XC = 1 / (2πfC)</td><td>${conPrefijo(fmt, r.XC)}</td></tr>` : ''}
           <tr><td>Forma rectangular</td><td>${fmt(r.Zr, 3)} ${r.Zx >= 0 ? '+' : '−'} j${fmt(Math.abs(r.Zx), 3)} Ω</td></tr>
           <tr><td>Factor de potencia cos φ</td><td>${fmt(r.fp, 3)} (${r.tipo})</td></tr>

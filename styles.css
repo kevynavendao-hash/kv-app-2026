@@ -409,3 +409,9 @@ html .sec-inicio>summary .grupo-h{margin:0;flex:1}
 .simb-par .simb{width:100%;max-width:340px}
 .simb-par figcaption{font-size:12px;color:var(--mute)}
 .simb-ancha td:first-child{width:58%}
+.circuito{overflow-x:auto;margin:6px 0 10px}.circuito .simb{max-width:none;margin:0 auto}
+.armador{margin:4px 0 12px;padding:10px;border:1px dashed var(--line);border-radius:12px}
+.armador .lbl{display:block;font-size:13px;color:var(--mute);margin:6px 0 4px}
+.armador .arm-bot{margin-top:8px}
+.armador .arm-bot button{font-size:13px;padding:9px 8px}
+.pasos{padding-left:20px;margin:4px 0 10px}.pasos li{margin:4px 0}.pasos small{color:var(--mute)}

@@ -188,3 +188,115 @@ export function faraday({ modo = 'espiras', V, f = 50, B = 1.2, Acm2, V1, N1, N2
   const a = N1 / N2;
   return { a, V2: V1 / a, I1: Number.isFinite(I2) ? I2 / a : null };
 }
+
+// ---------- Circuito mixto escrito como expresión ----------
+// "100 + (220 // 330)": + es serie, // (o |, ∥) es paralelo y tiene prioridad sobre +, como × sobre +.
+// Devuelve un árbol { t: 'R', v, n } | { t: 'S' | 'P', h: [hijos] } con las resistencias numeradas en orden.
+export function leerMixto(txt) {
+  const s = String(txt || '').replace(/∥|\|\||\|/g, '//');
+  const tokens = s.match(/\/\/|\+|\(|\)|[^\s+()/]+/g) || [];
+  let i = 0; let n = 0;
+  const unir = (t, a, b) => ({ t, h: [...(a.t === t ? a.h : [a]), ...(b.t === t ? b.h : [b])] });
+  function factor() {
+    const tok = tokens[i++];
+    if (tok === '(') { const e = suma(); if (tokens[i++] !== ')') throw new Error('Falta cerrar un paréntesis'); return e; }
+    const v = leerValor(tok ?? '');
+    if (!(v > 0)) throw new Error(tok == null ? 'La expresión está incompleta' : `No entiendo "${tok}"`);
+    return { t: 'R', v, n: ++n };
+  }
+  function paralelo() { let a = factor(); while (tokens[i] === '//') { i++; a = unir('P', a, factor()); } return a; }
+  function suma() { let a = paralelo(); while (tokens[i] === '+') { i++; a = unir('S', a, paralelo()); } return a; }
+  try {
+    if (!tokens.length) return null;
+    const arbol = suma();
+    if (i < tokens.length) throw new Error(`Sobra "${tokens[i]}"`);
+    return arbol;
+  } catch (e) { return { error: e.message }; }
+}
+export function reqArbol(a) {
+  if (a.t === 'R') return a.v;
+  return a.t === 'S' ? a.h.reduce((s, x) => s + reqArbol(x), 0) : 1 / a.h.reduce((s, x) => s + 1 / reqArbol(x), 0);
+}
+// Reparte tensión y corriente por el árbol. Devuelve la lista de resistencias con V, I y P.
+export function resolverArbol(a, V) {
+  const Req = reqArbol(a); const hojas = [];
+  (function rep(x, Vx) {
+    const Ix = Vx / reqArbol(x);
+    if (x.t === 'R') return hojas.push({ n: x.n, R: x.v, V: Vx, I: Ix, P: Vx * Ix });
+    for (const h of x.h) rep(h, x.t === 'P' ? Vx : Ix * reqArbol(h));
+  })(a, V > 0 ? V : 0);
+  return { Req, ramas: V > 0 ? hojas : null, I: V > 0 ? V / Req : null, P: V > 0 ? (V * V) / Req : null };
+}
+export function textoArbol(a, raiz = true) {
+  if (a.t === 'R') return `R${a.n}`;
+  const t = a.h.map((x) => textoArbol(x, false)).join(a.t === 'S' ? ' + ' : ' ∥ ');
+  return raiz ? t : `(${t})`;
+}
+
+// Escribe el árbol como expresión: 4700 → "4,7k"
+export function valorTexto(v) {
+  const [d, s] = v >= 1e6 ? [v / 1e6, 'M'] : v >= 1e3 ? [v / 1e3, 'k'] : [v, ''];
+  return `${String(Math.round(d * 1000) / 1000).replace('.', ',')}${s}`;
+}
+export function arbolATexto(a, dentro = false) {
+  if (!a) return '';
+  if (a.t === 'R') return valorTexto(a.v);
+  const t = a.h.map((x) => arbolATexto(x, true)).join(a.t === 'S' ? ' + ' : ' // ');
+  return dentro ? `(${t})` : t;
+}
+const aplanar = (a) => {
+  if (a.t === 'R') return a;
+  const h = a.h.map(aplanar).flatMap((x) => (x.t === a.t ? x.h : [x]));
+  return h.length === 1 ? h[0] : { t: a.t, h };
+};
+const hojas = (a) => (a.t === 'R' ? [a] : a.h.flatMap(hojas));
+
+// Arma el circuito paso a paso. op: 'serie' | 'paralelo' (junto a la resistencia n, o a todo el circuito si n es 0),
+// 'cambiar', 'quitar'. Devuelve { arbol, sel } con sel = número de la resistencia nueva o editada.
+export function editarArbol(arbol, op, n, v) {
+  if (!arbol) return op === 'serie' || op === 'paralelo' ? (v > 0 ? { arbol: { t: 'R', v, n: 1 }, sel: 1 } : null) : null;
+  const a = structuredClone(arbol);
+  const nuevo = { t: 'R', v, nuevo: true };
+  let raiz = a;
+  if ((op === 'serie' || op === 'paralelo') && !(v > 0)) return null;
+  if (op === 'cambiar' && !(v > 0)) return null;
+  if (!n && (op === 'serie' || op === 'paralelo')) raiz = { t: op === 'serie' ? 'S' : 'P', h: [a, nuevo] };
+  else {
+    const camino = [];
+    const buscar = (x) => { if (x.t === 'R') return x.n === n; for (let i = 0; i < x.h.length; i++) { camino.push([x, i]); if (buscar(x.h[i])) return true; camino.pop(); } return false; };
+    if (!buscar(a)) return null;
+    const [padre, i] = camino[camino.length - 1] || [];
+    const hoja = padre ? padre.h[i] : a;
+    if (op === 'cambiar') { hoja.v = v; hoja.nuevo = true; }
+    else if (op === 'quitar') {
+      if (!padre) return { arbol: null, sel: 0 };
+      padre.h.splice(i, 1);
+    } else {
+      const t = op === 'serie' ? 'S' : 'P';
+      if (padre && padre.t === t) padre.h.splice(i + 1, 0, nuevo);
+      else if (padre) padre.h[i] = { t, h: [hoja, nuevo] };
+      else raiz = { t, h: [hoja, nuevo] };
+    }
+  }
+  raiz = aplanar(raiz);
+  let sel = 0;
+  hojas(raiz).forEach((h, k) => { h.n = k + 1; if (h.nuevo) { sel = k + 1; delete h.nuevo; } });
+  return { arbol: raiz, sel };
+}
+
+// Reducción paso a paso: junta primero los grupos más internos.
+export function pasosReq(arbol) {
+  const pasos = [];
+  let letra = 0;
+  const nombre = (x) => (x.t === 'R' ? (x.nombre || `R${x.n}`) : '?');
+  (function red(x) {
+    if (x.t === 'R') return x;
+    const h = x.h.map(red);
+    const valor = x.t === 'S' ? h.reduce((s, c) => s + c.v, 0) : 1 / h.reduce((s, c) => s + 1 / c.v, 0);
+    const nom = `R${letra < 26 ? String.fromCharCode(97 + letra) : letra + 1}`; // Ra, Rb, Rc…
+    letra++;
+    pasos.push({ tipo: x.t === 'S' ? 'serie' : 'paralelo', partes: h.map((c) => [nombre(c), c.v]), nombre: nom, v: valor });
+    return { t: 'R', v: valor, nombre: nom };
+  })(arbol);
+  return pasos;
+}
