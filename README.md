@@ -212,6 +212,10 @@ Cada punto se marca Cumple, No cumple (con observación) o No aplica. Los puntos
 
 `#/respaldo` (atajo 💾 en el inicio): guarda en un archivo `.json` todo lo de la app (cotizaciones, clientes, mis datos, precios, tarifas, proyectos abiertos e historial) para tenerlo en el PC, en Drive o en el correo, y lo restaura en este u otro equipo. Antes de restaurar guarda una copia de los datos que había, para poder volver atrás. En `respaldo.js`.
 
+## Manual de usuario
+
+`#/ayuda`: manual dentro de la app, sin internet. Se abre desde *⚙ Ajustes › Manual de usuario* o con el botón **?** de la barra, que lleva a la sección que explica la pantalla actual (en una calculadora, la resalta en la lista). Tiene índice por temas, buscador sin tildes y flujos paso a paso (una obra de principio a fin, cotizar y descontar stock, informes y PDF, respaldo y escanear facturas). Las listas de pantallas de cada sección del inicio se arman solas desde `SECCIONES_INICIO`, así una pantalla nueva aparece en el manual sin tocarlo. Texto y búsqueda en `manual.js`, pruebas en `tests/manual.test.mjs`.
+
 ## Avisos de resultado referencial
 
 Los resultados de las calculadoras, Nueva instalación, el plano, la instalación fotovoltaica y el diagrama unilineal (también en la imagen que se exporta) indican que son referenciales y que hay que comprobarlos. En la memoria de cálculo y en la cotización, el aviso está en la app, antes de generar el PDF, y no dentro del documento.

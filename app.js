@@ -29,6 +29,7 @@ import { rutaFallasCasa } from './fallas-casa-ui.js';
 import { calcsTerreno, refsTerreno } from './calcs-terreno.js';
 import { calcsAutomatizacion, refsAutomatizacion } from './automatizacion-ui.js';
 import { calcsFundamentos, refsFundamentos } from './fundamentos-ui.js';
+import { vistaManual, seccionAyuda } from './manual.js';
 import { vistaAlumbrado, vistaNormaAplica, vistaEmpalmes, vistaCatastrofe, vistaDeclarar, vistaConexionNB } from './guias-ui.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -1530,12 +1531,14 @@ function vistaAjustes(setTitle) {
     <a class="hero" href="#/cotizaciones/perfil" id="aj-perfil"><span class="ic">👤</span><span><b>Mis datos</b><small>Nombre, RUT, licencia SEC y logo para cotizaciones e informes.</small></span></a>
     <a class="hero" href="#" id="aj-tema"><span class="ic">🎨</span><span><b>Apariencia</b><small>Elige el tema y los colores de la app.</small></span></a>
     <label class="hero aj-sw"><span class="ic">📦</span><span><b>Bodega</b><small>Lleva el stock de tus materiales: se descuentan al aceptar una cotización y te avisa si falta algo. Apágala si no tienes bodega.</small></span><input type="checkbox" id="aj-bodega" role="switch" ${leerBodega().activa ? 'checked' : ''}></label>
+    <a class="hero" href="#/ayuda" id="aj-manual"><span class="ic">📖</span><span><b>Manual de usuario</b><small>Cómo usar cada parte de la app, paso a paso. Funciona sin internet.</small></span></a>
     <a class="hero" href="#/respaldo" id="aj-resp"><span class="ic">💾</span><span><b>Respaldo</b><small>Guarda o recupera tus cotizaciones, clientes, bodega, compras, informes y cálculos.</small></span></a>
     ${esPlay() ? '<a class="hero" href="#" id="mi-suscripcion"><span class="ic">⭐</span><span><b>Mi suscripción</b><small>Administrarla en Google Play.</small></span></a>' : ''}
   </div>`;
   const desde = () => { volverAjustes = '#/ajustes'; };
   $('#aj-perfil', app).onclick = () => { volverPerfil = '#/ajustes'; };
   $('#aj-resp', app).onclick = desde;
+  $('#aj-manual', app).onclick = () => { origenAyuda = '#/ajustes'; ayudaDirecta = ''; };
   $('#aj-bodega', app).onchange = (e) => { const b = leerBodega(); b.activa = e.target.checked; guardarBodega(b); };
   $('#aj-tema', app).onclick = (e) => { e.preventDefault(); window.temaApp?.abrir(); };
   document.getElementById('mi-suscripcion')?.addEventListener('click', (e) => { e.preventDefault(); gestionarSuscripcion().catch(() => {}); });
@@ -1714,6 +1717,7 @@ function route() {
   const refv = REFS.find((r) => r.id === id);
   $('#hist').hidden = id === 'historial';
   $('#perfil').hidden = id === 'ajustes';
+  $('#ayuda').hidden = id === 'ayuda';
   if (id.startsWith('cotizaciones')) { $('#back').hidden = false; rutaCotizaciones(app, id.split('/')[1], { state, setTitle }); }
   else if (id.startsWith('clientes')) { $('#back').hidden = false; rutaClientes(app, id.split('/')[1], { state, setTitle }); }
   else if (id === 'bodega' || id.startsWith('bodega/')) { $('#back').hidden = false; rutaBodega(app, id.split('/')[1], { setTitle }); }
@@ -1736,6 +1740,7 @@ function route() {
   else if (id === 'memoria') { $('#back').hidden = false; vistaMemoria(app, state, save, setTitle); }
   else if (id === 'instalacion') { $('#back').hidden = false; vistaAsistente(app, state, save, setTitle); }
   else if (id === 'ajustes') { $('#back').hidden = false; vistaAjustes(setTitle); }
+  else if (id === 'ayuda') { $('#back').hidden = false; vistaManual(app, setTitle, params, { grupos: SECCIONES_INICIO, pantallas: new Map([...CALCS, ...REFS, ...PANTALLAS].map((x) => [x.id, x])) }); }
   else if (id === 'respaldo') { $('#back').hidden = false; vistaRespaldo(app, setTitle); }
   else if (id === 'instalacion-fv') { $('#back').hidden = false; vistaFV(app, state, save, setTitle); }
   else if (refv) vistaRef(refv);
@@ -1761,6 +1766,11 @@ function atras() {
   if (/^#\/fallas-casa\/./.test(h)) return '#/fallas-casa';
   if (/^#\/comandos\/./.test(h)) return '#/comandos';
   if (h.startsWith('#/preguntas?p=') && history.length > 1) { history.back(); return null; }
+  if (h.startsWith('#/ayuda')) {
+    // Sección abierta con el botón ?: vuelve a la pantalla de origen; otra sección: vuelve al índice
+    if (h.startsWith('#/ayuda?s=') && h !== ayudaDirecta) return '#/ayuda';
+    const v = origenAyuda; origenAyuda = ''; ayudaDirecta = ''; return v.startsWith('#/ayuda') ? '' : v;
+  }
   return '';
 }
 
@@ -1771,6 +1781,18 @@ $('#hist').onclick = () => { location.hash = '#/historial'; };
 let volverPerfil = null;
 let origenAjustes = '';
 $('#perfil').onclick = () => { origenAjustes = location.hash || ''; location.hash = '#/ajustes'; };
+// Botón ? de arriba: abre el manual en la sección que explica la pantalla actual. La flecha ‹ vuelve a esa pantalla.
+let origenAyuda = '';
+let ayudaDirecta = '';
+const grupoDe = (id) => SECCIONES_INICIO.find((s) => (s.ids || s.grupos.flatMap((g) => g.ids)).includes(id))?.id || '';
+$('#ayuda').onclick = () => {
+  const h = location.hash || '';
+  const ruta = h.replace(/^#\/?/, '').split('?')[0];
+  origenAyuda = h;
+  const base = ruta.split('/')[0];
+  ayudaDirecta = ruta ? `#/ayuda?s=${seccionAyuda(ruta, grupoDe(base))}&c=${encodeURIComponent(base)}` : '';
+  location.hash = ayudaDirecta || '#/ayuda';
+};
 window.addEventListener('hashchange', route);
 route();
 
