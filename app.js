@@ -26,6 +26,7 @@ import { rutaPartidas } from './partidas-ui.js';
 import { rutaComandos } from './comandos-ui.js';
 import { rutaIVIV } from './iviv-ui.js';
 import { rutaFallasCasa } from './fallas-casa-ui.js';
+import { calcsTerreno, refsTerreno } from './calcs-terreno.js';
 import { vistaAlumbrado, vistaNormaAplica, vistaEmpalmes, vistaCatastrofe, vistaDeclarar, vistaConexionNB } from './guias-ui.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -1299,6 +1300,7 @@ const CALCS = [
         ${ref('RIC N°04, anexo 4.1 (tablas A4.1.1 a A4.1.5).')}`;
     },
   },
+  ...calcsTerreno({ fmt, ok, ref }),
 ];
 
 // ---------- Referencias rápidas (tablas sin datos que ingresar) ----------
@@ -1406,6 +1408,7 @@ const REFS = [
       <p class="note">En PVC el número es el diámetro exterior. Las tablas 4.17 a 4.20 del RIC N°04 usan estos diámetros nominales para calcular cuántos conductores caben (usa la calculadora de ducto).</p>
       ${ref('RIC N°04, tablas 4.17 a 4.21.')}</section>`,
   },
+  ...refsTerreno({ st: () => state, save: () => save(), ref }),
 ];
 
 function vistaRef(r) {
@@ -1457,13 +1460,14 @@ const SECCIONES_INICIO = [
   { id: 'calculadoras', titulo: '🧮 Calculadoras', grupos: [
     { titulo: 'Básicos', ids: ['basicos', 'ohm'] },
     { titulo: 'Conductores y ductos', ids: ['caida', 'conductor', 'cableprot', 'demanda', 'ducto'] },
-    { titulo: 'Protecciones y tierra', ids: ['proteccion', 'tt', 'tierra', 'aislamiento'] },
+    { titulo: 'Protecciones y tierra', ids: ['proteccion', 'cortocircuito', 'tt', 'tierra', 'aislamiento'] },
+    { titulo: 'Iluminación · RIC N°10', ids: ['iluminacion'] },
     { titulo: 'Solar y baterías · RGR N°02 y N°06', ids: ['fv-paneles', 'fv-angulo', 'fv-caida', 'fv-prot', 'fv-inversor', 'bess', 'bess-plomo'] },
     { titulo: 'Autos eléctricos · RIC N°15', ids: ['ev-cargador'] },
     { titulo: 'Referencias rápidas', ids: ['ip', 'colores', 'awg', 'tuberias', 'clima'] },
   ] },
-  { id: 'motores', titulo: '⚙️ Motores', ids: ['comandos', 'motor', 'motor-partida', 'motor-conexiones', 'motor-velocidad', 'motor-fp', 'motor-mono', 'motor-desbalance', 'motor-megger', 'motor-eficiencia', 'motor-checklist'] },
-  { id: 'terreno', titulo: '📋 Terreno y verificación', ids: ['fallas-casa', 'verificacion', 'iviv'] },
+  { id: 'motores', titulo: '⚙️ Motores y transformadores', ids: ['comandos', 'motor', 'motor-partida', 'motor-conexiones', 'motor-velocidad', 'motor-fp', 'motor-mono', 'motor-desbalance', 'motor-megger', 'motor-eficiencia', 'motor-checklist', 'transformador'] },
+  { id: 'terreno', titulo: '📋 Terreno y verificación', ids: ['fallas-casa', 'verificacion', 'iviv', 'mant-plan', 'termografia'] },
   { id: 'tramites', titulo: '📜 Trámites SEC', ids: ['declarar', 'ev-te6', 'conexion-nb', 'alumbrado', 'catastrofe'] },
   { id: 'normativa', titulo: '📚 Normativa', ids: ['preguntas', 'biblioteca', 'norma-aplica', 'empalmes'] },
   { id: 'negocio', titulo: '💼 Mi negocio', ids: ['cotizaciones', 'partidas', 'clientes', 'cobros', 'compras', 'bodega'] },
