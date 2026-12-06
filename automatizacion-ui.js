@@ -2,6 +2,7 @@
 // guías (ISA 5.1, PLC con diagramas ladder, neumática e hidráulica, comunicaciones industriales).
 // Mismo formato que CALCS y REFS de app.js.
 import * as AU from './automatizacion.js';
+import { ISA_SIMBOLOS as IS, VALVULAS, ACCIONAMIENTOS as AC, COMPONENTES as CO, LADDER as LD, SENSORES } from './simbolos.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -287,17 +288,19 @@ export function refsAutomatizacion({ ref }) {
         <table class="grid"><tr><th>Letra</th><th>Primera letra (variable)</th><th>Siguiente (función)</th></tr>
         ${AU.ISA_LETRAS.map(([l, a, b]) => `<tr><td><b>${l}</b></td><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
         <h4>Símbolos en el P&ID</h4>
-        <table class="grid"><tr><th>Símbolo</th><th>Significa</th></tr>
-        <tr><td>Círculo sin línea</td><td>Instrumento en terreno (montado en el proceso)</td></tr>
-        <tr><td>Círculo con línea horizontal</td><td>En sala de control, accesible al operador</td></tr>
-        <tr><td>Círculo con línea punteada</td><td>En sala de control, no accesible (detrás del panel)</td></tr>
-        <tr><td>Círculo dentro de un cuadrado</td><td>Función en un sistema de control distribuido (DCS) o pantalla</td></tr>
-        <tr><td>Hexágono</td><td>Función de computador</td></tr>
-        <tr><td>Rombo dentro de un cuadrado</td><td>Función de PLC</td></tr>
-        <tr><td>Línea punteada (- - -)</td><td>Señal eléctrica (4-20 mA, digital)</td></tr>
-        <tr><td>Línea con dos rayas cruzadas (//)</td><td>Señal neumática (aire de instrumentos, 3 a 15 psi)</td></tr>
-        <tr><td>Línea con círculos (o-o-o)</td><td>Enlace de software o bus de datos</td></tr>
-        <tr><td>Línea continua gruesa</td><td>Cañería de proceso</td></tr></table>
+        <table class="grid simb-tabla"><tr><th>Símbolo</th><th>Significa</th></tr>
+        <tr><td>${IS.campo}<small>Círculo sin línea</small></td><td>Instrumento en terreno (montado en el proceso)</td></tr>
+        <tr><td>${IS.panel}<small>Círculo con línea horizontal</small></td><td>En sala de control, accesible al operador</td></tr>
+        <tr><td>${IS.oculto}<small>Círculo con línea punteada</small></td><td>En sala de control, no accesible (detrás del panel)</td></tr>
+        <tr><td>${IS.dcs}<small>Círculo dentro de un cuadrado</small></td><td>Función en un sistema de control distribuido (DCS) o pantalla</td></tr>
+        <tr><td>${IS.computador}<small>Hexágono</small></td><td>Función de computador</td></tr>
+        <tr><td>${IS.plc}<small>Rombo dentro de un cuadrado</small></td><td>Función de PLC</td></tr>
+        <tr><td>${IS.valvula}<small>Dos triángulos con un actuador encima</small></td><td>Válvula de control (aquí con actuador de diafragma neumático)</td></tr>
+        <tr><td>${IS.electrica}<small>Línea punteada</small></td><td>Señal eléctrica (4-20 mA, digital)</td></tr>
+        <tr><td>${IS.neumatica}<small>Línea con dos rayas cruzadas</small></td><td>Señal neumática (aire de instrumentos, 3 a 15 psi)</td></tr>
+        <tr><td>${IS.capilar}<small>Línea con cruces (X)</small></td><td>Tubo capilar (por ejemplo, de un termómetro de bulbo)</td></tr>
+        <tr><td>${IS.software}<small>Línea con círculos</small></td><td>Enlace de software o bus de datos</td></tr>
+        <tr><td>${IS.proceso}<small>Línea continua gruesa</small></td><td>Cañería de proceso</td></tr></table>
         <p class="note">La norma ISA S5.1 fija la simbología para que cualquier técnico lea el plano igual. Revisa siempre la hoja de simbología del propio proyecto: algunas plantas usan letras "a elección del usuario" con un significado propio.</p>
         <h4>Sensores y transmisores habituales</h4>
         <table class="grid"><tr><th>Variable</th><th>Sensores</th><th>Para tener en cuenta</th></tr>
@@ -338,6 +341,8 @@ export function refsAutomatizacion({ ref }) {
         <tr><td>Qué entrega al activarse</td><td>+24 V por el cable negro</td><td>0 V por el cable negro</td></tr>
         <tr><td>Común de las entradas del PLC (1M)</td><td>a 0 V (entrada sumidero, sink)</td><td>a +24 V (entrada fuente, source)</td></tr>
         <tr><td>Uso</td><td>El más común en Chile y Europa</td><td>Común en equipos asiáticos</td></tr></table>
+        <div class="simb-par"><figure>${SENSORES.pnp}<figcaption>PNP: el sensor entrega +24 V a la entrada; el común 1M va a 0 V.</figcaption></figure>
+        <figure>${SENSORES.npn}<figcaption>NPN: el sensor lleva la entrada a 0 V; el común 1M va a +24 V.</figcaption></figure></div>
         <p class="note">Colores de los sensores (IEC 60947-5-2): <b>café</b> +24 V, <b>azul</b> 0 V, <b>negro</b> señal. Un sensor PNP en una entrada configurada para NPN no funciona (y al revés).</p>
         <h4>Salidas: relé o transistor</h4>
         <table class="grid"><tr><th></th><th>Relé</th><th>Transistor</th></tr>
@@ -345,6 +350,16 @@ export function refsAutomatizacion({ ref }) {
         <tr><td>Corriente</td><td>~2 A por salida</td><td>~0,5 A por salida</td></tr>
         <tr><td>Velocidad y vida</td><td>Lenta, desgaste mecánico</td><td>Rápida (pulsos, PWM), sin desgaste</td></tr></table>
         <p class="note">En salidas a relé se alimenta el común (1L, 2L) con la tensión de la carga. Las bobinas de contactores llevan supresor (RC o varistor en CA, diodo en CC) para no dañar las salidas.</p>
+        <h4>Símbolos ladder</h4>
+        <table class="grid simb-tabla"><tr><th>Símbolo</th><th>Qué hace</th></tr>
+        <tr><td>${LD.na}<small>Contacto abierto (NA)</small></td><td>Deja pasar cuando la variable está en 1 (pulsador apretado, sensor activo)</td></tr>
+        <tr><td>${LD.nc}<small>Contacto cerrado (NC)</small></td><td>Deja pasar cuando la variable está en 0; se abre al activarse</td></tr>
+        <tr><td>${LD.flanco}<small>Flanco positivo (P)</small></td><td>Deja pasar un solo ciclo cuando la variable pasa de 0 a 1</td></tr>
+        <tr><td>${LD.bobina}<small>Bobina</small></td><td>Escribe 1 mientras el peldaño conduce y 0 cuando deja de conducir</td></tr>
+        <tr><td>${LD.negada}<small>Bobina negada</small></td><td>Lo contrario: escribe 0 mientras conduce</td></tr>
+        <tr><td>${LD.set}<small>Bobina SET (S)</small></td><td>Pone la variable en 1 y la deja así aunque el peldaño deje de conducir</td></tr>
+        <tr><td>${LD.reset}<small>Bobina RESET (R)</small></td><td>Vuelve la variable a 0</td></tr></table>
+        <p class="note">Algunos programas (por ejemplo, de Allen-Bradley) dibujan la bobina como un círculo y SET/RESET como L (latch) y U (unlatch). Funcionan igual.</p>
         <h4>Lógica digital en ladder</h4>
         <table class="grid"><tr><th>Lógica</th><th>En ladder</th><th>Ejemplo</th></tr>
         <tr><td>Y (AND)</td><td>Contactos en serie</td><td>Partir solo si la puerta está cerrada y hay presión</td></tr>
@@ -372,16 +387,42 @@ export function refsAutomatizacion({ ref }) {
         <tr><td>Uso</td><td>Sujeción, empuje, envasado, automatización liviana</td><td>Prensas, maquinaria pesada, elevadores</td></tr></table>
         <h4>Cómo se nombra una válvula</h4>
         <p><b>5/2</b> = 5 vías (conexiones) y 2 posiciones. Cada cuadro del símbolo es una posición; las flechas muestran por dónde pasa el aire en esa posición.</p>
-        <table class="grid"><tr><th>Válvula</th><th>Uso típico</th></tr>
-        <tr><td>2/2</td><td>Abrir o cerrar un paso (corte general, soplado)</td></tr>
-        <tr><td>3/2</td><td>Cilindro de simple efecto, o como señal de mando</td></tr>
-        <tr><td>5/2</td><td>Cilindro de doble efecto (avanza y retrocede)</td></tr>
-        <tr><td>5/3 o 4/3</td><td>Doble efecto con posición central para detenerlo a medio camino (centro cerrado, abierto o a escape)</td></tr></table>
+        <table class="grid simb-tabla simb-ancha"><tr><th>Válvula</th><th>Uso típico</th></tr>
+        <tr><td>${VALVULAS['2/2']}<small>2/2, pulsador y resorte</small></td><td>Abrir o cerrar un paso (corte general, soplado)</td></tr>
+        <tr><td>${VALVULAS['3/2']}<small>3/2, solenoide y resorte</small></td><td>Cilindro de simple efecto, o como señal de mando</td></tr>
+        <tr><td>${VALVULAS['5/2']}<small>5/2, solenoide y resorte</small></td><td>Cilindro de doble efecto (avanza y retrocede)</td></tr>
+        <tr><td>${VALVULAS['5/3']}<small>5/3 centro cerrado, dos solenoides</small></td><td>Doble efecto con posición central para detenerlo a medio camino (centro cerrado, abierto o a escape)</td></tr>
+        <tr><td>${VALVULAS['4/3']}<small>4/3 centro cerrado (hidráulica)</small></td><td>Lo mismo en hidráulica, con P, T, A y B</td></tr></table>
+        <p class="note">Las conexiones se dibujan siempre en el cuadro de <b>reposo</b>, el que queda junto al resorte (o el del centro en las de 3 posiciones). Para leer otra posición, imagina que ese cuadro se desliza hasta las conexiones. La "T" significa vía bloqueada.</p>
         <p class="note">Numeración ISO 5599: <b>1</b> presión, <b>2 y 4</b> salidas al actuador, <b>3 y 5</b> escape (en hidráulica: P presión, T tanque, A y B al actuador). Los pilotajes se marcan 12 y 14: el 14 conecta la 1 con la 4.</p>
         <h4>Accionamientos</h4>
-        <ul><li>Manual: pulsador, palanca, pedal.</li><li>Mecánico: rodillo, leva, resorte (posición de reposo).</li><li>Neumático: pilotaje por aire.</li><li>Eléctrico: solenoide, normalmente de 24 V CC; monoestable (con resorte) o biestable (dos bobinas, memoria).</li></ul>
+        <table class="grid simb-tabla"><tr><th>Símbolo</th><th>Tipo</th></tr>
+        <tr><td>${AC.pulsador}<small>Pulsador</small></td><td>Manual (también palanca y pedal)</td></tr>
+        <tr><td>${AC.palanca}<small>Palanca</small></td><td>Manual, queda en la posición elegida</td></tr>
+        <tr><td>${AC.rodillo}<small>Rodillo</small></td><td>Mecánico: lo pisa una leva o el vástago (final de carrera)</td></tr>
+        <tr><td>${AC.muelle}<small>Resorte</small></td><td>Devuelve la válvula a reposo</td></tr>
+        <tr><td>${AC.piloto}<small>Pilotaje neumático</small></td><td>Lo mueve una señal de aire (línea punteada)</td></tr>
+        <tr><td>${AC.solenoide}<small>Solenoide</small></td><td>Eléctrico, normalmente 24 V CC; monoestable (con resorte) o biestable (dos bobinas, memoria)</td></tr></table>
         <h4>Componentes de una instalación neumática</h4>
         <ol><li><b>Compresor</b> con estanque, presostato y purga de condensado.</li><li><b>Unidad FRL</b>: filtro (agua y partículas), regulador de presión con manómetro y lubricador (si los equipos lo piden).</li><li><b>Válvulas</b> direccionales, de bloqueo (antirretorno, selectora O, simultaneidad Y) y de caudal.</li><li><b>Actuadores</b>: cilindros de simple y doble efecto, pinzas, motores neumáticos.</li></ol>
+        <h4>Símbolos de componentes</h4>
+        <table class="grid simb-tabla"><tr><th>Símbolo</th><th>Componente</th></tr>
+        <tr><td>${CO.compresor}<small>Compresor</small></td><td>Triángulo <b>vacío</b> = aire (neumática). Apunta hacia afuera: entrega energía</td></tr>
+        <tr><td>${CO.bomba}<small>Bomba hidráulica</small></td><td>Triángulo <b>relleno</b> = aceite (hidráulica)</td></tr>
+        <tr><td>${CO.motorHid}<small>Motor hidráulico</small></td><td>Triángulo hacia adentro: recibe energía y da giro</td></tr>
+        <tr><td>${CO.cilSimple}<small>Cilindro de simple efecto</small></td><td>Una conexión; vuelve por resorte</td></tr>
+        <tr><td>${CO.cilDoble}<small>Cilindro de doble efecto</small></td><td>Dos conexiones: avanza y retrocede con aire o aceite</td></tr>
+        <tr><td>${CO.sensorMag}<small>Sensor magnético</small></td><td>Detecta el imán del pistón a través de la camisa</td></tr>
+        <tr><td>${CO.filtro}<small>Filtro</small></td><td>Retiene agua y partículas</td></tr>
+        <tr><td>${CO.regulador}<small>Regulador de presión</small></td><td>Fija la presión de trabajo</td></tr>
+        <tr><td>${CO.lubricador}<small>Lubricador</small></td><td>Agrega neblina de aceite al aire</td></tr>
+        <tr><td>${CO.frl}<small>Unidad FRL</small></td><td>Filtro, regulador y lubricador en un solo bloque</td></tr>
+        <tr><td>${CO.manometro}<small>Manómetro</small></td><td>Indica la presión</td></tr>
+        <tr><td>${CO.antirretorno}<small>Antirretorno</small></td><td>Deja pasar en un solo sentido</td></tr>
+        <tr><td>${CO.reguladorCaudal}<small>Regulador de caudal unidireccional</small></td><td>Estrangula en un sentido y deja libre el otro (por el antirretorno)</td></tr>
+        <tr><td>${CO.limitadora}<small>Limitadora de presión</small></td><td>Se abre y descarga al estanque si la presión supera el ajuste del resorte</td></tr>
+        <tr><td>${CO.deposito}<small>Estanque</small></td><td>Retorno del aceite (en hidráulica)</td></tr>
+        <tr><td>${CO.escape}<small>Escape</small></td><td>Salida de aire al ambiente (en neumática)</td></tr></table>
         <p class="note">La velocidad de un cilindro se regula con reguladores de caudal unidireccionales que estrangulan el <b>escape</b>: el movimiento queda más parejo que estrangulando la entrada.</p>
         <h4>Electroneumática</h4>
         <ul><li>La electroválvula une la parte eléctrica con la neumática: la bobina se maneja con relés, contactores o una salida del PLC.</li>
