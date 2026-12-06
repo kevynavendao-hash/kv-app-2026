@@ -88,6 +88,33 @@ Grupo propio en el inicio, pensado para el mantenimiento de motores monofásicos
 
 Lógica en `motores.js`, pruebas en `tests/motores.test.mjs`.
 
+## Terreno, iluminación y transformadores
+
+- **Iluminación interior (lúmenes):** niveles mínimos del anexo 10.1 del RIC N°10 por recinto y tarea (Em, UGR, U0, Ra; en viviendas, valores orientativos), índice del local, factor de utilización (estimado o de la ficha), factor de mantenimiento, cantidad y distribución de luminarias, iluminancia lograda, W/m², VEEI y circuitos (RIC N°10, 5.3). En `iluminacion.js`.
+- **Cortocircuito en un punto:** desde la Ik del empalme o un transformador propio, Ik máxima en el tablero contra el poder de ruptura del automático e Ik mínima fase-neutro al final del circuito contra el disparo magnético de la curva B, C o D, con el largo máximo del circuito. En `cortocircuito.js`.
+- **Transformador** (en *Motores y transformadores*): corrientes y relación de placa, Ik en bornes, ensayos de vacío (Rfe, Xm, I0 %) y de cortocircuito (ucc, Req, Xeq, Pcu llevada a In), rendimiento, carga de máximo rendimiento y regulación. En `transformador.js`.
+- **Termografía:** prioridad según ΔT con el criterio NETA MTS, contra un componente similar o contra el ambiente, y ΔT llevado a la corriente nominal.
+- **Plan de mantenimiento** (en *Terreno*): rutinas por equipo (tablero, puesta a tierra, emergencia, motor, transformador y FV) con frecuencia y tipo, checklist que queda guardado, tipos de mantenimiento, 5 pasos para armar un plan y 5 reglas de oro (RIC N°17 5.3, 6.1 y 6.3.2; RIC N°06 12; RIC N°08 6.9 a 6.11). En `mantenimiento.js`.
+
+Pantallas en `calcs-terreno.js`, pruebas en `tests/terreno.test.mjs`.
+
+## Automatización
+
+Sección propia en el inicio:
+
+- **Señal 4-20 mA y 0-10 V:** escalamiento entre señal, valor del proceso y cuentas del PLC (Siemens, 12/15/16 bits, Arduino), tabla de calibración en 5 puntos y diagnóstico NAMUR NE 43. **Lazo de 4-20 mA:** carga máxima de la fuente y caída en el cable.
+- **PT100 y termocuplas:** Callendar-Van Dusen (IEC 60751) con tolerancia por clase y error a 2 hilos; termocuplas K, J y T con la tabla NIST y compensación de unión fría.
+- **Instrumentos ISA 5.1 y P&ID:** traductor de tags (TIC-101, PDT, LSHH…), tabla de letras, símbolos y sensores habituales.
+- **Sistemas PLC:** partes, direcciones por marca, sensores PNP/NPN, salidas relé o transistor, lógica en ladder y diagramas ladder en SVG (autorretención, inversión de giro, TON y CTU), y seguridad.
+- **Cilindros neumáticos e hidráulicos** (fuerza, aire libre por ciclo, diámetro mínimo, velocidad y potencia de la bomba) y guía de **neumática e hidráulica** (válvulas, accionamientos, FRL, electroneumática y fallas).
+- **Direcciones IP y Modbus** (subred, misma red, desplazamiento de registros, tiempo de trama RTU) y guía de **comunicaciones industriales** (RS-485, Modbus, Ethernet, IIoT con MQTT y seguridad de la red).
+
+Lógica en `automatizacion.js`, pantallas en `automatizacion-ui.js`, pruebas en `tests/automatizacion.test.mjs`.
+
+## Circuitos CC y CA
+
+En *Calculadoras*: fichas de corriente continua (magnitudes, prefijos, Ohm, Kirchhoff, mallas, nodos, Thevenin y Norton, uso del multímetro) y de corriente alterna (senoidal, valores eficaz y peak, reactancias, impedancia, fasores, triángulo de potencias y trifásico), y calculadoras de resistencias en serie y paralelo, código de colores (4 y 5 bandas, series E12 y E24), impedancia RLC con resonancia y estrella-triángulo (conversión y carga trifásica). Lógica en `fundamentos.js`, pantallas en `fundamentos-ui.js`.
+
 ## Fotovoltaica (RGR N°02/2024)
 
 - **Paneles según consumo:** kWp = consumo anual · cobertura / (HSP · 365 · PR), con horas sol pico referenciales por ciudad (o las del Explorador Solar).

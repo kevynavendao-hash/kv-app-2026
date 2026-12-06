@@ -26,6 +26,9 @@ import { rutaPartidas } from './partidas-ui.js';
 import { rutaComandos } from './comandos-ui.js';
 import { rutaIVIV } from './iviv-ui.js';
 import { rutaFallasCasa } from './fallas-casa-ui.js';
+import { calcsTerreno, refsTerreno } from './calcs-terreno.js';
+import { calcsAutomatizacion, refsAutomatizacion } from './automatizacion-ui.js';
+import { calcsFundamentos, refsFundamentos } from './fundamentos-ui.js';
 import { vistaAlumbrado, vistaNormaAplica, vistaEmpalmes, vistaCatastrofe, vistaDeclarar, vistaConexionNB } from './guias-ui.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -1299,6 +1302,9 @@ const CALCS = [
         ${ref('RIC N°04, anexo 4.1 (tablas A4.1.1 a A4.1.5).')}`;
     },
   },
+  ...calcsTerreno({ fmt, ok, ref }),
+  ...calcsAutomatizacion({ fmt, ok, ref }),
+  ...calcsFundamentos({ fmt, ok, ref }),
 ];
 
 // ---------- Referencias rápidas (tablas sin datos que ingresar) ----------
@@ -1406,6 +1412,9 @@ const REFS = [
       <p class="note">En PVC el número es el diámetro exterior. Las tablas 4.17 a 4.20 del RIC N°04 usan estos diámetros nominales para calcular cuántos conductores caben (usa la calculadora de ducto).</p>
       ${ref('RIC N°04, tablas 4.17 a 4.21.')}</section>`,
   },
+  ...refsTerreno({ st: () => state, save: () => save(), ref }),
+  ...refsAutomatizacion({ ref }),
+  ...refsFundamentos({ ref }),
 ];
 
 function vistaRef(r) {
@@ -1457,13 +1466,20 @@ const SECCIONES_INICIO = [
   { id: 'calculadoras', titulo: '🧮 Calculadoras', grupos: [
     { titulo: 'Básicos', ids: ['basicos', 'ohm'] },
     { titulo: 'Conductores y ductos', ids: ['caida', 'conductor', 'cableprot', 'demanda', 'ducto'] },
-    { titulo: 'Protecciones y tierra', ids: ['proteccion', 'tt', 'tierra', 'aislamiento'] },
+    { titulo: 'Protecciones y tierra', ids: ['proteccion', 'cortocircuito', 'tt', 'tierra', 'aislamiento'] },
+    { titulo: 'Iluminación · RIC N°10', ids: ['iluminacion'] },
     { titulo: 'Solar y baterías · RGR N°02 y N°06', ids: ['fv-paneles', 'fv-angulo', 'fv-caida', 'fv-prot', 'fv-inversor', 'bess', 'bess-plomo'] },
     { titulo: 'Autos eléctricos · RIC N°15', ids: ['ev-cargador'] },
     { titulo: 'Referencias rápidas', ids: ['ip', 'colores', 'awg', 'tuberias', 'clima'] },
+    { titulo: 'Circuitos CC y CA', ids: ['ficha-cc', 'ficha-ca', 'serie-paralelo', 'codigo-colores', 'rlc', 'estrella-triangulo'] },
   ] },
-  { id: 'motores', titulo: '⚙️ Motores', ids: ['comandos', 'motor', 'motor-partida', 'motor-conexiones', 'motor-velocidad', 'motor-fp', 'motor-mono', 'motor-desbalance', 'motor-megger', 'motor-eficiencia', 'motor-checklist'] },
-  { id: 'terreno', titulo: '📋 Terreno y verificación', ids: ['fallas-casa', 'verificacion', 'iviv'] },
+  { id: 'motores', titulo: '⚙️ Motores y transformadores', ids: ['comandos', 'motor', 'motor-partida', 'motor-conexiones', 'motor-velocidad', 'motor-fp', 'motor-mono', 'motor-desbalance', 'motor-megger', 'motor-eficiencia', 'motor-checklist', 'transformador'] },
+  { id: 'automatizacion', titulo: '🤖 Automatización', grupos: [
+    { titulo: 'Instrumentación', ids: ['senal-analogica', 'lazo-corriente', 'sensor-temp', 'isa'] },
+    { titulo: 'PLC y comunicaciones', ids: ['plc', 'redes-ip', 'redes'] },
+    { titulo: 'Neumática e hidráulica', ids: ['cilindros', 'neumatica'] },
+  ] },
+  { id: 'terreno', titulo: '📋 Terreno y verificación', ids: ['fallas-casa', 'verificacion', 'iviv', 'mant-plan', 'termografia'] },
   { id: 'tramites', titulo: '📜 Trámites SEC', ids: ['declarar', 'ev-te6', 'conexion-nb', 'alumbrado', 'catastrofe'] },
   { id: 'normativa', titulo: '📚 Normativa', ids: ['preguntas', 'biblioteca', 'norma-aplica', 'empalmes'] },
   { id: 'negocio', titulo: '💼 Mi negocio', ids: ['cotizaciones', 'partidas', 'clientes', 'cobros', 'compras', 'bodega'] },
@@ -1564,6 +1580,8 @@ function fieldHTML(f, v, calc) {
     input = `<select name="${f.id}">${options.map(([k, l]) => `<option value="${k}" ${String(val) === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
   } else if (f.type === 'combo') {
     input = `<input name="${f.id}" inputmode="decimal" value="${val}" list="dl-${f.id}" autocomplete="off"><datalist id="dl-${f.id}">${options.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</datalist>`;
+  } else if (f.type === 'text') {
+    input = `<input name="${f.id}" value="${escH(val)}" autocomplete="off" autocapitalize="characters" spellcheck="false"${f.placeholder ? ` placeholder="${escH(f.placeholder)}"` : ''}>`;
   } else {
     input = `<input name="${f.id}" inputmode="decimal" value="${val}" autocomplete="off">`;
   }
@@ -1575,7 +1593,7 @@ function values(calc) {
   const out = {};
   for (const f of calc.fields) {
     const r = raw[f.id];
-    out[f.id] = f.type === 'seg' || (f.type === 'select' && !/^-?[\d.]+$/.test(r ?? '')) ? r : num(r);
+    out[f.id] = f.type === 'text' ? (r ?? '') : f.type === 'seg' || (f.type === 'select' && !/^-?[\d.]+$/.test(r ?? '')) ? r : num(r);
   }
   // Selects que son numéricos pero se usan como texto
   if ('tipo' in out && typeof out.tipo === 'number') out.tipo = String(out.tipo);
