@@ -271,7 +271,9 @@ export const MODELOS_PANEL = [
 ];
 // Pac en kW; Iac: corriente máxima de salida (A); ImaxMppt: corriente máxima de entrada por MPPT;
 // IscMppt: corriente de cortocircuito máxima por MPPT (null si la ficha no la indica).
-const huaweiL1 = { Vmax: 600, mpptMin: 90, mpptMax: 530, ImaxMppt: 13.5, IscMppt: 20, nMppt: 2, fase: 'mono' };
+// Huawei L1: ficha SUN2000-2-6KTL-L1 (versión 01-202410): MPPT 90-560 V, 12,5 A por MPPT y 18 A de cortocircuito.
+const huaweiL1 = { Vmax: 600, mpptMin: 90, mpptMax: 560, ImaxMppt: 12.5, IscMppt: 18, nMppt: 2, fase: 'mono' };
+// Huawei M1 versión de alta corriente (la estándar admite 11 A por MPPT y 15 A de cortocircuito).
 const huaweiM1 = { Vmax: 1100, mpptMin: 140, mpptMax: 980, ImaxMppt: 13.5, IscMppt: 19.5, nMppt: 2, fase: 'tri' };
 const growattMin = { mpptMin: 80, ImaxMppt: 13.5, IscMppt: 16.9, nMppt: 2, fase: 'mono' };
 export const MODELOS_INVERSOR = [
@@ -283,9 +285,9 @@ export const MODELOS_INVERSOR = [
   { id: 'gw-min5000', nombre: 'Growatt MIN 5000TL-X · 5 kW monofásico', ...growattMin, Vmax: 550, mpptMax: 550, Pac: 5, Iac: 22.7 },
   { id: 'gw-min6000', nombre: 'Growatt MIN 6000TL-X · 6 kW monofásico', ...growattMin, Vmax: 550, mpptMax: 550, Pac: 6, Iac: 27.2 },
   { id: 'fr-primo-5', nombre: 'Fronius Primo 5.0-1 · 5 kW monofásico', Vmax: 1000, mpptMin: 240, mpptMax: 800, ImaxMppt: 12, IscMppt: 24, nMppt: 2, fase: 'mono', Pac: 5, Iac: null },
-  { id: 'hw-5ktl-m1', nombre: 'Huawei SUN2000-5KTL-M1 · 5 kW trifásico', ...huaweiM1, Pac: 5, Iac: 8.5 },
-  { id: 'hw-8ktl-m1', nombre: 'Huawei SUN2000-8KTL-M1 · 8 kW trifásico', ...huaweiM1, Pac: 8, Iac: 13.5 },
-  { id: 'hw-10ktl-m1', nombre: 'Huawei SUN2000-10KTL-M1 · 10 kW trifásico', ...huaweiM1, Pac: 10, Iac: 16.9 },
+  { id: 'hw-5ktl-m1', nombre: 'Huawei SUN2000-5KTL-M1 alta corriente · 5 kW trifásico', ...huaweiM1, Pac: 5, Iac: 8.5 },
+  { id: 'hw-8ktl-m1', nombre: 'Huawei SUN2000-8KTL-M1 alta corriente · 8 kW trifásico', ...huaweiM1, Pac: 8, Iac: 13.5 },
+  { id: 'hw-10ktl-m1', nombre: 'Huawei SUN2000-10KTL-M1 alta corriente · 10 kW trifásico', ...huaweiM1, Pac: 10, Iac: 16.9 },
   { id: 'gw-mod10k', nombre: 'Growatt MOD 10KTL3-X · 10 kW trifásico', Vmax: 1100, mpptMin: 140, mpptMax: 1000, ImaxMppt: 13, IscMppt: null, nMppt: 2, fase: 'tri', Pac: 10, Iac: 16.7 },
 ];
 export const CAMPOS_PANEL = ['Wp', 'Voc', 'Vmp', 'Isc', 'Imp', 'coefVoc', 'coefP', 'Irev', 'area'];
