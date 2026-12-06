@@ -172,13 +172,16 @@ export function calcsAutomatizacion({ fmt, ok }) {
         const t = AU.TC[v.sensor];
         if (v.modo === 'temp') {
           const E = AU.tcMV(v.sensor, v.x); const Ef = AU.tcMV(v.sensor, v.Tamb ?? 25);
+          const fuera = v.x < t.pts[0][0] || v.x > t.pts[t.pts.length - 1][0];
           return `<div class="big">${fmt(E - Ef, 3)} mV</div>
+            ${fuera ? `<p class="warn">${fmt(v.x, 0)} °C queda fuera de la tabla (${t.rango}): el valor es una extrapolación.</p>` : ''}
             <table class="kv"><tr><td>Tensión con referencia a 0 °C (tabla)</td><td>${fmt(E, 3)} mV</td></tr>
             <tr><td>Lo que mide el milivoltímetro con los bornes a ${fmt(v.Tamb ?? 25, 0)} °C</td><td>${fmt(E - Ef, 3)} mV</td></tr></table>
             <p class="note">${t.nombre}, rango habitual ${t.rango}. Valores interpolados de la tabla NIST (error típico menor a 1 °C).</p>`;
         }
         const r = AU.termocupla({ tipo: v.sensor, mV: v.x, Tamb: v.Tamb ?? 25 });
         return `<div class="big">${fmt(r.T, 1)} °C</div>
+          ${r.fueraRango ? `<p class="warn">La tensión queda fuera de la tabla de la termocupla (${t.rango}): el valor es una extrapolación y puede tener mucho error. Revisa el tipo elegido y la conexión.</p>` : ''}
           <table class="kv"><tr><td>Tensión medida</td><td>${fmt(v.x, 3)} mV</td></tr>
           <tr><td>+ tensión de la unión fría a ${fmt(v.Tamb ?? 25, 0)} °C</td><td>${fmt(r.Efria, 3)} mV</td></tr>
           <tr><td>= tensión referida a 0 °C</td><td>${fmt(r.E, 3)} mV</td></tr>
@@ -207,6 +210,7 @@ export function calcsAutomatizacion({ fmt, ok }) {
         const dmTxt = dm ? `<tr><td>Diámetro mínimo para ${fmt(v.F, 0)} N (× 1,5)</td><td>${fmt(dm.D, 1)} mm → ${dm.Dnorm ? `${dm.Dnorm} mm` : 'fuera de catálogo'} ${ok(D >= (dm.Dnorm ?? Infinity), 'El elegido sirve', 'El elegido no alcanza')}</td></tr>` : '';
         if (v.tipo === 'hid') {
           const r = AU.hidraulico({ D, d: v.d, p: v.p, Q: v.Q, carrera: v.carrera });
+          if (r?.error) return `<p class="warn">${r.error}</p>`;
           return `<div class="big">${fmt(r.Fa / 1000, 1)} kN de avance</div>
             <table class="kv"><tr><td>Vástago</td><td>${fmt(r.vast, 0)} mm</td></tr>
             <tr><td>Fuerza de avance F = p · A</td><td>${fmt(r.Fa / 1000, 2)} kN (${fmt(r.Fa / 9810, 2)} t)</td></tr>
@@ -218,6 +222,7 @@ export function calcsAutomatizacion({ fmt, ok }) {
             <p class="note">El retroceso es más rápido y con menos fuerza que el avance porque el vástago ocupa parte del área. Para el motor de la bomba usa la calculadora Motor: cable y protecciones.</p>`;
         }
         const r = AU.cilindro({ D, d: v.d, p: v.p, carrera: v.carrera ?? 0, ciclos: v.ciclos ?? 0, simple: v.efecto === 'simple' });
+        if (r?.error) return `<p class="warn">${r.error}</p>`;
         return `<div class="big">${fmt(r.Fa, 0)} N de avance</div>
           <table class="kv"><tr><td>Vástago</td><td>${fmt(r.vast, 0)} mm</td></tr>
           <tr><td>Fuerza de avance F = p · A · 0,9</td><td>${fmt(r.Fa, 0)} N (${fmt(r.kgA, 1)} kgf)</td></tr>

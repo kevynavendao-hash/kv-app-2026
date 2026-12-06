@@ -68,7 +68,7 @@ export function calcsTerreno({ fmt, ok, ref }) {
       fields: [
         { id: 'origen', label: 'Dato de partida', type: 'seg', options: [['empalme', 'Ik del empalme (distribuidora)'], ['trafo', 'Transformador propio']], def: 'empalme' },
         { id: 'sistema', label: 'Sistema', type: 'seg', options: [['tri', 'Trifásico'], ['mono', 'Monofásico']], def: 'tri', show: (v) => v.origen !== 'trafo' },
-        { id: 'U', label: 'Tensión (V)', def: '380', hint: 'Trifásico: entre fases (380). Monofásico: fase-neutro (220). Transformador: tensión de vacío del secundario (400).' },
+        { id: 'U', label: 'Tensión (V)', hint: 'En blanco se usa la típica: trifásico 380 V entre fases, monofásico 220 V fase-neutro, transformador 400 V (vacío del secundario).' },
         { id: 'Ik', label: 'Corriente de cortocircuito en el empalme (kA)', hint: 'La informa la distribuidora en la factibilidad. Si no la tienes, 5 kA es un valor habitual en zonas urbanas.', show: (v) => v.origen !== 'trafo' },
         { id: 'S', label: 'Potencia del transformador (kVA)', type: 'combo', options: TR.POTENCIAS_TRAFO.map((x) => [String(x), `${x} kVA`]), show: (v) => v.origen === 'trafo' },
         { id: 'ucc', label: 'Tensión de cortocircuito ucc (%)', def: '4', hint: 'De la placa. Habitual 4 % hasta 630 kVA y 6 % sobre eso.', show: (v) => v.origen === 'trafo' },
@@ -87,13 +87,15 @@ export function calcsTerreno({ fmt, ok, ref }) {
       ejemploTxt: 'Empalme trifásico con 5 kA, alimentador de 25 m en 16 mm² y circuito de enchufes de 35 m en 2,5 mm² con automático C16 de 6 kA.',
       calc(v) {
         const tri = v.origen === 'trafo' || v.sistema !== 'mono';
-        const src = CC.fuente({ modo: v.origen, tri, Ik: v.Ik, U: v.U || (tri ? 380 : 220), S: v.S, ucc: v.ucc, Pcu: v.Pcu });
+        const U = v.U || CC.tensionTipica({ origen: v.origen, tri });
+        const src = CC.fuente({ modo: v.origen, tri, Ik: v.Ik, U, S: v.S, ucc: v.ucc, Pcu: v.Pcu });
         if (!src) return null;
         const r = CC.cortocircuitoPunto({ src, alim: { L: v.L1, S: v.S1, material: v.mat1 }, circ: { L: v.L2, S: v.S2, material: 'cu' }, curva: v.curva, In: v.In, Icu: v.Icu });
         const sug = CC.PODER_RUPTURA.find((x) => x >= r.IkTab);
         return `<div class="big">${kA(r.IkTab)} en el tablero</div>
+          ${v.U ? '' : `<p class="note">Tensión usada: ${fmt(U, 0)} V.</p>`}
           <table class="kv">
-          ${v.origen === 'trafo' ? `<tr><td>Corriente nominal del secundario</td><td>${fmt(TR.placa({ tri: true, S: v.S, V1: 12000, V2: v.U || 400 })?.I2, 0)} A</td></tr>` : ''}
+          ${v.origen === 'trafo' ? `<tr><td>Corriente nominal del secundario</td><td>${fmt(TR.placa({ tri: true, S: v.S, V1: 12000, V2: U })?.I2, 0)} A</td></tr>` : ''}
           <tr><td>Ik máxima en el tablero (${tri ? 'trifásica' : 'monofásica'})</td><td>${kA(r.IkTab)}</td></tr>
           <tr><td>Poder de ruptura mínimo normalizado</td><td>${sug ? `${fmt(sug, 1)} kA` : 'sobre 50 kA'}</td></tr>
           <tr><td>Automático de ${fmt(v.Icu, 1)} kA</td><td>${ok(r.rupturaOk)}</td></tr>

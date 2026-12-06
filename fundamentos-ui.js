@@ -110,6 +110,12 @@ export function calcsFundamentos({ fmt, ok }) {
       calc(v) {
         const r = FU.rlc({ R: v.R || 0, L: (v.L || 0) / 1000, C: (v.C || 0) / 1e6, f: v.f || 50, V: v.V, conexion: v.conexion });
         if (!r) return null;
+        if (r.tipo === 'resonancia') {
+          return `<div class="big">Z = ∞ (resonancia)</div>
+            <table class="kv"><tr><td>XL = XC</td><td>${conPrefijo(fmt, r.XL)}</td></tr><tr><td>Frecuencia de resonancia f0</td><td>${fmt(r.f0, 2)} Hz</td></tr>
+            ${r.IL != null ? `<tr><td>Corriente de la red</td><td>0 A</td></tr><tr><td>Corriente que circula entre L y C</td><td>${conPrefijo(fmt, r.IL, 'A')}</td></tr>` : ''}</table>
+            <p class="note">Con L y C ideales en paralelo, a la frecuencia de resonancia la corriente de la bobina y la del condensador se anulan y la red no entrega corriente. En la práctica la resistencia de la bobina la limita: escríbela en R para ver el valor real.</p>`;
+        }
         return `<div class="big">Z = ${conPrefijo(fmt, r.Z)} ∠ ${fmt(r.phi, 1)}°</div>
           <table class="kv">${r.XL ? `<tr><td>XL = 2πfL</td><td>${conPrefijo(fmt, r.XL)}</td></tr>` : ''}${r.XC ? `<tr><td>XC = 1 / (2πfC)</td><td>${conPrefijo(fmt, r.XC)}</td></tr>` : ''}
           <tr><td>Forma rectangular</td><td>${fmt(r.Zr, 3)} ${r.Zx >= 0 ? '+' : '−'} j${fmt(Math.abs(r.Zx), 3)} Ω</td></tr>

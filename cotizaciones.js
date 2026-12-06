@@ -1,6 +1,6 @@
 // Interfaz de la sección "Cotizaciones": historial, editor, mis datos y lista de precios.
 import {
-  GRUPOS, UNIDADES, TIPOS_TRABAJO, ESTADOS, MODALIDADES, PLANTILLAS, CONDICIONES_DEFECTO, RETENCION_DEFECTO,
+  GRUPOS, UNIDADES, TIPOS_TRABAJO, ESTADOS, MODALIDADES, PLANTILLAS, CONDICIONES_DEFECTO, RETENCION_DEFECTO, actualizarRetencion,
   totales, pesos, validarRut, formatearRut, limpiarRut, nuevaCotizacion, nuevoId, materialesDesdeInstalacion, aplicarPrecios,
   CATEGORIAS_MO, TARIFAS_MO, RECARGOS_DEFECTO, VALOR_HORA_DEFECTO, valorHora, brutoParaLiquido, preciosDesdeTarifas,
   CATEGORIAS_MAT, catDe, agregarComunes, coincideMaterial,
@@ -31,6 +31,7 @@ function cargar() {
 let db = iniciar(cargar());
 function iniciar(d) {
   d.perfil ??= { siguiente: 1, validez: 15, modalidad: 'factura', retencion: RETENCION_DEFECTO, condiciones: CONDICIONES_DEFECTO };
+  actualizarRetencion(d.perfil);
   d.cotizaciones ??= [];
   d.precios ??= [];
   d.tarifas ??= structuredClone(TARIFAS_MO);
@@ -120,7 +121,7 @@ function perfil(app, ctx) {
     <h3>Valores por defecto</h3>
     <label class="field"><span>Validez de la cotización (días)</span><input data-k="validez" inputmode="numeric" value="${esc(p.validez)}"></label>
     <label class="field"><span>Modalidad de cobro</span><select data-k="modalidad">${Object.entries(MODALIDADES).map(([k, l]) => `<option value="${k}" ${p.modalidad === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-    <label class="field"><span>Retención boleta de honorarios (%)</span><input data-k="retencion" inputmode="decimal" value="${esc(String(p.retencion ?? RETENCION_DEFECTO).replace('.', ','))}"><small>15,25% para boletas emitidas en 2026. Revisa la tasa vigente en el SII.</small></label>
+    <label class="field"><span>Retención boleta de honorarios (%)</span><input data-k="retencion" inputmode="decimal" value="${esc(String(p.retencion ?? RETENCION_DEFECTO).replace('.', ','))}"><small>${String(RETENCION_DEFECTO).replace('.', ',')}% para boletas emitidas en ${new Date().getFullYear()} (Ley 21.133: 16% en 2027 y 17% desde 2028). Revisa la tasa vigente en el SII.</small></label>
     <label class="field"><span>Próximo número de cotización</span><input data-k="siguiente" inputmode="numeric" value="${esc(p.siguiente)}"></label>
     <label class="field"><span>Condiciones (una por línea)</span><textarea data-k="condiciones" rows="8">${esc(p.condiciones)}</textarea></label>
     <p class="note">Se guarda automáticamente.</p>
