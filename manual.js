@@ -15,7 +15,7 @@ export const GRUPOS_MANUAL = [
   { titulo: 'Para empezar', ids: ['primeros-pasos', 'ajustes', 'respaldo', 'suscripcion'] },
   { titulo: 'Paso a paso', ids: ['flujo-obra', 'pdf'] },
   { titulo: 'Proyectar', ids: ['instalacion', 'plano', 'instalacion-fv', 'arbol-tableros', 'memoria'] },
-  { titulo: 'Calcular y consultar', ids: ['calculadoras', 'historial', 'motores', 'automatizacion', 'normativa'] },
+  { titulo: 'Calcular y consultar', ids: ['calculadoras', 'circuitos', 'historial', 'motores', 'automatizacion', 'normativa'] },
   { titulo: 'En terreno y ante la SEC', ids: ['terreno', 'sev', 'informes', 'iviv', 'tramites'] },
   { titulo: 'Mi negocio', ids: ['negocio', 'cotizaciones', 'bodega', 'compras', 'cobros', 'clientes', 'partidas'] },
   { titulo: 'Ayuda', ids: ['problemas'] },
@@ -211,6 +211,43 @@ export const MANUAL = [
     ${tip('En caída de tensión, sección de conductor y conductor vs protección puedes elegir mm² (IEC) o AWG / kcmil.')}`,
   },
   {
+    id: 'circuitos', icon: '⚖️', titulo: 'Circuitos y leyes de la electricidad',
+    rutas: ['leyes', 'ficha-cc', 'ficha-ca', 'serie-paralelo', 'codigo-colores', 'rlc', 'estrella-triangulo', 'kirchhoff', 'joule', 'faraday'],
+    html: `<p>Están en Calculadoras › <b>Circuitos CC y CA</b>. Sirven para entender y resolver circuitos de corriente continua y alterna, desde una resistencia hasta una red con varias fuentes.</p>
+    <h3>Leyes de la electricidad en terreno</h3>
+    <p>Una ficha con Ohm, las dos leyes de Kirchhoff, Joule, superposición, Thévenin, Faraday, Lenz y potencia en alterna. Cada ley trae su fórmula, la idea en pocas líneas, un caso real de terreno y el enlace a la calculadora donde se usa. Las fichas de <b>corriente continua</b> y <b>alterna</b> tienen la teoría más completa.</p>
+    <h3>Serie y paralelo: R, C y L (armador de circuitos mixtos)</h3>
+    ${pasos([
+      'Elige el elemento: <b>Resistencias</b>, <b>Condensadores</b> o <b>Bobinas</b>.',
+      'En <b>Serie</b> o <b>Paralelo</b> escribe los valores separados por espacio (acepta k y M: 4,7k = 4.700).',
+      'Para un circuito mixto toca <b>Mixto (armar)</b>. Toca un elemento del esquema y usa <b>＋ En serie con…</b>, <b>＋ En paralelo con…</b>, <b>Cambiar</b> o <b>Quitar</b>. Sin nada seleccionado, el elemento nuevo se agrega con todo el circuito. También puedes escribirlo: + es serie, // es paralelo y los paréntesis agrupan.',
+      'Si escribes la tensión aplicada, ves cómo se reparte en cada elemento: tensión, corriente y potencia en resistencias; carga y energía en condensadores; reactancia a 50 Hz en bobinas.',
+    ])}
+    <p>El resultado trae el esquema dibujado, el equivalente y el <b>paso a paso</b> de la reducción. Por ejemplo, 100 + (220 // 330) da 132 Ω en el paralelo y 232 Ω en total.</p>
+    <h3>Kirchhoff, superposición y Thévenin</h3>
+    <p>Con <b>Armar mi circuito</b> resuelves cualquier red de resistencias y fuentes, aunque tenga varias mallas:</p>
+    ${pasos([
+      'Ponle nombre a cada punto de unión (A a F) y usa 0 V como referencia (tierra o negativo común).',
+      'Elige <b>Resistencia</b>, <b>Fuente de tensión</b> o <b>Fuente de corriente</b>, indica entre qué nodos va (en una fuente de tensión, el polo + y el polo −) y su valor. Toca <b>＋ Agregar</b>. Con ✕ quitas un elemento.',
+      'La app muestra la tensión de cada nodo, la corriente y potencia de cada elemento, la comprobación de Kirchhoff en cada nodo y el balance de potencias.',
+      'Elige dos nodos en <b>Thévenin entre el nodo</b> y <b>y el nodo</b> para ver Vth, Rth, la corriente de Norton y la potencia máxima que recibiría una carga.',
+    ])}
+    ${lista([
+      'Una corriente negativa significa que circula al revés. En una fuente, potencia negativa es que está recibiendo energía (por ejemplo, una batería cargándose).',
+      'Para el Thévenin que ve una carga, quita esa resistencia y elige sus dos nodos: Vth queda como la tensión en vacío.',
+      '<b>Dos fuentes y una carga</b> resuelve el caso típico (cargador y batería, o dos rectificadores en paralelo) por los tres métodos: Kirchhoff, superposición y Thévenin. Con su ejemplo (12 V con 2 Ω, 6 V con 4 Ω y carga de 8 Ω) el nodo A queda en 8,571 V, la carga lleva 1,071 A y la fuente de 6 V recibe 3,857 W. El Thévenin visto desde la carga es 10 V con 1,333 Ω.',
+      '<b>Empezar de cero</b> vacía el circuito y <b>Circuito de ejemplo</b> carga ese mismo circuito armado elemento por elemento.',
+    ])}
+    <h3>Ley de Joule</h3>
+    <p>Calcula el calor en <b>Una unión o contacto</b> (con su resistencia en mΩ) o en <b>Un cable</b> (largo, sección y sistema), con la energía perdida al día y al mes y su costo. Ejemplo: una unión floja de 50 mΩ con 20 A disipa 20 W; con 8 horas de uso al día pierde 4,8 kWh al mes. Sobre 5 W en una unión, la app te avisa que hay riesgo de incendio.</p>
+    <h3>Ley de Faraday</h3>
+    <p><b>Espiras de una bobina:</b> con la tensión, la frecuencia, la sección del núcleo y la inducción B calcula cuántas espiras lleva (220 V, 50 Hz, 10 cm² y 1,2 T dan 826 espiras). <b>Relación de un transformador:</b> con las espiras del primario y del secundario calcula la tensión y la corriente del otro lado.</p>
+    <h3>Otras de esta sección</h3>
+    <p><b>Código de colores</b> de resistencias de 4 y 5 bandas, <b>Impedancia y circuitos RLC</b> (Z, ángulo, potencias y resonancia) y <b>Estrella y triángulo</b> (conversión Y-Δ y cargas trifásicas).</p>
+    ${tip('Estas calculadoras usan elementos ideales y circuitos lineales. Para la caída de tensión y el cortocircuito de una instalación real usa las calculadoras de esas secciones.')}
+    ${ir('leyes', 'Abrir Leyes de la electricidad')}`,
+  },
+  {
     id: 'historial', icon: '🕘', titulo: 'Historial de cálculos', rutas: ['historial'],
     html: `<p>Cada calculadora tiene <b>🕘 Guardar en historial</b>. El botón 🕘 de arriba muestra todo lo que guardaste, por fecha, con un resumen de los datos. Tócalo para volver a abrir la calculadora con esos mismos datos.</p>
     <p>El historial entra en el ${ver('respaldo', 'respaldo')}.</p>
@@ -221,6 +258,16 @@ export const MANUAL = [
     html: `<p>Herramientas para dimensionar, revisar y mantener motores monofásicos y trifásicos, sus tableros y transformadores (RIC N°07 y N°17).</p>
     <h3>Esquemas de comandos</h3>
     <p>15 circuitos de fuerza y mando dibujados (partida directa, inversión de giro, estrella-triángulo, bombas, secuencias…). Cada uno trae su lógica paso a paso, una calculadora para dimensionarlo con kW, HP o corriente de placa, materiales, pruebas antes de entregar y fallas comunes. Incluye además un <b>checklist de protecciones</b>, una <b>guía de fallas</b> por síntoma y <b>tablas y símbolos</b>.</p>
+    <h3>Conexiones y placa de bornes</h3>
+    <p>En Motores › <b>Conexiones y planos de mando</b> están dibujadas las placas de bornes: a qué borne llega cada fase (L1 azul, L2 negro, L3 rojo, RIC N°04), dónde van las pletinas y qué bornes quedan libres.</p>
+    ${lista([
+      '<b>Motor de 6 bornes:</b> estrella (W2-U2-V2 unidos) cuando la red es la tensión mayor de la placa, y triángulo (U1-W2, V1-U2, W1-V2) cuando es la menor. Una placa 220/380 V va en estrella en red de 380 V; una 380/660 V va en triángulo y admite partida estrella-triángulo.',
+      '<b>Dahlander de par constante o variable (Δ/YY, Y/YY):</b> en baja la red entra a 1U-1V-1W y 2U-2V-2W quedan libres; en alta la red entra a 2U-2V-2W y se unen 1U-1V-1W.',
+      '<b>Dahlander de potencia constante (YY/Δ):</b> al revés: en baja la red entra a 1U-1V-1W y se unen 2U-2V-2W; en alta la red entra a 2U-2V-2W y 1U-1V-1W quedan libres.',
+      '<b>Dos devanados separados:</b> la red entra al devanado de la velocidad elegida y el otro queda libre, sin puentes. Nunca se energizan los dos a la vez.',
+    ])}
+    <p>Las marcas son las de la IEC 60034-8 (en dos velocidades, la cifra va antes de la letra y crece con la velocidad). Más abajo hay una guía de motores de dos velocidades: cómo reconocerlos, un relé térmico por velocidad (RIC N°07, 5.3.1 y 5.6.1.7) y por qué no se pasa de alta a baja con el motor girando rápido.</p>
+    ${tip('La posición física de los bornes de dos velocidades cambia según el fabricante: guíate por las marcas y por el esquema de la tapa de la caja de bornes.')}
     ${tip('El <b>Checklist de mantenimiento</b> queda guardado en el teléfono, con las 5 reglas de oro del RIC N°17.')}`,
   },
   {

@@ -84,3 +84,49 @@ test('el manual queda guardado para usarse sin internet', () => {
   assert.ok(sw.includes("'./manual.js'"));
   assert.ok(fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8').includes('id="ayuda"'));
 });
+
+test('funciones nuevas (1.31 a 1.34) tienen su parte en el manual', () => {
+  const primero = (q) => buscarManual(q)[0]?.id;
+  assert.equal(primero('thevenin'), 'circuitos');
+  assert.equal(primero('superposicion'), 'circuitos');
+  assert.equal(primero('dahlander'), 'motores');
+  assert.equal(primero('placa de bornes'), 'motores');
+  assert.equal(primero('arbol de tableros'), 'arbol-tableros');
+  assert.equal(primero('orellana'), 'sev');
+  for (const id of ['leyes', 'kirchhoff', 'serie-paralelo', 'joule', 'faraday']) assert.equal(seccionAyuda(id, 'calculadoras'), 'circuitos', id);
+  assert.equal(seccionAyuda('caida', 'calculadoras'), 'calculadoras');
+  assert.equal(seccionAyuda('motor-conexiones', 'motores'), 'motores');
+});
+
+test('los ejemplos numéricos del manual salen de las calculadoras de la app', async () => {
+  const FU = await import('../fundamentos.js');
+  const { PLACAS } = await import('../bornes.js');
+  const txt = MANUAL.map((s) => s.html).join(' ');
+  const c = (x, d) => x.toLocaleString('es-CL', { minimumFractionDigits: d, maximumFractionDigits: d });
+  // Serie y paralelo: 100 + (220 // 330)
+  const m = FU.resolverArbol(FU.leerMixto('100 + (220 // 330)'), 12, 'R');
+  assert.equal(Math.round(m.Req), 232);
+  assert.ok(txt.includes('132 Ω en el paralelo y 232 Ω en total'));
+  // Dos fuentes y una carga
+  const d = FU.dosFuentes({ V1: 12, R1: 2, V2: 6, R2: 4, R3: 8 });
+  assert.ok(txt.includes(`nodo A queda en ${c(d.VA, 3)} V`));
+  assert.ok(txt.includes(`la carga lleva ${c(d.I3, 3)} A`));
+  assert.ok(d.P.V2 < 0 && txt.includes(`recibe ${c(-d.P.V2, 3)} W`));
+  assert.ok(txt.includes(`${c(d.Vth, 0)} V con ${c(d.Rth, 3)} Ω`));
+  // El circuito de ejemplo armado da lo mismo en el nodo B
+  const red = [{ tipo: 'V', a: 'A', b: 'tierra', valor: 12 }, { tipo: 'R', a: 'A', b: 'B', valor: 2 }, { tipo: 'R', a: 'B', b: 'tierra', valor: 8 }, { tipo: 'R', a: 'B', b: 'C', valor: 4 }, { tipo: 'V', a: 'C', b: 'tierra', valor: 6 }];
+  assert.ok(Math.abs(FU.resolverRed(red, { x: 'B', y: 'tierra' }).V.B - d.VA) < 1e-9);
+  // Joule y Faraday
+  const j = FU.joule({ modo: 'union', I: 20, Rm: 50, horas: 8, precio: 180 });
+  assert.equal(j.P, 20); assert.equal(j.kWhMes, 4.8);
+  assert.ok(txt.includes('disipa 20 W; con 8 horas de uso al día pierde 4,8 kWh al mes'));
+  const f = FU.faraday({ modo: 'espiras', V: 220, f: 50, Acm2: 10, B: 1.2 });
+  assert.ok(txt.includes(`dan ${f.N} espiras`));
+  // Placas de bornes: puentes y bornes libres como los dibuja la app
+  const e = (id) => PLACAS.flatMap((p) => p.esquemas).find((x) => x.id === id);
+  assert.deepEqual(e('dpc-baja').libres, ['2U', '2V', '2W']);
+  assert.deepEqual(e('dpc-alta').puentes.flat().filter((x, i, a) => a.indexOf(x) === i).sort(), ['1U', '1V', '1W']);
+  assert.deepEqual(e('dpp-baja').puentes.flat().filter((x, i, a) => a.indexOf(x) === i).sort(), ['2U', '2V', '2W']);
+  assert.deepEqual(e('dpp-alta').libres, ['1U', '1V', '1W']);
+  assert.deepEqual(e('triangulo').puentes, [['W2', 'U1'], ['U2', 'V1'], ['V2', 'W1']]);
+});
