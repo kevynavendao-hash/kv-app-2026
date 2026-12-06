@@ -98,6 +98,17 @@ Lógica en `motores.js`, pruebas en `tests/motores.test.mjs`.
 
 Pantallas en `calcs-terreno.js`, pruebas en `tests/terreno.test.mjs`.
 
+## Sondeo eléctrico vertical (SEV)
+
+- **Mediciones** Schlumberger (AB/2, MN/2 y R, con MN finito) o Wenner (a y R), o ρa directa; se pueden pegar desde una planilla.
+- **Modelo directo** por filtro lineal (método de Ghosh) con coeficientes propios de 63 puntos (8 por década) para Schlumberger ideal (núcleo J1) y potencial (núcleo J0). Validado contra la serie de imágenes exacta de dos capas (error < 0,01 %) y superpuesto sobre las láminas de Orellana-Mooney.
+- **Ajuste por mínimos cuadrados** (Levenberg-Marquardt en logaritmos) de 1 a 5 capas con varios modelos de partida, error RMS e incertidumbre de cada parámetro.
+- **Curvas patrón** de dos y tres capas (familias H, K, A y Q de las láminas, una curva por E2/E1) calculadas y trasladadas a una cruz que se mueve sobre los puntos; muestra la curva que mejor sigue los datos y permite afinarla.
+- **Resistividad equivalente** por Burgsdorf-Yakobs para la malla y traspaso de capas, mediciones y medidas a la memoria de cálculo.
+- **Uso académico e hidrogeológico:** tipo de curva, parámetros de Dar Zarrouk (S y T), rangos típicos de resistividad y guía de interpretación.
+
+Cálculo en `sev.js`, pantalla en `sev-ui.js`, pruebas en `tests/sev.test.mjs`.
+
 ## Automatización
 
 Sección propia en el inicio:

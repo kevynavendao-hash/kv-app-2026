@@ -31,6 +31,7 @@ import { calcsAutomatizacion, refsAutomatizacion } from './automatizacion-ui.js'
 import { calcsFundamentos, refsFundamentos } from './fundamentos-ui.js';
 import { refsTableros } from './tableros-ui.js';
 import { vistaManual, seccionAyuda } from './manual.js';
+import { vistaSEV } from './sev-ui.js';
 import { vistaAlumbrado, vistaNormaAplica, vistaEmpalmes, vistaCatastrofe, vistaDeclarar, vistaConexionNB } from './guias-ui.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -376,7 +377,7 @@ const CALCS = [
         if (rho == null) return `<p class="placeholder">Ingresa la separación y la lectura para calcular. Abajo tienes cómo hacer la medición.</p>${guia}`;
         const f = v.metodo === 'wenner' ? 'ρ = 2 · π · a · R' : 'ρ = π · n · (n + 1) · a · R';
         return `<div class="big">${fmt(rho, 1)} Ω·m</div><p class="formula">${f}</p>
-          <p class="note">Esta es la resistividad aparente a una profundidad aproximada a la separación. Repite con varias separaciones (sondeo eléctrico vertical, anexo 6.6) y alas de hasta 100 m.</p>
+          <p class="note">Esta es la resistividad aparente a una profundidad aproximada a la separación. Repite con varias separaciones (sondeo eléctrico vertical, anexo 6.6) y alas de hasta 100 m, e interprétalas en <a href="#/sev">Sondeo eléctrico vertical (SEV)</a>.</p>
           ${tablaSuelos()}${guia}`;
       }
       if (!v.rho || (v.tipo === 'placa' ? !v.P : !v.L)) return null;
@@ -1446,6 +1447,7 @@ const PANTALLAS = [
   { id: 'comandos', icon: '🎛️', titulo: 'Esquemas de comandos', sub: '15 circuitos de fuerza y mando, lógica y fallas' },
   { id: 'fallas-casa', icon: '🩺', titulo: 'Fallas domiciliarias', sub: 'Síntoma, causas, cómo medir y solución' },
   { id: 'verificacion', icon: '📋', titulo: 'Informes de verificación', sub: 'Pruebas inicial, tierra, FV, electromovilidad y catástrofe, con PDF' },
+  { id: 'sev', icon: '🪨', titulo: 'Sondeo eléctrico vertical (SEV)', sub: 'Capas del terreno, curvas patrón y ρ para la malla' },
   { id: 'iviv', icon: '📸', titulo: 'Informe visual IVIV', sub: 'Fotos con GPS para el TE4 · RGR N°01' },
   { id: 'declarar', icon: '🗂️', titulo: 'Preparar TE1 a TE4', sub: 'Preguntas, adjuntos y checklist SEC' },
   { id: 'conexion-nb', icon: '🔆', titulo: 'Conexión net billing', sub: 'SI, SC, plazos y expeditivo · Ley 21.118' },
@@ -1483,7 +1485,7 @@ const SECCIONES_INICIO = [
     { titulo: 'PLC y comunicaciones', ids: ['plc', 'redes-ip', 'redes'] },
     { titulo: 'Neumática e hidráulica', ids: ['cilindros', 'neumatica'] },
   ] },
-  { id: 'terreno', titulo: '📋 Terreno y verificación', ids: ['fallas-casa', 'verificacion', 'iviv', 'mant-plan', 'termografia'] },
+  { id: 'terreno', titulo: '📋 Terreno y verificación', ids: ['fallas-casa', 'verificacion', 'sev', 'iviv', 'mant-plan', 'termografia'] },
   { id: 'tramites', titulo: '📜 Trámites SEC', ids: ['declarar', 'ev-te6', 'conexion-nb', 'alumbrado', 'catastrofe'] },
   { id: 'normativa', titulo: '📚 Normativa', ids: ['preguntas', 'biblioteca', 'norma-aplica', 'empalmes'] },
   { id: 'negocio', titulo: '💼 Mi negocio', ids: ['cotizaciones', 'partidas', 'clientes', 'cobros', 'compras', 'bodega'] },
@@ -1750,6 +1752,7 @@ function route() {
   else if (id === 'biblioteca') { $('#back').hidden = false; vistaBiblioteca(app, setTitle); }
   else if (id === 'historial') { $('#back').hidden = false; vistaHistorial(app, state, save, setTitle, CALCS); }
   else if (id === 'memoria') { $('#back').hidden = false; vistaMemoria(app, state, save, setTitle); }
+  else if (id === 'sev') { $('#back').hidden = false; vistaSEV(app, state, save, setTitle); }
   else if (id === 'instalacion') { $('#back').hidden = false; vistaAsistente(app, state, save, setTitle); }
   else if (id === 'ajustes') { $('#back').hidden = false; vistaAjustes(setTitle); }
   else if (id === 'ayuda') { $('#back').hidden = false; vistaManual(app, setTitle, params, { grupos: SECCIONES_INICIO, pantallas: new Map([...CALCS, ...REFS, ...PANTALLAS].map((x) => [x.id, x])) }); }
