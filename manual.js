@@ -1,0 +1,520 @@
+// Manual de usuario dentro de la app (#/ayuda). Funciona sin internet: todo el texto está en este archivo.
+// Cada sección tiene:
+//  - rutas: pantallas (#/<ruta>) cuyo botón ? abre esta sección.
+//  - inicio: sección del inicio que explica; la lista de pantallas de esa sección se arma sola con
+//    los títulos de la app, así lo nuevo aparece en el manual sin tocar este archivo.
+//  - html: el texto, en lenguaje simple.
+
+const pasos = (xs) => `<ol class="man-pasos">${xs.map((x) => `<li>${x}</li>`).join('')}</ol>`;
+const lista = (xs) => `<ul>${xs.map((x) => `<li>${x}</li>`).join('')}</ul>`;
+const ir = (ruta, txt) => `<a class="man-ir" href="#/${ruta}">${txt} ›</a>`;
+const ver = (id, txt) => `<a href="#/ayuda?s=${id}">${txt}</a>`;
+const tip = (t) => `<p class="man-tip">💡 ${t}</p>`;
+
+export const GRUPOS_MANUAL = [
+  { titulo: 'Para empezar', ids: ['primeros-pasos', 'ajustes', 'respaldo', 'suscripcion'] },
+  { titulo: 'Paso a paso', ids: ['flujo-obra', 'pdf'] },
+  { titulo: 'Proyectar', ids: ['instalacion', 'plano', 'instalacion-fv', 'memoria'] },
+  { titulo: 'Calcular y consultar', ids: ['calculadoras', 'historial', 'motores', 'automatizacion', 'normativa'] },
+  { titulo: 'En terreno y ante la SEC', ids: ['terreno', 'informes', 'iviv', 'tramites'] },
+  { titulo: 'Mi negocio', ids: ['negocio', 'cotizaciones', 'bodega', 'compras', 'cobros', 'clientes', 'partidas'] },
+  { titulo: 'Ayuda', ids: ['problemas'] },
+];
+
+export const MANUAL = [
+  {
+    id: 'primeros-pasos', icon: '🏠', titulo: 'Primeros pasos', rutas: [''],
+    html: `<p>Calculadoras RIC reúne lo que necesitas para proyectar, calcular, verificar y cobrar instalaciones de consumo según los pliegos RIC de la SEC. <b>Funciona sin internet</b>: todo se calcula y se guarda en tu teléfono.</p>
+    <h3>La pantalla de inicio</h3>
+    ${lista([
+      '<b>Buscador de arriba:</b> escribe una duda (por ejemplo "altura del tablero") y la app te muestra los puntos del pliego que la responden.',
+      '<b>Secciones:</b> Proyectar, Calculadoras, Motores y transformadores, Automatización, Terreno y verificación, Trámites SEC, Normativa y Mi negocio. Se abren y cierran con un toque y la app recuerda cuáles dejaste abiertas.',
+      '<b>Tarjetas:</b> cada una abre una pantalla. Debajo del nombre verás qué hace.',
+    ])}
+    <h3>La barra de arriba</h3>
+    ${lista([
+      '<b>‹ Volver:</b> regresa a la pantalla anterior (el botón atrás de Android hace lo mismo).',
+      '<b>? Ayuda:</b> abre este manual en la parte que explica la pantalla donde estás.',
+      `<b>⚙ Ajustes:</b> tus datos, la apariencia, la bodega, el respaldo y la suscripción. Ver ${ver('ajustes', 'Ajustes')}.`,
+      `<b>🕘 Historial:</b> los cálculos que guardaste. Ver ${ver('historial', 'Historial')}.`,
+    ])}
+    <h3>Antes de usar un resultado</h3>
+    <p>Los resultados, diagramas, planos y PDF son <b>referenciales</b>: compruébalos siempre con el pliego vigente. La app no reemplaza el proyecto firmado por un instalador autorizado.</p>
+    ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
+  },
+  {
+    id: 'ajustes', icon: '⚙️', titulo: 'Ajustes', rutas: ['ajustes', 'cotizaciones/perfil'],
+    html: `<p>Se abren con el botón ⚙ de arriba, desde cualquier pantalla. Al volver, regresas a donde estabas.</p>
+    ${lista([
+      '<b>👤 Mis datos:</b> nombre o empresa, RUT, licencia SEC, contacto, logo, cómo emites (factura con IVA o boleta de honorarios), validez y condiciones de tus cotizaciones. Se usan en cotizaciones, informes y PDF.',
+      '<b>🎨 Apariencia:</b> elige entre 11 temas (Automático, Claro, Oscuro, Obra para usar al sol, Papel y otros). El cambio se ve al tiro y no borra nada.',
+      `<b>📦 Bodega:</b> interruptor para llevar el stock de tus materiales. Si no tienes bodega, déjala apagada. Ver ${ver('bodega', 'Bodega')}.`,
+      `<b>💾 Respaldo:</b> guarda o recupera todos tus datos. Ver ${ver('respaldo', 'Respaldo')}.`,
+      `<b>📖 Manual de usuario:</b> este manual.`,
+      `<b>⭐ Mi suscripción:</b> solo en la app de Google Play. Ver ${ver('suscripcion', 'Suscripción')}.`,
+    ])}
+    ${ir('ajustes', 'Abrir Ajustes')}`,
+  },
+  {
+    id: 'respaldo', icon: '💾', titulo: 'Respaldar y recuperar tus datos', rutas: ['respaldo'],
+    html: `<p>Todo lo que guardas queda <b>solo en este teléfono</b>. Si lo pierdes, lo cambias o borras la app, se pierde. Por eso conviene respaldar seguido, por ejemplo cada semana.</p>
+    <h3>Guardar un respaldo</h3>
+    ${pasos([
+      'Abre ⚙ Ajustes › <b>Respaldo</b> (o la tarjeta 💾 del inicio).',
+      'Toca <b>💾 Guardar en el teléfono</b> (en el computador: <b>Descargar respaldo</b>). Se crea un archivo <i>respaldo-calculadoras-ric-AAAA-MM-DD.json</i>.',
+      'Toca <b>Enviar al PC o a Drive</b> para mandarlo a tu correo, Google Drive o WhatsApp. Así queda fuera del teléfono.',
+    ])}
+    <h3>Recuperar un respaldo</h3>
+    ${pasos([
+      'En el teléfono nuevo (o el mismo), abre <b>Respaldo</b>.',
+      'Toca <b>📂 Elegir archivo</b> y busca el .json que guardaste.',
+      'Revisa lo que trae (cotizaciones, clientes, informes, etc.) y toca <b>Restaurar este respaldo</b>.',
+    ])}
+    <p>Restaurar <b>reemplaza</b> lo que tienes ahora. Antes de hacerlo, la app guarda una copia de tus datos: si te equivocaste de archivo, toca <b>↩ Volver a mis datos anteriores</b>.</p>
+    <h3>Qué incluye</h3>
+    <p>Cálculos e historial, Nueva instalación, instalación FV, memoria de cálculo, cotizaciones, clientes, Mis datos, precios y tarifas, cobros, informes de verificación e IVIV con sus fotos, partidas, bodega y facturas de compra. <b>No incluye</b> las fotos de las facturas de compra (los datos sí).</p>
+    ${ir('respaldo', 'Abrir Respaldo')}`,
+  },
+  {
+    id: 'suscripcion', icon: '⭐', titulo: 'Suscripción y prueba gratis',
+    html: `<p>La app de Google Play se descarga gratis y trae <b>7 días de prueba</b>. Después se paga una suscripción mensual o anual con tu cuenta de Google Play.</p>
+    ${lista([
+      'Para pagar, elige el plan en la pantalla de suscripción. El cobro lo hace Google Play.',
+      'Si ya pagaste y la app no lo reconoce (por ejemplo, en un teléfono nuevo), toca <b>Ya pagué: restaurar compra</b> con la misma cuenta de Google.',
+      'Para cancelar o cambiar de plan: ⚙ Ajustes › <b>⭐ Mi suscripción</b>, que abre Google Play.',
+      'Si no carga, revisa tu conexión y que Google Play esté instalado y con tu cuenta iniciada. Solo esta pantalla necesita internet.',
+    ])}
+    ${tip(`Antes de pasar de la APK de prueba a la de Google Play, haz un ${ver('respaldo', 'respaldo')} y restáuralo en la app nueva.`)}`,
+  },
+  {
+    id: 'flujo-obra', icon: '🧭', titulo: 'Una obra de principio a fin',
+    html: `<p>Así se conectan las partes de la app en un trabajo típico de vivienda o local:</p>
+    ${pasos([
+      `<b>Proyecta:</b> en ${ver('instalacion', 'Nueva instalación')} ingresa recintos y equipos y toca <b>Calcular proyecto</b>. Obtienes circuitos, protecciones, conductores, tablero, diagrama unilineal y lista de materiales.`,
+      `<b>Dibuja el plano</b> (opcional): ubica recintos y puntos para que la app calcule los metros de cable y tubería. Ver ${ver('plano', 'Plano y recorridos')}.`,
+      `<b>Cotiza:</b> en ${ver('cotizaciones', 'Cotizaciones')} crea una nueva, toca <b>⬇ Importar materiales de "Nueva instalación"</b> y agrega la mano de obra desde tus tarifas. Genera el PDF y envíalo por WhatsApp.`,
+      `<b>Cuando el cliente acepta:</b> cambia el estado a <b>Aceptada</b>. Si tienes la ${ver('bodega', 'bodega')} activa, los materiales se descuentan solos y la app te avisa si falta algo.`,
+      `<b>Compra lo que falta:</b> fotografía la factura en ${ver('compras', 'Facturas de compra')}. El stock sube solo y puedes asociar la compra a la cotización para ver tu margen.`,
+      `<b>Cobra:</b> en ${ver('cobros', 'Cobros')} crea la obra con el monto de la cotización y anota anticipos y pagos.`,
+      `<b>Verifica y entrega:</b> llena el ${ver('informes', 'informe de verificación')} con tus mediciones y descarga el PDF. Para el trámite usa ${ver('tramites', 'Preparar TE1 a TE4')}.`,
+      `<b>Respalda</b> tus datos al terminar. Ver ${ver('respaldo', 'Respaldo')}.`,
+    ])}
+    <p>Para proyectos industriales o comerciales grandes, usa ${ver('memoria', 'Memoria de cálculo')}; para paneles solares, ${ver('instalacion-fv', 'Nueva instalación FV')}.</p>`,
+  },
+  {
+    id: 'pdf', icon: '📑', titulo: 'Informes y PDF',
+    html: `<p>Estas pantallas generan un PDF listo para enviar o imprimir:</p>
+    ${lista([
+      `<b>Cotización:</b> ${ver('cotizaciones', 'Cotizaciones')} › abre una › <b>📄 Generar PDF</b>. Antes de crearlo la app te recuerda revisar cantidades, precios y datos del cliente. El PDF no lleva avisos internos porque es para el cliente.`,
+      `<b>Memoria de cálculo:</b> ${ver('memoria', 'Memoria de cálculo')} › <b>Guardar PDF</b>.`,
+      `<b>Informes de verificación</b> (inicial RIC N°19, puesta a tierra, FV, electromovilidad, catástrofe): ${ver('informes', 'Informes de verificación')} › abre uno › <b>📄 Descargar PDF</b>.`,
+      `<b>Informe visual IVIV</b> para el TE4: ${ver('iviv', 'Informe visual IVIV')} › <b>📄 Descargar PDF</b>.`,
+      '<b>Diagramas unilineales</b> de Nueva instalación y FV: <b>🖼 Guardar o compartir imagen</b> (PNG).',
+    ])}
+    <h3>¿Dónde queda el archivo?</h3>
+    <p>En el teléfono, el PDF se guarda en <b>Documentos › Calculadoras RIC</b> y además puedes compartirlo con el menú de Android (WhatsApp, correo, Drive). En el computador se descarga como cualquier archivo.</p>
+    ${tip(`Tu logo, nombre, RUT y licencia salen en los PDF si los completaste en ${ver('ajustes', 'Mis datos')}.`)}`,
+  },
+  {
+    id: 'instalacion', icon: '🏗️', titulo: 'Nueva instalación', rutas: ['instalacion'],
+    html: `<p>Asistente para proyectar una vivienda, local o restaurante paso a paso según los RIC N°02, 03, 04 y 10.</p>
+    <h3>Crear una instalación</h3>
+    ${pasos([
+      'Abre Proyectar › <b>Nueva instalación</b>. Si quieres ver cómo funciona, toca <b>Ejemplo casa</b>, <b>Ejemplo local</b> o <b>Ejemplo restaurante</b>.',
+      '<b>1. Tipo de instalación:</b> elige el tipo de consumidor, el empalme y la canalización (embutida, a la vista, intemperie o subterránea).',
+      '<b>2. Alimentador y distancias:</b> largo desde el empalme al tablero y otros datos que pida.',
+      '<b>3. Recintos:</b> toca <b>+ Agregar recinto</b> por cada pieza (dormitorio, cocina, baño…), con sus centros y enchufes. Si pones ancho y largo, la superficie se calcula sola y luego puedes dibujar el plano.',
+      '<b>4. Equipos:</b> con <b>+ Agregar equipo</b> suma horno, calefont, aire acondicionado, bombas, etc.',
+      'Toca <b>Calcular proyecto</b>.',
+    ])}
+    <h3>Qué obtienes</h3>
+    ${lista([
+      'Mínimos por recinto del RIC N°10 y la demanda (RIC N°03).',
+      'Circuitos propuestos con automático (polos, corriente y curva), diferencial, conductor, ducto y caída de tensión.',
+      'Tablero de ejemplo con reserva del 25 %, alimentador, diagrama unilineal y lista de materiales.',
+      'Datos que faltan y supuestos que tomó la app.',
+    ])}
+    <h3>Ajustar los circuitos</h3>
+    <p>Con <b>✏️ Editar circuitos</b> puedes agregar, quitar, ordenar y renombrar circuitos y mover centros, enchufes o equipos entre ellos. Todo se recalcula y los avisos del RIC aparecen sin bloquearte. <b>↺ Volver a los automáticos</b> descarta los cambios.</p>
+    <h3>Y después</h3>
+    ${lista([
+      '<b>🖼 Guardar o compartir imagen</b> del diagrama unilineal.',
+      `<b>📐 Abrir en Memoria de cálculo</b> para generar la memoria en PDF. Ver ${ver('memoria', 'Memoria de cálculo')}.`,
+      `Cotiza con <b>⬇ Importar materiales de "Nueva instalación"</b> dentro de una cotización. Ver ${ver('cotizaciones', 'Cotizaciones')}.`,
+      '<b>Empezar de nuevo</b> borra la instalación actual. Lo que ingresas queda guardado aunque cierres la app.',
+    ])}
+    ${ir('instalacion', 'Abrir Nueva instalación')}`,
+  },
+  {
+    id: 'plano', icon: '📏', titulo: 'Plano y recorridos', rutas: [],
+    html: `<p>Aparece en Nueva instalación después de calcular, si los recintos tienen ancho y largo. Sirve para estimar los metros de canalización y cable de cada circuito.</p>
+    ${lista([
+      '<b>Mover y cambiar tamaño:</b> arrastra con el dedo recintos, centros, enchufes, interruptores, equipos y el tablero. Usa el zoom para precisión.',
+      '<b>Modo Letras:</b> toca un interruptor y luego los centros que enciende; quedan con la misma letra (a, b, c…). Tocando la pared de un recinto agregas otro interruptor. Dos interruptores con la misma letra son una combinación (escalera).',
+      '<b>Modo Embutido / sobrepuesto:</b> toca cada tramo para marcarlo. El embutido se dibuja con línea continua y el sobrepuesto con trazos. Ahí mismo puedes poner cajas de derivación.',
+      '<b>Ver un circuito:</b> toca su botón bajo el plano y se resalta con sus tramos y cajas; tócalo de nuevo para ver todos.',
+    ])}
+    <p>La app calcula por circuito los metros de tubería y cable (fase, neutro y tierra, con 10 % extra), las cajas y el punto más lejano. Al importar en una cotización, usa estos metros y separa tubería embutida y sobrepuesta. Es una aproximación: no incluye el alimentador ni desvíos por vigas o puertas.</p>`,
+  },
+  {
+    id: 'instalacion-fv', icon: '☀️', titulo: 'Nueva instalación FV', rutas: ['instalacion-fv'],
+    html: `<p>Proyecta un sistema fotovoltaico conectado a la red (RGR N°02/2024) o aislado (ITG RIC N°9.1).</p>
+    ${pasos([
+      'Elige <b>Conectado a la red (on-grid)</b> o <b>Aislado (off-grid)</b>. Puedes partir con <b>Ejemplo casa</b>, <b>Ejemplo comercio</b> o <b>Ejemplo parcela sin red</b>.',
+      '<b>1. Consumo y lugar:</b> consumo mensual, ciudad, empalme, inclinación y orientación de los paneles.',
+      '<b>2. Panel</b> y <b>3. Inversor</b> (o baterías y controlador en off-grid): elígelos de la lista de modelos o escribe los datos de la ficha. Con ⭐ guardas tus propios modelos.',
+      '<b>4. Temperaturas y distancias.</b>',
+      'Toca <b>Calcular proyecto</b>.',
+    ])}
+    <p>Obtienes cantidad de paneles, strings, inversor sugerido, lado de corriente continua y alterna con sus protecciones, montaje, tierra y rotulación, documentos del TE4, diagrama unilineal y materiales.</p>
+    ${lista([
+      '<b>🧾 Crear cotización con estos materiales:</b> arma la cotización con materiales, mano de obra y trámite TE4.',
+      '<b>🖼 Guardar o compartir imagen</b> del unilineal.',
+      `Para el informe de ensayos del punto 24 usa ${ver('informes', 'Informes de verificación')}.`,
+    ])}
+    ${ir('instalacion-fv', 'Abrir Nueva instalación FV')}`,
+  },
+  {
+    id: 'memoria', icon: '📐', titulo: 'Memoria de cálculo', rutas: ['memoria'],
+    html: `<p>Para proyectos industriales y comerciales. Se arma por tableros y entrega el cuadro de cargas, factor de potencia y banco de condensadores, alimentadores, caída de tensión, cortocircuito, bandejas, canalizaciones y malla a tierra.</p>
+    ${pasos([
+      'Abre Proyectar › <b>Memoria de cálculo</b>. Para practicar toca <b>Cargar ejemplo: taller</b>; para partir en blanco, <b>Empezar de cero</b>.',
+      'Agrega cada tablero con <b>+ Tablero</b> e indica desde qué tablero se alimenta.',
+      'Dentro de cada tablero suma sus circuitos con <b>+ Circuito</b> (potencia, FP, rendimiento, largo y sección si los tienes).',
+      'Completa canalizaciones, cables, mediciones de resistividad (<b>+ Medición</b>, <b>+ Capa</b>) y cortocircuito según lo que necesites.',
+      'Toca <b>Guardar PDF</b> o <b>Compartir</b>.',
+    ])}
+    ${tip('Desde Nueva instalación, el botón <b>📐 Abrir en Memoria de cálculo</b> trae el proyecto de una vivienda o local ya armado.')}
+    ${ir('memoria', 'Abrir Memoria de cálculo')}`,
+  },
+  {
+    id: 'calculadoras', icon: '🧮', titulo: 'Calculadoras', inicio: 'calculadoras',
+    html: `<p>Todas las calculadoras funcionan igual:</p>
+    ${pasos([
+      'Completa los datos. El resultado aparece apenas están todos; no hay que tocar un botón para calcular.',
+      'Usa <b>Cargar ejemplo</b> para ver datos de prueba y <b>Limpiar</b> para borrar.',
+      'Bajo el resultado aparece la referencia 📘 al pliego y punto que se aplicó.',
+      `Con <b>🕘 Guardar en historial</b> lo guardas para abrirlo después con los mismos datos. Ver ${ver('historial', 'Historial')}.`,
+    ])}
+    ${tip('En caída de tensión, sección de conductor y conductor vs protección puedes elegir mm² (IEC) o AWG / kcmil.')}`,
+  },
+  {
+    id: 'historial', icon: '🕘', titulo: 'Historial de cálculos', rutas: ['historial'],
+    html: `<p>Cada calculadora tiene <b>🕘 Guardar en historial</b>. El botón 🕘 de arriba muestra todo lo que guardaste, por fecha, con un resumen de los datos. Tócalo para volver a abrir la calculadora con esos mismos datos.</p>
+    <p>El historial entra en el ${ver('respaldo', 'respaldo')}.</p>
+    ${ir('historial', 'Abrir Historial')}`,
+  },
+  {
+    id: 'motores', icon: '🎛', titulo: 'Motores y transformadores', inicio: 'motores', rutas: ['comandos'],
+    html: `<p>Herramientas para dimensionar, revisar y mantener motores monofásicos y trifásicos, sus tableros y transformadores (RIC N°07 y N°17).</p>
+    <h3>Esquemas de comandos</h3>
+    <p>15 circuitos de fuerza y mando dibujados (partida directa, inversión de giro, estrella-triángulo, bombas, secuencias…). Cada uno trae su lógica paso a paso, una calculadora para dimensionarlo con kW, HP o corriente de placa, materiales, pruebas antes de entregar y fallas comunes. Incluye además un <b>checklist de protecciones</b>, una <b>guía de fallas</b> por síntoma y <b>tablas y símbolos</b>.</p>
+    ${tip('El <b>Checklist de mantenimiento</b> queda guardado en el teléfono, con las 5 reglas de oro del RIC N°17.')}`,
+  },
+  {
+    id: 'automatizacion', icon: '🤖', titulo: 'Automatización', inicio: 'automatizacion',
+    html: `<p>Instrumentación, PLC, comunicaciones, neumática e hidráulica. Las calculadoras se usan igual que las demás (ver ${ver('calculadoras', 'Calculadoras')}) y las guías traen tablas, símbolos y diagramas para consultar en terreno.</p>
+    ${lista([
+      '<b>Señales 4-20 mA y 0-10 V:</b> escala entre señal, valor del proceso y cuentas del PLC, con tabla de calibración.',
+      '<b>PT100 y termocuplas:</b> temperatura desde la resistencia o los mV, con tolerancia por clase y compensación de unión fría.',
+      '<b>ISA 5.1:</b> escribe un tag (por ejemplo TIC-101) y la app te dice qué significa.',
+      '<b>Sistemas PLC:</b> partes, direcciones por marca, sensores PNP/NPN y diagramas ladder.',
+    ])}`,
+  },
+  {
+    id: 'normativa', icon: '📚', titulo: 'Normativa y preguntas RIC', inicio: 'normativa', rutas: ['preguntas', 'biblioteca', 'norma-aplica', 'empalmes'],
+    html: `<h3>Preguntas RIC</h3>
+    <p>Escribe tu duda con palabras simples (por ejemplo "altura enchufes baño") y la app busca en el texto de los 19 pliegos RIC y las instrucciones RGR, sin internet. Muestra el pliego y el número de punto; toca <b>Ver punto completo</b> para leerlo entero. También puedes buscar desde el inicio.</p>
+    <h3>Biblioteca</h3>
+    <p>Los pliegos RIC, las instrucciones RGR y otros documentos, con enlace al PDF oficial de la SEC (ese enlace sí necesita internet). Busca por tema para ver qué pliego trata lo que necesitas.</p>
+    <h3>¿NCh 4/2003 o RIC?</h3>
+    <p>Responde las preguntas sobre el permiso de edificación y la app te dice qué norma aplica a la obra.</p>
+    <h3>Empalmes por distribuidora</h3>
+    <p>Estándares de empalme de cada distribuidora (RIC N°01).</p>`,
+  },
+  {
+    id: 'terreno', icon: '🔧', titulo: 'Terreno y mantenimiento', inicio: 'terreno', rutas: ['fallas-casa', 'mant-plan', 'termografia'],
+    html: `<h3>Fallas domiciliarias</h3>
+    <p>Elige el síntoma (salta el diferencial, parte de la casa sin luz, enchufe caliente u olor a quemado, la tensión baja…) y la app te muestra las causas probables, cómo medir con multímetro o pinza, la solución y qué dice el RIC. Empieza siempre por las indicaciones de seguridad.</p>
+    <h3>Plan de mantenimiento</h3>
+    <p>Rutinas por equipo (tablero, puesta a tierra, emergencia, motor, transformador y FV) con frecuencia y checklist que queda guardado.</p>
+    <h3>Termografía</h3>
+    <p>Con la diferencia de temperatura que mediste, la app te dice qué tan grave es la falla y qué hacer.</p>
+    ${tip(`Los informes con PDF están en ${ver('informes', 'Informes de verificación')} e ${ver('iviv', 'Informe visual IVIV')}.`)}`,
+  },
+  {
+    id: 'informes', icon: '📋', titulo: 'Informes de verificación', rutas: ['verificacion'],
+    html: `<p>Checklists con mediciones y PDF para: verificación inicial (RIC N°19), puesta a tierra (RIC N°06), FV conectada a la red (RGR N°02 punto 24), FV aislada, electromovilidad (RIC N°15) y los anexos E y F del procedimiento de catástrofe.</p>
+    <h3>Hacer un informe</h3>
+    ${pasos([
+      'Abre Terreno › <b>Informes de verificación</b> y toca <b>+ Nuevo informe</b> del tipo que necesitas.',
+      'Completa los datos de la instalación, del instalador y del instrumento (con su fecha de calibración). Con <b>📍 Usar mi ubicación (UTM)</b> se llenan las coordenadas.',
+      'Recorre el <b>Checklist</b>: marca cada punto como Cumple, No cumple (con observación) o No aplica. <b>Marcar los pendientes de esta sección como Cumple</b> ahorra toques.',
+      'Ingresa las <b>mediciones</b> con <b>+ Agregar circuito</b>, <b>+ Agregar lectura</b> o <b>+ Agregar string</b>. La app compara con el valor exigido y lo marca en verde o rojo.',
+      'Agrega hasta 8 fotos.',
+      'Toca <b>Escribir conclusión sugerida</b> y corrígela si hace falta.',
+      'Toca <b>📄 Descargar PDF</b> o <b>Compartir</b>.',
+    ])}
+    ${lista([
+      '<b>¿Cómo se mide?</b> Cada informe trae el paso a paso de sus pruebas, con el instrumento y el valor exigido.',
+      '<b>✏️ Editar puntos</b> cambia, quita o agrega puntos. Con <b>💾 Usar estos puntos en mis próximos informes</b> queda como tu plantilla; <b>↺ Volver a la plantilla original</b> la deshace.',
+      '<b>Duplicar</b> copia un informe para una obra parecida.',
+    ])}
+    ${ir('verificacion', 'Abrir Informes de verificación')}`,
+  },
+  {
+    id: 'iviv', icon: '📸', titulo: 'Informe visual IVIV', rutas: ['iviv'],
+    html: `<p>El informe visual que pide el TE4 (RGR N°01). Cada foto queda con su ubicación GPS.</p>
+    ${pasos([
+      'Abre Terreno › <b>Informe visual IVIV</b> y toca <b>+ Nuevo informe IVIV</b>.',
+      'Completa los datos de la instalación y del instalador, e indica qué tiene la instalación (para que pida solo las fotos que corresponden).',
+      'Toma cada foto en terreno con el GPS del teléfono activo (o súbela con <b>🖼️ Desde galería</b>). Con <b>Ver en el mapa ›</b> compruebas la ubicación y con <b>Corregir coordenadas</b> la ajustas.',
+      'Agrega observaciones y toca <b>📄 Descargar PDF</b> o <b>Compartir</b>.',
+    ])}
+    ${ir('iviv', 'Abrir Informe visual IVIV')}`,
+  },
+  {
+    id: 'tramites', icon: '📜', titulo: 'Trámites SEC', inicio: 'tramites', rutas: ['declarar', 'ev-te6', 'conexion-nb', 'alumbrado', 'catastrofe'],
+    html: `${lista([
+      '<b>Preparar TE1 a TE4:</b> responde unas preguntas sobre la obra y la app te dice qué formulario corresponde, qué adjuntos necesitas y un checklist para no olvidar nada antes de declarar en la SEC.',
+      '<b>Alimentador y trámite TE6:</b> para cargadores de autos eléctricos, con los errores frecuentes del TE6.',
+      '<b>Conexión net billing:</b> pasos, plazos y documentos (SI, SC, procedimiento expeditivo) según la Ley 21.118.',
+      '<b>Alumbrado público:</b> clase de alumbrado, prediseño y lo que debe traer la memoria TE2 (DS 2 y DS 51).',
+      '<b>Catástrofe Ñuble y Biobío:</b> el procedimiento de excepción 2026 y sus anexos.',
+    ])}
+    ${tip('Estas guías resumen la normativa. Revisa siempre la versión vigente en la SEC antes de declarar.')}`,
+  },
+  {
+    id: 'negocio', icon: '💼', titulo: 'Mi negocio', inicio: 'negocio',
+    html: `<p>Todo lo administrativo de tu trabajo: cotizar, cobrar, controlar materiales y compras.</p>
+    ${lista([
+      `${ver('cotizaciones', 'Cotizaciones')}: arma presupuestos con PDF.`,
+      `${ver('partidas', '¿Cuánto cobrar?')}: precio por partidas con lo que exige el RIC.`,
+      `${ver('clientes', 'Clientes')}: contactos con sus cotizaciones.`,
+      `${ver('cobros', 'Cobros')}: lo que te deben por obra.`,
+      `${ver('compras', 'Facturas de compra')}: lo que compras, escaneando la factura.`,
+      `${ver('bodega', 'Bodega')}: stock de materiales.`,
+    ])}`,
+  },
+  {
+    id: 'cotizaciones', icon: '🧾', titulo: 'Cotizaciones', rutas: ['cotizaciones', 'cotizaciones/precios', 'cotizaciones/tarifas'],
+    html: `<h3>Antes de la primera</h3>
+    <p>Completa <b>Mis datos</b> (nombre, RUT, licencia, logo y si emites factura con IVA o boleta de honorarios). Opcional: en <b>📦 Mis materiales y precios</b> toca <b>📦 Cargar materiales comunes</b> y ponles tus precios; así se completan solos al cotizar.</p>
+    <h3>Crear una cotización</h3>
+    ${pasos([
+      'Abre Mi negocio › <b>Cotizaciones</b> y toca <b>+ Nueva cotización</b>.',
+      'Completa el cliente (la app valida el RUT) y el tipo de trabajo.',
+      'Agrega ítems de una de estas formas:<br>• <b>⬇ Importar materiales de "Nueva instalación"</b> trae todo el proyecto, con metros del plano si los hay.<br>• <b>📦 Agregar materiales de mi lista</b> para buscar y elegir cantidades.<br>• <b>🛠 Agregar mano de obra desde mis tarifas</b>.<br>• <b>+ Agregar material</b> o la lista <b>Agregar desde plantilla…</b>',
+      'Revisa descuento, IVA o retención, validez y condiciones.',
+      'Toca <b>📄 Generar PDF</b> y envíalo por <b>💬 WhatsApp</b> o <b>✉️ Correo</b>.',
+      'Cambia el <b>Estado</b> a medida que avanza: Borrador, Enviada, Aceptada o Rechazada.',
+    ])}
+    <h3>Cotizar y descontar stock</h3>
+    <p>Con la ${ver('bodega', 'bodega')} activa, cada cotización muestra cuánto material usa, cuánto hay y si falta algo. Al marcarla <b>Aceptada</b>, los materiales se descuentan solos; si cambias el estado o la eliminas, vuelven a la bodega. Si la aceptaste antes de activar la bodega, toca <b>Descontar ahora de la bodega</b>.</p>
+    <p>Los materiales se reconocen por su nombre: usa el mismo nombre en tu lista de precios y en la bodega (con <b>📦 Traer de mis materiales</b> quedan iguales).</p>
+    <h3>Tarifas de mano de obra</h3>
+    <p>Tabla editable con valores de referencia del mercado chileno, recargos (altura, urgencia, fin de semana) y una calculadora de tu valor hora. <b>Restablecer valores de referencia</b> deshace tus cambios.</p>
+    ${lista(['<b>Duplicar</b> copia una cotización.', '<b>Guardar precios en mis materiales</b> actualiza tu lista con los precios de esta cotización.'])}
+    ${ir('cotizaciones', 'Abrir Cotizaciones')}`,
+  },
+  {
+    id: 'bodega', icon: '📦', titulo: 'Bodega', rutas: ['bodega', 'bodega/movimientos'],
+    html: `<p>Lleva el stock de los materiales que guardas y te avisa cuando algo está bajo el mínimo o falta para una cotización.</p>
+    ${pasos([
+      'Actívala en ⚙ Ajustes › <b>Bodega</b> (o con <b>Activar bodega</b>).',
+      'Toca <b>📦 Traer de mis materiales</b> para copiar tu lista de precios, o <b>+ Nuevo material</b> uno a uno.',
+      'En cada material escribe el stock que tienes y un <b>stock mínimo</b> si quieres alerta.',
+    ])}
+    <h3>Mover stock</h3>
+    ${lista([
+      '<b>+ Entrada:</b> compraste material (si lo ingresas con una factura de compra, suma solo).',
+      '<b>− Salida:</b> lo usaste sin cotización.',
+      '<b>= Contar:</b> deja el stock en lo que contaste físicamente.',
+      'Las cotizaciones <b>Aceptadas</b> descuentan solas.',
+    ])}
+    <p>La tarjeta de Bodega en el inicio muestra ⚠️ cuántos materiales tienen stock bajo. En <b>Movimientos</b> ves cada entrada y salida con su motivo.</p>
+    ${tip('Si no tienes bodega, déjala apagada: así no hay alertas ni descuentos.')}
+    ${ir('bodega', 'Abrir Bodega')}`,
+  },
+  {
+    id: 'compras', icon: '🛒', titulo: 'Facturas de compra (escanear)', rutas: ['compras', 'compras/revisar', 'compras/iva', 'compras/margen', 'compras/precios'],
+    html: `<p>Registra lo que compras a tus proveedores. La app lee la foto de la factura en el teléfono, sin internet.</p>
+    <h3>Escanear una factura</h3>
+    ${pasos([
+      'Abre Mi negocio › <b>Facturas de compra</b>.',
+      'Toca <b>📷 Tomar foto de factura</b> (o <b>⬆️ Subir foto</b> si ya la tienes). Fotografía el documento completo, derecho y con buena luz.',
+      'Revisa lo que leyó: proveedor, RUT, N°, fecha, neto, IVA, total y el detalle. Lo que no encontró queda marcado para que lo completes.',
+      'Si la foto salió de lado, toca <b>↻ Girar y leer otra vez</b>.',
+      'Opcional: asocia la compra a una cotización y marca qué ítems entran a la bodega.',
+      'Toca <b>Guardar factura</b>.',
+    ])}
+    <p>Sin foto, usa <b>＋ Ingresar a mano</b>. En el navegador del computador no hay lector: se sube la foto y se completa a mano.</p>
+    <h3>Lo que te muestra</h3>
+    ${lista([
+      '<b>Totales</b> del mes y del año, con buscador por proveedor, N° o material.',
+      '<b>IVA crédito</b> por mes (facturas menos notas de crédito). Es referencial: el SII usa el Registro de Compras y Ventas.',
+      '<b>Margen por cotización:</b> lo que cobraste frente a lo que compraste para esa obra.',
+      '<b>Precios por proveedor:</b> cuánto pagaste por cada material, el más barato primero.',
+    ])}
+    <p>Con la bodega activa, los ítems marcados suman stock y la nota de crédito descuenta. Si el nombre de la factura no coincide con tu bodega, eliges el material una vez y la app lo recuerda.</p>
+    ${ir('compras', 'Abrir Facturas de compra')}`,
+  },
+  {
+    id: 'cobros', icon: '💵', titulo: 'Cobros por obra', rutas: ['cobros', 'cobros/nueva'],
+    html: `${pasos([
+      'Abre Mi negocio › <b>Cobros</b> y toca <b>+ Nueva obra</b>. Si la asocias a una cotización, <b>Usar ese monto</b> toma su total.',
+      'Con <b>+ Agregar factura, boleta o anticipo</b> anota cada documento o estado de pago con su vencimiento.',
+      'Cuando te paguen, toca <b>✓ Marcar pagado</b> o anota el abono.',
+      '<b>💬 Recordar cobro</b> arma un mensaje de WhatsApp para el cliente.',
+    ])}
+    <p>Arriba ves lo que te deben, lo vencido y lo cobrado en el mes. Filtra por <b>Por cobrar</b>, <b>Cerradas</b> o <b>Todas</b>. Es un control personal: no emite documentos tributarios.</p>
+    ${ir('cobros', 'Abrir Cobros')}`,
+  },
+  {
+    id: 'clientes', icon: '👥', titulo: 'Clientes', rutas: ['clientes'],
+    html: `<p>Lista de tus clientes con su contacto y sus cotizaciones. Desde la ficha puedes <b>📞 Llamar</b>, escribir por <b>WhatsApp</b> o <b>✉️ Correo</b>, anotar notas y crear <b>+ Nueva cotización para este cliente</b>.</p>
+    <p>Se agregan con <b>+ Nuevo cliente</b> o desde una cotización.</p>
+    ${ir('clientes', 'Abrir Clientes')}`,
+  },
+  {
+    id: 'partidas', icon: '🏷', titulo: '¿Cuánto cobrar? (partidas)', rutas: ['partidas'],
+    html: `<p>Calcula el precio de un trabajo por partidas (puntos de enchufes y centros, tablero, empalme, puesta a tierra, cargador, paneles solares, motor o bomba, regularizaciones…), con <b>Detalle</b> de materiales y mano de obra, <b>Según el reglamento</b> (lo que exige el RIC para hacerlo bien) y <b>Cómo cobrar</b>.</p>
+    ${lista(['Cambia los precios por los tuyos; quedan guardados. <b>↺ Volver a los precios de referencia</b> los deshace.', '<b>🧾 Crear cotización con esta partida</b> la pasa a una cotización nueva.'])}
+    ${ir('partidas', 'Abrir ¿Cuánto cobrar?')}`,
+  },
+  {
+    id: 'problemas', icon: '💬', titulo: 'Preguntas frecuentes',
+    html: `<h3>¿Necesito internet?</h3>
+    <p>No. Solo para abrir los PDF oficiales de la Biblioteca, enviar archivos y la pantalla de suscripción de Google Play.</p>
+    <h3>Cambié de teléfono y no veo mis datos</h3>
+    <p>Los datos viven en cada teléfono. Restaura un ${ver('respaldo', 'respaldo')} hecho en el teléfono anterior.</p>
+    <h3>La app pide actualizar</h3>
+    <p>Instala la versión nueva encima de la que tienes: tus datos se mantienen. Igual conviene respaldar antes.</p>
+    <h3>No me cuadra un resultado</h3>
+    <p>Revisa los datos ingresados y la referencia 📘 bajo el resultado. Los cálculos son referenciales: compruébalos con el pliego vigente. Si crees que hay un error, anota los datos y el resultado y avísanos.</p>
+    <h3>La factura no se leyó bien</h3>
+    <p>Saca la foto derecha, con buena luz y el documento completo. Puedes corregir cualquier dato antes de guardar o ingresarla a mano.</p>
+    <h3>No se descontó el material de la bodega</h3>
+    <p>Revisa que la bodega esté activa, que la cotización esté <b>Aceptada</b> y que el material se llame igual en la cotización y en la bodega.</p>
+    <h3>¿Dónde quedó mi PDF?</h3>
+    <p>En <b>Documentos › Calculadoras RIC</b> del teléfono. Ver ${ver('pdf', 'Informes y PDF')}.</p>`,
+  },
+];
+
+// ---------- búsqueda ----------
+export const normal = (t) => String(t ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
+export const textoPlano = (html) => String(html ?? '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+
+// Pantallas de cada sección del inicio, con su título y descripción (las entrega app.js)
+// grupos: SECCIONES_INICIO; pantallas: Map id → { titulo, sub, icon }
+export function pantallasDe(inicio, grupos = [], pantallas = new Map()) {
+  const g = grupos.find((x) => x.id === inicio);
+  if (!g) return [];
+  const bloques = g.ids ? [{ titulo: '', ids: g.ids }] : g.grupos;
+  return bloques.map((b) => ({ titulo: b.titulo, items: b.ids.map((id) => ({ id, ...(pantallas.get(id) || {}) })).filter((x) => x.titulo) }));
+}
+
+export function textoSeccion(s, grupos, pantallas) {
+  const extra = s.inicio ? pantallasDe(s.inicio, grupos, pantallas).flatMap((b) => [b.titulo, ...b.items.map((x) => `${x.titulo} ${textoPlano(x.sub)}`)]).join(' ') : '';
+  return `${textoPlano(s.html)} ${extra}`;
+}
+
+// Devuelve las secciones que contienen todas las palabras buscadas, de la más a la menos relevante.
+export function buscarManual(q, grupos, pantallas) {
+  const palabras = normal(q).split(' ').filter((w) => w.length > 1);
+  if (!palabras.length) return [];
+  const out = [];
+  for (const s of MANUAL) {
+    const tit = normal(s.titulo);
+    const plano = textoSeccion(s, grupos, pantallas);
+    const txt = normal(plano);
+    let puntos = 0;
+    let todas = true;
+    for (const w of palabras) {
+      const enTit = tit.includes(w);
+      const veces = txt.split(w).length - 1;
+      if (!enTit && !veces) { todas = false; break; }
+      puntos += (enTit ? 10 : 0) + Math.min(veces, 5);
+    }
+    if (todas) out.push({ id: s.id, puntos, extracto: extracto(plano, palabras[0]) });
+  }
+  return out.sort((a, b) => b.puntos - a.puntos);
+}
+
+function extracto(plano, w) {
+  const i = normal(plano).indexOf(w); // normal() conserva el largo en textos sin espacios dobles
+  if (i < 0) return plano.slice(0, 140);
+  const ini = Math.max(0, i - 60);
+  return `${ini ? '…' : ''}${plano.slice(ini, ini + 160)}…`;
+}
+
+// Sección del manual para una pantalla de la app (botón ? de arriba).
+// ruta: lo que va después de #/ (sin ?…); inicio: id de la sección del inicio que contiene esa pantalla.
+export function seccionAyuda(ruta = '', inicio = '') {
+  const base = ruta.split('/')[0];
+  return MANUAL.find((s) => s.rutas?.includes(ruta))?.id
+    || MANUAL.find((s) => s.rutas?.includes(base))?.id
+    || MANUAL.find((s) => s.inicio && s.inicio === inicio)?.id
+    || 'primeros-pasos';
+}
+
+// ---------- pantalla ----------
+const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const porId = (id) => MANUAL.find((s) => s.id === id);
+
+function listaPantallas(s, grupos, pantallas) {
+  if (!s.inicio) return '';
+  const bloques = pantallasDe(s.inicio, grupos, pantallas);
+  if (!bloques.length) return '';
+  return `<h3>Qué hay en esta sección</h3>${bloques.map((b) => `${b.titulo ? `<h4>${esc(b.titulo)}</h4>` : ''}<ul class="man-pant">${b.items.map((x) => `<li data-c="${esc(x.id)}"><a href="#/${esc(x.id)}"><b>${esc(x.titulo)}</b></a>${x.sub ? `<small>${esc(textoPlano(x.sub))}</small>` : ''}</li>`).join('')}</ul>`).join('')}`;
+}
+
+export function vistaManual(app, setTitle, params, { grupos = [], pantallas = new Map() } = {}) {
+  setTitle('Manual de usuario');
+  const s = porId(params.get('s'));
+  if (s) return vistaSeccion(app, s, params.get('c'), { grupos, pantallas });
+  const indice = GRUPOS_MANUAL.map((g) => `<h3 class="grupo">${esc(g.titulo)}</h3><div class="man-indice">${g.ids.map(porId).filter(Boolean)
+    .map((x) => `<a class="hero" href="#/ayuda?s=${x.id}"><span class="ic">${x.icon}</span><span><b>${esc(x.titulo)}</b></span></a>`).join('')}</div>`).join('');
+  app.innerHTML = `<div class="manual">
+    <form class="buscar-inicio" role="search" id="man-f"><input type="search" name="q" placeholder="Busca en el manual, ej: respaldo, factura, PDF" aria-label="Buscar en el manual" enterkeyhint="search" value="${esc(params.get('q') || '')}"></form>
+    <div id="man-res"></div>
+    <div id="man-ind">${indice}</div>
+  </div>`;
+  const f = app.querySelector('#man-f');
+  const res = app.querySelector('#man-res');
+  const ind = app.querySelector('#man-ind');
+  const pintar = () => {
+    const q = f.q.value.trim();
+    ind.hidden = !!q;
+    if (!q) { res.innerHTML = ''; return; }
+    const r = buscarManual(q, grupos, pantallas);
+    res.innerHTML = r.length ? `<p class="small">${r.length} resultado${r.length > 1 ? 's' : ''}</p>${r.map((x) => {
+      const sec = porId(x.id);
+      return `<a class="hero man-res" href="#/ayuda?s=${x.id}"><span class="ic">${sec.icon}</span><span><b>${esc(sec.titulo)}</b><small>${esc(x.extracto)}</small></span></a>`;
+    }).join('')}` : '<p class="small">No encontré nada con esas palabras. Prueba con otras, por ejemplo "cotización", "stock" o "PDF".</p>';
+  };
+  f.q.addEventListener('input', pintar);
+  f.onsubmit = (e) => { e.preventDefault(); f.q.blur(); };
+  pintar();
+}
+
+function vistaSeccion(app, s, resaltar, { grupos, pantallas }) {
+  const orden = GRUPOS_MANUAL.flatMap((g) => g.ids);
+  const i = orden.indexOf(s.id);
+  const ant = porId(orden[i - 1]);
+  const sig = porId(orden[i + 1]);
+  app.innerHTML = `<article class="manual man-sec">
+    <h2><span class="ic">${s.icon}</span> ${esc(s.titulo)}</h2>
+    ${s.html}
+    ${listaPantallas(s, grupos, pantallas)}
+    <nav class="man-nav">
+      ${ant ? `<a class="btn ghost" href="#/ayuda?s=${ant.id}">‹ ${esc(ant.titulo)}</a>` : '<span></span>'}
+      ${sig ? `<a class="btn ghost" href="#/ayuda?s=${sig.id}">${esc(sig.titulo)} ›</a>` : '<span></span>'}
+    </nav>
+    <p class="man-pie"><a href="#/ayuda">📖 Índice del manual</a></p>
+  </article>`;
+  if (resaltar) {
+    const li = [...app.querySelectorAll('.man-pant li')].find((x) => x.dataset.c === resaltar);
+    if (li) { li.classList.add('man-aqui'); setTimeout(() => li.scrollIntoView({ block: 'center' }), 60); }
+  }
+}
