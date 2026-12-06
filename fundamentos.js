@@ -124,3 +124,57 @@ export function cargaTrifasica({ VL = 380, Z, fp = 1, conexion = 'estrella' }) {
   const S = Math.sqrt(3) * VL * IL;
   return { Vf, If, IL, S, P: S * fp, Q: S * Math.sqrt(Math.max(0, 1 - fp * fp)) };
 }
+
+// ---------- Leyes: Kirchhoff, superposición y Thévenin ----------
+// Circuito de dos fuentes: V1 con R1 y V2 con R2 llegan al nodo A; R3 va de A a tierra (0 V).
+const par = (a, b) => (a * b) / (a + b);
+export function dosFuentes({ V1, V2, R1, R2, R3 }) {
+  if (![V1, V2, R1, R2, R3].every(Number.isFinite) || R1 <= 0 || R2 <= 0 || R3 <= 0) return null;
+  const VA = (V1 / R1 + V2 / R2) / (1 / R1 + 1 / R2 + 1 / R3); // ley de corrientes en el nodo A
+  const I1 = (V1 - VA) / R1; const I2 = (V2 - VA) / R2; const I3 = VA / R3;
+  // Superposición: cada fuente sola, con la otra en cortocircuito
+  const VA1 = (V1 * par(R2, R3)) / (R1 + par(R2, R3));
+  const VA2 = (V2 * par(R1, R3)) / (R2 + par(R1, R3));
+  // Thévenin visto desde R3
+  const Rth = par(R1, R2); const Vth = (V1 / R1 + V2 / R2) / (1 / R1 + 1 / R2);
+  return {
+    VA, I1, I2, I3,
+    P: { R1: I1 * I1 * R1, R2: I2 * I2 * R2, R3: I3 * I3 * R3, V1: V1 * I1, V2: V2 * I2 },
+    lck: I1 + I2 - I3, // debe dar 0
+    sup: { I3a: VA1 / R3, I3b: VA2 / R3 },
+    Vth, Rth, IthR3: Vth / (Rth + R3), Pmax: (Vth * Vth) / (4 * Rth),
+  };
+}
+
+// ---------- Ley de Joule ----------
+export const RHO_CU = 0.0172; // Ω·mm²/m a 20 °C
+export function joule({ modo = 'union', I, Rm, L, S, fases = 'mono', horas = 24, precio }) {
+  if (!Number.isFinite(I) || I <= 0) return null;
+  let R; let n = 1;
+  if (modo === 'union') {
+    if (!Number.isFinite(Rm) || Rm <= 0) return null;
+    R = Rm / 1000;
+  } else {
+    if (!Number.isFinite(L) || !Number.isFinite(S) || L <= 0 || S <= 0) return null;
+    R = (RHO_CU * L) / S * (1 + 0.00393 * (70 - 20)); // conductor caliente, a 70 °C
+    n = fases === 'tri' ? 3 : 2; // conductores que llevan la corriente
+  }
+  const P = n * I * I * R;
+  const h = Number.isFinite(horas) && horas > 0 ? horas : 24;
+  const kWhDia = (P * h) / 1000;
+  return { R, n, P, Qhora: P * 3600, kWhDia, kWhMes: kWhDia * 30, costoMes: Number.isFinite(precio) ? kWhDia * 30 * precio : null };
+}
+
+// ---------- Ley de Faraday ----------
+// E = 4,44 · f · N · B · A (A en m²)
+export function faraday({ modo = 'espiras', V, f = 50, B = 1.2, Acm2, V1, N1, N2, I2 }) {
+  if (modo === 'espiras') {
+    if (![V, f, B, Acm2].every(Number.isFinite) || V <= 0 || f <= 0 || B <= 0 || Acm2 <= 0) return null;
+    const A = Acm2 / 1e4;
+    const vPorEspira = 4.44 * f * B * A;
+    return { vPorEspira, espirasPorVolt: 1 / vPorEspira, N: Math.ceil(V / vPorEspira), flujo: B * A };
+  }
+  if (![V1, N1, N2].every(Number.isFinite) || N1 <= 0 || N2 <= 0) return null;
+  const a = N1 / N2;
+  return { a, V2: V1 / a, I1: Number.isFinite(I2) ? I2 / a : null };
+}
