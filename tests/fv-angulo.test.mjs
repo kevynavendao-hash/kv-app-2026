@@ -58,13 +58,14 @@ test('modelos: lista común, aplicar, guardar propios y borrar', () => {
 });
 
 test('inversor: corriente de trabajo (Impp) y cortocircuito por MPPT', () => {
-  const base = { Wp: 550, Voc: 49.9, Vmp: 41.96, Isc: 14, Imp: 13.11, coefVoc: -0.275, coefP: -0.35, Tmin: -5, Tcel: 70, Ns: 6, nMppt: 2, Pac: 6, Vmax: 600, mpptMin: 90, mpptMax: 530, ImaxMppt: 13.5, IscMppt: 20 };
+  // Panel JA Solar JAM72S30-550 con Growatt MIN 6000TL-X (13,5 A y 16,9 A por MPPT, fichas de los fabricantes)
+  const base = { Wp: 550, Voc: 49.9, Vmp: 41.96, Isc: 14, Imp: 13.11, coefVoc: -0.275, coefP: -0.35, Tmin: -5, Tcel: 70, Ns: 6, nMppt: 2, Pac: 6, Vmax: 550, mpptMin: 80, mpptMax: 550, ImaxMppt: 13.5, IscMppt: 16.9 };
   const r1 = FV.verificarInversor({ ...base, Np: 1 });
   assert.equal(r1.ok.operacion, true);
   assert.equal(r1.ok.corriente, true);
   const r2 = FV.verificarInversor({ ...base, Np: 2 });
   assert.equal(r2.ok.operacion, false); // 26,2 A > 13,5 A: recorta
-  assert.equal(r2.ok.corriente, false); // 28 A > 20 A
+  assert.equal(r2.ok.corriente, false); // 28 A > 16,9 A
   const r3 = FV.verificarInversor({ ...base, Np: 1, Imp: null });
   assert.equal(r3.ok.operacion, null);
 });

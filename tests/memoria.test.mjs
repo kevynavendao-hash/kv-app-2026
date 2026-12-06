@@ -120,7 +120,9 @@ test('Schwarz: malla 10 × 10 con retícula de 1 m', () => {
 
 test('memoria completa del ejemplo', () => {
   const r = M.calcularMemoria(M.ejemploTaller());
-  near(r.cc.Ik3, 5.56); near(r.ti.rho, 327.77); near(r.ti.sw.R, 13.91);
+  // El tramo empalme → T.G. del cortocircuito usa la misma sección que calcula el alimentador del T.G. (120 mm²)
+  assert.equal(M.calcularTableros(M.ejemploTaller()).tableros[0].alim.S, 120);
+  near(r.cc.Ik3, 6.36); near(r.ti.rho, 327.77); near(r.ti.sw.R, 13.91);
   assert.deepEqual(r.ti.criterios.map((c) => c.id), ['servicio']); assert.ok(r.ti.criterios[0].cumple);
   const m = M.ejemploTaller(); m.tierra.subestacion = true; m.tierra.I0 = '0.3';
   assert.deepEqual(M.calcularMemoria(m).ti.criterios.map((c) => [c.id, c.cumple]), [['servicio', true], ['subestacion', false], ['proteccion', true]]);
