@@ -23,6 +23,20 @@ function resistenciaSVG(colores, tol) {
     ${bandas.map((b, i) => `<rect x="${xs[i]}" y="12" width="10" height="36" fill="${c(b)}" stroke="rgba(0,0,0,.25)"/>`).join('')}</svg>`;
 }
 
+// Circuito de dos fuentes con una carga común (para la calculadora de Kirchhoff)
+function dosFuentesSVG() {
+  const fuente = (x, n) => `<line x1="${x}" y1="110" x2="${x}" y2="82"/><line x1="${x - 6}" y1="82" x2="${x + 6}" y2="82" stroke-width="3"/><line x1="${x - 12}" y1="74" x2="${x + 12}" y2="74"/><line x1="${x}" y1="74" x2="${x}" y2="20"/><text x="${x - 16}" y="80" text-anchor="end">V${n}</text><text x="${x + 14}" y="70">+</text>`;
+  const res = (x1, y, n) => `<rect x="${x1}" y="${y - 7}" width="40" height="14" fill="var(--card)"/><text x="${x1 + 20}" y="${y - 12}" text-anchor="middle">R${n}</text>`;
+  const flecha = (x, y, d, n) => `<polygon points="${x},${y} ${x - 7 * d},${y - 4} ${x - 7 * d},${y + 4}" fill="currentColor"/><text x="${x}" y="${y + 18}" text-anchor="middle">I${n}</text>`;
+  return `<svg class="simb" viewBox="0 0 300 130" width="300" height="130" role="img" aria-label="Circuito de dos fuentes" fill="none" stroke="currentColor" stroke-width="1.6"><style>.simb text{fill:currentColor;stroke:none;font:600 11px system-ui,sans-serif}</style>
+    ${fuente(30, 1)}${fuente(270, 2)}
+    <line x1="30" y1="20" x2="270" y2="20"/>${res(60, 20, 1)}${res(200, 20, 2)}${flecha(120, 20, 1, 1)}${flecha(180, 20, -1, 2)}
+    <line x1="150" y1="20" x2="150" y2="110"/><rect x="143" y="45" width="14" height="40" fill="var(--card)"/><text x="164" y="69">R3</text>
+    <polygon points="150,100 146,93 154,93" fill="currentColor"/><text x="162" y="104">I3</text>
+    <circle cx="150" cy="20" r="3" fill="currentColor"/><text x="150" y="12" text-anchor="middle">A</text>
+    <line x1="30" y1="110" x2="270" y2="110"/><text x="150" y="126" text-anchor="middle">0 V</text></svg>`;
+}
+
 const opColor = (filtro) => FU.COLORES.filter(filtro).map(([n]) => [n, n]);
 
 export function calcsFundamentos({ fmt, ok }) {
@@ -144,6 +158,99 @@ export function calcsFundamentos({ fmt, ok }) {
           <p class="note">La misma carga conectada en triángulo consume 3 veces más que en estrella. Por eso la partida estrella-triángulo reduce la corriente de partida a un tercio, y por eso un motor 220/380 V en red de 380 V va en estrella (si se conecta en triángulo se quema).</p>`;
       },
     },
+    {
+      id: 'kirchhoff', grupo: 'teoria', icon: '🔀', titulo: 'Kirchhoff, superposición y Thévenin', sub: 'Circuito de dos fuentes resuelto por tres caminos',
+      fields: [
+        { id: 'V1', label: 'Fuente V1 (V)' }, { id: 'R1', label: 'R1 (Ω), en serie con V1' },
+        { id: 'V2', label: 'Fuente V2 (V)', hint: 'Si la fuente está al revés, ponla negativa.' }, { id: 'R2', label: 'R2 (Ω), en serie con V2' },
+        { id: 'R3', label: 'R3 (Ω), la carga entre el nodo A y 0 V' },
+      ],
+      nota: 'Es el circuito típico de dos fuentes en paralelo sobre una carga: por ejemplo, un cargador y una batería alimentando el mismo consumo, o dos rectificadores en paralelo. Las corrientes positivas van en el sentido de las flechas del dibujo.',
+      ejemplo: { V1: '12', R1: '2', V2: '6', R2: '4', R3: '8' }, ejemploTxt: 'V1 = 12 V con 2 Ω, V2 = 6 V con 4 Ω y una carga de 8 Ω.',
+      calc(v) {
+        const r = FU.dosFuentes(v);
+        if (!r) return null;
+        const f = (x, u) => conPrefijo(fmt, x, u);
+        const sentido = (i, n) => (i < 0 ? `<p class="note">I${n} salió negativa: en realidad circula al revés que la flecha${n === 2 ? ', o sea, la fuente V2 está recibiendo energía (se está cargando)' : ''}.</p>` : '');
+        return `${dosFuentesSVG()}
+          <table class="kv"><tr><td>Tensión del nodo A</td><td>${fmt(r.VA, 3)} V</td></tr>
+          <tr><td>I1 (por R1)</td><td>${f(r.I1, 'A')}</td></tr><tr><td>I2 (por R2)</td><td>${f(r.I2, 'A')}</td></tr><tr><td>I3 (por la carga R3)</td><td>${f(r.I3, 'A')}</td></tr>
+          <tr><td>Potencia en R1 · R2 · R3</td><td>${f(r.P.R1, 'W')} · ${f(r.P.R2, 'W')} · ${f(r.P.R3, 'W')}</td></tr>
+          <tr><td>Potencia que entrega V1 · V2</td><td>${f(r.P.V1, 'W')} · ${f(r.P.V2, 'W')}</td></tr></table>
+          ${sentido(r.I1, 1)}${sentido(r.I2, 2)}
+          <h4>1. Kirchhoff</h4>
+          <p class="formula">Nodo A (LCK): I1 + I2 = I3 → ${fmt(r.I1, 3)} + (${fmt(r.I2, 3)}) = ${fmt(r.I3, 3)} A<br>Malla de V1 (LVK): V1 = I1·R1 + I3·R3 → ${fmt(v.V1, 2)} = ${fmt(r.I1 * v.R1, 3)} + ${fmt(r.I3 * v.R3, 3)} V</p>
+          <h4>2. Superposición</h4>
+          <p>Se deja una fuente a la vez y la otra se reemplaza por un cable (cortocircuito). Las corrientes de cada caso se suman.</p>
+          <table class="kv"><tr><td>I3 con solo V1</td><td>${f(r.sup.I3a, 'A')}</td></tr><tr><td>I3 con solo V2</td><td>${f(r.sup.I3b, 'A')}</td></tr><tr><td>Suma</td><td>${f(r.sup.I3a + r.sup.I3b, 'A')} ${ok(Math.abs(r.sup.I3a + r.sup.I3b - r.I3) < 1e-9, 'igual que por Kirchhoff')}</td></tr></table>
+          <p class="note">Superposición sirve para corrientes y tensiones, no para potencias: la potencia depende del cuadrado de la corriente.</p>
+          <h4>3. Thévenin visto desde la carga</h4>
+          <table class="kv"><tr><td>Vth (tensión en A sin la carga)</td><td>${fmt(r.Vth, 3)} V</td></tr><tr><td>Rth (R1 ∥ R2, fuentes en cortocircuito)</td><td>${f(r.Rth)}</td></tr>
+          <tr><td>I3 = Vth / (Rth + R3)</td><td>${f(r.IthR3, 'A')}</td></tr>
+          <tr><td>Potencia máxima posible en la carga (R3 = Rth)</td><td>${f(r.Pmax, 'W')}</td></tr></table>
+          <p class="note">Con Thévenin puedes probar distintas cargas sin volver a resolver todo el circuito: solo cambias R3 en la última fórmula.</p>`;
+      },
+    },
+    {
+      id: 'joule', grupo: 'teoria', icon: '🔥', titulo: 'Ley de Joule: calor en uniones y cables', sub: 'P = I² · R, energía perdida y costo',
+      fields: [
+        { id: 'modo', label: 'Calcular el calor en', type: 'seg', options: [['union', 'Una unión o contacto'], ['cable', 'Un cable']], def: 'union' },
+        { id: 'I', label: 'Corriente (A)' },
+        { id: 'Rm', label: 'Resistencia de la unión (mΩ)', hint: 'Una unión buena tiene menos de 1 mΩ. Una floja u oxidada, de 10 a varios cientos de mΩ. Se mide con micro-óhmetro, o se estima con la caída de tensión a través de ella: R = V / I.', show: (v) => v.modo !== 'cable' },
+        { id: 'L', label: 'Largo del circuito (m)', hint: 'Distancia de ida: se consideran la fase y el neutro (o las 3 fases).', show: (v) => v.modo === 'cable' },
+        { id: 'S', label: 'Sección (mm²)', show: (v) => v.modo === 'cable' },
+        { id: 'fases', label: 'Sistema', type: 'seg', options: [['mono', 'Monofásico'], ['tri', 'Trifásico']], def: 'mono', show: (v) => v.modo === 'cable' },
+        { id: 'horas', label: 'Horas de uso al día', def: '8' },
+        { id: 'precio', label: 'Precio de la energía ($/kWh), opcional', def: '180' },
+      ],
+      nota: 'El calor que se genera en una resistencia crece con el cuadrado de la corriente: con el doble de corriente, cuatro veces más calor. Por eso una unión floja que no se nota con poca carga se quema cuando la carga sube.',
+      ejemplo: { modo: 'union', I: '20', Rm: '50', horas: '8', precio: '180' }, ejemploTxt: 'Una unión floja de 50 mΩ en un circuito que lleva 20 A.',
+      calc(v) {
+        const r = FU.joule(v);
+        if (!r) return null;
+        const union = v.modo !== 'cable';
+        return `<div class="big">${fmt(r.P, 1)} W</div>
+          <p class="formula">P = ${r.n > 1 ? `${r.n} · ` : ''}I² · R = ${r.n > 1 ? `${r.n} · ` : ''}${fmt(v.I, 1)}² · ${fmt(r.R * 1000, 1)} mΩ</p>
+          <table class="kv">${union ? '' : `<tr><td>Resistencia de cada conductor (a 70 °C)</td><td>${fmt(r.R * 1000, 1)} mΩ</td></tr>`}
+          <tr><td>Calor en una hora</td><td>${fmt(r.Qhora / 1000, 1)} kJ</td></tr>
+          <tr><td>Energía perdida</td><td>${fmt(r.kWhDia, 2)} kWh al día · ${fmt(r.kWhMes, 1)} kWh al mes</td></tr>
+          ${r.costoMes != null ? `<tr><td>Costo al mes</td><td>$ ${fmt(r.costoMes, 0)}</td></tr>` : ''}</table>
+          ${union ? (r.P > 5 ? `<p class="warn">${fmt(r.P, 1)} W concentrados en un borne o una unión es como tener un cautín encendido dentro de la caja: derrite la aislación y puede iniciar un incendio. Reapriétala con el torque del fabricante o rehazla.</p>` : r.P > 1 ? '<p class="warn-s">Se calienta más de lo normal. Revísala con termografía bajo carga.</p>' : `<p class="note">${ok(true, 'Calor bajo')} Una unión en buen estado disipa menos de 1 W.</p>`)
+            : `<p class="note">Caída de tensión equivalente: ${fmt(r.P / v.I, 2)} V${v.fases === 'tri' ? ' (suma de las 3 fases; para la caída entre fases usa la calculadora Caída de tensión)' : ''}. Si la pérdida te parece alta, subir una sección la baja en la misma proporción en que baja la resistencia.</p>`}
+          <p class="note">Calculadoras relacionadas: <a href="#/termografia">Termografía</a> (clasifica el calentamiento) y <a href="#/caida">Caída de tensión</a>.</p>`;
+      },
+    },
+    {
+      id: 'faraday', grupo: 'teoria', icon: '🧲', titulo: 'Ley de Faraday: espiras y transformador', sub: 'E = 4,44 · f · N · B · A y relación de vueltas',
+      fields: [
+        { id: 'modo', label: 'Calcular', type: 'seg', options: [['espiras', 'Espiras de una bobina'], ['relacion', 'Relación de un transformador']], def: 'espiras' },
+        { id: 'V', label: 'Tensión de la bobina (V)', def: '220', show: (v) => v.modo !== 'relacion' },
+        { id: 'f', label: 'Frecuencia (Hz)', def: '50', show: (v) => v.modo !== 'relacion' },
+        { id: 'Acm2', label: 'Sección del núcleo (cm²)', hint: 'Ancho de la columna central por el espesor del paquete de chapas.', show: (v) => v.modo !== 'relacion' },
+        { id: 'B', label: 'Inducción máxima B (T)', def: '1,2', hint: 'Chapa de silicio común: 1,0 a 1,3 T. Más alto satura el núcleo y la corriente en vacío se dispara.', show: (v) => v.modo !== 'relacion' },
+        { id: 'V1', label: 'Tensión del primario (V)', def: '220', show: (v) => v.modo === 'relacion' },
+        { id: 'N1', label: 'Espiras del primario', show: (v) => v.modo === 'relacion' },
+        { id: 'N2', label: 'Espiras del secundario', show: (v) => v.modo === 'relacion' },
+        { id: 'I2', label: 'Corriente del secundario (A), opcional', show: (v) => v.modo === 'relacion' },
+      ],
+      nota: 'Un flujo magnético que cambia induce tensión en cada espira que lo rodea (Faraday). La corriente que produce esa tensión se opone al cambio que la creó (Lenz). Así funcionan transformadores, motores y generadores.',
+      ejemplo: { modo: 'espiras', V: '220', f: '50', Acm2: '10', B: '1,2' }, ejemploTxt: 'Bobina de 220 V en un núcleo de 10 cm² (por ejemplo, 2,5 × 4 cm).',
+      calc(v) {
+        const r = FU.faraday(v);
+        if (!r) return null;
+        if (v.modo === 'relacion') {
+          return `<div class="big">${fmt(r.V2, 2)} V</div>
+            <p class="formula">V1 / V2 = N1 / N2 = I2 / I1 = a = ${fmt(r.a, 3)}</p>
+            ${r.I1 != null ? `<table class="kv"><tr><td>Corriente del primario</td><td>${fmt(r.I1, 3)} A</td></tr></table>` : ''}
+            <p class="note">Relación ideal, sin pérdidas. En un transformador real la tensión del secundario baja un poco con carga (regulación). Para ensayos de vacío, cortocircuito y rendimiento usa <a href="#/transformador">Transformador</a>.</p>`;
+        }
+        return `<div class="big">${r.N} espiras</div>
+          <p class="formula">N = V / (4,44 · f · B · A) = ${fmt(v.V, 0)} / (4,44 · ${fmt(v.f, 0)} · ${fmt(v.B, 2)} · ${fmt(v.Acm2 / 1e4, 5)} m²)</p>
+          <table class="kv"><tr><td>Tensión por espira</td><td>${fmt(r.vPorEspira, 3)} V</td></tr><tr><td>Espiras por volt</td><td>${fmt(r.espirasPorVolt, 2)}</td></tr>
+          <tr><td>Flujo máximo Φ = B · A</td><td>${fmt(r.flujo * 1000, 3)} mWb</td></tr></table>
+          <p class="note">Si la misma bobina se conecta a 60 Hz, el flujo baja; si se conecta a una tensión mayor o a menor frecuencia, el núcleo se satura y la bobina se calienta. Por eso un motor o transformador de 60 Hz trabaja más caliente en la red chilena de 50 Hz con la misma tensión.</p>`;
+      },
+    },
   ];
 }
 
@@ -221,6 +328,43 @@ export function refsFundamentos({ ref }) {
           <li><b>Carga desequilibrada en estrella:</b> el neutro lleva la diferencia. Si el neutro se corta, las tensiones de fase se desbalancean y pueden quemar equipos de 220 V. Por eso el neutro se corta junto con las fases y nunca por separado.</li></ul>
         <p class="note">Calculadoras relacionadas: Impedancia y circuitos RLC, Estrella y triángulo, y Corriente y potencia.</p>
         ${ref('Tensiones nominales de la red de distribución en el RIC N°01 (empalmes). Colores de las fases en el RIC N°04, 5.32.')}</section>`;
+      },
+    },
+    {
+      id: 'leyes', grupo: 'teoria', icon: '⚖️', titulo: 'Leyes de la electricidad en terreno', sub: 'Ohm, Kirchhoff, Joule, Thévenin, Faraday y potencia',
+      html: () => {
+        const ley = (t, formula, idea, ejemplo, enlaces = '') => `<h4>${t}</h4><p class="formula">${formula}</p><p>${idea}</p><p class="note"><b>En terreno:</b> ${ejemplo}</p>${enlaces ? `<p class="note">Calcúlalo en ${enlaces}.</p>` : ''}`;
+        const a = (id, t) => `<a href="#/${id}">${t}</a>`;
+        return `<section class="result">
+        <p>Cada ley en pocas líneas, con un caso real donde la vas a usar. Las fichas de corriente continua y alterna tienen la teoría más completa.</p>
+        ${ley('Ley de Ohm', 'V = I · R', 'La corriente que pasa por un elemento es proporcional a la tensión aplicada e inversa a su resistencia. En alterna se usa la impedancia: V = I · Z.',
+          'una ducha de 5.500 W a 220 V tiene una resistencia de 220² / 5.500 ≈ 8,8 Ω. Si mides 8,8 Ω con el tester entre sus bornes (desconectada), la resistencia está sana; si mides infinito, está cortada.',
+          `${a('ohm', 'Ley de Ohm')} y ${a('serie-paralelo', 'Resistencias en serie y paralelo')}`)}
+        ${ley('Primera ley de Kirchhoff (corrientes)', 'Σ I que entran = Σ I que salen', 'En un nodo la corriente no se acumula ni se pierde: todo lo que llega, sale.',
+          'en un circuito monofásico sano la corriente de la fase es igual a la del neutro. Si con la pinza abrazas fase y neutro juntos y no marca cero, hay una fuga a tierra: esa diferencia es la que detecta el diferencial (30 mA).',
+          a('kirchhoff', 'Kirchhoff, superposición y Thévenin'))}
+        ${ley('Segunda ley de Kirchhoff (tensiones)', 'En una malla: Σ subidas = Σ caídas', 'Si recorres un camino cerrado, lo que suben las fuentes es lo que bajan las cargas y los cables.',
+          'si en un enchufe con carga mides 207 V y en el tablero 220 V, los 13 V que faltan se los reparten la fase y el neutro del cable (caída de tensión). Si la caída es mucho mayor de lo esperado, busca una unión floja en el camino.',
+          a('caida', 'Caída de tensión'))}
+        ${ley('Ley de Joule', 'P = I² · R<br>Q = I² · R · t (calor en joules)', 'Toda corriente que pasa por una resistencia la calienta. El calor crece con el cuadrado de la corriente.',
+          'un borne flojo de 50 mΩ con 20 A disipa 20 W, como un cautín encendido dentro de la caja. Así parten muchos incendios en enchufes y automáticos. Se detecta con termografía bajo carga y se corrige reapretando con torque.',
+          `${a('joule', 'Ley de Joule')} y ${a('termografia', 'Termografía')}`)}
+        ${ley('Superposición', 'Respuesta total = suma de la respuesta de cada fuente sola', 'En un circuito lineal con varias fuentes, se analiza una fuente a la vez (las demás de tensión en cortocircuito, las de corriente abiertas) y se suman los resultados. Vale para tensiones y corrientes, no para potencias.',
+          'un sistema fotovoltaico con baterías: el consumo recibe corriente del regulador y de la batería al mismo tiempo; con superposición ves cuánto aporta cada una.',
+          a('kirchhoff', 'Kirchhoff, superposición y Thévenin'))}
+        ${ley('Thévenin y máxima transferencia de potencia', 'Vth en serie con Rth<br>I = Vth / (Rth + Rcarga)', 'Cualquier red vista desde dos bornes se comporta como una fuente con una resistencia interna. La carga recibe la máxima potencia cuando su resistencia es igual a Rth.',
+          'la red que alimenta un tablero es un Thévenin: Vth es la tensión en vacío y Rth la impedancia de la red y el cable. Con eso se calcula la corriente de cortocircuito (Vth / Rth) que deben cortar las protecciones.',
+          `${a('kirchhoff', 'Kirchhoff, superposición y Thévenin')} y ${a('cortocircuito', 'Cortocircuito')}`)}
+        ${ley('Ley de Faraday', 'e = − N · ΔΦ / Δt<br>En senoidal: E = 4,44 · f · N · Φmáx', 'Un flujo magnético que varía induce tensión en cada espira que lo rodea. Más espiras, más flujo o más frecuencia dan más tensión.',
+          'en un transformador la tensión se reparte según las espiras: V1 / V2 = N1 / N2. Por la misma ley, un transformador de 60 Hz usado a 50 Hz con la misma tensión trabaja con más flujo y se calienta más.',
+          `${a('faraday', 'Ley de Faraday')} y ${a('transformador', 'Transformador')}`)}
+        ${ley('Ley de Lenz', 'El signo − de Faraday', 'La corriente inducida se opone al cambio que la produce.',
+          'al abrir el circuito de una bobina (contactor, solenoide, freno) la corriente intenta seguir y aparece un pico de tensión que quema contactos y salidas de PLC. Por eso se ponen diodos en CC y supresores RC o varistores en CA. En un motor, Lenz explica la fuerza contraelectromotriz: con el rotor detenido no hay oposición y la corriente de partida es 6 a 8 veces la nominal.',
+          `${a('motor-partida', 'Tipo de partida')}`)}
+        ${ley('Potencia en alterna y factor de potencia', 'P = V · I · cos φ<br>Q = V · I · sen φ<br>S = V · I = √(P² + Q²)', 'La potencia activa (kW) hace el trabajo; la reactiva (kVAr) magnetiza motores y transformadores; la aparente (kVA) es la que cargan cables y transformadores. cos φ = P / S.',
+          'un motor que consume 7,5 kW de la red con cos φ 0,8 en 380 V toma unos 14 A; si se compensa a 0,95, la corriente baja a unos 12 A para el mismo trabajo y el cable y el transformador quedan más holgados.',
+          `${a('basicos', 'Corriente y potencia')} y ${a('motor-fp', 'Condensador para el motor')}`)}
+        ${ref('Caída de tensión máxima: RIC N°03. Partidas de motores y compensación de reactivos: RIC N°07.')}</section>`;
       },
     },
   ];

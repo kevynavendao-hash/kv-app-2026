@@ -1472,7 +1472,7 @@ const SECCIONES_INICIO = [
     { titulo: 'Solar y baterías · RGR N°02 y N°06', ids: ['fv-paneles', 'fv-angulo', 'fv-caida', 'fv-prot', 'fv-inversor', 'bess', 'bess-plomo'] },
     { titulo: 'Autos eléctricos · RIC N°15', ids: ['ev-cargador'] },
     { titulo: 'Referencias rápidas', ids: ['ip', 'colores', 'awg', 'tuberias', 'clima'] },
-    { titulo: 'Circuitos CC y CA', ids: ['ficha-cc', 'ficha-ca', 'serie-paralelo', 'codigo-colores', 'rlc', 'estrella-triangulo'] },
+    { titulo: 'Circuitos CC y CA', ids: ['leyes', 'ficha-cc', 'ficha-ca', 'serie-paralelo', 'codigo-colores', 'rlc', 'estrella-triangulo', 'kirchhoff', 'joule', 'faraday'] },
   ] },
   { id: 'motores', titulo: '⚙️ Motores y transformadores', ids: ['comandos', 'motor', 'motor-partida', 'motor-conexiones', 'motor-velocidad', 'motor-fp', 'motor-mono', 'motor-desbalance', 'motor-megger', 'motor-eficiencia', 'motor-checklist', 'transformador'] },
   { id: 'automatizacion', titulo: '🤖 Automatización', grupos: [
