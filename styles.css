@@ -396,3 +396,7 @@ html .sec-inicio>summary .grupo-h{margin:0;flex:1}
 .fac-tabla th:first-child,.fac-tabla td:first-child{text-align:left}.fac-tabla tr.vacio td{color:var(--mute)}
 .fac-tabla tr.hoy td{background:var(--bg)}.fac-tabla tr.tot td{border-top:2px solid var(--ink);font-weight:700}
 .fac-docs{margin:6px 0 0}.fac-pr h4{margin:6px 0 4px}
+
+/* Diagramas ladder y otros SVG anchos */
+.svg-scroll{overflow-x:auto;margin:6px 0}
+.svg-scroll svg{min-width:380px;width:100%;height:auto}
