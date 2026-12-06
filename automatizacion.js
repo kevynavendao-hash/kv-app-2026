@@ -39,7 +39,7 @@ export function diagnostico(senal, sig) {
   if (senal !== '4-20') {
     const s = SENALES[senal];
     if (sig < s.min - 0.02 * (s.max - s.min)) return { nivel: 'falla', txt: 'Bajo el rango: revisa alimentación y cableado.' };
-    if (sig > s.max * 1.02) return { nivel: 'falla', txt: 'Sobre el rango: sensor saturado o mal configurado.' };
+    if (sig > s.max + 0.02 * (s.max - s.min)) return { nivel: 'falla', txt: 'Sobre el rango: sensor saturado o mal configurado.' };
     return { nivel: 'ok', txt: 'Dentro del rango.' };
   }
   if (sig < 3.6) return { nivel: 'falla', txt: 'Falla (NAMUR NE 43): lazo abierto, cable cortado, transmisor sin alimentación o fusible quemado.' };
@@ -105,7 +105,9 @@ export function termocupla({ tipo = 'K', mV, Tamb = 25 }) {
   if (!TC[tipo] || mV == null) return null;
   const Efria = tcMV(tipo, Tamb);
   const E = mV + Efria;
-  return { E, Efria, T: tcT(tipo, E), Tsin: tcT(tipo, mV) };
+  const pts = TC[tipo].pts;
+  const fueraRango = E < pts[0][1] || E > pts[pts.length - 1][1];
+  return { E, Efria, T: tcT(tipo, E), Tsin: tcT(tipo, mV), fueraRango };
 }
 
 // ---------- Neumática e hidráulica ----------
@@ -117,6 +119,7 @@ const area = (dmm) => (Math.PI * (dmm / 1000) ** 2) / 4; // m²
 export function cilindro({ D, d, p, eta = 0.9, carrera = 0, ciclos = 0, simple = false }) {
   if (!(D > 0 && p > 0)) return null;
   const vast = d > 0 ? d : VASTAGO_TIPICO[D] ?? D * 0.4;
+  if (vast >= D) return { error: 'El vástago tiene que ser más delgado que el émbolo.' };
   const Aa = area(D); const Ar = area(D) - area(vast);
   const Fa = p * 1e5 * Aa * eta;
   const Fr = simple ? null : p * 1e5 * Ar * eta;
@@ -138,6 +141,7 @@ export function diametroMinimo({ F, p, eta = 0.9, fs = 1.5 }) {
 export function hidraulico({ D, d, p, Q, eta = 0.85, carrera = 0 }) {
   if (!(D > 0)) return null;
   const vast = d > 0 ? d : VASTAGO_TIPICO[D] ?? D * 0.5;
+  if (vast >= D) return { error: 'El vástago tiene que ser más delgado que el émbolo.' };
   const Aa = area(D); const Ar = area(D) - area(vast);
   const r = { vast, Aa, Ar, Fa: p > 0 ? p * 1e5 * Aa : null, Fr: p > 0 ? p * 1e5 * Ar : null };
   if (Q > 0) {

@@ -9,6 +9,9 @@ export const X_CABLE = 0.08; // mΩ/m, reactancia típica de cables en BT
 // Resistividad para la corriente máxima (conductor frío) y mínima (conductor caliente), Ω·mm²/m
 export const RHO = { cu: { max: 0.018, min: 0.0225 }, al: { max: 0.029, min: 0.036 } };
 
+// Tensión típica cuando no se escribe: transformador 400 V en vacío, trifásico 380 V, monofásico 220 V
+export const tensionTipica = ({ origen = 'empalme', tri = true } = {}) => (origen === 'trafo' ? 400 : tri ? 380 : 220);
+
 // Impedancia de la fuente vista desde el empalme o desde los bornes del transformador (mΩ, por fase)
 export function fuente({ modo = 'empalme', tri = true, Ik, U = 380, S, ucc = 4, Pcu = 0, c = 1.05 }) {
   if (modo === 'trafo') {

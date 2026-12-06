@@ -96,6 +96,7 @@ function sugerenciaSeccionDC(v, r) {
 // ---------- Definición de campos ----------
 const TEMPS_MIN = [15, 10, 5, 2, 0, -2, -5, -8, -10, -12, -15, -20, -25].map((x) => [String(x), `${String(x).replace('-', '−')} °C`]);
 const sistemaField = { id: 'sistema', label: 'Sistema', type: 'seg', options: [['mono', 'Monofásico'], ['tri', 'Trifásico']], def: 'mono' };
+const sistemaTri = { ...sistemaField, def: 'tri' };
 const opts = (obj) => Object.entries(obj).map(([k, v]) => [k, typeof v === 'string' ? v : v.nombre]);
 
 const CALCS = [
@@ -392,7 +393,7 @@ const CALCS = [
   {
     id: 'motor', grupo: 'motores', icon: '⚙️', titulo: 'Motor: cable y protecciones', sub: 'RIC N°07 · In, conductor, guardamotor, contactor',
     fields: [
-      sistemaField,
+      sistemaTri,
       { id: 'unidad', label: 'Potencia en', type: 'seg', options: [['kW', 'kW'], ['HP', 'HP']], def: 'kW' },
       { id: 'Pot', label: 'Potencia del motor (en el eje)' },
       { id: 'V', label: 'Tensión (V)', def: '380' },
@@ -602,7 +603,7 @@ const CALCS = [
   {
     id: 'motor-fp', grupo: 'motores', icon: '🔋', titulo: 'Condensador para el motor', sub: 'Corregir cos φ · RIC N°07 cap. 6',
     fields: [
-      sistemaField,
+      sistemaTri,
       { id: 'unidad', label: 'Potencia en', type: 'seg', options: [['kW', 'kW'], ['HP', 'HP']], def: 'kW' },
       { id: 'Pot', label: 'Potencia del motor (en el eje)' },
       { id: 'eta', label: 'Rendimiento (%)', def: '90' },
@@ -1653,7 +1654,12 @@ function view(calc) {
   });
   form.addEventListener('click', (e) => {
     const b = e.target.closest('button[data-id]');
-    if (b) { raw[b.dataset.id] = b.dataset.val; raw._ej = false; rerender(calc); return; }
+    if (b) {
+      raw[b.dataset.id] = b.dataset.val; raw._ej = false;
+      // Al pasar de monofásico a trifásico (o al revés) la tensión típica cambia con él
+      if (b.dataset.id === 'sistema') for (const k of ['V', 'U']) if (k in raw) raw[k] = C.tensionAlCambiarSistema(raw[k], b.dataset.val);
+      rerender(calc); return;
+    }
     const g = e.target.closest('button[data-guardar-modelo]');
     if (g) {
       const f = calc.fields.find((x) => x.id === g.dataset.guardarModelo);
@@ -1690,7 +1696,11 @@ function rerender(calc) {
 function compute(calc) {
   const res = $('#res');
   let html = null;
-  try { html = calc.calc(values(calc)); } catch (err) { console.error(err); html = '<p class="warn">Revisa los datos ingresados.</p>'; }
+  const v = values(calc);
+  try { html = calc.calc(v); } catch (err) { console.error(err); html = '<p class="warn">Revisa los datos ingresados.</p>'; }
+  const fSis = calc.fields.find((f) => f.id === 'sistema');
+  const aviso = html && fSis && (!fSis.show || fSis.show(v)) ? C.avisoTension({ sistema: v.sistema, V: v.V ?? v.U }) : null;
+  if (aviso) html = `<p class="warn">⚠️ ${aviso}</p>${html}`;
   const ej = state[calc.id]._ej ? `<p class="example">💡 Ejemplo: ${calc.ejemploTxt}</p>` : '';
   save();
   res.innerHTML = html ? `${ej}${html}<p class="aviso-ref">⚠️ Resultado referencial: compruébalo siempre antes de usarlo.</p>` : '<p class="placeholder">Completa los datos para ver el resultado.</p>';

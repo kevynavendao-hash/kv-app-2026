@@ -78,12 +78,20 @@ export function factorUtilizacion(k, reflexion = 'claro') {
 }
 
 // Reparte N luminarias en filas y columnas lo más parecido a la forma del recinto
+// Busca la grilla con menos luminarias (≥ N) cuyas separaciones en largo y ancho no difieran más de 1,5 veces;
+// si ninguna cumple, la de separaciones más parejas.
 export function distribucion(N, a, b) {
   if (!(N > 0 && a > 0 && b > 0)) return null;
-  let nA = Math.max(1, Math.round(Math.sqrt((N * a) / b)));
-  let nB = Math.ceil(N / nA);
-  if (nA * nB < N) nB += 1;
-  return { nA, nB, total: nA * nB, dA: a / nA, dB: b / nB };
+  const opciones = [];
+  for (let nA = 1; nA <= N; nA++) {
+    const nB = Math.ceil(N / nA);
+    const dA = a / nA; const dB = b / nB;
+    opciones.push({ nA, nB, total: nA * nB, dA, dB, rel: Math.max(dA, dB) / Math.min(dA, dB) });
+  }
+  const parejas = opciones.filter((o) => o.rel <= 1.5 + 1e-9);
+  const orden = (x, y) => x.total - y.total || x.rel - y.rel;
+  const o = parejas.length ? parejas.sort(orden)[0] : opciones.sort((x, y) => x.rel - y.rel || x.total - y.total)[0];
+  return { nA: o.nA, nB: o.nB, total: o.total, dA: o.dA, dB: o.dB };
 }
 
 // Método de los lúmenes: Φtotal = Em · S / (CU · FM); N = Φtotal / Φluminaria

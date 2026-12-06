@@ -2,7 +2,21 @@
 import { CANALIZACIONES } from './instalacion.js';
 
 export const IVA = 0.19;
-export const RETENCION_DEFECTO = 15.25; // Retención de boletas de honorarios en 2026 (Ley 21.133). Editable en "Mis datos".
+// Retención de boletas de honorarios por año de emisión (Ley 21.133, alza gradual hasta 17 % en 2028)
+export const RETENCION_LEY = { 2020: 10.75, 2021: 11.5, 2022: 12.25, 2023: 13, 2024: 13.75, 2025: 14.5, 2026: 15.25, 2027: 16, 2028: 17 };
+export function retencionVigente(fecha = new Date()) {
+  const y = typeof fecha === 'string' ? Number(fecha.slice(0, 4)) : fecha.getFullYear();
+  if (!(y >= 2020)) return RETENCION_LEY[2020];
+  return RETENCION_LEY[Math.min(y, 2028)];
+}
+// Si el perfil tiene la tasa legal de un año anterior (no una escrita a mano), se pasa a la del año en curso
+export function actualizarRetencion(perfil, fecha = new Date()) {
+  const vig = retencionVigente(fecha);
+  const legales = Object.values(RETENCION_LEY);
+  if (perfil.retencion == null || (legales.includes(Number(perfil.retencion)) && Number(perfil.retencion) < vig)) perfil.retencion = vig;
+  return perfil;
+}
+export const RETENCION_DEFECTO = retencionVigente(); // Editable en "Mis datos".
 
 export const GRUPOS = { mat: 'Materiales', mo: 'Mano de obra', otros: 'Otros (traslados, trámites, arriendo de equipos)' };
 export const UNIDADES = ['un', 'm', 'm²', 'm³', 'gl', 'hr', 'día', 'kit', 'rollo', 'caja', 'módulo', 'kW', 'kWp', 'Wp'];

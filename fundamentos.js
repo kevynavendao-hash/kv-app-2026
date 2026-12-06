@@ -8,7 +8,9 @@ export function leerLista(txt) {
 }
 // "4,7k" → 4700, "2M2" → 2.200.000, "330" → 330, "0,5" → 0,5
 export function leerValor(t) {
-  const s = String(t).trim().replace(',', '.');
+  let s = String(t).trim();
+  if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, ''); // "1.000" o "4.700": punto de miles, como se escribe en Chile
+  s = s.replace(',', '.');
   const m = s.match(/^(\d*\.?\d+)\s*([kKmMrR]?)(\d*)$/);
   if (!m) return null;
   const mult = { k: 1e3, K: 1e3, M: 1e6, m: 1e-3, r: 1, R: 1, '': 1 }[m[2]];
@@ -79,6 +81,14 @@ export function rlc({ R = 0, L = 0, C = 0, f = 50, V, conexion = 'serie' }) {
   } else {
     const G = R > 0 ? 1 / R : 0;
     const B = (XC > 0 ? 1 / XC : 0) - (XL > 0 ? 1 / XL : 0);
+    const Bref = Math.max(XC > 0 ? 1 / XC : 0, XL > 0 ? 1 / XL : 0);
+    if (!(G > 0) && Math.abs(B) <= 1e-9 * Bref && Bref > 0) {
+      // L y C ideales en resonancia sin resistencia: impedancia infinita, no entra corriente de la red
+      const f0 = 1 / (2 * Math.PI * Math.sqrt(L * C));
+      const r = { w, XL, XC, Zr: Infinity, Zx: 0, Z: Infinity, phi: 0, fp: 1, f0, tipo: 'resonancia' };
+      if (V > 0) Object.assign(r, { I: 0, S: 0, P: 0, Q: 0, IR: 0, IL: V / XL, IC: V / XC });
+      return r;
+    }
     if (!(G > 0 || B !== 0)) return null;
     const den = G * G + B * B;
     Zr = G / den; Zx = -B / den;

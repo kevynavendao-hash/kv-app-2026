@@ -23,6 +23,22 @@ export function potenciaDesdeCorriente({ I, V, fp = 1, sistema }) {
   const Q = S * Math.sin(Math.acos(fp));
   return { S, P, Q };
 }
+// Tensión al cambiar entre monofásico y trifásico: los valores típicos (220 ↔ 380) se cambian solos;
+// un valor escrito a mano (por ejemplo 400 o 231) se respeta.
+export function tensionAlCambiarSistema(V, sistema) {
+  const x = String(V ?? '').trim();
+  if (sistema === 'tri' && x === '220') return '380';
+  if (sistema === 'mono' && x === '380') return '220';
+  return V;
+}
+// Aviso cuando la tensión no calza con el sistema elegido (error típico: monofásico con 380 V)
+export function avisoTension({ sistema, V }) {
+  if (!(V > 0)) return null;
+  if (sistema === 'mono' && V >= 300) return `Monofásico con ${V} V: es correcto solo si la carga va entre dos fases. Si va entre fase y neutro, usa 220 V.`;
+  if (sistema === 'tri' && V < 300) return `Trifásico con ${V} V: en trifásico se usa la tensión entre fases (380 V en Chile).`;
+  return null;
+}
+
 // Triángulo de potencias: con los datos que haya (P, Q, S, cos φ, I y V) calcula los que faltan.
 // P en W, Q en VAr, S en VA, I en A, V en V (fase-neutro en mono, entre fases en tri).
 // Si solo hay potencia activa y nada que indique el cos φ, se toma cos φ = 1 (supuestoFp).

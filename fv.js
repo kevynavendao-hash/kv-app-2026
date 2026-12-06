@@ -485,6 +485,17 @@ export const FACTOR_INVIERNO = 0.65;
 // Tensión máxima de entrada FV típica de un controlador MPPT según el banco
 export const vmaxControladorDefecto = (Vbanco) => (Vbanco >= 48 ? 250 : 150);
 
+// Strings para el controlador: Ns entre NsMin y NsMax y Np = ⌈n / Ns⌉, con el menor total de paneles
+export function stringsAislada({ n, NsMin, NsMax }) {
+  if (!(NsMax >= NsMin) || NsMax < 1) return null;
+  let mejor = null;
+  for (let Ns = NsMax; Ns >= Math.max(1, NsMin); Ns--) {
+    const Np = Math.ceil(n / Ns);
+    if (!mejor || Ns * Np < mejor.total) mejor = { Ns, Np, m: 1, strings: Np, total: Ns * Np };
+  }
+  return mejor;
+}
+
 export function fvAislada(p) {
   const def = (o) => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => v != null && v !== ''));
   const panel = { ...PANEL_DEFECTO, ...def(p.panel) };
@@ -520,8 +531,8 @@ export function fvAislada(p) {
   const VmaxCtrl = p.VmaxCtrl || vmaxControladorDefecto(Vbanco);
   const NsMax = Math.floor(VmaxCtrl / porTemp(panel.Voc, coefVoc, Tmin) + 1e-9);
   const NsMin = Math.max(1, Math.ceil((1.2 * Vbanco) / porTemp(panel.Vmp, coefP, Tcel) - 1e-9));
-  // Strings lo más largos posible (menos corriente y menos cable hasta el controlador)
-  const cfg = NsMax >= NsMin ? (() => { const Np = Math.ceil(n / NsMax); return { Ns: NsMax, Np, m: 1, strings: Np, total: NsMax * Np }; })() : null;
+  // La menor cantidad de paneles que cubre la necesidad; a igualdad, strings más largos (menos corriente y cable)
+  const cfg = stringsAislada({ n, NsMin, NsMax });
   if (!cfg) {
     return { faltan: null, aislada: true, error: `Con un controlador de ${VmaxCtrl} V de entrada FV no se puede armar un string que cargue un banco de ${Vbanco} V (Voc en frío del panel ${fmtN(porTemp(panel.Voc, coefVoc, Tmin))} V). Usa un controlador de mayor tensión o un banco de menor tensión.` };
   }
