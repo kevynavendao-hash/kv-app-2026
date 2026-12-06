@@ -400,3 +400,4 @@ html .sec-inicio>summary .grupo-h{margin:0;flex:1}
 /* Diagramas ladder y otros SVG anchos */
 .svg-scroll{overflow-x:auto;margin:6px 0}
 .svg-scroll svg{min-width:380px;width:100%;height:auto}
+.resistor{width:100%;max-width:320px;height:auto;display:block;margin:8px auto}

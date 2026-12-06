@@ -28,6 +28,7 @@ import { rutaIVIV } from './iviv-ui.js';
 import { rutaFallasCasa } from './fallas-casa-ui.js';
 import { calcsTerreno, refsTerreno } from './calcs-terreno.js';
 import { calcsAutomatizacion, refsAutomatizacion } from './automatizacion-ui.js';
+import { calcsFundamentos, refsFundamentos } from './fundamentos-ui.js';
 import { vistaAlumbrado, vistaNormaAplica, vistaEmpalmes, vistaCatastrofe, vistaDeclarar, vistaConexionNB } from './guias-ui.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -1303,6 +1304,7 @@ const CALCS = [
   },
   ...calcsTerreno({ fmt, ok, ref }),
   ...calcsAutomatizacion({ fmt, ok, ref }),
+  ...calcsFundamentos({ fmt, ok, ref }),
 ];
 
 // ---------- Referencias rápidas (tablas sin datos que ingresar) ----------
@@ -1412,6 +1414,7 @@ const REFS = [
   },
   ...refsTerreno({ st: () => state, save: () => save(), ref }),
   ...refsAutomatizacion({ ref }),
+  ...refsFundamentos({ ref }),
 ];
 
 function vistaRef(r) {
@@ -1468,6 +1471,7 @@ const SECCIONES_INICIO = [
     { titulo: 'Solar y baterías · RGR N°02 y N°06', ids: ['fv-paneles', 'fv-angulo', 'fv-caida', 'fv-prot', 'fv-inversor', 'bess', 'bess-plomo'] },
     { titulo: 'Autos eléctricos · RIC N°15', ids: ['ev-cargador'] },
     { titulo: 'Referencias rápidas', ids: ['ip', 'colores', 'awg', 'tuberias', 'clima'] },
+    { titulo: 'Circuitos CC y CA', ids: ['ficha-cc', 'ficha-ca', 'serie-paralelo', 'codigo-colores', 'rlc', 'estrella-triangulo'] },
   ] },
   { id: 'motores', titulo: '⚙️ Motores y transformadores', ids: ['comandos', 'motor', 'motor-partida', 'motor-conexiones', 'motor-velocidad', 'motor-fp', 'motor-mono', 'motor-desbalance', 'motor-megger', 'motor-eficiencia', 'motor-checklist', 'transformador'] },
   { id: 'automatizacion', titulo: '🤖 Automatización', grupos: [
