@@ -108,3 +108,12 @@ test('SEV: mediciones del ejemplo de la memoria (n, a, R) se ajustan con error b
   assert.ok(r.rms < 10, `rms ${r.rms}`);
   assert.equal(r.capas.length, 3);
 });
+
+test('SEV: curva patrón que corresponde al modelo', () => {
+  const p3 = S.curvaPatronDe([{ rho: 300, h: 2 }, { rho: 60, h: 10 }, { rho: 1200 }]);
+  assert.equal(p3.tipo, 'H'); assert.deepEqual(p3.razones, [1, 0.2, 5]); assert.deepEqual(p3.E, [5]);
+  assert.match(p3.texto, /Familia H 1 : 0,2 : 5, E2\/E1 ≈ 5/);
+  const p2 = S.curvaPatronDe([{ rho: 100, h: 1 }, { rho: 700 }]);
+  assert.equal(p2.capas, 2); assert.equal(p2.razones[1], 7); assert.match(p2.texto, /Lámina 1/);
+  assert.equal(S.curvaPatronDe([{ rho: 10, h: 1 }, { rho: 100, h: 3 }, { rho: 20, h: 5 }, { rho: 500 }]).tipo, 'KH');
+});

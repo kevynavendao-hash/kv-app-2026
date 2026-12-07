@@ -115,6 +115,33 @@ export function tipoCurva(capas) {
   return t;
 }
 
+export const DESCRIPCION_TIPO = {
+  H: 'mínimo: una capa más conductora entre dos más resistivas (ρ1 > ρ2 < ρ3)',
+  K: 'máximo: una capa más resistiva entre dos más conductoras (ρ1 < ρ2 > ρ3)',
+  A: 'ascendente: la resistividad aumenta con la profundidad (ρ1 < ρ2 < ρ3)',
+  Q: 'descendente: la resistividad disminuye con la profundidad (ρ1 > ρ2 > ρ3)',
+};
+const cercano = (x, lista) => lista.reduce((a, v) => (Math.abs(Math.log(v / x)) < Math.abs(Math.log(a / x)) ? v : a));
+
+// Curva patrón de Orellana-Mooney que corresponde a un modelo: tipo, razones de resistividad redondeadas a
+// las de las láminas y espesor relativo E2/E1 más cercano. Para 2 capas es la lámina 1.
+export function curvaPatronDe(capas) {
+  if (!capas || capas.length < 2) return null;
+  const r1 = capas[0].rho;
+  if (capas.length === 2) {
+    const k = capas[1].rho / r1;
+    return { capas: 2, tipo: k > 1 ? 'ascendente' : 'descendente', razones: [1, S2(k)], texto: `Lámina 1 (dos capas), curva ρ2/ρ1 ≈ ${fmtK(S2(k))}`, E1: capas[0].h };
+  }
+  const razones = [1, ...capas.slice(1).map((c) => S3(c.rho / r1))];
+  const E = capas.slice(1, -1).map((c) => cercano(c.h / capas[0].h, ESPESORES_E2));
+  const tipo = tipoCurva(capas);
+  const texto = `Familia ${tipo} ${razones.map(fmtK).join(' : ')}${E.length ? `, ${E.map((e, i) => `E${i + 2}/E1 ≈ ${fmtK(e)}`).join(', ')}` : ''}`;
+  return { capas: capas.length, tipo, razones, E, texto, E1: capas[0].h, descripcion: tipo.split('').map((t) => DESCRIPCION_TIPO[t]) };
+}
+const S2 = (k) => (k > 0 && Number.isFinite(k) ? cercano(k, RAZONES_2.filter((v) => v > 0 && Number.isFinite(v))) : k);
+const S3 = (k) => (k > 0 && Number.isFinite(k) ? cercano(k, RAZONES_3.filter((v) => v > 0 && Number.isFinite(v))) : k);
+const fmtK = (k) => (k === Infinity ? '∞' : String(k).replace('.', ','));
+
 // ---------- Datos ----------
 // filas: [{ L, l, rho }] ya convertidas. Quita las vacías, negativas o repetidas y las ordena por L.
 export function limpiarDatos(filas) {

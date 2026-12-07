@@ -1,6 +1,11 @@
 // Editor táctil del plano en "Nueva instalación": mover y redimensionar recintos, mover puntos y tablero,
 // y ver la estimación de canalización y cable por circuito.
 import { prepararPlano, estimarRecorridos, autoUbicar, repartir, dimensiones, absoluto, ALTO_DEFECTO, TIPOS_TRAMO } from './plano.js';
+// Texto del plano: las coordenadas van en metros y el texto mediría menos de 1 px de alto. Chrome y el
+// WebView de Android dibujan mal esas letras (se encogen y quedan una encima de otra), así que se escribe
+// con un tamaño 100 veces mayor dentro de una escala de 0,01.
+const r4 = (v) => +Number(v).toFixed(4);
+const txtPos = (x, y, size) => `transform="translate(${r4(x)} ${r4(y)}) scale(.01)" font-size="${r4(size * 100)}"`;
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const num = (v) => { if (v == null || v === '') return null; const n = Number(String(v).trim().replace(',', '.')); return Number.isFinite(n) ? n : null; };
@@ -134,8 +139,8 @@ export function montarPlano(slot, ctx) {
     if (t === 'c') return `<g ${extra}><circle cx="${x}" cy="${y}" r=".2" fill="#fff" stroke="${c}" stroke-width=".05"/><path d="M${x - 0.14} ${y - 0.14}L${x + 0.14} ${y + 0.14}M${x + 0.14} ${y - 0.14}L${x - 0.14} ${y + 0.14}" stroke="${c}" stroke-width=".05"/></g>`;
     if (t === 'e') return `<g ${extra}><path d="M${x - 0.18} ${y + 0.05}A.18 .18 0 0 1 ${x + 0.18} ${y + 0.05}Z" fill="${c}"/><line x1="${x - 0.22}" y1="${y + 0.05}" x2="${x + 0.22}" y2="${y + 0.05}" stroke="${c}" stroke-width=".04"/></g>`;
     if (t === 'i') return `<g ${extra}><circle cx="${x}" cy="${y}" r=".1" fill="#fff" stroke="${c}" stroke-width=".05"/><path d="M${x + 0.07} ${y - 0.07}L${x + 0.22} ${y - 0.22}" stroke="${c}" stroke-width=".05"/></g>`;
-    if (t === 'q') return `<g ${extra}><rect x="${x - 0.2}" y="${y - 0.2}" width=".4" height=".4" fill="#fff" stroke="${c}" stroke-width=".05"/><text x="${x}" y="${y + 0.11}" font-size=".3" text-anchor="middle" fill="${c}" stroke="none">Q</text></g>`;
-    return `<g ${extra}><rect x="${x - 0.3}" y="${y - 0.15}" width=".6" height=".3" fill="#14202b"/><text x="${x}" y="${y - 0.25}" font-size=".28" text-anchor="middle" fill="#14202b" stroke="none">T</text></g>`;
+    if (t === 'q') return `<g ${extra}><rect x="${x - 0.2}" y="${y - 0.2}" width=".4" height=".4" fill="#fff" stroke="${c}" stroke-width=".05"/><text ${txtPos(x, y + 0.11, .3)} text-anchor="middle" fill="${c}" stroke="none">Q</text></g>`;
+    return `<g ${extra}><rect x="${x - 0.3}" y="${y - 0.15}" width=".6" height=".3" fill="#14202b"/><text ${txtPos(x, y - 0.25, .28)} text-anchor="middle" fill="#14202b" stroke="none">T</text></g>`;
   };
   function dibujar() {
     const L = [];
@@ -148,8 +153,8 @@ export function montarPlano(slot, ctx) {
     for (const sa of modelo.salas) {
       const elegido = sel() === sa.k;
       L.push(`<g data-room="${sa.i}"><rect x="${sa.x}" y="${sa.y}" width="${sa.w}" height="${sa.h}" fill="${RELLENO[sa.tipo] || '#f6f1fb'}" stroke="${elegido ? '#f2a900' : '#14202b'}" stroke-width="${elegido ? 0.1 : 0.06}"/>
-        <text x="${sa.x + 0.12}" y="${sa.y + 0.38}" font-size=".3" font-weight="700" fill="#14202b">${esc(sa.nombre)}</text>
-        <text x="${sa.x + 0.12}" y="${sa.y + 0.7}" font-size=".24" fill="#5b6875">${coma(sa.w)} × ${coma(sa.h)} m</text></g>`);
+        <text ${txtPos(sa.x + 0.12, sa.y + 0.38, .3)} font-weight="700" fill="#14202b">${esc(sa.nombre)}</text>
+        <text ${txtPos(sa.x + 0.12, sa.y + 0.7, .24)} fill="#5b6875">${coma(sa.w)} × ${coma(sa.h)} m</text></g>`);
       if (modo === 'recintos') H.push(`<rect data-handle="${sa.i}" x="${sa.x + sa.w - 0.28}" y="${sa.y + sa.h - 0.28}" width=".42" height=".42" rx=".06" fill="#f2a900" stroke="#14202b" stroke-width=".03"/>`);
     }
     // Recorridos y símbolos no reciben toques: en "Mover recintos" el toque llega al recinto de abajo
@@ -186,7 +191,7 @@ export function montarPlano(slot, ctx) {
           if (sw && l === sw.letra) L.push(`<circle cx="${x}" cy="${y}" r="${t === 'i' ? 0.24 : 0.32}" fill="#f2a90055" stroke="#f2a900" stroke-width="${sw.sa === sa && sw.j === j && t === 'i' ? 0.09 : 0.05}"/>`);
           const op = tenue(`${sa.i}|${t}|${j}`);
           L.push(simbolo(t, x, y, nodo ? colorDe.get(nodo) : null, op));
-          if (l) L.push(`<text x="${x + (t === 'i' ? 0.14 : 0.2)}" y="${y - (t === 'i' ? 0.14 : 0.18)}" font-size="${t === 'i' ? 0.32 : 0.28}" font-weight="700" font-style="italic" fill="#14202b" ${op}>${esc(l)}</text>`);
+          if (l) L.push(`<text ${txtPos(x + (t === 'i' ? 0.14 : 0.2), y - (t === 'i' ? 0.14 : 0.18), t === 'i' ? 0.32 : 0.28)} font-weight="700" font-style="italic" fill="#14202b" ${op}>${esc(l)}</text>`);
           H.push(hit(`data-pt="${sa.i}|${t}|${j}"`, x, y, t));
         });
       }
@@ -194,7 +199,7 @@ export function montarPlano(slot, ctx) {
     modelo.equipos.forEach((e, n) => {
       const nodo = est.lista.flatMap((c) => c.nodos).find((x) => x.tipo === 'q' && x.k === e.k);
       L.push(simbolo('q', e.x, e.y, nodo ? colorDe.get(nodo) : null, tenue(`q|${n}`)));
-      L.push(`<text x="${e.x + 0.28}" y="${e.y + 0.1}" font-size=".24" fill="#5b6875" ${tenue(`q|${n}`)}>${esc(e.nombre)}</text>`);
+      L.push(`<text ${txtPos(e.x + 0.28, e.y + 0.1, .24)} fill="#5b6875" ${tenue(`q|${n}`)}>${esc(e.nombre)}</text>`);
       H.push(hit(`data-pt="q|${n}"`, e.x, e.y, 'q'));
     });
     const [tx, ty] = modelo.tablero;
@@ -207,7 +212,7 @@ export function montarPlano(slot, ctx) {
       if (modo === 'tramos' || modo === 'puntos') H.push(`<circle data-pt="k|${n}" cx="${k.x}" cy="${k.y}" r=".38" fill="transparent"/>`);
     });
     // Escala
-    L.push(`<g><line x1="${vb.x + 0.3}" y1="${vb.y + vb.h - 0.3}" x2="${vb.x + 1.3}" y2="${vb.y + vb.h - 0.3}" stroke="#14202b" stroke-width=".05"/><text x="${vb.x + 0.8}" y="${vb.y + vb.h - 0.4}" font-size=".24" text-anchor="middle" fill="#14202b">1 m</text></g>`);
+    L.push(`<g><line x1="${vb.x + 0.3}" y1="${vb.y + vb.h - 0.3}" x2="${vb.x + 1.3}" y2="${vb.y + vb.h - 0.3}" stroke="#14202b" stroke-width=".05"/><text ${txtPos(vb.x + 0.8, vb.y + vb.h - 0.4, .24)} text-anchor="middle" fill="#14202b">1 m</text></g>`);
     L.push('</g>');
     g.innerHTML = L.join('') + H.join('');
   }

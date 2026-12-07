@@ -3,6 +3,8 @@
 // equivalente para la malla (Burgsdorf-Yakobs) y nota de interpretación hidrogeológica.
 import * as S from './sev.js';
 import { memoriaVacia } from './memoria.js';
+import { esNativo, guardarArchivo, compartirArchivo } from './nativo.js';
+import { generarPDFSEV, nombreArchivoSEV } from './pdf-sev.js';
 
 const fmt = (x, d = 2) => (x == null || Number.isNaN(x) ? '–' : x === Infinity ? '∞' : Number(x).toLocaleString('es-CL', { maximumFractionDigits: d, minimumFractionDigits: 0 }));
 // Cifras significativas para resistividades y espesores que van de 0,1 a 10.000
@@ -13,7 +15,8 @@ const ref = (t) => `<p class="ref">📘 ${t}</p>`;
 const razonTxt = (k) => (k === Infinity ? '∞' : fmt(k, 3));
 
 const nuevo = () => ({ arreglo: 'schl', entrada: 'R', filas: [{ L: '', l: '', v: '' }], n: 3, hidro: false, manual: null,
-  patron: { ver: true, tipo: '3', k2: '', k3: '', rho1: '', E1: '' }, malla: { A: '', B: '', he: '0.6' } });
+  patron: { ver: true, tipo: '3', k2: '', k3: '', rho1: '', E1: '' }, malla: { A: '', B: '', he: '0.6' },
+  info: { proyecto: '', lugar: '', coordenadas: '', fecha: '', operador: '', instrumento: '', obs: '' } });
 
 // Ejemplos: sondeo sintético de 3 capas (con 3 % de ruido) y las mediciones del ejemplo de la memoria (n, a, R)
 function ejemploSintetico() {
@@ -118,6 +121,8 @@ export function vistaSEV(host, state, save, setTitle) {
   state.sev ??= nuevo();
   const st = () => state.sev;
   let afinado = null; // resultado de afinar desde las curvas patrón
+  let ultimo = null; // datos del último cálculo, para el PDF
+  st().info ??= nuevo().info;
   let msgMemo = '';
 
   const inp = (label, p, val, opts = {}) => `<label><span>${label}</span><input data-p="${p}" ${opts.txt ? '' : 'inputmode="decimal"'} value="${esc(val)}" autocomplete="off"${opts.ph ? ` placeholder="${esc(opts.ph)}"` : ''}></label>`;
@@ -174,7 +179,9 @@ export function vistaSEV(host, state, save, setTitle) {
       const tipo = S.tipoCurva(capas);
       const desv = s.manual ? null : auto?.desv;
       let z = 0;
+      const pat = S.curvaPatronDe(capas);
       res = `<div class="big">${capas.length} capa${capas.length > 1 ? 's' : ''}${tipo ? ` · ${capas.length >= 3 ? `tipo ${tipo}` : tipo}` : ''}</div>
+        ${pat ? `<p class="note"><b>Curva patrón Orellana-Mooney que corresponde:</b> ${pat.texto}.${pat.descripcion ? ` Tipo ${pat.tipo}: ${pat.descripcion.join('; ')}.` : ''} En el libro busca la lámina con esas razones (o la más cercana) y compárala con el gráfico de arriba.</p>` : ''}
         <table class="grid memo-t"><tr><th>Capa</th><th>ρ Ω·m</th><th>Espesor m</th><th>Techo m</th>${s.hidro ? '<th>Posible material</th>' : ''}</tr>
         ${capas.map((c, i) => { const techo = z; z += c.h || 0; const dr = desv?.[i]; const dh = desv?.[capas.length + i];
           return `<tr><td>${i + 1}</td><td>${sig(c.rho)}${dr != null && Number.isFinite(dr) ? ` <small>±${dr > 2 ? '>200' : fmt(dr * 100, 0)} %</small>` : ''}</td><td>${i < capas.length - 1 ? `${sig(c.h)}${dh != null && Number.isFinite(dh) ? ` <small>±${dh > 2 ? '>200' : fmt(dh * 100, 0)} %</small>` : ''}` : '∞'}</td><td>${sig(techo)}</td>${s.hidro ? `<td><small>${S.rangoHidro(c.rho).txt}</small></td>` : ''}</tr>`; }).join('')}</table>
@@ -229,6 +236,15 @@ export function vistaSEV(host, state, save, setTitle) {
         <p class="note">En la memoria se calcula la resistencia de la malla (Schwarz), la sección del conductor (Onderdonk) y se compara con el valor exigido. El RIC N°06 no fija el método de la resistividad equivalente: Burgsdorf-Yakobs es el de uso habitual en Chile.</p>`
       : '<p class="placeholder">Ingresa las medidas de la malla.</p>'}` : '';
 
+    ultimo = capas && datos.length >= 4 ? { info: s.info, arreglo: s.arreglo, entrada: s.entrada, datos, capas, rms, desv: s.manual ? null : auto?.desv,
+      patron: S.curvaPatronDe(capas), curva: curvaDe(capas), escalon: escalonModelo(capas, xMin / 1.5, xMax * 1.5), mejor: p.ver && mejor ? { puntos: mejor.puntos, etiqueta: mejor.etiqueta } : null,
+      eq: eq && eq.rhoEq ? eq : null, malla: { A: num(mm.A), B: num(mm.B), he: num(mm.he) }, hidro: s.hidro } : null;
+    const i = s.info;
+    const informe = ultimo ? `<h4>Informe del sondeo (PDF)</h4>
+      <p class="tref">Incluye el tipo de curva y la curva patrón que corresponde, el gráfico bilogarítmico con las mediciones, la curva ajustada${p.ver && mejor ? ' y la curva patrón' : ''}, las capas, la resistividad equivalente y la tabla de mediciones.</p>
+      <details><summary>Datos del informe (opcional)</summary><div class="g2">${inp('Proyecto', 'info.proyecto', i.proyecto, { txt: true })}${inp('Lugar', 'info.lugar', i.lugar, { txt: true })}${inp('Coordenadas', 'info.coordenadas', i.coordenadas, { txt: true })}<label><span>Fecha de la medición</span><input type="date" data-p="info.fecha" value="${esc(i.fecha)}"></label>${inp('Medido por', 'info.operador', i.operador, { txt: true })}${inp('Instrumento', 'info.instrumento', i.instrumento, { txt: true, ph: 'Marca, modelo y calibración' })}</div>
+        <label><span>Observaciones</span><textarea data-p="info.obs" rows="3" style="width:100%">${esc(i.obs)}</textarea></label></details>
+      <div class="actions"><button type="button" data-act="pdf">Guardar PDF</button><button type="button" class="ghost" data-act="pdf-share">Compartir</button></div><p class="note" id="sev-msg"></p>` : '';
     const hidro = capas ? `<h4>Uso académico e hidrogeológico</h4>
       <label class="chk"><input type="checkbox" data-chk="hidro" ${s.hidro ? 'checked' : ''}> Mostrar el posible material de cada capa</label>
       <details><summary>Cómo interpretar un SEV para buscar agua</summary><ul>
@@ -256,7 +272,7 @@ export function vistaSEV(host, state, save, setTitle) {
     ${datos.length ? `<section class="result">${graf}
       <p class="min"><span class="sev-k sev-k-pt"></span> medido · <span class="sev-k sev-k-aj"></span> modelo · <span class="sev-k sev-k-esc"></span> capas (ρ contra profundidad)${fam.length ? ' · <span class="sev-k sev-k-fam"></span> curvas patrón · <span class="sev-k sev-k-mejor"></span> la que mejor sigue' : ''}</p>
       ${Lmax < 30 ? '<p class="note warn-s">El RIC N°06 (anexo 6.6) pide alas de hasta 100 m; 50 m es aceptable y 30 m solo en casos extremos.</p>' : ''}
-      <h4>Ajuste por mínimos cuadrados</h4>${segCapas}${res}${editor}${patron}${malla}${hidro}
+      <h4>Ajuste por mínimos cuadrados</h4>${segCapas}${res}${editor}${patron}${malla}${hidro}${informe}
       ${ref('RIC N°06, 8.12 y anexo 6.6 (Schlumberger o Wenner, alas de hasta 100 m). Curvas patrón: Orellana y Mooney, 1966. Modelo directo por filtro lineal (Ghosh, 1971).')}
       <p class="aviso-ref">⚠️ Resultado referencial: la interpretación de un SEV no es única. Compruébala con otro sondeo o con un sondaje.</p></section>` : ''}`;
   }
@@ -351,6 +367,7 @@ export function vistaSEV(host, state, save, setTitle) {
       if (r) { afinado = r; s.manual = r.capas.map((c) => ({ ...c })); }
       guardar(); rr(); return;
     }
+    if (act === 'pdf' || act === 'pdf-share') { accionPDF(act === 'pdf-share' ? 'compartir' : 'guardar'); return; }
     if (act === 'memoria') {
       if (b.dataset.conf !== '1') { b.dataset.conf = '1'; b.textContent = 'Toca otra vez: reemplaza las capas, mediciones y medidas de la malla de la memoria'; return; }
       const datos = leerFilas(s); const cmp = comparar(datos);
@@ -373,5 +390,29 @@ export function vistaSEV(host, state, save, setTitle) {
       location.hash = '#/memoria';
     }
   });
+  async function accionPDF(modo) {
+    const msg = (x) => { const el = app.querySelector('#sev-msg'); if (el) el.textContent = x; };
+    if (!ultimo) return;
+    msg('Generando PDF…');
+    let blob;
+    try { blob = (await generarPDFSEV(ultimo)).output('blob'); } catch (err) { console.error(err); msg('No se pudo generar el PDF. Abre la app con internet una vez para descargar el generador.'); return; }
+    const nombre = nombreArchivoSEV(ultimo.info); const titulo = 'Informe SEV';
+    if (esNativo()) {
+      try {
+        if (modo === 'compartir') { await compartirArchivo(blob, nombre, titulo); msg('Listo.'); return; }
+        await guardarArchivo(blob, nombre); msg(`PDF guardado en Mis archivos › Documentos › Calculadoras RIC (${nombre}).`);
+      } catch (err) { console.error(err); try { await compartirArchivo(blob, nombre, titulo); msg('Elige dónde guardar o enviar el PDF.'); } catch { msg('No se pudo guardar el PDF.'); } }
+      return;
+    }
+    const file = new File([blob], nombre, { type: 'application/pdf' });
+    if (modo === 'compartir' && navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: titulo }); msg('Listo.'); return; } catch (err) { if (err.name === 'AbortError') { msg(''); return; } }
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    msg(`PDF descargado: ${nombre}`);
+  }
+
   render();
 }
