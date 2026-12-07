@@ -68,7 +68,7 @@ export function refsTableros({ st, save, ref }) {
       'Subir un alimentador baja la caída de todos los circuitos que cuelgan de él: muchas veces conviene más que subir cada circuito.'],
     ref: 'RIC N°03, punto 5.1.3.',
   }) : ''}
-        <p class="note">La caída se calcula con la corriente de demanda de cada tramo, resistencia del cobre 0,018 Ω·mm²/m (aluminio 0,029) y reactancia 0,08 mΩ/m, igual que la calculadora Caída de tensión. El cortocircuito es el máximo trifásico en cada tablero (monofásico si el tablero es monofásico), con el método de impedancias de la calculadora Cortocircuito. Revisa además que cada conductor soporte su corriente (Conductor por capacidad).</p>
+        <p class="note">La caída se calcula con la corriente de demanda de cada tramo, resistividad en servicio 0,0225 Ω·mm²/m en cobre (0,036 en aluminio) y reactancia 0,08 mΩ/m (IEC 60364-5-52, anexo G), igual que la calculadora Caída de tensión y la Memoria de cálculo. El cortocircuito es el máximo trifásico en cada tablero (monofásico si el tablero es monofásico), con el método de impedancias de la calculadora Cortocircuito. Revisa además que cada conductor soporte su corriente (Conductor por capacidad).</p>
         <div class="actions"><button type="button" class="ghost" data-reiniciar-arbol>Volver al ejemplo</button><a class="btn ghost" href="#/caida">📉 Caída de tensión</a><a class="btn ghost" href="#/cortocircuito">💥 Cortocircuito</a></div>
         ${ref('RIC N°03: caída de tensión máxima 3 % en alimentadores y 5 % hasta el punto más desfavorable; demanda con las tablas 3.1 y 3.2. Poder de ruptura de las protecciones: RIC N°05.')}</section>`;
     },

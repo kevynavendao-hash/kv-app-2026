@@ -1,6 +1,6 @@
 // Cálculos fotovoltaicos (generación distribuida) según la instrucción técnica RGR N°02/2024 de la SEC.
 // Funciones puras: la interfaz está en app.js (calculadoras) y fv-ui.js (nueva instalación fotovoltaica).
-import { seccionPorCorriente, seccionPorCaida, caidaTension, capacidadCorregida, seccionProteccion } from './calc.js';
+import { seccionPorCorriente, seccionPorCaida, caidaTension, capacidadCorregida, seccionProteccion, RHO_CAIDA_CU, X_CAIDA } from './calc.js';
 import { PROTECCIONES } from './data.js';
 
 // Ciudades: latitud sur (°) y radiación global horizontal promedio anual (kWh/m²·día = horas sol pico).
@@ -392,11 +392,11 @@ export function ladoCA({ Pac, Iac, sistema = 'mono', L = 0, P, inyeccionDC = fal
   const In = PROTECCIONES.find((x) => x >= Idis - 1e-9) ?? null;
   const nConductores = tri ? 3 : 2;
   const pc = In ? seccionPorCorriente({ I: Math.max(In, Idis), tipo: 90, metodo, temp, nConductores }) : null;
-  const pca = L ? seccionPorCaida({ sistema, V, I, L, rho: 0.018, pctMax: CAIDA_AC_MAX }) : null;
+  const pca = L ? seccionPorCaida({ sistema, V, I, L, rho: RHO_CAIDA_CU, X: X_CAIDA, pctMax: CAIDA_AC_MAX }) : null;
   const necesaria = Math.max(pc?.S ?? Infinity, pca?.Snorm ?? 0, 2.5);
   const S = MM2.find((x) => x >= necesaria - 1e-9) ?? null;
   const Iz = S ? capacidadCorregida({ S, tipo: 90, metodo, temp, nConductores })?.Ic ?? null : null;
-  const caida = S && L ? caidaTension({ sistema, V, I, L, S, rho: 0.018 }) : null;
+  const caida = S && L ? caidaTension({ sistema, V, I, L, S, rho: RHO_CAIDA_CU, X: X_CAIDA }) : null;
   const Spe = S ? Math.max(4, MM2.find((x) => x >= seccionProteccion(S) - 1e-9) ?? S) : 4;
   const kW = P ?? Pac;
   return {

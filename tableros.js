@@ -1,13 +1,13 @@
 // Árbol de tableros: empalme → tablero general → subtableros → circuitos. Calcula en cada punto la
 // demanda, la corriente del tramo, la caída de tensión del tramo y acumulada desde el empalme
 // (RIC N°03: alimentadores hasta 3 %, punto final hasta 5 %) y el cortocircuito máximo. Funciones puras.
-import { caidaTension, SECCIONES_MM2 } from './calc.js';
+import { caidaTension, SECCIONES_MM2, RHO_CAIDA_CU, RHO_CAIDA_AL } from './calc.js';
 import { fuente as fuenteCC, RHO, X_CABLE, PODER_RUPTURA } from './cortocircuito.js';
 
 const SQRT3 = Math.sqrt(3);
 export const LIMITE_ALIM = 3; // % acumulado hasta cada tablero
 export const LIMITE_FINAL = 5; // % acumulado hasta el final de cada circuito
-const RHO_CAIDA = { cu: 0.018, al: 0.029 }; // los mismos valores que usa la calculadora de caída de tensión
+const RHO_CAIDA = { cu: RHO_CAIDA_CU, al: RHO_CAIDA_AL }; // cobre y aluminio en servicio, los mismos de la calculadora de caída de tensión
 
 export const EJEMPLO_ARBOL = {
   fuente: { modo: 'empalme', tri: true, U: 380, Ik: 10, S: 150, ucc: 4 },

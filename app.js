@@ -11,6 +11,7 @@ import * as REF from './referencias.js';
 import * as QH from './que-hacer.js';
 import { vistaBiblioteca } from './biblioteca.js';
 import { vistaHistorial, guardarEnHistorial, detalleDatos } from './historial.js';
+import { montarGuardarFicha } from './ficha-ui.js';
 import { rutaClientes } from './cotizaciones.js';
 import { vistaFV } from './fv-ui.js';
 import { vistaRespaldo } from './respaldo.js';
@@ -29,6 +30,9 @@ import { rutaComandos } from './comandos-ui.js';
 import { rutaIVIV } from './iviv-ui.js';
 import { rutaFallasCasa } from './fallas-casa-ui.js';
 import { calcsTerreno, refsTerreno } from './calcs-terreno.js';
+import { calcsProtecciones } from './calcs-protecciones.js';
+import { calcsRespaldo } from './calcs-respaldo.js';
+import { calcsCalidad } from './calcs-calidad.js';
 import { calcsAutomatizacion, refsAutomatizacion } from './automatizacion-ui.js';
 import { calcsFundamentos, refsFundamentos } from './fundamentos-ui.js';
 import { refsTableros } from './tableros-ui.js';
@@ -67,8 +71,8 @@ const ajustarSeccion = (raw, lista) => {
 // Caída de tensión: cobre, aluminio o preensamblado de aluminio
 const MATERIALES = { cu: 'Cobre', al: 'Aluminio', pre: 'Preensamblado Al' };
 const RHO_OPC = {
-  cu: [['0.018', '0,018 Ω·mm²/m (práctica habitual)'], ['0.0206', '0,0206 a 70 °C'], ['0.0221', '0,0221 a 90 °C'], ['0.017241', '0,0172 a 20 °C']],
-  al: [['0.028', '0,028 Ω·mm²/m (práctica habitual)'], ['0.034', '0,034 a 70 °C'], ['0.0362', '0,0362 a 90 °C (XLPE)'], ['0.02826', '0,0283 a 20 °C']],
+  cu: [['0.0225', '0,0225 Ω·mm²/m en servicio (IEC 60364-5-52)'], ['0.0206', '0,0206 a 70 °C'], ['0.0221', '0,0221 a 90 °C'], ['0.018', '0,018 en frío (da menos caída que la real)'], ['0.017241', '0,0172 a 20 °C']],
+  al: [['0.036', '0,036 Ω·mm²/m en servicio (IEC 60364-5-52)'], ['0.034', '0,034 a 70 °C'], ['0.0362', '0,0362 a 90 °C (XLPE)'], ['0.028', '0,028 en frío (da menos caída que la real)'], ['0.02826', '0,0283 a 20 °C']],
 };
 const listaCaida = (v) => (v.material === 'al' ? C.SECCIONES_AL : v.material === 'pre' ? C.PREENSAMBLADO.map(([x]) => x) : C.listaCalibres(v.calibre));
 const labelCaida = (x, v) => (v.material === 'al' ? `${fmt(x)} mm² Al` : v.material === 'pre' ? C.PREENSAMBLADO.find(([y]) => y === x)?.[1] ?? `${fmt(x)} mm²` : secLabelC(x, v.calibre));
@@ -170,8 +174,8 @@ const CALCS = [
       { ...calibreField, show: (v) => (v.material || 'cu') === 'cu' },
       { id: 'S', label: 'Sección del conductor', type: 'select', options: (v) => listaCaida(v).map((x) => [String(x), labelCaida(x, v)]), def: '2.5' },
       { id: 'fp', label: 'Factor de potencia (cos φ)', def: '1' },
-      { id: 'rho', label: 'Resistividad', type: 'select', options: (v) => RHO_OPC[(v.material || 'cu') === 'cu' ? 'cu' : 'al'], def: '0.018' },
-      { id: 'X', label: 'Reactancia (Ω/km), opcional', hint: 'Déjalo en 0 para secciones pequeñas. Típico 0,08 en cables mayores y 0,1 en preensamblado.', def: '0' },
+      { id: 'rho', label: 'Resistividad', type: 'select', options: (v) => RHO_OPC[(v.material || 'cu') === 'cu' ? 'cu' : 'al'], def: '0.0225' },
+      { id: 'X', label: 'Reactancia (Ω/km)', hint: '0,08 en cables (IEC 60364-5-52) y 0,1 en preensamblado. Solo pesa si el cos φ es menor que 1.', def: '0,08' },
     ],
     ajustar(raw) {
       const mat = raw.material || 'cu';
@@ -179,12 +183,12 @@ const CALCS = [
       const rhos = RHO_OPC[mat === 'cu' ? 'cu' : 'al'].map(([k]) => k);
       if (!rhos.includes(raw.rho)) raw.rho = rhos[0];
       if (raw._mat !== mat) { // el preensamblado va con reactancia de línea aérea
-        if (mat === 'pre' && (!raw.X || raw.X === '0')) raw.X = '0,1';
-        else if (raw._mat === 'pre' && raw.X === '0,1') raw.X = '0';
+        if (mat === 'pre' && (!raw.X || raw.X === '0' || raw.X === '0,08')) raw.X = '0,1';
+        else if (raw._mat === 'pre' && raw.X === '0,1') raw.X = '0,08';
         raw._mat = mat;
       }
     },
-    ejemplo: { sistema: 'mono', tramo: 'total', V: '220', I: '16', L: '35', S: '2.5', fp: '1', rho: '0.018', X: '0' },
+    ejemplo: { sistema: 'mono', tramo: 'total', V: '220', I: '16', L: '35', S: '2.5', fp: '1', rho: '0.0225', X: '0,08' },
     ejemploTxt: 'Circuito de enchufes de 16 A, a 35 m del tablero, en 2,5 mm².',
     calc(v) {
       if (!v.V || !v.I || !v.L || !v.S) return null;
@@ -192,17 +196,17 @@ const CALCS = [
       const mat = v.material || 'cu';
       const r = C.caidaTension(v);
       const nec = C.seccionPorCaida({ ...v, pctMax, lista: listaCaida(v) });
-      const necCu = mat === 'cu' ? null : C.seccionPorCaida({ ...v, rho: 0.018, pctMax, lista: C.SECCIONES_MM2 });
+      const necCu = mat === 'cu' ? null : C.seccionPorCaida({ ...v, rho: C.RHO_CAIDA_CU, pctMax, lista: C.SECCIONES_MM2 });
       const formula = v.sistema === 'tri' ? 'ΔV = √3 · I · L · (R·cos φ + X·sen φ)' : 'ΔV = 2 · I · L · (R·cos φ + X·sen φ)';
       return `<div class="big">${fmt(r.pct)} % ${ok(r.pct <= pctMax)}</div>
         <table class="kv"><tr><td>Caída ΔV</td><td>${fmt(r.dV)} V</td></tr>
         <tr><td>Tensión en el extremo</td><td>${fmt(r.Vfinal)} V</td></tr>
         <tr><td>Límite</td><td>${pctMax} % = ${fmt((v.V * pctMax) / 100)} V</td></tr>
-        <tr><td>Sección mínima por caída</td><td>${fmt(nec.Smin)} mm² → usar ${nec.Snorm ? labelCaida(nec.Snorm, v) : mat === 'pre' ? 'sobre 3×95 mm²: usa dos líneas o cobre' : `sobre ${fmt(listaCaida(v).at(-1))} mm²`}</td></tr>
+        <tr><td>Sección mínima por caída</td><td>${nec.porReactancia ? 'ninguna alcanza: la reactancia del cable sola ya pasa el límite. Acorta el tramo o sube la tensión' : `${fmt(nec.Smin)} mm² → usar ${nec.Snorm ? labelCaida(nec.Snorm, v) : mat === 'pre' ? 'sobre 3×95 mm²: usa dos líneas o cobre' : `sobre ${fmt(listaCaida(v).at(-1))} mm²`}`}</td></tr>
         ${necCu ? `<tr><td>Lo mismo en cobre</td><td>${necCu.Snorm ? `${fmt(necCu.Snorm)} mm²` : 'sobre 300 mm²'}</td></tr>` : ''}</table>
         <p class="formula">${formula}, con R = ρ / S</p>
         ${mat !== 'cu' ? `<p class="note">El aluminio conduce cerca del 61 % de lo que conduce el cobre: para la misma caída necesita unas 1,6 veces la sección. En líneas aéreas de baja tensión se permiten conductores aislados de aluminio, como el preensamblado, y la unión con el cobre de la instalación se hace con conectores bimetálicos.</p>` : ''}
-        ${QH.qhCaida({ ...v, S: Number(v.S), rho: Number(v.rho) || 0.018, X: v.X || 0, fp: v.fp || 1, pct: r.pct, pctMax, lista: listaCaida(v), label: (x) => labelCaida(x, v), tramo: v.tramo === 'alim' ? 'alimentador' : 'recorrido hasta el punto más lejano' })}
+        ${QH.qhCaida({ ...v, S: Number(v.S), rho: Number(v.rho) || C.RHO_CAIDA_CU, X: v.X || 0, fp: v.fp || 1, pct: r.pct, pctMax, lista: listaCaida(v), label: (x) => labelCaida(x, v), tramo: v.tramo === 'alim' ? 'alimentador' : 'recorrido hasta el punto más lejano' })}
         ${ref(`RIC N°03, punto 5.1.3: máximo 3% en alimentadores y subalimentadores, y 5% total hasta el punto más desfavorable.${mat !== 'cu' ? ' RIC N°04, puntos 7.3.1 y 7.3.2 (aluminio en líneas aéreas y conectores bimetálicos).' : ''}`)}`;
     },
   },
@@ -228,7 +232,7 @@ const CALCS = [
       if (!v.I || !v.V || !v.L) return null;
       const lista = C.listaCalibres(v.calibre);
       const sl = (x) => secLabelC(x, v.calibre);
-      const r = C.dimensionarConductor({ ...v, tipo: Number(v.tipo), rho: 0.018, lista });
+      const r = C.dimensionarConductor({ ...v, tipo: Number(v.tipo), rho: C.RHO_CAIDA_CU, X: C.X_CAIDA, lista });
       if (!r.porCorriente) return `<p class="warn">Ninguna sección de la tabla 4.4 alcanza esa corriente con estas condiciones. Revisa método, temperatura o usa conductores en paralelo.</p>`;
       return `<div class="big">${sl(r.S)}</div>
         <table class="kv">
@@ -343,7 +347,8 @@ const CALCS = [
         return `<div class="big">Zs ${fmt(v.Zs, 2)} Ω ${ok(cumple)}</div>
           <table class="kv"><tr><td>Disparo magnético curva ${v.curva || 'C'} (Ia = ${C.IA_TABLA_19_2_1[v.curva || 'C']} × ${fmt(v.In)} A)</td><td>${fmt(t.Ia, 0)} A</td></tr>
           <tr><td>Zs máxima (220 V / Ia, tabla 19.2.1)</td><td>${fmt(t.ZsMax, 2)} Ω</td></tr>
-          <tr><td>Corriente de falla fase–tierra Ipcc = 220 × 1,06 / Zs</td><td>${fmt((220 * 1.06) / v.Zs, 0)} A</td></tr></table>
+          <tr><td>Corriente de falla a 220 V (220 / Zs), la que compara la tabla</td><td>${fmt(220 / v.Zs, 0)} A</td></tr>
+          <tr><td>Corriente proyectada Ipcc = 220 × 1,06 / Zs (RIC N°19, informativa)</td><td>${fmt((220 * 1.06) / v.Zs, 0)} A</td></tr></table>
           ${QH.qhTNaut({ Zs: v.Zs, curva: v.curva || 'C', In: v.In })}
           <p class="note">Mide Zs en la última toma de cada circuito (RIC N°19, procedimiento de impedancia de bucle). Si no cumple, revisa conexiones y sección del conductor de protección; el diferencial de 30 mA del circuito sigue siendo obligatorio (RIC N°10, 5.2 c).</p>
           ${nota}${tabla}${ref('RIC N°19, 7.6.2, 7.6.6 y tabla 19.2.1. RIC N°05, 6.4 y 8.7.6. RIC N°10, 5.2 f.')}`;
@@ -446,12 +451,12 @@ const CALCS = [
       // Sección del cable
       const tipo = Number(v.tipo || 90);
       const Icond = c.Idis ?? In * 1.25;
-      const p = { sistema: v.sistema, I: Icond, V: v.V, L: v.L, fp: v.fp || 0.85, pctMax: 3, tipo, metodo: v.metodo, temp: v.temp ?? 30, nConductores: v.sistema === 'tri' ? 3 : 2, rho: 0.018, uso: hp != null && hp > 3 ? 'motor3hp' : 'circuito' };
+      const p = { sistema: v.sistema, I: Icond, V: v.V, L: v.L, fp: v.fp || 0.85, pctMax: 3, tipo, metodo: v.metodo, temp: v.temp ?? 30, nConductores: v.sistema === 'tri' ? 3 : 2, rho: C.RHO_CAIDA_CU, X: C.X_CAIDA, uso: hp != null && hp > 3 ? 'motor3hp' : 'circuito' };
       let cable = '';
       if (v.L) {
         const r = C.dimensionarConductor({ ...p, I: Icond });
-        const caidaIn = r.S ? C.caidaTension({ ...p, I: In, S: r.S, X: 0.08 }) : null;
-        const caidaIa = r.S ? C.caidaTension({ ...p, I: IaPartida, S: r.S, fp: 0.35, X: 0.08 }) : null;
+        const caidaIn = r.S ? C.caidaTension({ ...p, I: In, S: r.S }) : null;
+        const caidaIa = r.S ? C.caidaTension({ ...p, I: IaPartida, S: r.S, fp: 0.35 }) : null;
         cable = r.S ? `<tr><td>Sección del cable (corriente y caída ≤ 3 %)</td><td>${secLabel(r.S)}</td></tr>
           <tr><td>Caída a plena carga con esa sección</td><td>${fmt(caidaIn.pct)} %</td></tr>
           <tr><td>Caída del cable en la partida (aprox.)</td><td>${fmt(caidaIa.pct, 1)} % ${caidaIa.pct > 10 ? '<span class="warn-s">alta</span>' : ''}</td></tr>` : '<tr><td>Sección del cable</td><td>Sobre la mayor de la tabla</td></tr>';
@@ -1146,6 +1151,7 @@ const CALCS = [
           ${m === 2 ? '<li>Modo 2: el cable de carga (IC-CPD) trae su propio diferencial de 30 mA sensible a CC de 6 mA. En enchufe doméstico (tipo L o F) su corriente no puede pasar de 10 A (16.2).</li>' : ''}
         </ul>
         <p><a class="linkbtn" href="#/verificacion/nueva?tipo=irve">🔌 Hacer el informe de pruebas del cargador (RIC N°15 y N°19) ›</a></p>
+        <p><a class="linkbtn" href="#/ev-te6">📝 Varios cargadores: alimentador y trámite TE6 ›</a></p>
         ${ref(`RIC N°15 (2024), puntos ${r.dif.ref}, 12.1 a 12.6, 10.4, 13, 15 y 16.3.`)}`;
     },
   },
@@ -1193,6 +1199,7 @@ const CALCS = [
           <li>Si necesitas empalme nuevo o aumento de capacidad, pide antes la factibilidad técnica a la distribuidora.</li>
           <li>Lo que más se sanciona en terreno: datos falsos o erróneos, conductores subdimensionados (protección a 1,10 · In), diferenciales que no operan o son del tipo incorrecto y partes metálicas sin tierra.</li>
         </ul>
+        <p><a class="linkbtn" href="#/ev-cargador">🚗 Circuito, protección y diferencial de cada cargador ›</a></p>
         ${ref('RIC N°15 (2024), puntos 7.5, 9.2 y 9.4, tabla N°15.1. Guía SEC de buenas y malas prácticas TE6.')}`;
     },
   },
@@ -1332,6 +1339,9 @@ const CALCS = [
     },
   },
   ...calcsTerreno({ fmt, ok, ref }),
+  ...calcsProtecciones({ fmt, ok, ref }),
+  ...calcsRespaldo({ fmt, ok, ref }),
+  ...calcsCalidad({ fmt, ok, ref }),
   ...calcsAutomatizacion({ fmt, ok, ref }),
   ...calcsFundamentos({ fmt, ok, ref }),
 ];
@@ -1508,13 +1518,14 @@ const SECCIONES_INICIO = [
   { id: 'proyectar', titulo: '🏗️ Proyectar', ids: ['instalacion', 'instalacion-fv', 'arbol-tableros', 'memoria'] },
   { id: 'calculadoras', titulo: '🧮 Calculadoras', grupos: [
     { titulo: 'Básicos', ids: ['basicos', 'ohm'] },
-    { titulo: 'Conductores y ductos', ids: ['caida', 'conductor', 'cableprot', 'demanda', 'ducto'] },
-    { titulo: 'Protecciones y tierra', ids: ['proteccion', 'cortocircuito', 'tt', 'tierra', 'aislamiento'] },
-    { titulo: 'Iluminación · RIC N°10', ids: ['iluminacion'] },
+    { titulo: 'Conductores y ductos', ids: ['demanda', 'conductor', 'cableprot', 'caida', 'ducto'] },
+    { titulo: 'Protecciones', ids: ['proteccion', 'cortocircuito', 'selectividad', 'tt', 'dps', 'aislamiento'] },
+    { titulo: 'Tableros, calidad y eficiencia', ids: ['balance-fases', 'armonicos', 'ric14'] },
+    { titulo: 'Puesta a tierra · RIC N°06', ids: ['tierra', 'sev', 'paso-contacto'] },
+    { titulo: 'Respaldo y emergencia · RIC N°08', ids: ['grupo-electrogeno', 'iluminacion-emergencia'] },
+    { titulo: 'Otras instalaciones', ids: ['iluminacion', 'ev-cargador', 'clima'] },
     { titulo: 'Solar y baterías · RGR N°02 y N°06', ids: ['fv-paneles', 'fv-angulo', 'fv-caida', 'fv-prot', 'fv-inversor', 'bess', 'bess-plomo'] },
-    { titulo: 'Autos eléctricos · RIC N°15', ids: ['ev-cargador'] },
-    { titulo: 'Referencias rápidas', ids: ['ip', 'colores', 'awg', 'tuberias', 'clima'] },
-    { titulo: 'Circuitos CC y CA', ids: ['leyes', 'ficha-cc', 'ficha-ca', 'serie-paralelo', 'codigo-colores', 'rlc', 'estrella-triangulo', 'kirchhoff', 'joule', 'faraday'] },
+    { titulo: 'Referencias rápidas', ids: ['ip', 'colores', 'awg', 'tuberias'] },
   ] },
   { id: 'motores', titulo: '⚙️ Motores y transformadores', ids: ['comandos', 'motor', 'motor-partida', 'motor-conexiones', 'motor-velocidad', 'motor-fp', 'motor-mono', 'motor-desbalance', 'motor-megger', 'motor-eficiencia', 'motor-checklist', 'transformador'] },
   { id: 'automatizacion', titulo: '🤖 Automatización', grupos: [
@@ -1522,10 +1533,13 @@ const SECCIONES_INICIO = [
     { titulo: 'PLC y comunicaciones', ids: ['plc', 'redes-ip', 'redes'] },
     { titulo: 'Neumática e hidráulica', ids: ['cilindros', 'neumatica'] },
   ] },
-  { id: 'terreno', titulo: '📋 Terreno y verificación', ids: ['fallas-casa', 'verificacion', 'sev', 'iviv', 'mant-plan', 'termografia'] },
+  { id: 'terreno', titulo: '📋 Terreno y verificación', ids: ['fallas-casa', 'verificacion', 'iviv', 'mant-plan', 'termografia'] },
   { id: 'tramites', titulo: '📜 Trámites SEC', ids: ['declarar', 'ev-te6', 'conexion-nb', 'alumbrado', 'catastrofe'] },
   { id: 'normativa', titulo: '📚 Normativa', ids: ['preguntas', 'biblioteca', 'norma-aplica', 'empalmes'] },
   { id: 'negocio', titulo: '💼 Mi negocio', ids: ['cotizaciones', 'partidas', 'clientes', 'cobros', 'compras', 'bodega'] },
+  { id: 'aprender', titulo: '🎓 Aprender', grupos: [
+    { titulo: 'Circuitos CC y CA', ids: ['leyes', 'ficha-cc', 'ficha-ca', 'serie-paralelo', 'codigo-colores', 'rlc', 'estrella-triangulo', 'kirchhoff', 'joule', 'faraday'] },
+  ] },
 ];
 const ABIERTAS = 'inicio-abiertas';
 const abiertas = () => { try { return JSON.parse(localStorage.getItem(ABIERTAS)) || ['proyectar']; } catch { return ['proyectar']; } };
@@ -1666,7 +1680,8 @@ function view(calc) {
       <div class="actions"><button type="button" id="ej">Cargar ejemplo</button><button type="button" id="clr" class="ghost">Limpiar</button></div>
     </form>
     <section id="res" class="result"></section>
-    <div class="actions"><button type="button" id="hguardar" class="ghost" hidden>🕘 Guardar en historial</button></div>`;
+    <div class="actions"><button type="button" id="hguardar" class="ghost" hidden>🕘 Guardar en historial</button></div>
+    <div id="hficha" hidden></div>`;
   const form = $('form', app);
   form.addEventListener('input', (e) => {
     if (e.target.tagName === 'SELECT' || !e.target.name) return;
@@ -1725,6 +1740,11 @@ function view(calc) {
     e.target.textContent = '✓ Guardado. Velo en el historial 🕘';
     setTimeout(() => { if (e.target.isConnected) e.target.textContent = '🕘 Guardar en historial'; }, 2500);
   };
+  montarGuardarFicha($('#hficha'), {
+    state, save, tipo: 'calculo', calc: calc.id, icon: calc.icon, titulo: () => calc.titulo,
+    resumen: () => { const big = $('#res .big'); return big ? big.textContent.replace(/\s+/g, ' ').trim() : ''; },
+    datos: () => state[calc.id],
+  });
   compute(calc);
 }
 
@@ -1748,6 +1768,8 @@ function compute(calc) {
   if (html) try { calc.despues?.(res, state[calc.id], () => rerender(calc)); } catch (err) { console.error(err); }
   const hb = $('#hguardar');
   if (hb) hb.hidden = !html || !$('#res .big');
+  const hf = $('#hficha');
+  if (hf) hf.hidden = !html || !$('#res .big');
 }
 
 // Algunos WebView de Android dejan restos de la pantalla anterior (por ejemplo tarjetas del inicio) al cambiar el
@@ -1770,13 +1792,13 @@ function route() {
   $('#perfil').hidden = id === 'ajustes';
   $('#ayuda').hidden = id === 'ayuda';
   if (id.startsWith('cotizaciones')) { $('#back').hidden = false; rutaCotizaciones(app, id.split('/')[1], { state, setTitle }); }
-  else if (id.startsWith('clientes')) { $('#back').hidden = false; rutaClientes(app, id.split('/')[1], { state, setTitle }); }
+  else if (id.startsWith('clientes')) { $('#back').hidden = false; rutaClientes(app, id.split('/')[1], { state, save, setTitle }); }
   else if (id === 'bodega' || id.startsWith('bodega/')) { $('#back').hidden = false; rutaBodega(app, id.split('/')[1], { setTitle }); }
   else if (id.startsWith('cobros')) { $('#back').hidden = false; rutaCobros(app, id.split('/')[1], { setTitle }, params); }
   else if (id === 'compras' || id.startsWith('compras/')) { $('#back').hidden = false; rutaCompras(app, id.split('/')[1], { setTitle }, params); }
   else if (id.startsWith('partidas')) { $('#back').hidden = false; rutaPartidas(app, id.split('/')[1], { setTitle }); }
   else if (id.startsWith('comandos')) { $('#back').hidden = false; rutaComandos(app, id.split('/')[1], { setTitle }); }
-  else if (id === 'fallas-casa' || id.startsWith('fallas-casa/')) { $('#back').hidden = false; rutaFallasCasa(app, id.split('/')[1], { setTitle }); }
+  else if (id === 'fallas-casa' || id.startsWith('fallas-casa/')) { $('#back').hidden = false; rutaFallasCasa(app, id.split('/')[1], { setTitle, state, save }); }
   else if (id === 'iviv' || id.startsWith('iviv/')) { $('#back').hidden = false; rutaIVIV(app, id.split('/')[1], { setTitle }, params); }
   else if (id === 'alumbrado') { $('#back').hidden = false; vistaAlumbrado(app, setTitle); }
   else if (id === 'conexion-nb') { $('#back').hidden = false; vistaConexionNB(app, setTitle); }

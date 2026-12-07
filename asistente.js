@@ -7,6 +7,7 @@ import { memoriaDesdeInstalacion, exigenciasRIC18 } from './memoria.js';
 import { exportarSvgPng } from './exportar-svg.js';
 import { pestanasInstalacion } from './fv-ui.js';
 import { qhRecintos } from './que-hacer.js';
+import { cotizarInstalacion } from './cotizaciones.js';
 
 const fmt = (x, d = 2) => (x == null || !Number.isFinite(x) ? '–' : Number(x).toLocaleString('es-CL', { maximumFractionDigits: d }));
 const num = (v) => {
@@ -165,6 +166,12 @@ export function vistaAsistente(app, state, save, setTitle) {
       if (bi) bi.onclick = () => exportarUnilineal(r, p, out.querySelector('#unifilar-msg'));
       const bm = out.querySelector('#a-memoria');
       if (bm) bm.onclick = () => llevarAMemoria(bm, r, p);
+      const bc = out.querySelector('#a-cotizar');
+      if (bc) bc.onclick = () => {
+        let est = null;
+        try { est = estimacionDesdeEstado(s, r); } catch (err) { console.error(err); }
+        location.hash = `#/cotizaciones/${cotizarInstalacion(r, p, est)}`;
+      };
       try {
         montarPlano(out.querySelector('#plano-slot'), { s, r, guardar: save, recalcular: (sc = false) => { sincronizarForm(); recalc(sc); } });
       } catch (err) { console.error(err); }
@@ -511,6 +518,8 @@ function resultado(r, p, ej) {
     <table class="kv">${r.materiales.conductores.map((c) => `<tr><td>${c.uso}</td><td>${c.tipo}</td></tr>`).join('')}</table>
     ${r.materiales.canal.map((c) => `<h4>${c.titulo}</h4><ul>${c.items.map((x) => `<li>${x}</li>`).join('')}</ul>`).join('')}
     ${r.materiales.generales.length ? `<h4>Condiciones especiales</h4><ul>${r.materiales.generales.map((x) => `<li>${x}</li>`).join('')}</ul>` : ''}
+    <div class="actions"><button type="button" id="a-cotizar">💰 Cotizar esta instalación</button></div>
+    <p class="note">Crea una cotización nueva con los materiales y cantidades estimadas (cable y canalización según el plano, si lo dibujaste) y la mano de obra con tus tarifas por punto. Ahí completas los precios y el cliente.</p>
   </div>
 
   ${r.avisos.length ? `<div class="result"><h3>Supuestos y recordatorios</h3><ul class="small">${r.avisos.map((a) => `<li>${esc(a)}</li>`).join('')}</ul></div>` : ''}

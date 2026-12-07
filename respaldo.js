@@ -3,8 +3,8 @@
 import { esNativo, guardarArchivo, compartirArchivo } from './nativo.js';
 
 export const CLAVES = {
-  'ric-calc-v1': 'Calculadoras, Nueva instalación, instalación fotovoltaica, memoria de cálculo e historial',
-  'ric-cotiz-v1': 'Cotizaciones, clientes, mis datos, lista de precios y tarifas',
+  'ric-calc-v1': 'Calculadoras, Nueva instalación, instalación fotovoltaica, memoria de cálculo, historial y copias guardadas en las fichas de clientes',
+  'ric-cotiz-v1': 'Cotizaciones, clientes con sus mantenciones, mis datos, lista de precios y tarifas',
   'ric-cobros-v1': 'Cobros por obra: facturas, boletas y pagos',
   'ric-verif-v1': 'Informes de verificación inicial y de puesta a tierra, con sus fotos',
   'ric-iviv-v1': 'Informes visuales IVIV del TE4, con sus fotos y coordenadas',

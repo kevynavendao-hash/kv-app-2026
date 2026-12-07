@@ -100,6 +100,7 @@ export async function generarPDFMemoria(m, r) {
     ['Frecuencia', `${fmt(d.f, 0)} Hz`],
     ['Factor de potencia a lograr', fmt(d.fpObj)],
     ['Resistividad del cobre (caída de tensión)', `${fmt(d.rho, 4)} ohm·mm²/m`],
+    ['Reactancia de los cables', `${fmt(d.x, 3)} mohm/m`],
   ]);
 
   // ---------- 2. Cuadro de cargas ----------
@@ -139,7 +140,7 @@ export async function generarPDFMemoria(m, r) {
 
   // ---------- 4. Alimentadores y caída de tensión ----------
   h1('4. Alimentadores y caída de tensión');
-  p('Ic = k · In (k = 1,25 con motores, RIC N°07); se elige el disyuntor inmediatamente superior; It = I disyuntor / (ft · fa · fs); la sección se obtiene de la tabla 4.4 del RIC N°04 según el método de instalación. Caída de tensión trifásica ΔV = √3 · I · ρ · L / S y monofásica ΔV = 2 · I · ρ · L / S; máximo 3 % hasta cada tablero y 5 % hasta el punto más lejano (RIC N°03).', { gris: true });
+  p(`Ic = k · In (k = 1,25 con motores, RIC N°07); se elige el disyuntor inmediatamente superior; It = I disyuntor / (ft · fa · fs); la sección se obtiene de la tabla 4.4 del RIC N°04 según el método de instalación. Caída de tensión ΔV = k · I · L · (ρ / S · cos φ + x · sen φ), con k = √3 en trifásico y 2 en monofásico, ρ a la temperatura de servicio del conductor y x la reactancia del cable (IEC 60364-5-52, anexo G); máximo 3 % hasta cada tablero y 5 % hasta el punto más lejano (RIC N°03, 5.1.3)${d.ric14 ? '; por el RIC N°14 (5.1), 2 % en alimentadores y 3 % en cada ramal' : ''}.`, { gris: true });
   const nombre = (id) => r.tab.tableros.find((x) => x.id === id)?.nombre || 'Empalme';
   tabla(['Tablero', 'Desde', 'P dem. kW', 'FP', 'In A', 'Ic A', 'Disy. A', 'ft·fa·fs', 'It A', 'Mét.', 'Sección', 'L m', 'ΔV %', 'Acum. %'],
     r.tab.tableros.map((tb) => {
@@ -148,7 +149,7 @@ export async function generarPDFMemoria(m, r) {
     }), [0.12, 0.1, 0.07, 0.05, 0.07, 0.07, 0.06, 0.07, 0.07, 0.05, 0.09, 0.05, 0.06, 0.07], { size: 7 });
   const metodos = [...new Set(r.tab.tableros.map((tb) => tb.tablero.metodo || 'B1'))];
   p(`Métodos: ${metodos.map((k) => METODOS[k] || k).join('; ')}.`, { gris: true, size: 8 });
-  const conCaida = r.tab.tableros.flatMap((tb) => tb.circ.filter((c) => c.caida).map((c) => [`${tb.nombre}: ${c.nombre || 'Circuito'}`, `${fmt(c.L)} m`, `${fmt(c.Sc)} mm²`, fmt(c.I, 2), fmt(c.caida.pct, 2), fmt(c.pctTotal, 2), c.pctTotal <= 5 ? 'Cumple' : 'No cumple']));
+  const conCaida = r.tab.tableros.flatMap((tb) => tb.circ.filter((c) => c.caida).map((c) => [`${tb.nombre}: ${c.nombre || 'Circuito'}`, `${fmt(c.L)} m`, `${fmt(c.Sc)} mm²`, fmt(c.I, 2), fmt(c.caida.pct, 2), fmt(c.pctTotal, 2), c.cumpleCirc ? 'Cumple' : 'No cumple']));
   if (conCaida.length) {
     h2('Caída de tensión en circuitos');
     tabla(['Circuito', 'L', 'S', 'I A', 'ΔV %', 'Total %', '<= 5 %'], conCaida, [0.36, 0.09, 0.11, 0.1, 0.1, 0.11, 0.13]);
@@ -258,6 +259,21 @@ export async function generarPDFMemoria(m, r) {
         ['R = ρeq / (π · L) · (ln(2L / √(he · d)) + K1 · L / √S − K2)', `${fmt(s.R, 2)} ohm`],
       ]);
       kv(ti.criterios.map((c) => [c.texto, `${fmt(c.max, 1)} ohm: ${c.cumple ? 'cumple' : 'no cumple'}`]));
+    }
+    if (ti.pc) {
+      const pc = ti.pc; const tt = m.tierra || {};
+      h2('Tensiones de paso y contacto (IEEE Std 80, RIC N°06 anexo 6.1)');
+      kv([
+        ['Corriente máxima por la malla IG', `${fmt(ti.If / 1000, 2)} kA`],
+        ['Duración de la falla ts', `${fmt(Number(String(tt.t ?? 0.5).replace(',', '.')) || 0.5, 2)} s`],
+        ['Capa superficial', pc.tol.Cs < 1 ? `${tt.rhoS} ohm·m, ${tt.hs} m (Cs = ${fmt(pc.tol.Cs, 3)})` : 'sin capa (Cs = 1)'],
+        ['Contacto tolerable, 50 kg: (1000 + 1,5 · Cs · ρs) · 0,116 / √ts', `${fmt(pc.tol.Vcontacto, 0)} V`],
+        ['Paso tolerable, 50 kg: (1000 + 6 · Cs · ρs) · 0,116 / √ts', `${fmt(pc.tol.Vpaso, 0)} V`],
+        ['n, Km, Ki', `${fmt(pc.malla.n, 2)}; ${fmt(pc.malla.Km, 3)}; ${fmt(pc.malla.Ki, 3)}`],
+        ['Contacto en la malla Em = ρ · Km · Ki · IG / LM', `${fmt(pc.malla.Em, 0)} V: ${pc.cumpleContacto ? 'cumple' : 'no cumple'}`],
+        ['Paso en la malla Es = ρ · Ks · Ki · IG / LS', `${fmt(pc.malla.Es, 0)} V: ${pc.cumplePaso ? 'cumple' : 'no cumple'}`],
+        ['Elevación de potencial GPR = IG · R', `${fmt(pc.GPR, 0)} V`],
+      ]);
     }
     if (ti.electrodo !== 'malla' && ti.R != null) {
       const tt = m.tierra || {};

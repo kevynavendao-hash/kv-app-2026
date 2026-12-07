@@ -15,8 +15,8 @@ export const GRUPOS_MANUAL = [
   { titulo: 'Para empezar', ids: ['primeros-pasos', 'ajustes', 'respaldo', 'suscripcion'] },
   { titulo: 'Paso a paso', ids: ['flujo-obra', 'pdf'] },
   { titulo: 'Proyectar', ids: ['instalacion', 'plano', 'instalacion-fv', 'arbol-tableros', 'memoria'] },
-  { titulo: 'Calcular y consultar', ids: ['calculadoras', 'circuitos', 'historial', 'motores', 'automatizacion', 'normativa'] },
-  { titulo: 'En terreno y ante la SEC', ids: ['terreno', 'sev', 'informes', 'iviv', 'tramites'] },
+  { titulo: 'Calcular y consultar', ids: ['calculadoras', 'selectividad', 'sev', 'paso-contacto', 'grupo-electrogeno', 'iluminacion-emergencia', 'calidad', 'ric14', 'circuitos', 'historial', 'motores', 'automatizacion', 'normativa'] },
+  { titulo: 'En terreno y ante la SEC', ids: ['terreno', 'informes', 'iviv', 'tramites'] },
   { titulo: 'Mi negocio', ids: ['negocio', 'cotizaciones', 'bodega', 'compras', 'cobros', 'clientes', 'partidas'] },
   { titulo: 'Ayuda', ids: ['problemas'] },
 ];
@@ -140,7 +140,7 @@ export const MANUAL = [
     ${lista([
       '<b>🖼 Guardar o compartir imagen</b> del diagrama unilineal.',
       `<b>📐 Abrir en Memoria de cálculo</b> para generar la memoria en PDF. Ver ${ver('memoria', 'Memoria de cálculo')}.`,
-      `Cotiza con <b>⬇ Importar materiales de "Nueva instalación"</b> dentro de una cotización. Ver ${ver('cotizaciones', 'Cotizaciones')}.`,
+      `<b>💰 Cotizar esta instalación</b> (bajo Materiales) crea una cotización con los materiales, las cantidades estimadas y la mano de obra por punto con tus tarifas. También puedes usar <b>⬇ Importar materiales de "Nueva instalación"</b> dentro de una cotización que ya tengas. Ver ${ver('cotizaciones', 'Cotizaciones')}.`,
       '<b>Empezar de nuevo</b> borra la instalación actual. Lo que ingresas queda guardado aunque cierres la app.',
     ])}
     ${ir('instalacion', 'Abrir Nueva instalación')}`,
@@ -184,6 +184,14 @@ export const MANUAL = [
       'Completa canalizaciones, cables, mediciones de resistividad (<b>+ Medición</b>, <b>+ Capa</b>) y cortocircuito según lo que necesites.',
       'Toca <b>Guardar PDF</b> o <b>Compartir</b>.',
     ])}
+    <h3>Seguir en otra calculadora</h3>
+    <p>En «Resumen y PDF» hay botones que abren otra calculadora con los datos de la memoria:</p>
+    ${lista([
+      '<b>⚖️ Balance de fases</b> de cada tablero trifásico: lleva la corriente de cada circuito monofásico (uno por cada circuito igual) y de los subtableros monofásicos, y suma aparte lo trifásico.',
+      '<b>🔋 Grupo electrógeno</b>: lleva la demanda total, el factor de potencia sin banco de condensadores y la tensión. Agrega el motor mayor y el régimen.',
+      '<b>🌿 RIC N°14</b>: lleva la mayor caída acumulada en alimentadores y la mayor de un circuito. Completa la superficie del edificio.',
+      `<b>📁 Guardar en la ficha de un cliente</b> deja una copia de la memoria en su ${ver('clientes', 'ficha')}.`,
+    ])}
     ${tip('Desde Nueva instalación, el botón <b>📐 Abrir en Memoria de cálculo</b> trae el proyecto de una vivienda o local ya armado.')}
     ${ir('memoria', 'Abrir Memoria de cálculo')}`,
   },
@@ -211,9 +219,104 @@ export const MANUAL = [
     ${tip('En caída de tensión, sección de conductor y conductor vs protección puedes elegir mm² (IEC) o AWG / kcmil.')}`,
   },
   {
-    id: 'circuitos', icon: '⚖️', titulo: 'Circuitos y leyes de la electricidad',
+    id: 'grupo-electrogeno', icon: '⛽', titulo: 'Grupo electrógeno', rutas: ['grupo-electrogeno'],
+    html: `<p>Dimensiona el grupo de respaldo o de emergencia y revisa lo que pide la norma: régimen y clase de desempeño de ISO 8528, sistema de emergencia del RIC N°08, operación en paralelo (RIC N°09 y RGR N°05/2020), emisiones y ruido (DS 38/2020 y DS 38/2011 del MMA), estanque (DS 160) y sala (OGUC).</p>
+    ${pasos([
+      'Abre Calculadoras › Respaldo y emergencia › <b>Grupo electrógeno</b>.',
+      'Elige el <b>grupo de consumos del RIC N°08</b> (0, 1 o 2, según cuánto tiempo toleran sin energía), el <b>régimen</b> (ESP para respaldo, PRP o COP si trabaja a diario) y la <b>clase de desempeño</b> G1, G2 o G3.',
+      'Escribe la <b>carga máxima simultánea</b> en kW y su factor de potencia, la reserva y, si hay, el <b>motor mayor</b> que parte con el grupo y su tipo de partida.',
+      'Escribe la <b>altura</b> y la temperatura de la sala. Si tienes la tabla de pérdida del fabricante, pon ese porcentaje; si no, la app lo estima.',
+      'La app da el grupo comercial en kVA y kW, la caída de tensión al partir el motor, el estanque, el ruido en la casa más cercana y la lista de requisitos de la sala, la transferencia y las emisiones.',
+    ])}
+    ${lista([
+      'En emergencia el estanque alcanza al menos para 120 minutos a plena carga (RIC N°08, 8.8.2), y la transferencia es automática en los grupos 1 y 2 (8.8.1).',
+      'Los consumos del grupo 2 no toleran ningún corte: además del grupo necesitan una UPS.',
+      'Si la partida de un motor obliga a un grupo mucho más grande, prueba con partidor suave o variador, o pide un alternador más grande con el mismo motor diésel.',
+      'El ruido se calcula en campo libre desde el dato de la ficha. De noche el límite es más bajo, y un grupo de emergencia puede partir a cualquier hora.',
+    ])}
+    ${ir('grupo-electrogeno', 'Abrir Grupo electrógeno')}`,
+  },
+  {
+    id: 'iluminacion-emergencia', icon: '🚪', titulo: 'Alumbrado de emergencia', rutas: ['iluminacion-emergencia'],
+    html: `<p>Calcula cuántos equipos de emergencia necesitas para la iluminancia mínima de la tabla 8.3 del RIC N°08 y lista los puntos donde el 10.7 pide uno.</p>
+    ${pasos([
+      'Abre Calculadoras › Respaldo y emergencia › <b>Alumbrado de emergencia</b>.',
+      'Elige el <b>recinto</b> (define la autonomía de 1 o 2 h) y la <b>zona</b>: vía de evacuación (1 lux en el eje), local antipánico (0,5 lux) o trabajo riesgoso (10 % de la iluminación normal, mínimo 15 lux).',
+      'Escribe el largo (y el ancho del local), el <b>flujo del equipo en modo emergencia</b> y la altura de montaje.',
+      'Agrega cuántos extintores, puertas de salida, escaleras, cambios de nivel, giros, cruces y tableros hay: en cada uno va un equipo a no más de 2 m.',
+    ])}
+    ${lista([
+      'El cálculo es punto por punto con una óptica genérica (lambertiana), del lado seguro. Para el proyecto confírmalo con la fotometría del fabricante.',
+      'Junto a extintores, alarmas y tableros se piden 5 lux; la app revisa si el equipo los da justo debajo.',
+      'Con el alto del pictograma calcula hasta qué distancia se identifica la señal de salida (d = 200 · p con luz interna).',
+    ])}
+    ${ir('iluminacion-emergencia', 'Abrir Alumbrado de emergencia')}`,
+  },
+  {
+    id: 'calidad', icon: '⚖️', titulo: 'Balance de fases, armónicos y DPS', rutas: ['balance-fases', 'armonicos', 'dps'],
+    html: `<p>Tres herramientas para el tablero, en Calculadoras › Tableros, calidad y eficiencia y en Protecciones.</p>
+    ${pasos([
+      '<b>Balance de fases:</b> escribe los circuitos monofásicos con su potencia separados por punto y coma, por ejemplo «Cocina 3500 R; Enchufes 1,5 kW S; Termo 12 A T». La letra final es la fase actual (opcional). La app propone la repartición entre R, S y T con menos desequilibrio, dice qué circuitos cambiar y calcula la corriente del neutro (RIC N°10, 5.1.1.5).',
+      '<b>Armónicos y neutro:</b> con la corriente de fase y el porcentaje de tercer armónico calcula la corriente del neutro (IN = 3 · h3 · Ib), por qué corriente se elige el cable (IEC 60364-5-52, anexo E) y el neutro mínimo del RIC N°03 (6.4).',
+      '<b>Protección contra sobretensiones (DPS):</b> con el esquema de tierra, si hay pararrayos o línea aérea y equipos sensibles, da el tipo de DPS, Iimp, In, Uc, Up, la conexión y la sección de los cables, y avisa cuando el RIC lo exige (RIC N°06, 6.2.2; RIC N°11, 8.3.12).',
+    ])}
+    ${lista([
+      'El RIC no fija un porcentaje de desequilibrio: la app usa 10 % como meta, y puedes cambiarla.',
+      'El tercer armónico se mide con un analizador de redes. Con más de 33 % el neutro lleva casi tanta o más corriente que las fases.',
+      'En TT el DPS va antes del diferencial, conectado 3+1 (fases a neutro y un chispero entre neutro y tierra).',
+    ])}
+    ${ir('balance-fases', 'Abrir Balance de fases')}`,
+  },
+  {
+    id: 'ric14', icon: '🌿', titulo: 'Eficiencia energética (RIC N°14)', rutas: ['ric14'],
+    html: `<p>Revisa si un edificio nuevo está obligado por el RIC N°14 y te dice lo que pide. Está en Calculadoras › Tableros, calidad y eficiencia.</p>
+    ${pasos([
+      'Elige el <b>uso</b> y escribe la <b>superficie construida</b>. Los edificios residenciales y de oficinas de menos de 2.500 m² quedan exentos (2.3.1); en residencial, también las viviendas de menos de 300 m² y los espacios comunes de edificios de menos de 5 pisos o 1.000 m² (2.3.2 y 2.3.3).',
+      'Si ya tienes la memoria, escribe la <b>caída</b> de los alimentadores y de los ramales: el RIC N°14 pide 2 % y 3 % (5.1), más que el 3 % y 5 % del RIC N°03.',
+      'Con la superficie con sensores, la de estacionamientos y los metros de rieles, la app da los sensores de presencia (zonas de hasta 200 m²), las zonas de estacionamiento (hasta 350 m²) y la potencia de los rieles (100 W/m).',
+      'Marca los consumos que hay: la app arma la lista de mediciones separadas (5.2) y las exigencias de control del alumbrado interior y exterior (5.3).',
+    ])}
+    ${lista([
+      'En la <b>memoria de cálculo</b> marca «Edificio obligado por el RIC N°14» en los datos generales: los alimentadores se revisan con 2 % acumulado y cada circuito con 3 %, sin pasar el 5 % total.',
+      'En hospitales se aplica ANSI/ASHRAE/IES 90.1 (5.4).',
+    ])}
+    ${ir('ric14', 'Abrir Eficiencia energética')}`,
+  },
+  {
+    id: 'selectividad', icon: '🪜', titulo: 'Selectividad de protecciones', rutas: ['selectividad'],
+    html: `<p>Revisa si ante una falla en un circuito abre solo su protección y no la del tablero de arriba (RIC N°10, 5.1.4.2). Sobre 20 kW o en media tensión la memoria debe incluir este estudio (RIC N°18, 6.2.3.2.8).</p>
+    ${pasos([
+      'Abre Calculadoras › Protecciones › <b>Selectividad de protecciones</b>.',
+      'Elige la protección de <b>aguas arriba</b> (general del tablero o del alimentador): automático modular con su curva, caja moldeada termomagnética con Ir e Im, o relé electrónico con largo retardo, corto retardo (Isd y tsd) e instantáneo.',
+      'Elige la protección de <b>aguas abajo</b> (el circuito) y escribe el <b>cortocircuito</b> en el tablero donde está. Lo sacas de «Cortocircuito en un punto» o de la memoria de cálculo.',
+      'La app dibuja las dos curvas tiempo-corriente y te dice si la selectividad es total, parcial (hasta qué corriente Is) o nula. Si no cumple, el recuadro «Qué hacer» propone curva D, un automático mayor o un general con corto retardo.',
+      'Marca <b>diferenciales en serie</b> para revisar que el de arriba sea temporizado (tipo S) y tenga al menos 3 veces la sensibilidad del de abajo.',
+    ])}
+    ${lista([
+      'Entre dos automáticos modulares, la selectividad por corriente llega como máximo hasta el magnético de arriba: un C32 sobre un C16 es selectivo hasta 160 A; con D32, hasta 320 A.',
+      'Las curvas son típicas según IEC 60898-1 e IEC 60947-2. Para la memoria adjunta las curvas o tablas de selectividad del fabricante: entre protecciones de la misma marca suele haber selectividad por energía más allá del magnético.',
+    ])}
+    ${ir('selectividad', 'Abrir Selectividad de protecciones')}`,
+  },
+  {
+    id: 'paso-contacto', icon: '🚶', titulo: 'Tensiones de paso y contacto', rutas: ['paso-contacto'],
+    html: `<p>En toda instalación con transformador de media tensión la malla de tierra debe asegurar que una persona que camina o toca una estructura durante una falla no reciba una tensión peligrosa (RIC N°06, anexo 6.1). La app lo calcula con IEEE Std 80.</p>
+    ${pasos([
+      'Abre Calculadoras › Puesta a tierra › <b>Tensiones de paso y contacto</b>.',
+      'Escribe la resistividad equivalente del terreno (sácala de Sondeo eléctrico vertical o de la memoria), la capa de gravilla si la hay, la duración de la falla y la corriente que se va por la malla (la falla fase-tierra en media tensión que informa la distribuidora).',
+      'Escribe las medidas de la malla: largo, ancho, retícula, profundidad, conductor y barras verticales.',
+      'La app compara la tensión de contacto (Em) y de paso (Es) de la malla con las tolerables para un cuerpo de 50 o 70 kg. Si no cumple, propone la retícula que cumple, gravilla y barras en el perímetro.',
+    ])}
+    ${lista([
+      'En la <b>memoria de cálculo</b>, al marcar subestación propia y escribir la corriente de falla, la sección de puesta a tierra calcula también paso y contacto y los agrega al PDF.',
+      'Con su ejemplo (el B.1 de IEEE 80) la malla de 70 × 70 m da 1.002 V de contacto contra 838 V tolerables: no cumple, y achicando la retícula sí.',
+    ])}
+    ${ir('paso-contacto', 'Abrir Tensiones de paso y contacto')}`,
+  },
+  {
+    id: 'circuitos', icon: '⚖️', titulo: 'Circuitos y leyes de la electricidad', inicio: 'aprender',
     rutas: ['leyes', 'ficha-cc', 'ficha-ca', 'serie-paralelo', 'codigo-colores', 'rlc', 'estrella-triangulo', 'kirchhoff', 'joule', 'faraday'],
-    html: `<p>Están en Calculadoras › <b>Circuitos CC y CA</b>. Sirven para entender y resolver circuitos de corriente continua y alterna, desde una resistencia hasta una red con varias fuentes.</p>
+    html: `<p>Están en Aprender › <b>Circuitos CC y CA</b>. Sirven para entender y resolver circuitos de corriente continua y alterna, desde una resistencia hasta una red con varias fuentes.</p>
     <h3>Leyes de la electricidad en terreno</h3>
     <p>Una ficha con Ohm, las dos leyes de Kirchhoff, Joule, superposición, Thévenin, Faraday, Lenz y potencia en alterna. Cada ley trae su fórmula, la idea en pocas líneas, un caso real de terreno y el enlace a la calculadora donde se usa. Las fichas de <b>corriente continua</b> y <b>alterna</b> tienen la teoría más completa.</p>
     <h3>Serie y paralelo: R, C y L (armador de circuitos mixtos)</h3>
@@ -295,6 +398,7 @@ export const MANUAL = [
     id: 'terreno', icon: '🔧', titulo: 'Terreno y mantenimiento', inicio: 'terreno', rutas: ['fallas-casa', 'mant-plan', 'termografia'],
     html: `<h3>Fallas domiciliarias</h3>
     <p>Elige el síntoma (salta el diferencial, parte de la casa sin luz, enchufe caliente u olor a quemado, la tensión baja…) y la app te muestra las causas probables, cómo medir con multímetro o pinza, la solución y qué dice el RIC. Empieza siempre por las indicaciones de seguridad.</p>
+    <p><b>📄 Informe para el cliente:</b> arma un PDF con tus datos y logo, el cliente, el problema informado, los pasos que marcaste en la guía, la medición de tensión con carga y su análisis, la causa encontrada, el trabajo realizado y las recomendaciones. Puedes guardarlo en la ficha del cliente.</p>
     <h3>Plan de mantenimiento</h3>
     <p>Rutinas por equipo (tablero, puesta a tierra, emergencia, motor, transformador y FV) con frecuencia y checklist que queda guardado.</p>
     <h3>Termografía</h3>
@@ -305,7 +409,7 @@ export const MANUAL = [
     id: 'sev', icon: '🪨', titulo: 'Sondeo eléctrico vertical (SEV)', rutas: ['sev'],
     html: `<p>Interpreta la medición de resistividad del terreno (RIC N°06, anexo 6.6) como un terreno de capas: espesor y resistividad de cada una. Sirve para diseñar mallas de puesta a tierra y, con fines académicos, para prospección de agua subterránea.</p>
     ${pasos([
-      'Abre Terreno › <b>Sondeo eléctrico vertical (SEV)</b>. Con <b>Ejemplo: terreno de 3 capas</b> ves cómo funciona.',
+      'Abre Calculadoras › Puesta a tierra › <b>Sondeo eléctrico vertical (SEV)</b>. Con <b>Ejemplo: terreno de 3 capas</b> ves cómo funciona.',
       'Elige el arreglo (<b>Schlumberger</b> o <b>Wenner</b>) y si vas a escribir la lectura R del telurómetro o la ρa ya calculada.',
       'Ingresa cada lectura: AB/2, MN/2 y R (en Wenner, la separación a y R). Si mediste con n y a del RIC: AB/2 = (n + ½) · a y MN/2 = a / 2. También puedes <b>pegar desde una planilla</b>.',
       'La app dibuja los puntos en bilogarítmico y ajusta modelos de 1 a 5 capas por mínimos cuadrados. Bajo cada botón está el error: elige el menor número de capas que deje el error en 2 a 5 %.',
@@ -372,7 +476,7 @@ export const MANUAL = [
     ${lista([
       `${ver('cotizaciones', 'Cotizaciones')}: arma presupuestos con PDF.`,
       `${ver('partidas', '¿Cuánto cobrar?')}: precio por partidas con lo que exige el RIC.`,
-      `${ver('clientes', 'Clientes')}: contactos con sus cotizaciones.`,
+      `${ver('clientes', 'Clientes')}: contactos con sus cotizaciones y el historial de su instalación (mantenciones, memorias e informes).`,
       `${ver('cobros', 'Cobros')}: lo que te deben por obra.`,
       `${ver('compras', 'Facturas de compra')}: lo que compras, escaneando la factura.`,
       `${ver('bodega', 'Bodega')}: stock de materiales.`,
@@ -455,7 +559,16 @@ export const MANUAL = [
   {
     id: 'clientes', icon: '👥', titulo: 'Clientes', rutas: ['clientes'],
     html: `<p>Lista de tus clientes con su contacto y sus cotizaciones. Desde la ficha puedes <b>📞 Llamar</b>, escribir por <b>WhatsApp</b> o <b>✉️ Correo</b>, anotar notas y crear <b>+ Nueva cotización para este cliente</b>.</p>
-    <p>Se agregan con <b>+ Nuevo cliente</b> o desde una cotización.</p>
+    <p>Se agregan con <b>+ Nuevo cliente</b>, desde una cotización o al guardar algo en su ficha.</p>
+    <h3>Historial de la instalación</h3>
+    <p>La ficha de cada cliente junta todo lo de su instalación:</p>
+    ${lista([
+      '<b>Cotizaciones y cobros</b> del cliente.',
+      '<b>🔧 Mantenciones:</b> toca <b>+ Registrar mantención</b>, elige el equipo (tablero, puesta a tierra, emergencia, motor, transformador o fotovoltaico), marca las tareas hechas de su rutina y anota la resistencia de tierra, la aislación y el disparo del diferencial. La app compara cada medición con la anterior, avisa si la tierra subió más de 20 % o la aislación quedó bajo 0,5 MΩ, y propone la fecha de la próxima (RIC N°17, 6.1.3; RIC N°06, 12.3; RIC N°08, 6.9).',
+      '<b>📁 Memorias, sondeos y cálculos:</b> en la memoria de cálculo, el SEV o cualquier calculadora toca <b>📁 Guardar en la ficha de un cliente</b>. Queda una copia con la fecha; tócala en la ficha para volver a abrirla.',
+      '<b>📋 Informes</b> de verificación e IVIV hechos para el cliente.',
+    ])}
+    <p>Las mantenciones vencidas o de los próximos 30 días aparecen arriba en la lista de clientes. Todo entra en el ${ver('respaldo', 'respaldo')}.</p>
     ${ir('clientes', 'Abrir Clientes')}`,
   },
   {
