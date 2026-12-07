@@ -247,6 +247,9 @@ export async function generarPDFInforme(inf, perfil = {}) {
   doc.setDrawColor(120); doc.setLineWidth(0.3); doc.line(M + 5, y, M + 80, y); doc.line(W - M - 80, y, W - M - 5, y);
   doc.setFontSize(8); doc.setTextColor(60); doc.setFont('helvetica', 'normal');
   const ip = inf.inspector || {};
+  // Firmas dibujadas en la app, sobre cada línea
+  const firma = (src, cx) => { if (!src) return; try { const pr = doc.getImageProperties(src); let h = 16; let w = (pr.width / pr.height) * h; if (w > 70) { w = 70; h = (w * pr.height) / pr.width; } doc.addImage(src, 'PNG', cx - w / 2, y - h - 0.5, w, h); } catch { /* firma dañada */ } };
+  firma(inf.firmas?.inspector, M + 42.5); firma(inf.firmas?.cliente, W - M - 42.5);
   texto('Instalador eléctrico autorizado SEC', M + 42.5, y + 4, { align: 'center' });
   texto([ip.nombre, ip.rut ? formatearRut(ip.rut) : ''].filter(Boolean).join(' · '), M + 42.5, y + 8, { align: 'center' });
   if (ip.licencia) texto(`Licencia ${ip.licencia}`, M + 42.5, y + 12, { align: 'center' });

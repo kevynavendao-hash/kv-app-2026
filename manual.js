@@ -16,7 +16,7 @@ export const GRUPOS_MANUAL = [
   { titulo: 'Paso a paso', ids: ['flujo-obra', 'pdf'] },
   { titulo: 'Proyectar', ids: ['instalacion', 'plano', 'instalacion-fv', 'arbol-tableros', 'memoria'] },
   { titulo: 'Calcular y consultar', ids: ['calculadoras', 'selectividad', 'sev', 'paso-contacto', 'grupo-electrogeno', 'iluminacion-emergencia', 'calidad', 'ric14', 'circuitos', 'historial', 'motores', 'automatizacion', 'normativa'] },
-  { titulo: 'En terreno y ante la SEC', ids: ['terreno', 'informes', 'iviv', 'tramites'] },
+  { titulo: 'En terreno y ante la SEC', ids: ['terreno', 'seguridad', 'informes', 'iviv', 'tramites'] },
   { titulo: 'Mi negocio', ids: ['negocio', 'cotizaciones', 'bodega', 'compras', 'cobros', 'clientes', 'partidas'] },
   { titulo: 'Ayuda', ids: ['problemas'] },
 ];
@@ -28,7 +28,7 @@ export const MANUAL = [
     <h3>La pantalla de inicio</h3>
     ${lista([
       '<b>Buscador de arriba:</b> escribe una duda (por ejemplo "altura del tablero") y la app te muestra los puntos del pliego que la responden.',
-      '<b>Secciones:</b> Proyectar, Calculadoras, Motores y transformadores, Automatización, Terreno y verificación, Trámites SEC, Normativa y Mi negocio. Se abren y cierran con un toque y la app recuerda cuáles dejaste abiertas.',
+      '<b>Secciones:</b> Proyectar, Calculadoras, Motores y transformadores, Automatización, Terreno y verificación, Seguridad eléctrica, Trámites SEC, Normativa y Mi negocio. Se abren y cierran con un toque y la app recuerda cuáles dejaste abiertas.',
       '<b>Tarjetas:</b> cada una abre una pantalla. Debajo del nombre verás qué hace.',
     ])}
     <h3>La barra de arriba</h3>
@@ -253,11 +253,12 @@ export const MANUAL = [
     ${ir('iluminacion-emergencia', 'Abrir Alumbrado de emergencia')}`,
   },
   {
-    id: 'calidad', icon: '⚖️', titulo: 'Balance de fases, armónicos y DPS', rutas: ['balance-fases', 'armonicos', 'dps'],
-    html: `<p>Tres herramientas para el tablero, en Calculadoras › Tableros, calidad y eficiencia y en Protecciones.</p>
+    id: 'calidad', icon: '⚖️', titulo: 'Balance de fases, armónicos, factor de potencia y DPS', rutas: ['balance-fases', 'armonicos', 'compensacion', 'dps'],
+    html: `<p>Cuatro herramientas para el tablero, en Calculadoras › Tableros, calidad y eficiencia y en Protecciones.</p>
     ${pasos([
       '<b>Balance de fases:</b> escribe los circuitos monofásicos con su potencia separados por punto y coma, por ejemplo «Cocina 3500 R; Enchufes 1,5 kW S; Termo 12 A T». La letra final es la fase actual (opcional). La app propone la repartición entre R, S y T con menos desequilibrio, dice qué circuitos cambiar y calcula la corriente del neutro (RIC N°10, 5.1.1.5).',
       '<b>Armónicos y neutro:</b> con la corriente de fase y el porcentaje de tercer armónico calcula la corriente del neutro (IN = 3 · h3 · Ib), por qué corriente se elige el cable (IEC 60364-5-52, anexo E) y el neutro mínimo del RIC N°03 (6.4).',
+      '<b>Compensación de reactivos:</b> con los kWh y kvarh de la boleta (o los kW y el cos φ medidos) calcula el cos φ medio, el recargo (1 % por cada 0,01 bajo 0,93), cuánto se paga al año y el banco de condensadores normalizado, con sus escalones si conviene automático y la corriente de sus conductores (135 %, RIC N°07).',
       '<b>Protección contra sobretensiones (DPS):</b> con el esquema de tierra, si hay pararrayos o línea aérea y equipos sensibles, da el tipo de DPS, Iimp, In, Uc, Up, la conexión y la sección de los cables, y avisa cuando el RIC lo exige (RIC N°06, 6.2.2; RIC N°11, 8.3.12).',
     ])}
     ${lista([
@@ -395,15 +396,48 @@ export const MANUAL = [
     <p>Estándares de empalme de cada distribuidora (RIC N°01).</p>`,
   },
   {
-    id: 'terreno', icon: '🔧', titulo: 'Terreno y mantenimiento', inicio: 'terreno', rutas: ['fallas-casa', 'mant-plan', 'termografia'],
+    id: 'terreno', icon: '🔧', titulo: 'Terreno y mantenimiento', inicio: 'terreno', rutas: ['fallas-casa', 'mant-plan', 'mant-calendario', 'termografia'],
     html: `<h3>Fallas domiciliarias</h3>
     <p>Elige el síntoma (salta el diferencial, parte de la casa sin luz, enchufe caliente u olor a quemado, la tensión baja…) y la app te muestra las causas probables, cómo medir con multímetro o pinza, la solución y qué dice el RIC. Empieza siempre por las indicaciones de seguridad.</p>
     <p><b>📄 Informe para el cliente:</b> arma un PDF con tus datos y logo, el cliente, el problema informado, los pasos que marcaste en la guía, la medición de tensión con carga y su análisis, la causa encontrada, el trabajo realizado y las recomendaciones. Puedes guardarlo en la ficha del cliente.</p>
     <h3>Plan de mantenimiento</h3>
     <p>Rutinas por equipo (tablero, puesta a tierra, emergencia, motor, transformador y FV) con frecuencia y checklist que queda guardado.</p>
+    <h3>Calendario de mantenimiento</h3>
+    <p>Anota cada tarea periódica (ensayo de guantes, medición de tierra, prueba de emergencia, termografía…) con su frecuencia en meses y la fecha en que se hizo. La app calcula la próxima fecha, ordena por urgencia y te avisa en la tarjeta del inicio cuando hay tareas vencidas o que vencen en 15 días. Toca <b>✓ Hecha hoy</b> al terminar una.</p>
     <h3>Termografía</h3>
     <p>Con la diferencia de temperatura que mediste, la app te dice qué tan grave es la falla y qué hacer.</p>
     ${tip(`Los informes con PDF están en ${ver('informes', 'Informes de verificación')} e ${ver('iviv', 'Informe visual IVIV')}.`)}`,
+  },
+  {
+    id: 'seguridad', icon: '🦺', titulo: 'Seguridad eléctrica (arco y bloqueo)', inicio: 'seguridad', rutas: ['trabajo-seguro', 'permisos', 'arco-energia', 'arco-categoria', 'distancias-aprox', 'epp-arco'],
+    html: `<p>Herramientas para trabajar seguro antes de abrir un tablero: riesgo de choque, riesgo de arco eléctrico, equipo de protección personal (EPP) y el procedimiento de bloqueo. Usan la <b>NFPA 70E 2021</b> como referencia técnica; en Chile lo obligatorio es el <b>RIC N°17</b> (programa de seguridad eléctrica y 5 reglas de oro) y la normativa de prevención de riesgos.</p>
+    <h3>Checklist de trabajo seguro</h3>
+    <p>Planificación, las 5 reglas de oro con bloqueo y etiquetado (candado y tarjeta) y la vuelta al servicio. Queda guardado mientras trabajas. Incluye en qué tareas es probable un arco y cuándo se permite trabajar con tensión.</p>
+    <h3>Permisos y bloqueos</h3>
+    ${pasos([
+      'Toca <b>+ Nuevo: Registro de bloqueo y etiquetado</b> (o <b>Permiso de trabajo energizado</b> si es la excepción de trabajar con tensión).',
+      'Bloqueo: anota cada fuente con su punto de aislamiento y candado, marca la verificación de ausencia de tensión y agrega a cada persona con su candado. <b>🕘 Poner ahora</b> y <b>Retirar ahora</b> anotan la hora.',
+      'Permiso energizado: justificación, trabajo, riesgo de choque (la app pone los límites con la tensión), riesgo de arco, EPP (<b>Escribir el EPP sugerido</b> lo llena), restricción de acceso y charla previa.',
+      'Firma con el dedo y descarga el PDF. Abajo la app te dice qué falta para que quede completo.',
+    ])}
+    <h3>Energía incidente por arco</h3>
+    ${pasos([
+      'Escribe la tensión y la <b>corriente de cortocircuito</b> en el punto (puedes sacarla de Calculadoras › Cortocircuito en un punto).',
+      'Elige el <b>tiempo de despeje</b> de la protección de aguas arriba (o escribe el de su curva) y la <b>distancia de trabajo</b>.',
+      'La app te da la energía en cal/cm², el <b>límite de arco</b> (donde baja a 1,2 cal/cm²), la ropa con arc rating que necesitas y los datos para la etiqueta del tablero.',
+    ])}
+    ${lista([
+      'Hasta 600 V usa Doughty-Neal y sobre 600 V Ralph Lee (anexo D de la NFPA 70E). Si la corriente queda fuera de 16 a 50 kA, toma el mayor de los dos.',
+      'Con el botón <b>Cargar ejemplo</b> ves el ejemplo de la norma: 20 kA, 0,2 s y 455 mm: unos 8,2 cal/cm² (la norma da 8,1 a 18", 457 mm).',
+    ])}
+    <h3>Categoría de EPP por tabla</h3>
+    <p>Sin calcular la energía: eliges el equipo, la corriente y el tiempo de despeje, y si caben en la tabla 130.7(C)(15)(a) la app te da la categoría 1 a 4, el límite de arco y la ropa. Si no caben, te manda al cálculo de energía.</p>
+    <h3>Distancias de aproximación</h3>
+    <p>Límite limitado y restringido por riesgo de choque, en alterna o continua, y la clase de guantes aislantes.</p>
+    <h3>EPP contra arco y guantes</h3>
+    <p>Tabla de categorías, clases de guantes, ropa que no se puede usar y qué debe decir la etiqueta del tablero.</p>
+    <p>El riesgo de arco también aparece en <b>Cortocircuito en un punto</b> y en la sección de cortocircuito de la <b>Memoria de cálculo</b> (una fila por tablero, también en el PDF) si eliges el tiempo de despeje.</p>
+    ${tip('Primero siempre se busca desenergizar. Estos cálculos son estimaciones: en salas eléctricas, celdas de media tensión o industrias pide un estudio de arco formal (IEEE 1584).')}`,
   },
   {
     id: 'sev', icon: '🪨', titulo: 'Sondeo eléctrico vertical (SEV)', rutas: ['sev'],
@@ -437,8 +471,9 @@ export const MANUAL = [
       'Completa los datos de la instalación, del instalador y del instrumento (con su fecha de calibración). Con <b>📍 Usar mi ubicación (UTM)</b> se llenan las coordenadas.',
       'Recorre el <b>Checklist</b>: marca cada punto como Cumple, No cumple (con observación) o No aplica. <b>Marcar los pendientes de esta sección como Cumple</b> ahorra toques.',
       'Ingresa las <b>mediciones</b> con <b>+ Agregar circuito</b>, <b>+ Agregar lectura</b> o <b>+ Agregar string</b>. La app compara con el valor exigido y lo marca en verde o rojo.',
-      'Agrega hasta 8 fotos.',
+      'Agrega hasta 8 fotos. Con <b>✏️ Marcar en la foto</b> dibujas flechas, círculos, trazos o texto para mostrar la falla (por ejemplo, el borne suelto); <b>↶ Deshacer</b> quita la última marca.',
       'Toca <b>Escribir conclusión sugerida</b> y corrígela si hace falta.',
+      'En <b>Firmas</b>, el instalador y el propietario firman con el dedo: la firma sale sobre la línea del PDF.',
       'Toca <b>📄 Descargar PDF</b> o <b>Compartir</b>.',
     ])}
     ${lista([

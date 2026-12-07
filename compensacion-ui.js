@@ -1,0 +1,56 @@
+// Pantalla de compensación de reactivos con el recargo de la boleta por bajo factor de potencia.
+// Mismo formato que CALCS de app.js.
+import * as Q from './factor-potencia.js';
+
+const pesos = (x) => `$${Math.round(x).toLocaleString('es-CL')}`;
+
+export function calcsCompensacion({ fmt, ok, ref }) {
+  return [
+    {
+      id: 'compensacion', icon: '🔋', titulo: 'Compensación de reactivos', sub: 'Recargo por bajo cos φ y banco de condensadores',
+      fields: [
+        { id: 'modo', label: 'Datos de partida', type: 'seg', options: [['boleta', 'Boleta: kWh y kvarh del mes'], ['medicion', 'Medición: kW y cos φ']], def: 'boleta' },
+        { id: 'kWh', label: 'Energía activa del mes (kWh)', show: (v) => v.modo !== 'medicion' },
+        { id: 'kvarh', label: 'Energía reactiva del mes (kvarh)', show: (v) => v.modo !== 'medicion', hint: 'Aparece en la boleta de clientes con medidor de reactiva (tarifas BT2, BT3, BT4, AT).' },
+        { id: 'horas', label: 'Horas de funcionamiento en el mes', def: '200', show: (v) => v.modo !== 'medicion', hint: 'Para pasar de energía a potencia media: un turno de 8 h, 25 días = 200 h. Si conoces la demanda en kW, escríbela abajo.' },
+        { id: 'P', label: 'Potencia activa (kW)', hint: 'La demanda que se quiere compensar. En modo boleta es opcional.' },
+        { id: 'fp', label: 'Factor de potencia medido (cos φ)', show: (v) => v.modo === 'medicion' },
+        { id: 'monto', label: 'Monto facturado del mes sin IVA ($), opcional', hint: 'El total neto de la boleta, que ya trae el recargo. Sirve para estimar cuánto se paga por el mal factor de potencia.' },
+        { id: 'fpObj', label: 'Factor de potencia que se quiere lograr', type: 'select', options: [['0.93', '0,93 (mínimo sin recargo)'], ['0.95', '0,95 (con margen, lo habitual)'], ['0.97', '0,97']], def: '0.95' },
+        { id: 'V', label: 'Tensión entre fases (V)', def: '380' },
+      ],
+      nota: 'Con el factor de potencia medio del mes calcula el recargo de la boleta y el banco de condensadores que lo elimina. En Chile, bajo 0,93 la facturación se recarga en 1 % por cada 0,01 que falte.',
+      ejemplo: { modo: 'boleta', kWh: '12000', kvarh: '9500', horas: '220', monto: '1850000', fpObj: '0.95', V: '380' },
+      ejemploTxt: 'Taller con 12.000 kWh y 9.500 kvarh en el mes, 220 horas de trabajo y $1.850.000 facturados.',
+      calc(v) {
+        const fp = v.modo === 'medicion' ? v.fp : Q.fpMedio({ kWh: v.kWh, kvarh: v.kvarh });
+        const P = v.P > 0 ? v.P : v.modo !== 'medicion' && v.kWh > 0 && v.horas > 0 ? v.kWh / v.horas : null;
+        if (!(fp > 0 && fp <= 1)) return null;
+        const rec = Q.recargoFP(fp);
+        const c = P ? Q.compensacion({ P, fp, fpObj: Number(v.fpObj) || 0.95, V: v.V || 380 }) : null;
+        const $rec = v.monto > 0 && rec > 0 ? (v.monto * rec) / (100 + rec) : null;
+        return `<div class="big">cos φ ${fmt(fp, 3)} ${ok(rec === 0, 'Sin recargo', `Recargo ${fmt(rec, 2)} %`)}</div>
+          <table class="kv">
+          ${v.modo !== 'medicion' ? `<tr><td>cos φ medio = kWh / √(kWh² + kvarh²)</td><td>${fmt(fp, 3)}</td></tr>` : ''}
+          <tr><td>Recargo en la boleta</td><td>${rec ? `${fmt(rec, 2)} % de la facturación` : 'No hay (0,93 o más)'}</td></tr>
+          ${$rec ? `<tr><td>Recargo estimado del mes</td><td>${pesos($rec)} · ${pesos($rec * 12)} al año</td></tr>` : ''}
+          ${P ? `<tr><td>Potencia activa usada</td><td>${fmt(P, 1)} kW${v.P > 0 ? '' : ' (kWh / horas)'}</td></tr>` : ''}
+          ${c ? `<tr><td>Potencia reactiva actual</td><td>${fmt(c.Q, 1)} kvar</td></tr>
+          <tr><td>Mínimo para llegar a 0,93</td><td>${fmt(c.Q93, 1)} kvar</td></tr>
+          <tr><td>Para llegar a ${fmt(Number(v.fpObj), 2)}: Qc = P · (tan φ1 − tan φ2)</td><td>${fmt(c.Qc, 1)} kvar</td></tr>
+          ${c.banco ? `<tr><td><b>Banco normalizado</b></td><td><b>${fmt(c.banco, 1)} kvar</b> → cos φ ${fmt(c.fpFinal, 3)}</td></tr>
+          <tr><td>Corriente del banco a ${fmt(v.V || 380, 0)} V</td><td>${fmt(c.In, 1)} A</td></tr>
+          <tr><td>Conductores, protección y desconexión ≥ 135 % de In</td><td>${fmt(c.I135, 1)} A</td></tr>
+          <tr><td>Capacidad por fase (triángulo)</td><td>${fmt(c.Ctri, 0)} µF</td></tr>` : ''}` : ''}
+          </table>
+          ${!P ? '<p class="note">Escribe la potencia (o las horas de funcionamiento) para dimensionar el banco.</p>' : ''}
+          ${c?.escalones ? `<h4>Banco automático sugerido</h4><p>${c.escalones.pasos.length} escalones: ${c.escalones.pasos.map((x) => fmt(x, 1)).join(' + ')} = ${fmt(c.escalones.total, 1)} kvar, con regulador de factor de potencia.</p>` : ''}
+          <ul><li><b>Fijo o automático:</b> un banco fijo sirve si la carga es pareja todo el día o para compensar un motor o el vacío de un transformador. Si la carga cambia, usa uno automático por escalones: un banco fijo grande con poca carga sobrecompensa (cos φ capacitivo) y sube la tensión.</li>
+          <li><b>Con armónicas</b> (variadores, LED, computadores, UPS) usa condensadores con reactancia de desintonía (por ejemplo 7 %) para no entrar en resonancia. Revisa <a href="#/armonicos">Armónicos y neutro</a>.</li>
+          <li>Cada banco lleva protección de sobrecorriente y desconexión omnipolar, resistencias de descarga (75 V en 3 minutos o 50 V en 5) y carcasa a tierra.</li>
+          <li>El recargo es sobre lo facturado del mes y lo calcula la distribuidora con los kWh y kvarh del medidor: confirma en tu boleta.</li></ul>
+          ${ref('RIC N°07, capítulo 6 (6.1.4, 6.2.2, 6.2.4 a 6.2.6): condensadores. Recargo por factor de potencia bajo 0,93 según los decretos tarifarios de distribución (SEC, oficio circular 13190).')}`;
+      },
+    },
+  ];
+}

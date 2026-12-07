@@ -5,7 +5,23 @@ import * as IL from './iluminacion.js';
 import * as TR from './transformador.js';
 import * as CC from './cortocircuito.js';
 import * as MT from './mantenimiento.js';
+import { energiaArco, eppPorEnergia, TIEMPOS_DESPEJE } from './seguridad.js';
 import { circuitoAlumbrado, SECCIONES_MM2 } from './calc.js';
+
+// Bloque de riesgo de arco en un punto, a 455 mm (tablero de BT). Se usa en Cortocircuito en un punto.
+export function arcoTablero(IkkA, U, tri, tArco, fmt = (x, d = 2) => Number(x).toLocaleString('es-CL', { maximumFractionDigits: d })) {
+  const t = Number(tArco);
+  if (!(t > 0) || !(IkkA > 0)) return '';
+  if (!tri) return '<p class="note">⚡ Las ecuaciones de arco del anexo D son para sistemas trifásicos: en un tablero monofásico usa <a href="#/arco-categoria">Categoría de EPP por tabla</a>.</p>';
+  const a = energiaArco({ V: U, Ibf: IkkA, t, D: 455, caja: true });
+  const e = eppPorEnergia(a.E);
+  const afb = a.AFB >= 1000 ? `${fmt(a.AFB / 1000, 2)} m` : `${fmt(a.AFB, 0)} mm`;
+  return `<h4>⚡ Riesgo de arco al abrir el tablero</h4>
+    <table class="kv"><tr><td>Energía incidente a 455 mm</td><td>${fmt(a.E, 2)} cal/cm²</td></tr>
+    <tr><td>Límite de arco</td><td>${afb}</td></tr>
+    <tr><td>Ropa mínima</td><td>${e.ratingMin ? `arc rating ${e.ratingMin} cal/cm²` : e.nivel === 0 ? 'no se exige ropa con arc rating' : 'no trabajar con tensión'}</td></tr></table>
+    <p class="note">Con la Ik máxima y ${fmt(t, 2)} s de despeje. Detalle, EPP y etiqueta en <a href="#/arco-energia">Energía incidente por arco</a>.</p>`;
+}
 
 export function calcsTerreno({ fmt, ok, ref }) {
   const opcRecinto = [...IL.RECINTOS_LUX.map(([id, n, em, , , , g]) => [id, `${n} · ${em} lux${g.startsWith('Vivienda') ? ' (orientativo)' : ''}`]), ['otro', 'Otro: escribo los lux']];
@@ -81,6 +97,7 @@ export function calcsTerreno({ fmt, ok, ref }) {
         { id: 'curva', label: 'Curva del automático del circuito', type: 'seg', options: [['B', 'B'], ['C', 'C'], ['D', 'D']], def: 'C' },
         { id: 'In', label: 'Corriente nominal del automático (A)', def: '16' },
         { id: 'Icu', label: 'Poder de ruptura del automático', type: 'select', options: CC.PODER_RUPTURA.map((x) => [String(x), `${fmt(x, 1)} kA`]), def: '6' },
+        { id: 'tArco', label: 'Riesgo de arco en el tablero: tiempo de despeje de la protección de aguas arriba', type: 'select', options: [['no', 'No calcular'], ...TIEMPOS_DESPEJE.filter(([k]) => k !== 'otro')], def: 'no', hint: 'Opcional. Estima la energía de un arco al abrir el tablero (NFPA 70E, anexo D).' },
       ],
       nota: 'Calcula la corriente de cortocircuito máxima en el tablero (para elegir el poder de ruptura) y la mínima al final del circuito (para que el automático corte en forma instantánea). Es un cálculo simplificado por impedancias; para la memoria completa con varios tramos usa Memoria de cálculo.',
       ejemplo: { origen: 'empalme', sistema: 'tri', U: '380', Ik: '5', L1: '25', S1: '16', mat1: 'cu', L2: '35', S2: '2.5', curva: 'C', In: '16', Icu: '6' },
@@ -105,6 +122,7 @@ export function calcsTerreno({ fmt, ok, ref }) {
           </table>
           ${r.rupturaOk === false ? `<p class="warn">El automático no resiste el cortocircuito del tablero: usa uno de ${sug ? fmt(sug, 1) : 'más de 50'} kA o más, o uno limitador en cascada según la tabla del fabricante.</p>` : ''}
           ${r.magneticoOk === false ? '<p class="warn">La corriente al final del circuito no alcanza para el disparo magnético: el corte lo haría el térmico, lento. Sube la sección, acorta el circuito o usa una curva más baja (C → B). El diferencial sigue protegiendo a las personas.</p>' : ''}
+          ${arcoTablero(r.IkTab, U, tri, v.tArco, fmt)}
           <p class="formula">Z fuente = c · U / (√3 · Ik)<br>Z cable = ρ · L / S + j · 0,08 mΩ/m · L<br>Ik = c · U / (√3 · Z) · Ik mín = 0,95 · U0 / Z bucle</p>
           <p class="note">Máxima con c = 1,05 y conductor frío (ρ 0,018 Cu); mínima con c = 0,95, ida y vuelta y conductor caliente (ρ 0,0225 Cu). La fuente aporta igual impedancia a la falla fase-neutro (transformador Dyn). Valores referenciales: comprueba con la tabla del fabricante del automático.</p>
           ${ref('Las protecciones deben tener la capacidad de ruptura adecuada (RIC N°02, 6.2.15; RIC N°13, 6.1.3.4). Rangos de disparo según IEC 60898-1, como en Protecciones y curvas.')}`;
@@ -237,6 +255,7 @@ export function refsTerreno({ st, save, ref }) {
         <p class="note">📘 ${esc(plan.ref)}</p>
         <div class="actions"><button type="button" id="mp-reset" class="ghost">Empezar otra revisión</button><a class="btn ghost" href="#/termografia">🌡️ Evaluar una termografía</a><a class="btn ghost" href="#/verificacion">📋 Informe con PDF</a></div>
         <h4>Antes de intervenir: las 5 reglas de oro</h4>
+        <p class="note">Hazlo paso a paso con el <a href="#/trabajo-seguro">Checklist de trabajo seguro</a> y revisa el EPP con <a href="#/arco-energia">Energía incidente por arco</a>.</p>
         <ol><li>Abrir todas las fuentes de energía (incluye generadores, FV y UPS).</li><li>Bloquear con candado y etiqueta.</li><li>Verificar ausencia de tensión con un detector de la categoría adecuada, entre fases y fase a tierra.</li><li>Poner a tierra y en cortocircuito.</li><li>Delimitar y señalizar la zona de trabajo.</li></ol>
         <details><summary>Tipos de mantenimiento y cómo armar un plan</summary>
         <table class="grid"><tr><th>Tipo</th><th>Qué es</th><th>Conviene en</th></tr>${MT.TIPOS_MANT.map((t) => `<tr><td><b>${t.nombre}</b></td><td>${t.que}<small class="min">Contra: ${t.contra}</small></td><td>${t.cuando}</td></tr>`).join('')}</table>
@@ -266,5 +285,73 @@ export function refsTerreno({ st, save, ref }) {
         delete s.hechos[s.equipo]; save(); rehacer();
       };
     },
+  }, {
+    id: 'mant-calendario', icon: '📅', titulo: 'Calendario de mantenimiento', sub: 'Avisos de tareas vencidas · RIC N°17',
+    html: () => {
+      const cal = (st()['mant-calendario'] ??= { tareas: [] });
+      const r = MT.resumenCalendario(cal.tareas, hoyISO());
+      const etiqueta = { vencida: ['bad', 'Vencida'], pronto: ['warn', 'Pronto'], 'al-dia': ['ok', 'Al día'], 'sin-fecha': ['warn', 'Sin fecha'] };
+      const fila = (t) => {
+        const [c, txt] = etiqueta[t.estado];
+        const cuando = t.estado === 'sin-fecha' ? 'Anota cuándo se hizo' : t.dias < 0 ? `Venció hace ${-t.dias} día${t.dias === -1 ? '' : 's'} (${fechaCorta(t.prox)})` : t.dias === 0 ? 'Vence hoy' : `Próxima: ${fechaCorta(t.prox)} (en ${t.dias} día${t.dias === 1 ? '' : 's'})`;
+        return `<div class="cal-t" data-id="${t.id}"><div class="cal-h"><b>${esc(t.tarea)}</b><span class="badge ${c}">${txt}</span></div>
+          ${t.equipo ? `<small class="min">${esc(t.equipo)}</small>` : ''}<small>${cuando} · cada ${t.meses} mes${t.meses === 1 ? '' : 'es'}</small>
+          <div class="actions"><button type="button" data-a="hecha">✓ Hecha hoy</button><label class="cal-f"><span>Última vez</span><input type="date" data-a="fecha" value="${esc(t.ultima || '')}"></label><button type="button" class="ghost" data-a="quitar">Quitar</button></div></div>`;
+      };
+      return `<section class="result checklist">
+        <p class="note">Anota cada tarea periódica con su frecuencia y la fecha en que se hizo. La app calcula la próxima y te avisa en el inicio cuando hay tareas vencidas o que vencen en 15 días.</p>
+        <div class="big">${r.vencidas ? `${r.vencidas} vencida${r.vencidas > 1 ? 's' : ''}` : cal.tareas.length ? 'Todo al día' : 'Sin tareas'}${r.pronto ? ` · ${r.pronto} pronto` : ''}</div>
+        ${r.lista.map(fila).join('') || '<p class="placeholder">Agrega tareas con el formulario de abajo o elige una sugerida.</p>'}
+        <h4>Agregar tarea</h4>
+        <form class="calc cal-nueva" onsubmit="return false">
+          <label class="field"><span>Tarea</span><input name="tarea" list="cal-sug" placeholder="Ej: Medir la puesta a tierra" autocomplete="off"><datalist id="cal-sug">${MT.TAREAS_SUGERIDAS.map(([t]) => `<option value="${esc(t)}">`).join('')}</datalist></label>
+          <label class="field"><span>Equipo o lugar (opcional)</span><input name="equipo" placeholder="Ej: TG Edificio A, cliente Pérez" autocomplete="off"></label>
+          <div class="g2"><label class="field"><span>Cada cuántos meses</span><input name="meses" inputmode="numeric" value="12"></label><label class="field"><span>Última vez (opcional)</span><input name="ultima" type="date"></label></div>
+          <div class="actions"><button type="button" data-a="agregar">+ Agregar</button></div>
+        </form>
+        <details><summary>Frecuencias sugeridas</summary><table class="grid"><tr><th>Tarea</th><th>Cada</th><th>Referencia</th></tr>${MT.TAREAS_SUGERIDAS.map(([t, m, rf]) => `<tr><td>${esc(t)}</td><td>${m} mes${m === 1 ? '' : 'es'}</td><td>${esc(rf)}</td></tr>`).join('')}</table>
+        <p class="note">Ajusta según el manual del fabricante, el ambiente y el historial de fallas.</p></details>
+        <div class="actions"><a class="btn ghost" href="#/mant-plan">🔧 Plan de mantenimiento</a><a class="btn ghost" href="#/verificacion">📋 Informe con PDF</a></div>
+        ${ref('RIC N°17, 6.1 (inspecciones con frecuencia programada y registro). RIC N°06, punto 12 y RIC N°08, 6.9 a 6.11.')}</section>`;
+    },
+    despues(app, rehacer) {
+      const el = app.querySelector('section');
+      const cal = st()['mant-calendario'];
+      const tarea = (e) => cal.tareas.find((t) => t.id === e.target.closest('.cal-t')?.dataset.id);
+      el.addEventListener('click', (e) => {
+        const a = e.target.closest('button')?.dataset.a;
+        if (a === 'hecha') { const t = tarea(e); if (t) { t.ultima = hoyISO(); save(); rehacer(); } }
+        if (a === 'quitar') {
+          const b = e.target.closest('button');
+          if (b.dataset.conf !== '1') { b.dataset.conf = '1'; b.textContent = 'Toca otra vez para quitar'; return; }
+          cal.tareas = cal.tareas.filter((t) => t !== tarea(e)); save(); rehacer();
+        }
+        if (a === 'agregar') {
+          const f = el.querySelector('.cal-nueva');
+          const nombre = f.tarea.value.trim();
+          if (!nombre) { f.tarea.focus(); return; }
+          const sug = MT.TAREAS_SUGERIDAS.find(([t]) => t === nombre);
+          const meses = Math.max(1, Math.round(Number(String(f.meses.value).replace(',', '.'))) || sug?.[1] || 12);
+          cal.tareas.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), tarea: nombre.slice(0, 120), equipo: f.equipo.value.trim().slice(0, 80), meses, ultima: f.ultima.value || '' });
+          save(); rehacer();
+        }
+      });
+      el.addEventListener('change', (e) => {
+        if (e.target.dataset.a === 'fecha') { const t = tarea(e); if (t) { t.ultima = e.target.value; save(); rehacer(); } }
+        if (e.target.name === 'tarea') { const sug = MT.TAREAS_SUGERIDAS.find(([t]) => t === e.target.value); if (sug) el.querySelector('.cal-nueva').meses.value = sug[1]; }
+      });
+    },
   }];
+}
+
+const hoyISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const fechaCorta = (iso) => { const [a, m, d] = String(iso).split('-'); return `${d}-${m}-${a}`; };
+// Texto de la tarjeta del inicio: avisa si hay tareas de mantenimiento vencidas o por vencer
+export function subCalendario(state) {
+  const tareas = state['mant-calendario']?.tareas || [];
+  if (!tareas.length) return 'Avisos de tareas vencidas · RIC N°17';
+  const r = MT.resumenCalendario(tareas, hoyISO());
+  if (r.vencidas) return `<span class="warn">⚠️ ${r.vencidas} tarea${r.vencidas > 1 ? 's' : ''} vencida${r.vencidas > 1 ? 's' : ''}</span>`;
+  if (r.pronto) return `<span class="warn">${r.pronto} tarea${r.pronto > 1 ? 's' : ''} vence${r.pronto > 1 ? 'n' : ''} pronto</span>`;
+  return `${tareas.length} tarea${tareas.length > 1 ? 's' : ''} al día`;
 }

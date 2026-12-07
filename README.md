@@ -119,6 +119,29 @@ Pantallas en `calcs-terreno.js`, pruebas en `tests/terreno.test.mjs`.
 
 Cálculo en `sev.js`, pantalla en `sev-ui.js`, pruebas en `tests/sev.test.mjs`.
 
+## Seguridad eléctrica (NFPA 70E 2021 como referencia)
+
+Sección del inicio para trabajar seguro antes de abrir un tablero. En Chile la NFPA 70E no es obligatoria: lo exigible es el RIC N°17 (programa de seguridad eléctrica y 5 reglas de oro, 6.3.2); la app lo aclara en cada pantalla.
+
+- **Energía incidente por arco:** Doughty-Neal (anexo D.3) hasta 600 V, en caja o al aire, y Ralph Lee (D.2) sobre 600 V; fuera de 16 a 50 kA usa el mayor de los dos. Límite de arco a 1,2 cal/cm², ropa con arc rating según la tabla 130.5(G), datos para la etiqueta del tablero (130.5(H)) y tiempos de despeje típicos pasados a 50 Hz.
+- **Categoría de EPP por tabla:** tabla 130.7(C)(15)(a) con sus máximos de corriente y tiempo, reducción por protección limitadora de 200 A o menos y EPP de la tabla 130.7(C)(15)(c).
+- **Distancias de aproximación:** límites limitado y restringido en alterna y continua (tablas 130.4(E)(a) y (b)) y clase de guantes aislantes.
+- **Checklist de trabajo seguro:** planificación, 5 reglas de oro con bloqueo y etiquetado (RIC N°17 6.3.2 y NFPA 70E 120.5), vuelta al servicio, tareas con arco probable (tabla 130.5(C)) y permiso de trabajo energizado.
+- **EPP contra arco y guantes:** categorías 1 a 4, clases de guantes 00 a 4, ropa prohibida y contenido de la etiqueta.
+
+Cálculo en `seguridad.js`, pantallas en `seguridad-ui.js`, pruebas en `tests/seguridad.test.mjs` (comprueban los ejemplos resueltos del anexo D).
+
+- **Permisos y bloqueos:** registro de bloqueo y etiquetado (fuentes, candado por persona con hora, verificación y liberación) y permiso de trabajo energizado (130.2(B)), con firma en pantalla y PDF (`permisos.js`, `permisos-ui.js`, `pdf-permisos.js`).
+- **Riesgo de arco conectado:** Cortocircuito en un punto y la memoria de cálculo (pantalla y PDF) muestran la energía, el límite de arco y la ropa mínima en cada punto si se elige el tiempo de despeje.
+
+## Factor de potencia y mantenimiento
+
+- **Compensación de reactivos:** cos φ medio desde kWh y kvarh de la boleta, recargo de 1 % por cada 0,01 bajo 0,93, costo anual, banco normalizado, escalones del banco automático y circuito al 135 % (RIC N°07, 6.2) (`factor-potencia.js`, `compensacion-ui.js`). Está junto a Balance de fases y Armónicos y neutro.
+- **Calendario de mantenimiento:** tareas periódicas con frecuencia y última fecha; la tarjeta del inicio avisa las vencidas y las que vencen en 15 días (`mantenimiento.js`).
+- **Fotos con marcas y firmas** en los informes de verificación: flechas, círculos, trazos y texto sobre la foto, y firma del instalador y del propietario en el PDF (`lienzo.js`).
+
+Pruebas en `tests/ideas-1-38.test.mjs`.
+
 ## Automatización
 
 Sección propia en el inicio:

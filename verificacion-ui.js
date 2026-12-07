@@ -6,6 +6,7 @@ import { obtenerGPS } from './iviv-ui.js';
 import { generarPDFInforme, nombreArchivoInforme } from './pdf-verificacion.js';
 import { fechaLarga } from './pdf-cotizacion.js';
 import { esNativo, guardarArchivo, compartirArchivo } from './nativo.js';
+import { anotarFoto, pedirFirma } from './lienzo.js';
 
 export const KEY_VERIF = 'ric-verif-v1';
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -218,7 +219,7 @@ function editor(app, inf, ctx) {
     <small class="min">6.2.1: hasta 10 kW, neutralización, general omnipolar, alimentadores con diferencial 300 mA y todos los circuitos con 30 mA. 6.2.2: neutralización, disyuntor omnipolar y protección contra sobretensiones permanentes (UNE-EN 50550) y transitorias (IEC 61643-11) en todos los tableros.</small>
     <section class="result" id="sptev">${sptHTML()}</section>`);
 
-  const fotosHTML = () => `<div class="vf-fotos">${inf.fotos.map((ft, i) => `<figure data-fi="${i}"><img src="${ft.src}" alt=""><input data-ft="texto" value="${esc(ft.texto)}" placeholder="Qué muestra la foto"><button type="button" class="del" data-a="delfoto" aria-label="Quitar foto">✕</button></figure>`).join('')}</div>
+  const fotosHTML = () => `<div class="vf-fotos">${inf.fotos.map((ft, i) => `<figure data-fi="${i}"><img src="${ft.src}" alt=""><input data-ft="texto" value="${esc(ft.texto)}" placeholder="Qué muestra la foto"><button type="button" class="linkbtn" data-a="anotar">✏️ Marcar en la foto</button><button type="button" class="del" data-a="delfoto" aria-label="Quitar foto">✕</button></figure>`).join('')}</div>
     ${inf.fotos.length < MAX_FOTOS ? `<label class="add vf-addfoto">📷 Agregar foto (${inf.fotos.length} de ${MAX_FOTOS})<input type="file" accept="image/*" id="foto" hidden></label>` : `<p class="min">Máximo ${MAX_FOTOS} fotos por informe.</p>`}`;
 
   const render = () => {
@@ -251,6 +252,8 @@ function editor(app, inf, ctx) {
       <h3>Instalador que verifica</h3>
       ${f('inspector.nombre', 'Nombre')}
       <div class="g2">${g('inspector.rut', 'RUT')}${g('inspector.licencia', 'Licencia SEC', 'placeholder="Clase D N° 12345"')}</div>
+      <h3>Firmas</h3>
+      <div class="firmas">${[['inspector', 'Instalador'], ['cliente', 'Propietario o representante']].map(([k, n]) => `<div class="firma-box">${inf.firmas?.[k] ? `<img src="${inf.firmas[k]}" alt="Firma ${n}">` : '<span class="min">Sin firma</span>'}<small>${n}</small><div class="actions"><button type="button" class="ghost" data-a="firmar" data-quien="${k}">✍️ ${inf.firmas?.[k] ? 'Firmar de nuevo' : 'Firmar'}</button>${inf.firmas?.[k] ? `<button type="button" class="ghost" data-a="sinfirma" data-quien="${k}">Quitar</button>` : ''}</div></div>`).join('')}</div>
     </form>
     <div class="actions sticky"><button type="button" data-a="pdf">📄 Descargar PDF</button><button type="button" class="ghost" data-a="share">Compartir</button></div>
     <p id="vfmsg" class="note"></p>
@@ -340,6 +343,17 @@ function editor(app, inf, ctx) {
     if (a === 'addlect') { d.lecturas.push({ punto: '', dist: '', r: '' }); guardar(); keep(); }
     if (a === 'dellect') { d.lecturas.splice(Number(b.closest('.vf-lect').dataset.li), 1); guardar(); keep(); }
     if (a === 'delfoto') { inf.fotos.splice(Number(b.closest('figure').dataset.fi), 1); guardar(); keep(); }
+    if (a === 'anotar') {
+      const ft = inf.fotos[Number(b.closest('figure').dataset.fi)];
+      const nueva = await anotarFoto(ft.src);
+      if (nueva) { const antes = ft.src; ft.src = nueva; if (!guardar()) ft.src = antes; keep(); }
+    }
+    if (a === 'firmar') {
+      const quien = b.dataset.quien;
+      const f = await pedirFirma({ titulo: quien === 'cliente' ? 'Firma del propietario o representante' : 'Firma del instalador' });
+      if (f) { inf.firmas ??= {}; inf.firmas[quien] = f; if (!guardar()) delete inf.firmas[quien]; keep(); }
+    }
+    if (a === 'sinfirma') { delete inf.firmas?.[b.dataset.quien]; guardar(); keep(); }
     if (a === 'gps') {
       msg('Buscando ubicación…');
       const p = await obtenerGPS();

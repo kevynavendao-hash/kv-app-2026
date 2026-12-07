@@ -111,3 +111,49 @@ export function corregirCarga({ dT, Imedida, Inominal }) {
   if (dT == null || !(Imedida > 0 && Inominal > 0)) return null;
   return dT * (Inominal / Imedida) ** 2;
 }
+
+// ---------- Calendario de mantenimiento ----------
+// Cada tarea tiene una frecuencia en meses y la fecha en que se hizo por última vez. Fechas ISO (AAAA-MM-DD).
+export const TAREAS_SUGERIDAS = [
+  ['Guantes aislantes: ensayo dieléctrico', 6, 'NFPA 70E, tabla 130.7(C)(7)(c)'],
+  ['Calibración del instrumento de medición', 12, 'RIC N°06, 12.3 y RIC N°19'],
+  ['Probar diferenciales con el botón de prueba', 6, 'RIC N°05'],
+  ['Medir la resistencia de puesta a tierra', 12, 'RIC N°06, 12.2'],
+  ['Alumbrado de emergencia: prueba de encendido', 1, 'RIC N°08, 6.9'],
+  ['Alumbrado de emergencia: prueba de autonomía', 6, 'RIC N°08, 6.9'],
+  ['Termografía del tablero general', 3, 'RIC N°17, 6.1.3'],
+  ['Reapriete y limpieza del tablero (sin tensión)', 12, 'RIC N°17, 6.1.3'],
+  ['Grupo electrógeno: prueba con carga y transferencia', 1, 'RIC N°08, 8.8'],
+  ['Limpieza de paneles fotovoltaicos', 6, 'RGR N°02'],
+  ['Revisar la etiqueta de arco del tablero', 60, 'NFPA 70E 130.5(H)'],
+];
+
+const aFecha = (iso) => { const [a, m, d] = String(iso || '').split('-').map(Number); return a && m && d ? new Date(Date.UTC(a, m - 1, d)) : null; };
+const aISO = (f) => f.toISOString().slice(0, 10);
+
+// Suma meses sin pasarse del último día del mes (31 ene + 1 mes = 28 o 29 feb)
+export function sumarMeses(iso, meses) {
+  const f = aFecha(iso);
+  if (!f || !(meses > 0)) return null;
+  const dia = f.getUTCDate();
+  const r = new Date(Date.UTC(f.getUTCFullYear(), f.getUTCMonth() + Number(meses), 1));
+  const ultimo = new Date(Date.UTC(r.getUTCFullYear(), r.getUTCMonth() + 1, 0)).getUTCDate();
+  r.setUTCDate(Math.min(dia, ultimo));
+  return aISO(r);
+}
+
+// estado: 'vencida' (pasó la fecha), 'pronto' (faltan `aviso` días o menos), 'al-dia' o 'sin-fecha'
+export function estadoTarea({ ultima, meses }, hoy, aviso = 15) {
+  const prox = sumarMeses(ultima, meses);
+  if (!prox) return { prox: null, dias: null, estado: 'sin-fecha' };
+  const dias = Math.round((aFecha(prox) - aFecha(hoy)) / 86400000);
+  return { prox, dias, estado: dias < 0 ? 'vencida' : dias <= aviso ? 'pronto' : 'al-dia' };
+}
+
+// Ordena por urgencia y cuenta vencidas y próximas
+export function resumenCalendario(tareas = [], hoy, aviso = 15) {
+  const orden = { vencida: 0, 'sin-fecha': 1, pronto: 2, 'al-dia': 3 };
+  const lista = tareas.map((t) => ({ ...t, ...estadoTarea(t, hoy, aviso) }))
+    .sort((a, b) => orden[a.estado] - orden[b.estado] || (a.dias ?? 0) - (b.dias ?? 0));
+  return { lista, vencidas: lista.filter((t) => t.estado === 'vencida').length, pronto: lista.filter((t) => t.estado === 'pronto').length };
+}
