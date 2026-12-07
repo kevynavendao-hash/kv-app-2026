@@ -31,6 +31,7 @@ import { rutaFallasCasa } from './fallas-casa-ui.js';
 import { calcsTerreno, refsTerreno } from './calcs-terreno.js';
 import { calcsProtecciones } from './calcs-protecciones.js';
 import { calcsRespaldo } from './calcs-respaldo.js';
+import { calcsCalidad } from './calcs-calidad.js';
 import { calcsAutomatizacion, refsAutomatizacion } from './automatizacion-ui.js';
 import { calcsFundamentos, refsFundamentos } from './fundamentos-ui.js';
 import { refsTableros } from './tableros-ui.js';
@@ -1339,6 +1340,7 @@ const CALCS = [
   ...calcsTerreno({ fmt, ok, ref }),
   ...calcsProtecciones({ fmt, ok, ref }),
   ...calcsRespaldo({ fmt, ok, ref }),
+  ...calcsCalidad({ fmt, ok, ref }),
   ...calcsAutomatizacion({ fmt, ok, ref }),
   ...calcsFundamentos({ fmt, ok, ref }),
 ];
@@ -1516,7 +1518,8 @@ const SECCIONES_INICIO = [
   { id: 'calculadoras', titulo: '🧮 Calculadoras', grupos: [
     { titulo: 'Básicos', ids: ['basicos', 'ohm'] },
     { titulo: 'Conductores y ductos', ids: ['demanda', 'conductor', 'cableprot', 'caida', 'ducto'] },
-    { titulo: 'Protecciones', ids: ['proteccion', 'cortocircuito', 'selectividad', 'tt', 'aislamiento'] },
+    { titulo: 'Protecciones', ids: ['proteccion', 'cortocircuito', 'selectividad', 'tt', 'dps', 'aislamiento'] },
+    { titulo: 'Tableros y calidad de energía', ids: ['balance-fases', 'armonicos'] },
     { titulo: 'Puesta a tierra · RIC N°06', ids: ['tierra', 'sev', 'paso-contacto'] },
     { titulo: 'Respaldo y emergencia · RIC N°08', ids: ['grupo-electrogeno', 'iluminacion-emergencia'] },
     { titulo: 'Otras instalaciones', ids: ['iluminacion', 'ev-cargador', 'clima'] },

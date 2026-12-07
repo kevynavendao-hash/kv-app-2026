@@ -15,7 +15,7 @@ export const GRUPOS_MANUAL = [
   { titulo: 'Para empezar', ids: ['primeros-pasos', 'ajustes', 'respaldo', 'suscripcion'] },
   { titulo: 'Paso a paso', ids: ['flujo-obra', 'pdf'] },
   { titulo: 'Proyectar', ids: ['instalacion', 'plano', 'instalacion-fv', 'arbol-tableros', 'memoria'] },
-  { titulo: 'Calcular y consultar', ids: ['calculadoras', 'selectividad', 'sev', 'paso-contacto', 'grupo-electrogeno', 'iluminacion-emergencia', 'circuitos', 'historial', 'motores', 'automatizacion', 'normativa'] },
+  { titulo: 'Calcular y consultar', ids: ['calculadoras', 'selectividad', 'sev', 'paso-contacto', 'grupo-electrogeno', 'iluminacion-emergencia', 'calidad', 'circuitos', 'historial', 'motores', 'automatizacion', 'normativa'] },
   { titulo: 'En terreno y ante la SEC', ids: ['terreno', 'informes', 'iviv', 'tramites'] },
   { titulo: 'Mi negocio', ids: ['negocio', 'cotizaciones', 'bodega', 'compras', 'cobros', 'clientes', 'partidas'] },
   { titulo: 'Ayuda', ids: ['problemas'] },
@@ -243,6 +243,21 @@ export const MANUAL = [
       'Con el alto del pictograma calcula hasta qué distancia se identifica la señal de salida (d = 200 · p con luz interna).',
     ])}
     ${ir('iluminacion-emergencia', 'Abrir Alumbrado de emergencia')}`,
+  },
+  {
+    id: 'calidad', icon: '⚖️', titulo: 'Balance de fases, armónicos y DPS', rutas: ['balance-fases', 'armonicos', 'dps'],
+    html: `<p>Tres herramientas para el tablero, en Calculadoras › Tableros y calidad de energía y en Protecciones.</p>
+    ${pasos([
+      '<b>Balance de fases:</b> escribe los circuitos monofásicos con su potencia separados por punto y coma, por ejemplo «Cocina 3500 R; Enchufes 1,5 kW S; Termo 12 A T». La letra final es la fase actual (opcional). La app propone la repartición entre R, S y T con menos desequilibrio, dice qué circuitos cambiar y calcula la corriente del neutro (RIC N°10, 5.1.1.5).',
+      '<b>Armónicos y neutro:</b> con la corriente de fase y el porcentaje de tercer armónico calcula la corriente del neutro (IN = 3 · h3 · Ib), por qué corriente se elige el cable (IEC 60364-5-52, anexo E) y el neutro mínimo del RIC N°03 (6.4).',
+      '<b>Protección contra sobretensiones (DPS):</b> con el esquema de tierra, si hay pararrayos o línea aérea y equipos sensibles, da el tipo de DPS, Iimp, In, Uc, Up, la conexión y la sección de los cables, y avisa cuando el RIC lo exige (RIC N°06, 6.2.2; RIC N°11, 8.3.12).',
+    ])}
+    ${lista([
+      'El RIC no fija un porcentaje de desequilibrio: la app usa 10 % como meta, y puedes cambiarla.',
+      'El tercer armónico se mide con un analizador de redes. Con más de 33 % el neutro lleva casi tanta o más corriente que las fases.',
+      'En TT el DPS va antes del diferencial, conectado 3+1 (fases a neutro y un chispero entre neutro y tierra).',
+    ])}
+    ${ir('balance-fases', 'Abrir Balance de fases')}`,
   },
   {
     id: 'selectividad', icon: '🪜', titulo: 'Selectividad de protecciones', rutas: ['selectividad'],
