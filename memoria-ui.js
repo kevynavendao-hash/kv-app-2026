@@ -4,6 +4,7 @@ import { AMPACIDAD, METODOS, TIPOS_CABLE } from './data.js';
 import { esNativo, guardarArchivo, compartirArchivo } from './nativo.js';
 import { generarPDFMemoria, nombreArchivoMemoria } from './pdf-memoria.js';
 import * as QH from './que-hacer.js';
+import { TIEMPOS_DESPEJE } from './seguridad.js';
 
 const fmt = (x, d = 2) => (x == null || Number.isNaN(x) || !Number.isFinite(x) ? '–' : Number(x).toLocaleString('es-CL', { maximumFractionDigits: d, minimumFractionDigits: 0 }));
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -98,6 +99,7 @@ export function vistaMemoria(host, state, save, setTitle) {
             <p class="tref">Pide la Ik a la distribuidora. En monofásico se usa la tensión fase-neutro y los cables cuentan ida y vuelta.</p>`
           : `<div class="g2">${inp('Tensión de la red MT (kV)', 'cc.Ured')}${inp('Ik de la red MT (kA)', 'cc.Ikred')}${inp('Transformador (kVA)', 'cc.Str')}${inp('Tensión de cortocircuito ucc (%)', 'cc.ucc')}${inp('Pérdidas en el cobre (W)', 'cc.Pcu')}${inp('Tensión secundaria (V)', 'cc.U2')}</div>`}
         ${sel('Factor de tensión c', 'cc.c', [['1.05', '1,05 (Ik máxima, IEC 60909)'], ['1', '1,00']])}
+        ${sel('Riesgo de arco: despeje de la protección de aguas arriba', 'cc.tArco', [['', 'No calcular'], ...TIEMPOS_DESPEJE.filter(([k]) => k !== 'otro')])}
         <h4>Cables ${cc.modo === 'empalme' ? 'desde el empalme' : 'desde el transformador'}</h4>
         ${(cc.tramos || []).map((t, j) => `<div class="item"><div class="rec-h"><input data-p="cc.tramos.${j}.nombre" value="${esc(t.nombre)}" placeholder="Tramo" autocomplete="off"><button type="button" class="del" data-del="cc.tramos.${j}" aria-label="Quitar">✕</button></div>
           <div class="g2 g3c">${inp('L (m)', `cc.tramos.${j}.L`)}${inp('S (mm²)', `cc.tramos.${j}.S`)}${inp('x (mΩ/m)', `cc.tramos.${j}.x`)}</div></div>`).join('')}
@@ -206,6 +208,16 @@ export function vistaMemoria(host, state, save, setTitle) {
       <p class="formula">Qc = P · (tan φ1 − tan φ2)<br>C (triángulo) = Qc / (3 · V² · ω)<br>C (estrella) = Qc / (V² · ω), con ω = 2π · ${fmt(d.f, 0)}</p>
       <p class="note">Potencia instalada (sin factor de demanda): ${fmt(r.Pinst / 1000, 2)} kW y ${fmt(r.Qinst / 1000, 2)} kvar. En motores la potencia es la absorbida (P eje / η), igual que la reactiva.</p>
       ${QH.qhFP({ fp: f.fp, Qc93: f.Qc93, Qc: f.Qc, fpObj: d.fpObj, V: d.V, conBanco: d.banco })}`;
+  }
+
+  function htmlArco() {
+    const a = ultimo.arco;
+    if (!a?.length) return '';
+    const dist = (x) => (x >= 1000 ? `${fmt(x / 1000, 2)} m` : `${fmt(x, 0)} mm`);
+    return `<h4>⚡ Riesgo de arco en cada punto (a 455 mm, despeje ${fmt(a[0].t, 2)} s)</h4>
+      <table class="grid memo-t"><tr><th>Punto</th><th>cal/cm²</th><th>Límite de arco</th><th>Ropa mínima</th></tr>
+      ${a.map((p) => `<tr><td>${esc(p.nombre)}</td><td>${fmt(p.E, 2)}</td><td>${dist(p.AFB)}</td><td>${p.rating ? `${p.rating} cal/cm²` : p.nivel === 0 ? 'Sin arc rating' : 'Desenergizar'}</td></tr>`).join('')}</table>
+      <p class="note">Doughty-Neal o Lee (NFPA 70E, anexo D), como referencia; bajo 16 kA la app toma el mayor de los dos métodos. Son los datos para la etiqueta de cada tablero; revisa el detalle y el EPP en <a href="#/arco-energia">Energía incidente por arco</a>.</p>`;
   }
 
   function htmlCC() {
@@ -344,7 +356,7 @@ export function vistaMemoria(host, state, save, setTitle) {
       if (el) el.innerHTML = htmlTabRes(t);
     });
     const put = (id, html) => { const el = app.querySelector(id); if (el) el.innerHTML = html; };
-    put('#r-fp', htmlFP()); put('#r-cc', htmlCC()); put('#r-bd', htmlBD()); put('#r-ti', htmlTI()); put('#r-res', htmlRes());
+    put('#r-fp', htmlFP()); put('#r-cc', htmlCC() + htmlArco()); put('#r-bd', htmlBD()); put('#r-ti', htmlTI()); put('#r-res', htmlRes());
     // Nombres de tableros en títulos y listas
     m().tableros.forEach((t, i) => {
       const s = app.querySelector(`[data-tn="${i}"]`); if (s) s.textContent = t.nombre || 'Tablero';

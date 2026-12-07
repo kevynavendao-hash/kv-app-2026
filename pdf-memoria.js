@@ -177,6 +177,10 @@ export async function generarPDFMemoria(m, r) {
     p(`Ik3 = c · U2 / (√3 · Z), con c = ${fmt(c.c)}.`, { gris: true });
     kv(c.puntos.map((q) => [q.nombre, `${fmt(q.Ik, 2)} kA`]));
   }
+  if (r.arco?.length) {
+    p(`Riesgo de arco eléctrico en cada punto (NFPA 70E, anexo D, como referencia), a 455 mm y con ${fmt(r.arco[0].t, 2)} s de despeje de la protección de aguas arriba:`, { gris: true });
+    tabla(['Punto', 'cal/cm2', 'Limite de arco', 'Ropa minima'], r.arco.map((q) => [q.nombre, fmt(q.E, 2), q.AFB >= 1000 ? `${fmt(q.AFB / 1000, 2)} m` : `${fmt(q.AFB, 0)} mm`, q.rating ? `${q.rating} cal/cm2` : q.nivel === 0 ? 'Sin arc rating' : 'Desenergizar']), [0.46, 0.14, 0.2, 0.2]);
+  }
 
   // ---------- 6. Canalizaciones y bandeja ----------
   const canal = (m.canalizaciones || []).filter((x) => x.nombre || x.conductor || x.ducto);

@@ -208,6 +208,11 @@ export const MANUAL = [
       'Bajo el resultado aparece la referencia 📘 al pliego y punto que se aplicó.',
       `Con <b>🕘 Guardar en historial</b> lo guardas para abrirlo después con los mismos datos. Ver ${ver('historial', 'Historial')}.`,
     ])}
+    <h3>Calidad de energía</h3>
+    ${lista([
+      '<b>Compensación de reactivos:</b> con los kWh y kvarh de la boleta (o los kW y el cos φ medidos) calcula el cos φ medio, el recargo (1 % por cada 0,01 bajo 0,93), cuánto se paga al año y el banco de condensadores normalizado, con sus escalones si conviene automático y la corriente de sus conductores (135 %, RIC N°07).',
+      '<b>Armónicos y neutro:</b> con la corriente de fase y el % de tercera armónica calcula la corriente del neutro (3 · I3) y la sección del neutro según el RIC N°03 6.4.3 y el RIC N°04 5.3, con y sin filtros.',
+    ])}
     ${tip('En caída de tensión, sección de conductor y conductor vs protección puedes elegir mm² (IEC) o AWG / kcmil.')}`,
   },
   {
@@ -292,20 +297,29 @@ export const MANUAL = [
     <p>Estándares de empalme de cada distribuidora (RIC N°01).</p>`,
   },
   {
-    id: 'terreno', icon: '🔧', titulo: 'Terreno y mantenimiento', inicio: 'terreno', rutas: ['fallas-casa', 'mant-plan', 'termografia'],
+    id: 'terreno', icon: '🔧', titulo: 'Terreno y mantenimiento', inicio: 'terreno', rutas: ['fallas-casa', 'mant-plan', 'mant-calendario', 'termografia'],
     html: `<h3>Fallas domiciliarias</h3>
     <p>Elige el síntoma (salta el diferencial, parte de la casa sin luz, enchufe caliente u olor a quemado, la tensión baja…) y la app te muestra las causas probables, cómo medir con multímetro o pinza, la solución y qué dice el RIC. Empieza siempre por las indicaciones de seguridad.</p>
     <h3>Plan de mantenimiento</h3>
     <p>Rutinas por equipo (tablero, puesta a tierra, emergencia, motor, transformador y FV) con frecuencia y checklist que queda guardado.</p>
+    <h3>Calendario de mantenimiento</h3>
+    <p>Anota cada tarea periódica (ensayo de guantes, medición de tierra, prueba de emergencia, termografía…) con su frecuencia en meses y la fecha en que se hizo. La app calcula la próxima fecha, ordena por urgencia y te avisa en la tarjeta del inicio cuando hay tareas vencidas o que vencen en 15 días. Toca <b>✓ Hecha hoy</b> al terminar una.</p>
     <h3>Termografía</h3>
     <p>Con la diferencia de temperatura que mediste, la app te dice qué tan grave es la falla y qué hacer.</p>
     ${tip(`Los informes con PDF están en ${ver('informes', 'Informes de verificación')} e ${ver('iviv', 'Informe visual IVIV')}.`)}`,
   },
   {
-    id: 'seguridad', icon: '🦺', titulo: 'Seguridad eléctrica (arco y bloqueo)', inicio: 'seguridad', rutas: ['trabajo-seguro', 'arco-energia', 'arco-categoria', 'distancias-aprox', 'epp-arco'],
+    id: 'seguridad', icon: '🦺', titulo: 'Seguridad eléctrica (arco y bloqueo)', inicio: 'seguridad', rutas: ['trabajo-seguro', 'permisos', 'arco-energia', 'arco-categoria', 'distancias-aprox', 'epp-arco'],
     html: `<p>Herramientas para trabajar seguro antes de abrir un tablero: riesgo de choque, riesgo de arco eléctrico, equipo de protección personal (EPP) y el procedimiento de bloqueo. Usan la <b>NFPA 70E 2021</b> como referencia técnica; en Chile lo obligatorio es el <b>RIC N°17</b> (programa de seguridad eléctrica y 5 reglas de oro) y la normativa de prevención de riesgos.</p>
     <h3>Checklist de trabajo seguro</h3>
     <p>Planificación, las 5 reglas de oro con bloqueo y etiquetado (candado y tarjeta) y la vuelta al servicio. Queda guardado mientras trabajas. Incluye en qué tareas es probable un arco y cuándo se permite trabajar con tensión.</p>
+    <h3>Permisos y bloqueos</h3>
+    ${pasos([
+      'Toca <b>+ Nuevo: Registro de bloqueo y etiquetado</b> (o <b>Permiso de trabajo energizado</b> si es la excepción de trabajar con tensión).',
+      'Bloqueo: anota cada fuente con su punto de aislamiento y candado, marca la verificación de ausencia de tensión y agrega a cada persona con su candado. <b>🕘 Poner ahora</b> y <b>Retirar ahora</b> anotan la hora.',
+      'Permiso energizado: justificación, trabajo, riesgo de choque (la app pone los límites con la tensión), riesgo de arco, EPP (<b>Escribir el EPP sugerido</b> lo llena), restricción de acceso y charla previa.',
+      'Firma con el dedo y descarga el PDF. Abajo la app te dice qué falta para que quede completo.',
+    ])}
     <h3>Energía incidente por arco</h3>
     ${pasos([
       'Escribe la tensión y la <b>corriente de cortocircuito</b> en el punto (puedes sacarla de Calculadoras › Cortocircuito en un punto).',
@@ -322,6 +336,7 @@ export const MANUAL = [
     <p>Límite limitado y restringido por riesgo de choque, en alterna o continua, y la clase de guantes aislantes.</p>
     <h3>EPP contra arco y guantes</h3>
     <p>Tabla de categorías, clases de guantes, ropa que no se puede usar y qué debe decir la etiqueta del tablero.</p>
+    <p>El riesgo de arco también aparece en <b>Cortocircuito en un punto</b> y en la sección de cortocircuito de la <b>Memoria de cálculo</b> (una fila por tablero, también en el PDF) si eliges el tiempo de despeje.</p>
     ${tip('Primero siempre se busca desenergizar. Estos cálculos son estimaciones: en salas eléctricas, celdas de media tensión o industrias pide un estudio de arco formal (IEEE 1584).')}`,
   },
   {
@@ -356,8 +371,9 @@ export const MANUAL = [
       'Completa los datos de la instalación, del instalador y del instrumento (con su fecha de calibración). Con <b>📍 Usar mi ubicación (UTM)</b> se llenan las coordenadas.',
       'Recorre el <b>Checklist</b>: marca cada punto como Cumple, No cumple (con observación) o No aplica. <b>Marcar los pendientes de esta sección como Cumple</b> ahorra toques.',
       'Ingresa las <b>mediciones</b> con <b>+ Agregar circuito</b>, <b>+ Agregar lectura</b> o <b>+ Agregar string</b>. La app compara con el valor exigido y lo marca en verde o rojo.',
-      'Agrega hasta 8 fotos.',
+      'Agrega hasta 8 fotos. Con <b>✏️ Marcar en la foto</b> dibujas flechas, círculos, trazos o texto para mostrar la falla (por ejemplo, el borne suelto); <b>↶ Deshacer</b> quita la última marca.',
       'Toca <b>Escribir conclusión sugerida</b> y corrígela si hace falta.',
+      'En <b>Firmas</b>, el instalador y el propietario firman con el dedo: la firma sale sobre la línea del PDF.',
       'Toca <b>📄 Descargar PDF</b> o <b>Compartir</b>.',
     ])}
     ${lista([

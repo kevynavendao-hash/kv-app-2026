@@ -28,11 +28,13 @@ import { rutaPartidas } from './partidas-ui.js';
 import { rutaComandos } from './comandos-ui.js';
 import { rutaIVIV } from './iviv-ui.js';
 import { rutaFallasCasa } from './fallas-casa-ui.js';
-import { calcsTerreno, refsTerreno } from './calcs-terreno.js';
+import { calcsTerreno, refsTerreno, subCalendario } from './calcs-terreno.js';
 import { calcsAutomatizacion, refsAutomatizacion } from './automatizacion-ui.js';
 import { calcsFundamentos, refsFundamentos } from './fundamentos-ui.js';
 import { refsTableros } from './tableros-ui.js';
 import { calcsSeguridad, refsSeguridad } from './seguridad-ui.js';
+import { calcsCalidad } from './calidad-ui.js';
+import { rutaPermisos } from './permisos-ui.js';
 import { vistaManual, seccionAyuda } from './manual.js';
 import { vistaSEV } from './sev-ui.js';
 import { vistaAlumbrado, vistaNormaAplica, vistaEmpalmes, vistaCatastrofe, vistaDeclarar, vistaConexionNB } from './guias-ui.js';
@@ -1336,6 +1338,7 @@ const CALCS = [
   ...calcsAutomatizacion({ fmt, ok, ref }),
   ...calcsFundamentos({ fmt, ok, ref }),
   ...calcsSeguridad({ fmt, ok, ref }),
+  ...calcsCalidad({ fmt, ok, ref }),
 ];
 
 // ---------- Referencias rápidas (tablas sin datos que ingresar) ----------
@@ -1492,6 +1495,7 @@ const PANTALLAS = [
   { id: 'declarar', icon: '🗂️', titulo: 'Preparar TE1 a TE4', sub: 'Preguntas, adjuntos y checklist SEC' },
   { id: 'conexion-nb', icon: '🔆', titulo: 'Conexión net billing', sub: 'SI, SC, plazos y expeditivo · Ley 21.118' },
   { id: 'alumbrado', icon: '🛣️', titulo: 'Alumbrado público', sub: 'Clases, lux y memoria TE2 · DS 2 y 51' },
+  { id: 'permisos', icon: '📝', titulo: 'Permisos y bloqueos', sub: 'Registro de bloqueo y permiso energizado, con firma y PDF' },
   { id: 'catastrofe', icon: '🔥', titulo: 'Catástrofe Ñuble y Biobío', sub: 'Procedimiento de excepción 2026' },
   { id: 'preguntas', icon: '💬', titulo: 'Preguntas RIC', sub: 'Escribe una duda y ve el punto del pliego' },
   { id: 'biblioteca', icon: '📚', titulo: 'Biblioteca', sub: 'Pliegos, DS 8, manuales y guías' },
@@ -1514,6 +1518,7 @@ const SECCIONES_INICIO = [
     { titulo: 'Conductores y ductos', ids: ['caida', 'conductor', 'cableprot', 'demanda', 'ducto'] },
     { titulo: 'Protecciones y tierra', ids: ['proteccion', 'cortocircuito', 'tt', 'tierra', 'aislamiento'] },
     { titulo: 'Iluminación · RIC N°10', ids: ['iluminacion'] },
+    { titulo: 'Calidad de energía', ids: ['compensacion', 'armonicos'] },
     { titulo: 'Solar y baterías · RGR N°02 y N°06', ids: ['fv-paneles', 'fv-angulo', 'fv-caida', 'fv-prot', 'fv-inversor', 'bess', 'bess-plomo'] },
     { titulo: 'Autos eléctricos · RIC N°15', ids: ['ev-cargador'] },
     { titulo: 'Referencias rápidas', ids: ['ip', 'colores', 'awg', 'tuberias', 'clima'] },
@@ -1525,15 +1530,15 @@ const SECCIONES_INICIO = [
     { titulo: 'PLC y comunicaciones', ids: ['plc', 'redes-ip', 'redes'] },
     { titulo: 'Neumática e hidráulica', ids: ['cilindros', 'neumatica'] },
   ] },
-  { id: 'terreno', titulo: '📋 Terreno y verificación', ids: ['fallas-casa', 'verificacion', 'sev', 'iviv', 'mant-plan', 'termografia'] },
-  { id: 'seguridad', titulo: '🦺 Seguridad eléctrica', ids: ['trabajo-seguro', 'arco-energia', 'arco-categoria', 'distancias-aprox', 'epp-arco'] },
+  { id: 'terreno', titulo: '📋 Terreno y verificación', ids: ['fallas-casa', 'verificacion', 'sev', 'iviv', 'mant-plan', 'mant-calendario', 'termografia'] },
+  { id: 'seguridad', titulo: '🦺 Seguridad eléctrica', ids: ['trabajo-seguro', 'permisos', 'arco-energia', 'arco-categoria', 'distancias-aprox', 'epp-arco'] },
   { id: 'tramites', titulo: '📜 Trámites SEC', ids: ['declarar', 'ev-te6', 'conexion-nb', 'alumbrado', 'catastrofe'] },
   { id: 'normativa', titulo: '📚 Normativa', ids: ['preguntas', 'biblioteca', 'norma-aplica', 'empalmes'] },
   { id: 'negocio', titulo: '💼 Mi negocio', ids: ['cotizaciones', 'partidas', 'clientes', 'cobros', 'compras', 'bodega'] },
 ];
 const ABIERTAS = 'inicio-abiertas';
 const abiertas = () => { try { return JSON.parse(localStorage.getItem(ABIERTAS)) || ['proyectar']; } catch { return ['proyectar']; } };
-const tile = (c) => `<a class="tile" href="#/${c.id}"><span class="ic">${c.icon}</span><b>${c.titulo}</b><small>${c.id === 'bodega' ? subBodega() : c.id === 'compras' ? subCompras() : c.sub}</small></a>`;
+const tile = (c) => `<a class="tile" href="#/${c.id}"><span class="ic">${c.icon}</span><b>${c.titulo}</b><small>${c.id === 'bodega' ? subBodega() : c.id === 'compras' ? subCompras() : c.id === 'mant-calendario' ? subCalendario(state) : c.sub}</small></a>`;
 // La tarjeta de Bodega avisa si hay materiales con stock bajo (solo con la bodega activa)
 function subBodega() {
   const b = leerBodega();
@@ -1788,6 +1793,7 @@ function route() {
   else if (id === 'norma-aplica') { $('#back').hidden = false; vistaNormaAplica(app, setTitle); }
   else if (id === 'empalmes') { $('#back').hidden = false; vistaEmpalmes(app, setTitle); }
   else if (id === 'catastrofe') { $('#back').hidden = false; vistaCatastrofe(app, setTitle); }
+  else if (id === 'permisos' || id.startsWith('permisos/')) { $('#back').hidden = false; rutaPermisos(app, id.split('/')[1], { setTitle }, params); }
   else if (id.startsWith('verificacion')) { $('#back').hidden = false; rutaVerificacion(app, id.split('/')[1], { setTitle }, params); }
   else if (id === 'preguntas') { $('#back').hidden = false; vistaBuscador(app, setTitle, { q: params.get('q') || '', pliego: params.get('p') }); }
   else if (id === 'biblioteca') { $('#back').hidden = false; vistaBiblioteca(app, setTitle); }
@@ -1818,6 +1824,7 @@ function atras() {
   if (/^#\/compras\/./.test(h)) return '#/compras';
   if (/^#\/partidas\/./.test(h)) return '#/partidas';
   if (/^#\/verificacion\/./.test(h)) return '#/verificacion';
+  if (/^#\/permisos\/./.test(h)) return '#/permisos';
   if (/^#\/iviv\/./.test(h)) return '#/iviv';
   if (/^#\/fallas-casa\/./.test(h)) return '#/fallas-casa';
   if (/^#\/comandos\/./.test(h)) return '#/comandos';

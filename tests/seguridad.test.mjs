@@ -101,9 +101,9 @@ test('pantallas: calculan con su ejemplo y avisan que la NFPA 70E es referencia'
 
 test('la sección está en el inicio, el manual y el modo sin conexión', () => {
   const app = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
-  assert.match(app, /\{ id: 'seguridad', titulo: '🦺 Seguridad eléctrica', ids: \['trabajo-seguro', 'arco-energia', 'arco-categoria', 'distancias-aprox', 'epp-arco'\] \}/);
+  assert.match(app, /\{ id: 'seguridad', titulo: '🦺 Seguridad eléctrica', ids: \['trabajo-seguro', 'permisos', 'arco-energia', 'arco-categoria', 'distancias-aprox', 'epp-arco'\] \}/);
   const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   assert.ok(sw.includes("'./seguridad.js'") && sw.includes("'./seguridad-ui.js'"));
-  for (const id of ['trabajo-seguro', 'arco-energia', 'arco-categoria', 'distancias-aprox', 'epp-arco']) assert.equal(seccionAyuda(id, 'seguridad'), 'seguridad', id);
+  for (const id of ['trabajo-seguro', 'permisos', 'arco-energia', 'arco-categoria', 'distancias-aprox', 'epp-arco']) assert.equal(seccionAyuda(id, 'seguridad'), 'seguridad', id);
   assert.equal(buscarManual('arco electrico')[0]?.id, 'seguridad');
 });

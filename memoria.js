@@ -2,6 +2,7 @@
 // Cuadro de cargas, factor de potencia, alimentadores (RIC N°04), caída de tensión (RIC N°03),
 // cortocircuito, bandeja (RIC N°04, 7.7.9) y malla de puesta a tierra (RIC N°06).
 // Funciones puras, sin interfaz, para poder probarlas.
+import { energiaArco, eppPorEnergia } from './seguridad.js';
 import { SECCIONES, AWG, AMPACIDAD, factorFt } from './data.js';
 import { textoParte } from './instalacion.js';
 
@@ -193,7 +194,7 @@ export function cortocircuito({ Ured = 12, Ikred = 10, Str = 630, ucc = 4, Pcu =
     return { nombre: t.nombre || 'Tramo', L, S: s, x, R: Rc, X: Xc };
   });
   const Z = Math.hypot(R, X);
-  return { Skred, Xred, Rred, Zt, I2, Rt, Xt, cables, R, X, Z, Ik3: Ik(R, X), puntos, c };
+  return { Skred, Xred, Rred, Zt, I2, Rt, Xt, cables, R, X, Z, Ik3: Ik(R, X), puntos, c, U2 };
 }
 
 // Desde la Ik que informa la distribuidora en el empalme: Z aguas arriba = c·U / (k·Ik), con k = √3 en trifásico
@@ -214,6 +215,18 @@ export function cortocircuitoEmpalme({ Ik = 5, U = 380, tri = true, c = 1.05, tr
     return { nombre: t.nombre || 'Tramo', L, S: s, x, R: Rc, X: Xc };
   });
   return { modo: 'empalme', IkEmp: Ik, Zup, U, tri, cables, R, X, Z: Math.hypot(R, X), Ik3: IkDe(R, X), puntos, c };
+}
+
+// ---------- Riesgo de arco en cada punto (NFPA 70E, anexo D, como referencia) ----------
+// Con la Ik de cada punto, el tiempo de despeje t (s) y 455 mm de distancia de trabajo (tablero de BT).
+// Solo para cortocircuito trifásico: las ecuaciones del anexo D son para arcos trifásicos.
+export function arcoPuntos(cc, t) {
+  if (!cc || !(t > 0) || cc.tri === false) return null;
+  const U = cc.modo === 'empalme' ? cc.U : (cc.U2 ?? 400);
+  return cc.puntos.filter((q) => q.Ik > 0).map((q) => {
+    const a = energiaArco({ V: U, Ibf: q.Ik, t, D: 455, caja: true });
+    return { nombre: q.nombre, Ik: q.Ik, E: a.E, AFB: a.AFB, rating: eppPorEnergia(a.E).ratingMin, nivel: eppPorEnergia(a.E).nivel, U, t };
+  });
 }
 
 // ---------- Bandeja portaconductores (RIC N°04, 7.7.9: hasta 40 % del área útil) ----------
@@ -472,7 +485,8 @@ export function calcularMemoria(m = {}) {
   }
   const bd = m.bandeja && n(m.bandeja.ancho) > 0 ? bandeja(m.bandeja) : null;
   const ti = tierra(m.tierra || {}, cc?.Ik3 ?? null);
-  return { tab, cc, bd, ti };
+  const arco = cc ? arcoPuntos(cc, n(ccIn.tArco)) : null;
+  return { tab, cc, bd, ti, arco };
 }
 
 // ---------- Desde "Nueva instalación" ----------

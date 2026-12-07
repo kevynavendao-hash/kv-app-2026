@@ -11,6 +11,7 @@ export const CLAVES = {
   'ric-partidas-v1': 'Cotizador por partidas: tus precios y los últimos datos ingresados',
   'ric-bodega-v1': 'Bodega: materiales, stock y movimientos',
   'ric-compras-v1': 'Facturas de compra: proveedores, montos y detalle (sin las fotos)',
+  'ric-permisos-v1': 'Permisos de trabajo energizado y registros de bloqueo, con sus firmas',
 };
 export const FORMATO = 'calculadoras-ric-respaldo';
 const PREVIO = 'ric-respaldo-previo'; // copia de los datos que había antes de restaurar, para deshacer

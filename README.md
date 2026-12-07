@@ -123,6 +123,18 @@ Sección del inicio para trabajar seguro antes de abrir un tablero. En Chile la 
 
 Cálculo en `seguridad.js`, pantallas en `seguridad-ui.js`, pruebas en `tests/seguridad.test.mjs` (comprueban los ejemplos resueltos del anexo D).
 
+- **Permisos y bloqueos:** registro de bloqueo y etiquetado (fuentes, candado por persona con hora, verificación y liberación) y permiso de trabajo energizado (130.2(B)), con firma en pantalla y PDF (`permisos.js`, `permisos-ui.js`, `pdf-permisos.js`).
+- **Riesgo de arco conectado:** Cortocircuito en un punto y la memoria de cálculo (pantalla y PDF) muestran la energía, el límite de arco y la ropa mínima en cada punto si se elige el tiempo de despeje.
+
+## Calidad de energía y mantenimiento
+
+- **Compensación de reactivos:** cos φ medio desde kWh y kvarh de la boleta, recargo de 1 % por cada 0,01 bajo 0,93, costo anual, banco normalizado, escalones del banco automático y circuito al 135 % (RIC N°07, 6.2).
+- **Armónicos y neutro:** IN = 3 · I3, factores de IEC 60364-5-52 anexo E y sección del neutro según RIC N°03 6.4.3 y RIC N°04 5.3 (`calidad.js`, `calidad-ui.js`).
+- **Calendario de mantenimiento:** tareas periódicas con frecuencia y última fecha; la tarjeta del inicio avisa las vencidas y las que vencen en 15 días (`mantenimiento.js`).
+- **Fotos con marcas y firmas** en los informes de verificación: flechas, círculos, trazos y texto sobre la foto, y firma del instalador y del propietario en el PDF (`lienzo.js`).
+
+Pruebas en `tests/ideas-1-38.test.mjs`.
+
 ## Automatización
 
 Sección propia en el inicio:
