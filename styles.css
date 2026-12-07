@@ -465,3 +465,11 @@ html .sec-inicio>summary .grupo-h{margin:0;flex:1}
 .que-hacer .qh-pasos{margin:4px 0 0;padding-left:20px}
 .que-hacer .qh-pasos li{margin:4px 0}
 .que-hacer .qh-ref{margin:8px 0 0;font-size:12.5px;color:var(--pri)}
+/* Ficha de la instalación del cliente */
+.ficha-g{border:1px dashed var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}
+.ficha-g .chk{font-size:14px;align-items:flex-start}.ficha-g .chk input{flex:none;margin-top:1px}
+.ficha-g .g2{margin-bottom:10px}
+.ficha-prox{margin:6px 0 10px}.ficha-prox>small{display:block;font-weight:600;color:var(--mute);margin-bottom:4px}
+.ficha-chips{display:flex;flex-wrap:wrap;gap:5px}.ficha-chips .est{font-size:12.5px}
+.ficha-m{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;margin-bottom:8px}
+.ficha-m p{margin:6px 0}.ficha-m .chips{margin-top:6px}.ficha-m .actions{margin-top:6px;justify-content:flex-end}.ficha-m .actions button{flex:none;padding:6px 12px;font-size:13px}

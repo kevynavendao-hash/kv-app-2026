@@ -11,6 +11,7 @@ import { paramsDesdeEstado } from './asistente.js';
 import { generarPDF, nombreArchivo, fechaLarga, sumarDias } from './pdf-cotizacion.js';
 import { esNativo, guardarArchivo, compartirArchivo, abrirExterno } from './nativo.js';
 import { obrasDeCliente, obraDeCotizacion } from './cobros-ui.js';
+import { montarSeccionesFicha, avisosHTML } from './ficha-ui.js';
 import { sincronizar, revisarCotizacion, textoCambios, porDesc, nivel } from './bodega.js';
 import { leerBodega, guardarBodega, cantTxt } from './bodega-ui.js';
 
@@ -799,6 +800,7 @@ function listaClientes(app, ctx) {
   app.replaceChildren(host);
   host.innerHTML = `<div class="actions"><a class="btn" href="#/clientes/nuevo">+ Nuevo cliente</a></div>
     <div id="climp"></div>
+    ${avisosHTML(db.clientes)}
     <label class="field"><span>Buscar</span><input id="clq" type="search" placeholder="Nombre, RUT, comuna o teléfono" autocomplete="off"></label>
     <section id="cllista"></section>
     <p class="disclaimer">Los clientes se guardan solo en este teléfono, junto con tus cotizaciones.</p>`;
@@ -870,9 +872,11 @@ function fichaCliente(app, k, ctx) {
     <h3>Cobros</h3>
     <section>${obrasHTML()}</section>
     <div class="actions"><a class="btn ghost" href="#/cobros/nueva?cliente=${k.id}">+ Nueva obra para cobrar</a><a class="btn ghost" href="#/verificacion/nueva?tipo=inicial&cliente=${k.id}">📋 Informe de verificación</a></div>
+    <div id="clficha"></div>
     <div class="actions"><button type="button" id="cldel" class="ghost danger">${confirmar ? 'Toca de nuevo para eliminar' : 'Eliminar cliente'}</button></div>
     <p class="min">Al eliminar el cliente, sus cotizaciones se mantienen.</p>`;
     chk();
+    montarSeccionesFicha(host.querySelector('#clficha'), { k, state: ctx.state, save: ctx.save || (() => {}), guardar });
   };
   const chk = () => { const el = host.querySelector('#clrut'); if (el) el.textContent = k.rut ? (validarRut(k.rut) ? '✓ RUT válido' : '✗ RUT no válido') : ''; };
   host.addEventListener('input', (e) => {

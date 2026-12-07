@@ -4,6 +4,7 @@ import { AMPACIDAD, METODOS, TIPOS_CABLE } from './data.js';
 import { esNativo, guardarArchivo, compartirArchivo } from './nativo.js';
 import { generarPDFMemoria, nombreArchivoMemoria } from './pdf-memoria.js';
 import * as QH from './que-hacer.js';
+import { montarGuardarFicha } from './ficha-ui.js';
 
 const fmt = (x, d = 2) => (x == null || Number.isNaN(x) || !Number.isFinite(x) ? '–' : Number(x).toLocaleString('es-CL', { maximumFractionDigits: d, minimumFractionDigits: 0 }));
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -142,10 +143,16 @@ export function vistaMemoria(host, state, save, setTitle) {
       ${det('res', 'Resumen y PDF', `<div class="result memo-r" id="r-res"></div>
         <p class="aviso-ref">⚠️ Antes de generar el PDF, revisa los datos y resultados: la app puede tener errores y el documento lo firmas tú.</p>
         <div class="actions"><button type="button" id="mm-pdf">Guardar PDF</button><button type="button" id="mm-share" class="ghost">Compartir</button></div>
-        <p class="note" id="mm-msg"></p>`)}
+        <p class="note" id="mm-msg"></p>
+        <div id="mm-ficha"></div>`)}
       <p class="disclaimer">Herramienta de apoyo. Revisa los valores contra el pliego vigente y los datos de placa de cada equipo.</p>
     </div>`;
     window.scrollTo(0, y);
+    montarGuardarFicha(app.querySelector('#mm-ficha'), {
+      state, save, tipo: 'memoria', datos: () => m(), sugerido: () => m().info?.cliente,
+      titulo: () => `Memoria${m().info?.proyecto ? `: ${m().info.proyecto}` : ' de cálculo'}`,
+      resumen: () => { const P = ultimo?.tab?.P; return P > 0 ? `${fmt(P / 1000, 1)} kW de demanda` : ''; },
+    });
     actualizar();
   }
 

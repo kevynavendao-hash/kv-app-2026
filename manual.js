@@ -467,7 +467,7 @@ export const MANUAL = [
     ${lista([
       `${ver('cotizaciones', 'Cotizaciones')}: arma presupuestos con PDF.`,
       `${ver('partidas', '¿Cuánto cobrar?')}: precio por partidas con lo que exige el RIC.`,
-      `${ver('clientes', 'Clientes')}: contactos con sus cotizaciones.`,
+      `${ver('clientes', 'Clientes')}: contactos con sus cotizaciones y el historial de su instalación (mantenciones, memorias e informes).`,
       `${ver('cobros', 'Cobros')}: lo que te deben por obra.`,
       `${ver('compras', 'Facturas de compra')}: lo que compras, escaneando la factura.`,
       `${ver('bodega', 'Bodega')}: stock de materiales.`,
@@ -550,7 +550,16 @@ export const MANUAL = [
   {
     id: 'clientes', icon: '👥', titulo: 'Clientes', rutas: ['clientes'],
     html: `<p>Lista de tus clientes con su contacto y sus cotizaciones. Desde la ficha puedes <b>📞 Llamar</b>, escribir por <b>WhatsApp</b> o <b>✉️ Correo</b>, anotar notas y crear <b>+ Nueva cotización para este cliente</b>.</p>
-    <p>Se agregan con <b>+ Nuevo cliente</b> o desde una cotización.</p>
+    <p>Se agregan con <b>+ Nuevo cliente</b>, desde una cotización o al guardar algo en su ficha.</p>
+    <h3>Historial de la instalación</h3>
+    <p>La ficha de cada cliente junta todo lo de su instalación:</p>
+    ${lista([
+      '<b>Cotizaciones y cobros</b> del cliente.',
+      '<b>🔧 Mantenciones:</b> toca <b>+ Registrar mantención</b>, elige el equipo (tablero, puesta a tierra, emergencia, motor, transformador o fotovoltaico), marca las tareas hechas de su rutina y anota la resistencia de tierra, la aislación y el disparo del diferencial. La app compara cada medición con la anterior, avisa si la tierra subió más de 20 % o la aislación quedó bajo 0,5 MΩ, y propone la fecha de la próxima (RIC N°17, 6.1.3; RIC N°06, 12.3; RIC N°08, 6.9).',
+      '<b>📁 Memorias, sondeos y cálculos:</b> en la memoria de cálculo, el SEV o cualquier calculadora toca <b>📁 Guardar en la ficha de un cliente</b>. Queda una copia con la fecha; tócala en la ficha para volver a abrirla.',
+      '<b>📋 Informes</b> de verificación e IVIV hechos para el cliente.',
+    ])}
+    <p>Las mantenciones vencidas o de los próximos 30 días aparecen arriba en la lista de clientes. Todo entra en el ${ver('respaldo', 'respaldo')}.</p>
     ${ir('clientes', 'Abrir Clientes')}`,
   },
   {

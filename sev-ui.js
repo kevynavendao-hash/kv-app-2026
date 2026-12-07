@@ -5,6 +5,7 @@ import * as S from './sev.js';
 import { memoriaVacia } from './memoria.js';
 import { esNativo, guardarArchivo, compartirArchivo } from './nativo.js';
 import { generarPDFSEV, nombreArchivoSEV } from './pdf-sev.js';
+import { montarGuardarFicha } from './ficha-ui.js';
 
 const fmt = (x, d = 2) => (x == null || Number.isNaN(x) ? '–' : x === Infinity ? '∞' : Number(x).toLocaleString('es-CL', { maximumFractionDigits: d, minimumFractionDigits: 0 }));
 // Cifras significativas para resistividades y espesores que van de 0,1 a 10.000
@@ -243,7 +244,7 @@ export function vistaSEV(host, state, save, setTitle) {
       <p class="tref">Incluye el tipo de curva y la curva patrón que corresponde, el gráfico bilogarítmico con las mediciones, la curva ajustada${p.ver && mejor ? ' y la curva patrón' : ''}, las capas, la resistividad equivalente y la tabla de mediciones.</p>
       <details><summary>Datos del informe (opcional)</summary><div class="g2">${inp('Proyecto', 'info.proyecto', i.proyecto, { txt: true })}${inp('Lugar', 'info.lugar', i.lugar, { txt: true })}${inp('Coordenadas', 'info.coordenadas', i.coordenadas, { txt: true })}<label><span>Fecha de la medición</span><input type="date" data-p="info.fecha" value="${esc(i.fecha)}"></label>${inp('Medido por', 'info.operador', i.operador, { txt: true })}${inp('Instrumento', 'info.instrumento', i.instrumento, { txt: true, ph: 'Marca, modelo y calibración' })}</div>
         <label><span>Observaciones</span><textarea data-p="info.obs" rows="3" style="width:100%">${esc(i.obs)}</textarea></label></details>
-      <div class="actions"><button type="button" data-act="pdf">Guardar PDF</button><button type="button" class="ghost" data-act="pdf-share">Compartir</button></div><p class="note" id="sev-msg"></p>` : '';
+      <div class="actions"><button type="button" data-act="pdf">Guardar PDF</button><button type="button" class="ghost" data-act="pdf-share">Compartir</button></div><p class="note" id="sev-msg"></p><div id="sev-ficha"></div>` : '';
     const hidro = capas ? `<h4>Uso académico e hidrogeológico</h4>
       <label class="chk"><input type="checkbox" data-chk="hidro" ${s.hidro ? 'checked' : ''}> Mostrar el posible material de cada capa</label>
       <details><summary>Cómo interpretar un SEV para buscar agua</summary><ul>
@@ -274,6 +275,11 @@ export function vistaSEV(host, state, save, setTitle) {
       <h4>Ajuste por mínimos cuadrados</h4>${segCapas}${res}${editor}${patron}${malla}${hidro}${informe}
       ${ref('RIC N°06, 8.12 y anexo 6.6 (Schlumberger o Wenner, alas de hasta 100 m). Curvas patrón: Orellana y Mooney, 1966. Modelo directo por filtro lineal (Ghosh, 1971).')}
       <p class="aviso-ref">⚠️ Resultado referencial: la interpretación de un SEV no es única. Compruébala con otro sondeo o con un sondaje.</p></section>` : ''}`;
+    montarGuardarFicha(app.querySelector('#sev-ficha'), {
+      state, save, tipo: 'sev', datos: () => st(),
+      titulo: () => { const i = st().info || {}; return `SEV${i.proyecto ? `: ${i.proyecto}` : ''}${i.lugar ? ` · ${i.lugar}` : ''}`; },
+      resumen: () => (ultimo?.eq?.rhoEq ? `ρeq ${sig(ultimo.eq.rhoEq)} Ω·m · ${datos.length} lecturas` : `${datos.length} lecturas`),
+    });
   }
 
   const guardar = () => save();

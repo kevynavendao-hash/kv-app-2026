@@ -11,6 +11,7 @@ import * as REF from './referencias.js';
 import * as QH from './que-hacer.js';
 import { vistaBiblioteca } from './biblioteca.js';
 import { vistaHistorial, guardarEnHistorial, detalleDatos } from './historial.js';
+import { montarGuardarFicha } from './ficha-ui.js';
 import { rutaClientes } from './cotizaciones.js';
 import { vistaFV } from './fv-ui.js';
 import { vistaRespaldo } from './respaldo.js';
@@ -1679,7 +1680,8 @@ function view(calc) {
       <div class="actions"><button type="button" id="ej">Cargar ejemplo</button><button type="button" id="clr" class="ghost">Limpiar</button></div>
     </form>
     <section id="res" class="result"></section>
-    <div class="actions"><button type="button" id="hguardar" class="ghost" hidden>🕘 Guardar en historial</button></div>`;
+    <div class="actions"><button type="button" id="hguardar" class="ghost" hidden>🕘 Guardar en historial</button></div>
+    <div id="hficha" hidden></div>`;
   const form = $('form', app);
   form.addEventListener('input', (e) => {
     if (e.target.tagName === 'SELECT' || !e.target.name) return;
@@ -1738,6 +1740,11 @@ function view(calc) {
     e.target.textContent = '✓ Guardado. Velo en el historial 🕘';
     setTimeout(() => { if (e.target.isConnected) e.target.textContent = '🕘 Guardar en historial'; }, 2500);
   };
+  montarGuardarFicha($('#hficha'), {
+    state, save, tipo: 'calculo', calc: calc.id, icon: calc.icon, titulo: () => calc.titulo,
+    resumen: () => { const big = $('#res .big'); return big ? big.textContent.replace(/\s+/g, ' ').trim() : ''; },
+    datos: () => state[calc.id],
+  });
   compute(calc);
 }
 
@@ -1761,6 +1768,8 @@ function compute(calc) {
   if (html) try { calc.despues?.(res, state[calc.id], () => rerender(calc)); } catch (err) { console.error(err); }
   const hb = $('#hguardar');
   if (hb) hb.hidden = !html || !$('#res .big');
+  const hf = $('#hficha');
+  if (hf) hf.hidden = !html || !$('#res .big');
 }
 
 // Algunos WebView de Android dejan restos de la pantalla anterior (por ejemplo tarjetas del inicio) al cambiar el
@@ -1783,7 +1792,7 @@ function route() {
   $('#perfil').hidden = id === 'ajustes';
   $('#ayuda').hidden = id === 'ayuda';
   if (id.startsWith('cotizaciones')) { $('#back').hidden = false; rutaCotizaciones(app, id.split('/')[1], { state, setTitle }); }
-  else if (id.startsWith('clientes')) { $('#back').hidden = false; rutaClientes(app, id.split('/')[1], { state, setTitle }); }
+  else if (id.startsWith('clientes')) { $('#back').hidden = false; rutaClientes(app, id.split('/')[1], { state, save, setTitle }); }
   else if (id === 'bodega' || id.startsWith('bodega/')) { $('#back').hidden = false; rutaBodega(app, id.split('/')[1], { setTitle }); }
   else if (id.startsWith('cobros')) { $('#back').hidden = false; rutaCobros(app, id.split('/')[1], { setTitle }, params); }
   else if (id === 'compras' || id.startsWith('compras/')) { $('#back').hidden = false; rutaCompras(app, id.split('/')[1], { setTitle }, params); }
