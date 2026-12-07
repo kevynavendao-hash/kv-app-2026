@@ -129,14 +129,31 @@ export function montarPlano(slot, ctx) {
     vb = limites();
     svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
   }
+  // Textos del plano. El dibujo está en metros, así que un texto mide ~0,3 unidades; algunos WebView de
+  // Android calculan el avance de cada letra con un tamaño mínimo y las letras quedan una encima de otra
+  // (se ven como manchas). Se dibujan a 100 unidades y se reducen con scale(), con un borde blanco para
+  // que se lean sobre las líneas de los circuitos.
+  const K = 100;
+  const texto = (x, y, tam, contenido, attrs = '') => `<text transform="translate(${x} ${y}) scale(${tam / K})" font-size="${K}" ${attrs}>${contenido}</text>`;
+  const halo = `stroke="#fff" stroke-width="${0.16 * K}" stroke-linejoin="round" paint-order="stroke"`;
+  // Ancho aproximado de un texto (sans-serif) en metros, para que el nombre y las medidas quepan en el recinto
+  const anchoTexto = (str, tam, negrita) => String(str).length * tam * (negrita ? 0.6 : 0.55);
+  const ajustar = (str, tam, max, negrita, min = 0.14) => Math.max(min, Math.min(tam, max / Math.max(anchoTexto(str, 1, negrita), 0.01)));
   const simbolo = (t, x, y, color, extra = "") => {
     const c = color || '#555';
     if (t === 'c') return `<g ${extra}><circle cx="${x}" cy="${y}" r=".2" fill="#fff" stroke="${c}" stroke-width=".05"/><path d="M${x - 0.14} ${y - 0.14}L${x + 0.14} ${y + 0.14}M${x + 0.14} ${y - 0.14}L${x - 0.14} ${y + 0.14}" stroke="${c}" stroke-width=".05"/></g>`;
     if (t === 'e') return `<g ${extra}><path d="M${x - 0.18} ${y + 0.05}A.18 .18 0 0 1 ${x + 0.18} ${y + 0.05}Z" fill="${c}"/><line x1="${x - 0.22}" y1="${y + 0.05}" x2="${x + 0.22}" y2="${y + 0.05}" stroke="${c}" stroke-width=".04"/></g>`;
     if (t === 'i') return `<g ${extra}><circle cx="${x}" cy="${y}" r=".1" fill="#fff" stroke="${c}" stroke-width=".05"/><path d="M${x + 0.07} ${y - 0.07}L${x + 0.22} ${y - 0.22}" stroke="${c}" stroke-width=".05"/></g>`;
-    if (t === 'q') return `<g ${extra}><rect x="${x - 0.2}" y="${y - 0.2}" width=".4" height=".4" fill="#fff" stroke="${c}" stroke-width=".05"/><text x="${x}" y="${y + 0.11}" font-size=".3" text-anchor="middle" fill="${c}" stroke="none">Q</text></g>`;
-    return `<g ${extra}><rect x="${x - 0.3}" y="${y - 0.15}" width=".6" height=".3" fill="#14202b"/><text x="${x}" y="${y - 0.25}" font-size=".28" text-anchor="middle" fill="#14202b" stroke="none">T</text></g>`;
+    if (t === 'q') return `<g ${extra}><rect x="${x - 0.2}" y="${y - 0.2}" width=".4" height=".4" fill="#fff" stroke="${c}" stroke-width=".05"/>${texto(x, y + 0.11, 0.3, 'Q', `text-anchor="middle" fill="${c}" stroke="none"`)}</g>`;
+    return `<g ${extra}><rect x="${x - 0.3}" y="${y - 0.15}" width=".6" height=".3" fill="#14202b"/>${texto(x, y - 0.25, 0.28, 'T', 'text-anchor="middle" fill="#14202b" stroke="none"')}</g>`;
   };
+  function etiquetaSala(sa) {
+    const max = Math.max(sa.w - 0.24, 0.4);
+    const medida = `${coma(sa.w)} × ${coma(sa.h)} m`;
+    const t1 = ajustar(sa.nombre, 0.3, max, true); const t2 = ajustar(medida, 0.24, max, false, 0.12);
+    const y1 = sa.y + 0.12 + t1 * 0.85; const y2 = y1 + 0.08 + t2 * 0.95;
+    return `<g pointer-events="none">${texto(sa.x + 0.12, y1, t1, esc(sa.nombre), `font-weight="700" fill="#14202b" ${halo}`)}${texto(sa.x + 0.12, y2, t2, medida, `fill="#5b6875" ${halo}`)}</g>`;
+  }
   function dibujar() {
     const L = [];
     const modo = s.plano.modo;
@@ -148,8 +165,7 @@ export function montarPlano(slot, ctx) {
     for (const sa of modelo.salas) {
       const elegido = sel() === sa.k;
       L.push(`<g data-room="${sa.i}"><rect x="${sa.x}" y="${sa.y}" width="${sa.w}" height="${sa.h}" fill="${RELLENO[sa.tipo] || '#f6f1fb'}" stroke="${elegido ? '#f2a900' : '#14202b'}" stroke-width="${elegido ? 0.1 : 0.06}"/>
-        <text x="${sa.x + 0.12}" y="${sa.y + 0.38}" font-size=".3" font-weight="700" fill="#14202b">${esc(sa.nombre)}</text>
-        <text x="${sa.x + 0.12}" y="${sa.y + 0.7}" font-size=".24" fill="#5b6875">${coma(sa.w)} × ${coma(sa.h)} m</text></g>`);
+        ${etiquetaSala(sa)}</g>`);
       if (modo === 'recintos') H.push(`<rect data-handle="${sa.i}" x="${sa.x + sa.w - 0.28}" y="${sa.y + sa.h - 0.28}" width=".42" height=".42" rx=".06" fill="#f2a900" stroke="#14202b" stroke-width=".03"/>`);
     }
     // Recorridos y símbolos no reciben toques: en "Mover recintos" el toque llega al recinto de abajo
@@ -186,7 +202,7 @@ export function montarPlano(slot, ctx) {
           if (sw && l === sw.letra) L.push(`<circle cx="${x}" cy="${y}" r="${t === 'i' ? 0.24 : 0.32}" fill="#f2a90055" stroke="#f2a900" stroke-width="${sw.sa === sa && sw.j === j && t === 'i' ? 0.09 : 0.05}"/>`);
           const op = tenue(`${sa.i}|${t}|${j}`);
           L.push(simbolo(t, x, y, nodo ? colorDe.get(nodo) : null, op));
-          if (l) L.push(`<text x="${x + (t === 'i' ? 0.14 : 0.2)}" y="${y - (t === 'i' ? 0.14 : 0.18)}" font-size="${t === 'i' ? 0.32 : 0.28}" font-weight="700" font-style="italic" fill="#14202b" ${op}>${esc(l)}</text>`);
+          if (l) L.push(texto(x + (t === 'i' ? 0.14 : 0.2), y - (t === 'i' ? 0.14 : 0.18), t === 'i' ? 0.32 : 0.28, esc(l), `font-weight="700" font-style="italic" fill="#14202b" ${halo} ${op}`));
           H.push(hit(`data-pt="${sa.i}|${t}|${j}"`, x, y, t));
         });
       }
@@ -194,7 +210,7 @@ export function montarPlano(slot, ctx) {
     modelo.equipos.forEach((e, n) => {
       const nodo = est.lista.flatMap((c) => c.nodos).find((x) => x.tipo === 'q' && x.k === e.k);
       L.push(simbolo('q', e.x, e.y, nodo ? colorDe.get(nodo) : null, tenue(`q|${n}`)));
-      L.push(`<text x="${e.x + 0.28}" y="${e.y + 0.1}" font-size=".24" fill="#5b6875" ${tenue(`q|${n}`)}>${esc(e.nombre)}</text>`);
+      L.push(texto(e.x + 0.28, e.y + 0.08, 0.22, esc(e.nombre), `fill="#14202b" ${halo} ${tenue(`q|${n}`)}`));
       H.push(hit(`data-pt="q|${n}"`, e.x, e.y, 'q'));
     });
     const [tx, ty] = modelo.tablero;
@@ -207,7 +223,7 @@ export function montarPlano(slot, ctx) {
       if (modo === 'tramos' || modo === 'puntos') H.push(`<circle data-pt="k|${n}" cx="${k.x}" cy="${k.y}" r=".38" fill="transparent"/>`);
     });
     // Escala
-    L.push(`<g><line x1="${vb.x + 0.3}" y1="${vb.y + vb.h - 0.3}" x2="${vb.x + 1.3}" y2="${vb.y + vb.h - 0.3}" stroke="#14202b" stroke-width=".05"/><text x="${vb.x + 0.8}" y="${vb.y + vb.h - 0.4}" font-size=".24" text-anchor="middle" fill="#14202b">1 m</text></g>`);
+    L.push(`<g><line x1="${vb.x + 0.3}" y1="${vb.y + vb.h - 0.3}" x2="${vb.x + 1.3}" y2="${vb.y + vb.h - 0.3}" stroke="#14202b" stroke-width=".05"/>${texto(vb.x + 0.8, vb.y + vb.h - 0.4, 0.24, '1 m', 'text-anchor="middle" fill="#14202b"')}</g>`);
     L.push('</g>');
     g.innerHTML = L.join('') + H.join('');
   }

@@ -324,3 +324,10 @@ test('recorridos: con circuitos editados, los centros y enchufes van al circuito
   assert.equal(est.nodos.filter((n) => n.tipo === 'c').length, r.recintos[0].nC);
   assert.equal(est.nodos.filter((n) => n.tipo === 'e').length, r.recintos[0].nE);
 });
+
+test('plano: ningún texto del plano usa un tamaño de letra menor a 1 (en Android las letras se enciman)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../plano-ui.js', import.meta.url), 'utf8');
+  const chicos = [...src.matchAll(/font-size="(\.?[0-9.]+)"/g)].filter((m) => Number(m[1]) < 1 && !src.slice(Math.max(0, m.index - 200), m.index).includes('viewBox="-1 -1 2 2"'));
+  assert.deepEqual(chicos.map((m) => m[0]), []);
+});
