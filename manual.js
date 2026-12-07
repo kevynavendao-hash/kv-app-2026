@@ -15,7 +15,7 @@ export const GRUPOS_MANUAL = [
   { titulo: 'Para empezar', ids: ['primeros-pasos', 'ajustes', 'respaldo', 'suscripcion'] },
   { titulo: 'Paso a paso', ids: ['flujo-obra', 'pdf'] },
   { titulo: 'Proyectar', ids: ['instalacion', 'plano', 'instalacion-fv', 'arbol-tableros', 'memoria'] },
-  { titulo: 'Calcular y consultar', ids: ['calculadoras', 'selectividad', 'sev', 'paso-contacto', 'circuitos', 'historial', 'motores', 'automatizacion', 'normativa'] },
+  { titulo: 'Calcular y consultar', ids: ['calculadoras', 'selectividad', 'sev', 'paso-contacto', 'grupo-electrogeno', 'circuitos', 'historial', 'motores', 'automatizacion', 'normativa'] },
   { titulo: 'En terreno y ante la SEC', ids: ['terreno', 'informes', 'iviv', 'tramites'] },
   { titulo: 'Mi negocio', ids: ['negocio', 'cotizaciones', 'bodega', 'compras', 'cobros', 'clientes', 'partidas'] },
   { titulo: 'Ayuda', ids: ['problemas'] },
@@ -209,6 +209,24 @@ export const MANUAL = [
       `Con <b>🕘 Guardar en historial</b> lo guardas para abrirlo después con los mismos datos. Ver ${ver('historial', 'Historial')}.`,
     ])}
     ${tip('En caída de tensión, sección de conductor y conductor vs protección puedes elegir mm² (IEC) o AWG / kcmil.')}`,
+  },
+  {
+    id: 'grupo-electrogeno', icon: '⛽', titulo: 'Grupo electrógeno', rutas: ['grupo-electrogeno'],
+    html: `<p>Dimensiona el grupo de respaldo o de emergencia y revisa lo que pide la norma: régimen y clase de desempeño de ISO 8528, sistema de emergencia del RIC N°08, operación en paralelo (RIC N°09 y RGR N°05/2020), emisiones y ruido (DS 38/2020 y DS 38/2011 del MMA), estanque (DS 160) y sala (OGUC).</p>
+    ${pasos([
+      'Abre Calculadoras › Respaldo y emergencia › <b>Grupo electrógeno</b>.',
+      'Elige el <b>grupo de consumos del RIC N°08</b> (0, 1 o 2, según cuánto tiempo toleran sin energía), el <b>régimen</b> (ESP para respaldo, PRP o COP si trabaja a diario) y la <b>clase de desempeño</b> G1, G2 o G3.',
+      'Escribe la <b>carga máxima simultánea</b> en kW y su factor de potencia, la reserva y, si hay, el <b>motor mayor</b> que parte con el grupo y su tipo de partida.',
+      'Escribe la <b>altura</b> y la temperatura de la sala. Si tienes la tabla de pérdida del fabricante, pon ese porcentaje; si no, la app lo estima.',
+      'La app da el grupo comercial en kVA y kW, la caída de tensión al partir el motor, el estanque, el ruido en la casa más cercana y la lista de requisitos de la sala, la transferencia y las emisiones.',
+    ])}
+    ${lista([
+      'En emergencia el estanque alcanza al menos para 120 minutos a plena carga (RIC N°08, 8.8.2), y la transferencia es automática en los grupos 1 y 2 (8.8.1).',
+      'Los consumos del grupo 2 no toleran ningún corte: además del grupo necesitan una UPS.',
+      'Si la partida de un motor obliga a un grupo mucho más grande, prueba con partidor suave o variador, o pide un alternador más grande con el mismo motor diésel.',
+      'El ruido se calcula en campo libre desde el dato de la ficha. De noche el límite es más bajo, y un grupo de emergencia puede partir a cualquier hora.',
+    ])}
+    ${ir('grupo-electrogeno', 'Abrir Grupo electrógeno')}`,
   },
   {
     id: 'selectividad', icon: '🪜', titulo: 'Selectividad de protecciones', rutas: ['selectividad'],
