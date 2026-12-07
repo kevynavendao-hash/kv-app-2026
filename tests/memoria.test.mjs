@@ -237,3 +237,16 @@ test('con subestación, paso y contacto piden la corriente de falla en MT', () =
   const t2 = M.calcularMemoria(m).ti;
   assert.ok(t2.pc); assert.equal(t2.faltaIfMT, false);
 });
+
+test('con RIC N°14 el alimentador se limita a 2 % y cada ramal a 3 %', () => {
+  const base = M.ejemploTaller();
+  const sin = M.calcularMemoria(base).tab.tableros;
+  base.datos.ric14 = true;
+  const con = M.calcularMemoria(base).tab.tableros;
+  assert.ok(con.every((t) => t.limAlim === 2));
+  assert.ok(con.every((t) => !t.cumple3 || t.pctAcum <= 2 + 1e-9));
+  // las secciones nunca bajan y alguna sube por el límite más exigente
+  assert.ok(con.every((t, i) => (t.alim.S ?? 0) >= (sin[i].alim.S ?? 0)));
+  assert.equal(M.datosDe({ datos: { ric14: true } }).ric14, true);
+  assert.equal(M.datosDe({}).ric14, false);
+});

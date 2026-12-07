@@ -90,6 +90,7 @@ export function vistaMemoria(host, state, save, setTitle) {
       ${det('datos', '1. Datos generales', `<div class="g2">${inp('Tensión entre fases (V)', 'datos.V')}${inp('Tensión fase-neutro (V)', 'datos.Vf')}${inp('Frecuencia (Hz)', 'datos.f')}${sel('FP a lograr', 'datos.fpObj', FP_OBJ)}</div>
         <div class="g2">${sel('Resistividad del cobre para caída de tensión', 'datos.rho', RHO)}${inp('Reactancia de los cables x (mΩ/m)', 'datos.x', { ph: '0,08' })}</div>
         <p class="tref">La caída se calcula con ΔV = k · I · L · (ρ / S · cos φ + x · sen φ) (IEC 60364-5-52, anexo G), con el cos φ de cada circuito y de cada alimentador. ρ = 0,0225 es el cobre a su temperatura de servicio (1,25 veces el valor a 20 °C).</p>
+        <label class="chk"><input type="checkbox" data-p="datos.ric14" ${d.ric14 ? 'checked' : ''}> Edificio obligado por el RIC N°14 (caída máxima de 2 % en alimentadores y 3 % en cada ramal; revisa el resto en <a href="#/ric14">Eficiencia energética</a>)</label>
         <label class="chk"><input type="checkbox" data-p="datos.banco" ${d.banco !== false ? 'checked' : ''}> Banco de condensadores en el tablero general (el alimentador desde el empalme se calcula con el FP corregido)</label>`)}
       ${det('tab', '2. Cuadro de cargas y alimentadores', `${m().tableros.map(htmlTablero).join('')}<button type="button" class="add" id="mm-add-t">+ Tablero</button>`)}
       ${det('fp', '3. Factor de potencia', '<div class="result memo-r" id="r-fp"></div>')}
@@ -152,7 +153,7 @@ export function vistaMemoria(host, state, save, setTitle) {
   function htmlTabRes(t) {
     const a = t.alim; const d = ultimo.tab.datos;
     const filas = t.circ.map((c) => `<tr><td>${c.cant > 1 ? `${c.cant} × ` : ''}${esc(c.nombre || 'Circuito')}<br><small>${c.tri ? '3F' : '1F'} · FP ${fmt(c.fp)}${c.eta < 1 ? ` · η ${fmt(c.eta)}` : ''}</small></td>
-      <td>${fmt(c.P / 1000, 2)}</td><td>${fmt(c.I, 2)}</td><td>${fmt(c.Q / 1000, 2)}</td><td>${c.pctTotal == null ? '–' : `${fmt(c.pctTotal, 2)}${c.pctTotal > 5 ? ' ⚠️' : ''}`}</td></tr>`).join('');
+      <td>${fmt(c.P / 1000, 2)}</td><td>${fmt(c.I, 2)}</td><td>${fmt(c.Q / 1000, 2)}</td><td>${c.pctTotal == null ? '–' : `${fmt(c.pctTotal, 2)}${c.cumpleCirc === false ? ' ⚠️' : ''}`}</td></tr>`).join('');
     const tabla = t.circ.length ? `<table class="grid memo-t"><tr><th>Circuito</th><th>P kW</th><th>I A</th><th>Q kvar</th><th>ΔV total %</th></tr>${filas}
       <tr class="tot"><td>Instalado</td><td>${fmt(t.Pinst / 1000, 2)}</td><td></td><td>${fmt(t.Qinst / 1000, 2)}</td><td></td></tr></table>
       <p class="tref">P es la potencia absorbida (W c/u × centros / η). I por circuito; los "n ×" se suman n veces al tablero. La caída usa la misma fórmula que la calculadora Caída de tensión: ΔV = k · I · L · (ρ / S · cos φ + x · sen φ), con k = √3 en trifásico y 2 en monofásico.</p>` : '<p class="placeholder">Agrega circuitos, o deja el tablero vacío si solo alimenta a otros.</p>';
@@ -161,7 +162,7 @@ export function vistaMemoria(host, state, save, setTitle) {
     if (a.Id == null && a.In > 0) avisos.push('La corriente supera el disyuntor más grande de la lista.');
     if (a.S == null && a.Id != null) avisos.push('Ninguna sección de la tabla 4.4 alcanza para ese método: divide en conductores en paralelo o cambia el método.');
     if (a.IdBajo) avisos.push(`El disyuntor elegido (${a.Id} A) es menor que Ic = ${fmt(a.Ic, 1)} A.`);
-    if (a.porCaida) avisos.push(`Sección aumentada de ${secTxt(a.Scap)} a ${secTxt(a.S)} para no pasar del 3 % acumulado.`);
+    if (a.porCaida) avisos.push(`Sección aumentada de ${secTxt(a.Scap)} a ${secTxt(a.S)} para no pasar del ${t.limAlim} % acumulado.`);
     return `${tabla}
       <table class="kv">
         <tr><td>Potencia de demanda${t.hijos.length ? ' (incluye tableros que alimenta)' : ''}</td><td>${fmt(t.Pd / 1000, 2)} kW</td></tr>
@@ -172,17 +173,17 @@ export function vistaMemoria(host, state, save, setTitle) {
         <tr><td>It = ${a.Id ?? '–'} / (ft ${fmt(a.ft)} · fa ${fmt(a.fa)} · fs ${fmt(a.fs)})</td><td>${fmt(a.It, 1)} A</td></tr>
         <tr><td>Sección (tabla 4.4: ${a.It4_4 ?? '–'} A)</td><td>${secTxt(a.S)}</td></tr>
         <tr><td>Caída del alimentador</td><td>${fmt(a.pct, 2)} %</td></tr>
-        <tr><td>Caída acumulada hasta el tablero</td><td>${fmt(t.pctAcum, 2)} % ${ok(t.cumple3, '≤ 3 %', '> 3 %')}</td></tr>
+        <tr><td>Caída acumulada hasta el tablero</td><td>${fmt(t.pctAcum, 2)} % ${ok(t.cumple3, `≤ ${t.limAlim} %`, `> ${t.limAlim} %`)}</td></tr>
       </table>
       ${avisos.map((x) => `<p class="warn-s">⚠️ ${x}</p>`).join('')}
       ${!t.cumple3 ? QH.caja({
-    que: `la caída acumulada desde el empalme hasta este tablero es ${fmt(t.pctAcum, 2)} % y el máximo para alimentadores y subalimentadores es 3 %. ${t.pctAcum - a.pct >= 3 - 1e-9 ? 'Los tramos de aguas arriba ya llegan al límite, así que este alimentador no lo puede arreglar solo.' : ''}`,
+    que: `la caída acumulada desde el empalme hasta este tablero es ${fmt(t.pctAcum, 2)} % y el máximo para alimentadores y subalimentadores es ${t.limAlim} %${t.limAlim === 2 ? ' (RIC N°14)' : ''}. ${t.pctAcum - a.pct >= t.limAlim - 1e-9 ? 'Los tramos de aguas arriba ya llegan al límite, así que este alimentador no lo puede arreglar solo.' : ''}`,
     pasos: [
-      t.pctAcum - a.pct >= 3 - 1e-9 ? '<b>Primero corrige los alimentadores de aguas arriba</b> (el tablero que alimenta a este): subir su sección baja la caída de todo lo que cuelga de él.' : `<b>Sube la sección de este alimentador</b> (hoy ${secTxt(a.S)}): la app la aumenta sola hasta el máximo de la tabla; si ya está ahí, pon conductores en paralelo o divide la carga.`,
+      t.pctAcum - a.pct >= t.limAlim - 1e-9 ? '<b>Primero corrige los alimentadores de aguas arriba</b> (el tablero que alimenta a este): subir su sección baja la caída de todo lo que cuelga de él.' : `<b>Sube la sección de este alimentador</b> (hoy ${secTxt(a.S)}): la app la aumenta sola hasta el máximo de la tabla; si ya está ahí, pon conductores en paralelo o divide la carga.`,
       `Acorta el recorrido (hoy ${fmt(M.n(t.tablero.L))} m) o lleva el tablero más cerca del empalme.`,
       'Revisa el factor de demanda y que las cargas estén bien repartidas entre las fases.',
     ],
-    ref: 'RIC N°03, punto 5.1.3.',
+    ref: t.limAlim === 2 ? 'RIC N°03, punto 5.1.3, y RIC N°14, punto 5.1.' : 'RIC N°03, punto 5.1.3.',
   }) : ''}`;
   }
 

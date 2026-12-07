@@ -1519,7 +1519,7 @@ const SECCIONES_INICIO = [
     { titulo: 'Básicos', ids: ['basicos', 'ohm'] },
     { titulo: 'Conductores y ductos', ids: ['demanda', 'conductor', 'cableprot', 'caida', 'ducto'] },
     { titulo: 'Protecciones', ids: ['proteccion', 'cortocircuito', 'selectividad', 'tt', 'dps', 'aislamiento'] },
-    { titulo: 'Tableros y calidad de energía', ids: ['balance-fases', 'armonicos'] },
+    { titulo: 'Tableros, calidad y eficiencia', ids: ['balance-fases', 'armonicos', 'ric14'] },
     { titulo: 'Puesta a tierra · RIC N°06', ids: ['tierra', 'sev', 'paso-contacto'] },
     { titulo: 'Respaldo y emergencia · RIC N°08', ids: ['grupo-electrogeno', 'iluminacion-emergencia'] },
     { titulo: 'Otras instalaciones', ids: ['iluminacion', 'ev-cargador', 'clima'] },

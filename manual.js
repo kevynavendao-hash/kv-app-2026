@@ -15,7 +15,7 @@ export const GRUPOS_MANUAL = [
   { titulo: 'Para empezar', ids: ['primeros-pasos', 'ajustes', 'respaldo', 'suscripcion'] },
   { titulo: 'Paso a paso', ids: ['flujo-obra', 'pdf'] },
   { titulo: 'Proyectar', ids: ['instalacion', 'plano', 'instalacion-fv', 'arbol-tableros', 'memoria'] },
-  { titulo: 'Calcular y consultar', ids: ['calculadoras', 'selectividad', 'sev', 'paso-contacto', 'grupo-electrogeno', 'iluminacion-emergencia', 'calidad', 'circuitos', 'historial', 'motores', 'automatizacion', 'normativa'] },
+  { titulo: 'Calcular y consultar', ids: ['calculadoras', 'selectividad', 'sev', 'paso-contacto', 'grupo-electrogeno', 'iluminacion-emergencia', 'calidad', 'ric14', 'circuitos', 'historial', 'motores', 'automatizacion', 'normativa'] },
   { titulo: 'En terreno y ante la SEC', ids: ['terreno', 'informes', 'iviv', 'tramites'] },
   { titulo: 'Mi negocio', ids: ['negocio', 'cotizaciones', 'bodega', 'compras', 'cobros', 'clientes', 'partidas'] },
   { titulo: 'Ayuda', ids: ['problemas'] },
@@ -246,7 +246,7 @@ export const MANUAL = [
   },
   {
     id: 'calidad', icon: '⚖️', titulo: 'Balance de fases, armónicos y DPS', rutas: ['balance-fases', 'armonicos', 'dps'],
-    html: `<p>Tres herramientas para el tablero, en Calculadoras › Tableros y calidad de energía y en Protecciones.</p>
+    html: `<p>Tres herramientas para el tablero, en Calculadoras › Tableros, calidad y eficiencia y en Protecciones.</p>
     ${pasos([
       '<b>Balance de fases:</b> escribe los circuitos monofásicos con su potencia separados por punto y coma, por ejemplo «Cocina 3500 R; Enchufes 1,5 kW S; Termo 12 A T». La letra final es la fase actual (opcional). La app propone la repartición entre R, S y T con menos desequilibrio, dice qué circuitos cambiar y calcula la corriente del neutro (RIC N°10, 5.1.1.5).',
       '<b>Armónicos y neutro:</b> con la corriente de fase y el porcentaje de tercer armónico calcula la corriente del neutro (IN = 3 · h3 · Ib), por qué corriente se elige el cable (IEC 60364-5-52, anexo E) y el neutro mínimo del RIC N°03 (6.4).',
@@ -258,6 +258,21 @@ export const MANUAL = [
       'En TT el DPS va antes del diferencial, conectado 3+1 (fases a neutro y un chispero entre neutro y tierra).',
     ])}
     ${ir('balance-fases', 'Abrir Balance de fases')}`,
+  },
+  {
+    id: 'ric14', icon: '🌿', titulo: 'Eficiencia energética (RIC N°14)', rutas: ['ric14'],
+    html: `<p>Revisa si un edificio nuevo está obligado por el RIC N°14 y te dice lo que pide. Está en Calculadoras › Tableros, calidad y eficiencia.</p>
+    ${pasos([
+      'Elige el <b>uso</b> y escribe la <b>superficie construida</b>. Los edificios residenciales y de oficinas de menos de 2.500 m² quedan exentos (2.3.1); en residencial, también las viviendas de menos de 300 m² y los espacios comunes de edificios de menos de 5 pisos o 1.000 m² (2.3.2 y 2.3.3).',
+      'Si ya tienes la memoria, escribe la <b>caída</b> de los alimentadores y de los ramales: el RIC N°14 pide 2 % y 3 % (5.1), más que el 3 % y 5 % del RIC N°03.',
+      'Con la superficie con sensores, la de estacionamientos y los metros de rieles, la app da los sensores de presencia (zonas de hasta 200 m²), las zonas de estacionamiento (hasta 350 m²) y la potencia de los rieles (100 W/m).',
+      'Marca los consumos que hay: la app arma la lista de mediciones separadas (5.2) y las exigencias de control del alumbrado interior y exterior (5.3).',
+    ])}
+    ${lista([
+      'En la <b>memoria de cálculo</b> marca «Edificio obligado por el RIC N°14» en los datos generales: los alimentadores se revisan con 2 % acumulado y cada circuito con 3 %, sin pasar el 5 % total.',
+      'En hospitales se aplica ANSI/ASHRAE/IES 90.1 (5.4).',
+    ])}
+    ${ir('ric14', 'Abrir Eficiencia energética')}`,
   },
   {
     id: 'selectividad', icon: '🪜', titulo: 'Selectividad de protecciones', rutas: ['selectividad'],

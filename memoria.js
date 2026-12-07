@@ -29,7 +29,7 @@ export const DATOS_DEFECTO = { V: '380', Vf: '220', f: '50', fpObj: '0.95', rho:
 
 export function datosDe(m = {}) {
   const d = { ...DATOS_DEFECTO, ...(m.datos || {}) };
-  return { V: n(d.V, 380), Vf: n(d.Vf, 220), f: n(d.f, 50), fpObj: Math.min(1, n(d.fpObj, 0.95)), rho: n(d.rho, 0.0225), x: Math.max(0, n(d.x, 0.08)), banco: d.banco !== false };
+  return { V: n(d.V, 380), Vf: n(d.Vf, 220), f: n(d.f, 50), fpObj: Math.min(1, n(d.fpObj, 0.95)), rho: n(d.rho, 0.0225), x: Math.max(0, n(d.x, 0.08)), banco: d.banco !== false, ric14: d.ric14 === true };
 }
 
 // ---------- Cuadro de cargas ----------
@@ -152,7 +152,9 @@ export function calcularTableros(m = {}) {
     const r = dem.get(t.id);
     const raiz = padre(t) === '';
     const tri = String(t.fases ?? '3') !== '1';
-    const limite = 3 - acum;
+    // RIC N°03, 5.1.3: 3 % hasta cada tablero; con RIC N°14 (5.1), 2 % en alimentadores y 3 % en cada ramal
+    const limAlim = d.ric14 ? 2 : 3;
+    const limite = limAlim - acum;
     const a = alimentador({
       P: r.Pd, Q: r.Qd, tri, V: d.V, Vf: d.Vf, L: n(t.L), metodo: t.metodo || 'B1', tipo: n(t.tipo, 90),
       temp: n(t.temp, 30), fa: n(t.fa, 1), fs: n(t.fs, 1), serie: t.serie || 'mm2', rho: d.rho, x: d.x,
@@ -160,8 +162,11 @@ export function calcularTableros(m = {}) {
       kc: n(t.kc, 1.25), IdFijo: n(t.Id, 0),
     });
     const pctAcum = acum + a.pct;
-    const circ = r.circ.map((c) => ({ ...c, pctTotal: c.caida ? pctAcum + c.caida.pct : null }));
-    const res = { ...r, circ, tablero: t, raiz, nivel, desde: padre(t), alim: a, pctAcum, cumple3: pctAcum <= 3 + 1e-9 };
+    const circ = r.circ.map((c) => {
+      const pctTotal = c.caida ? pctAcum + c.caida.pct : null;
+      return { ...c, pctTotal, cumpleCirc: pctTotal == null ? null : pctTotal <= 5 + 1e-9 && (!d.ric14 || c.caida.pct <= 3 + 1e-9) };
+    });
+    const res = { ...r, circ, tablero: t, raiz, nivel, desde: padre(t), alim: a, pctAcum, limAlim, cumple3: pctAcum <= limAlim + 1e-9 };
     out.push(res);
     ts.filter((h) => padre(h) === t.id).forEach((h) => { if (!out.some((o) => o.id === h.id)) visitar(h, pctAcum, nivel + 1); });
   };
