@@ -259,6 +259,21 @@ export async function generarPDFMemoria(m, r) {
       ]);
       kv(ti.criterios.map((c) => [c.texto, `${fmt(c.max, 1)} ohm: ${c.cumple ? 'cumple' : 'no cumple'}`]));
     }
+    if (ti.pc) {
+      const pc = ti.pc; const tt = m.tierra || {};
+      h2('Tensiones de paso y contacto (IEEE Std 80, RIC N°06 anexo 6.1)');
+      kv([
+        ['Corriente máxima por la malla IG', `${fmt(ti.If / 1000, 2)} kA`],
+        ['Duración de la falla ts', `${fmt(Number(String(tt.t ?? 0.5).replace(',', '.')) || 0.5, 2)} s`],
+        ['Capa superficial', pc.tol.Cs < 1 ? `${tt.rhoS} ohm·m, ${tt.hs} m (Cs = ${fmt(pc.tol.Cs, 3)})` : 'sin capa (Cs = 1)'],
+        ['Contacto tolerable, 50 kg: (1000 + 1,5 · Cs · ρs) · 0,116 / √ts', `${fmt(pc.tol.Vcontacto, 0)} V`],
+        ['Paso tolerable, 50 kg: (1000 + 6 · Cs · ρs) · 0,116 / √ts', `${fmt(pc.tol.Vpaso, 0)} V`],
+        ['n, Km, Ki', `${fmt(pc.malla.n, 2)}; ${fmt(pc.malla.Km, 3)}; ${fmt(pc.malla.Ki, 3)}`],
+        ['Contacto en la malla Em = ρ · Km · Ki · IG / LM', `${fmt(pc.malla.Em, 0)} V: ${pc.cumpleContacto ? 'cumple' : 'no cumple'}`],
+        ['Paso en la malla Es = ρ · Ks · Ki · IG / LS', `${fmt(pc.malla.Es, 0)} V: ${pc.cumplePaso ? 'cumple' : 'no cumple'}`],
+        ['Elevación de potencial GPR = IG · R', `${fmt(pc.GPR, 0)} V`],
+      ]);
+    }
     if (ti.electrodo !== 'malla' && ti.R != null) {
       const tt = m.tierra || {};
       h2(ELECTRODOS[ti.electrodo] || 'Electrodo');

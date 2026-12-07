@@ -15,7 +15,7 @@ export const GRUPOS_MANUAL = [
   { titulo: 'Para empezar', ids: ['primeros-pasos', 'ajustes', 'respaldo', 'suscripcion'] },
   { titulo: 'Paso a paso', ids: ['flujo-obra', 'pdf'] },
   { titulo: 'Proyectar', ids: ['instalacion', 'plano', 'instalacion-fv', 'arbol-tableros', 'memoria'] },
-  { titulo: 'Calcular y consultar', ids: ['calculadoras', 'selectividad', 'sev', 'circuitos', 'historial', 'motores', 'automatizacion', 'normativa'] },
+  { titulo: 'Calcular y consultar', ids: ['calculadoras', 'selectividad', 'sev', 'paso-contacto', 'circuitos', 'historial', 'motores', 'automatizacion', 'normativa'] },
   { titulo: 'En terreno y ante la SEC', ids: ['terreno', 'informes', 'iviv', 'tramites'] },
   { titulo: 'Mi negocio', ids: ['negocio', 'cotizaciones', 'bodega', 'compras', 'cobros', 'clientes', 'partidas'] },
   { titulo: 'Ayuda', ids: ['problemas'] },
@@ -225,6 +225,21 @@ export const MANUAL = [
       'Las curvas son típicas según IEC 60898-1 e IEC 60947-2. Para la memoria adjunta las curvas o tablas de selectividad del fabricante: entre protecciones de la misma marca suele haber selectividad por energía más allá del magnético.',
     ])}
     ${ir('selectividad', 'Abrir Selectividad de protecciones')}`,
+  },
+  {
+    id: 'paso-contacto', icon: '🚶', titulo: 'Tensiones de paso y contacto', rutas: ['paso-contacto'],
+    html: `<p>En toda instalación con transformador de media tensión la malla de tierra debe asegurar que una persona que camina o toca una estructura durante una falla no reciba una tensión peligrosa (RIC N°06, anexo 6.1). La app lo calcula con IEEE Std 80.</p>
+    ${pasos([
+      'Abre Calculadoras › Puesta a tierra › <b>Tensiones de paso y contacto</b>.',
+      'Escribe la resistividad equivalente del terreno (sácala de Sondeo eléctrico vertical o de la memoria), la capa de gravilla si la hay, la duración de la falla y la corriente que se va por la malla (la falla fase-tierra en media tensión que informa la distribuidora).',
+      'Escribe las medidas de la malla: largo, ancho, retícula, profundidad, conductor y barras verticales.',
+      'La app compara la tensión de contacto (Em) y de paso (Es) de la malla con las tolerables para un cuerpo de 50 o 70 kg. Si no cumple, propone la retícula que cumple, gravilla y barras en el perímetro.',
+    ])}
+    ${lista([
+      'En la <b>memoria de cálculo</b>, al marcar subestación propia y escribir la corriente de falla, la sección de puesta a tierra calcula también paso y contacto y los agrega al PDF.',
+      'Con su ejemplo (el B.1 de IEEE 80) la malla de 70 × 70 m da 1.002 V de contacto contra 838 V tolerables: no cumple, y achicando la retícula sí.',
+    ])}
+    ${ir('paso-contacto', 'Abrir Tensiones de paso y contacto')}`,
   },
   {
     id: 'circuitos', icon: '⚖️', titulo: 'Circuitos y leyes de la electricidad', inicio: 'aprender',

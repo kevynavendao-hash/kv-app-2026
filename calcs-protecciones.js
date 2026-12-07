@@ -1,8 +1,10 @@
-// Calculadoras de protecciones del proyecto: selectividad entre dos protecciones en serie.
+// Calculadoras de protecciones y puesta a tierra del proyecto: selectividad entre dos protecciones en serie
+// y tensiones de paso y contacto de una malla (IEEE 80).
 // Las definiciones usan el mismo formato que CALCS de app.js.
 import * as SL from './selectividad.js';
 import { PROTECCIONES } from './data.js';
 import { caja } from './que-hacer.js';
+import * as PC from './paso-contacto.js';
 
 const TIPOS = [['mcb', 'Automático modular (IEC 60898)'], ['mccb', 'Caja moldeada termomagnética'], ['lsi', 'Interruptor con relé electrónico (LSI)']];
 const NOMBRE_TIPO = { mcb: 'automático', mccb: 'caja moldeada', lsi: 'relé electrónico' };
@@ -126,6 +128,77 @@ export function calcsProtecciones({ fmt, ok, ref }) {
             <p class="note">El diferencial temporizado de arriba debe operar en 1 s como máximo (RIC N°05, 8.7.7.7) y los circuitos de alumbrado y enchufes llevan su propio diferencial de 30 mA.</p>` : ''}
           <p class="note">Curvas típicas según IEC 60898-1 y IEC 60947-2. Es una verificación de selectividad por corriente y tiempo: para la memoria adjunta las curvas o tablas del fabricante de las protecciones que instalas.</p>
           ${ref('RIC N°10, 5.1.4.2 (estudio de coordinación y selectividad, curvas B, C, D, Z y MA). RIC N°18, 6.2.3.2.8. RIC N°05, 8.7.6.9 y 8.7.7.7 (diferenciales tipo S).')}`;
+      },
+    },
+    {
+      id: 'paso-contacto', icon: '🚶', titulo: 'Tensiones de paso y contacto', sub: 'RIC N°06 anexo 6.1 · IEEE 80',
+      nota: 'En toda instalación con transformador de media tensión la malla debe asegurar que las tensiones de paso y de contacto no pasen las tolerables (RIC N°06, anexo 6.1). Se calculan con IEEE Std 80-2013.',
+      fields: [
+        { id: 'rho', label: 'Resistividad del terreno ρ (Ω·m)', hint: 'La equivalente para la malla: sácala de Sondeo eléctrico vertical (SEV) o de la memoria de cálculo.' },
+        { id: 'capa', label: 'Capa superficial sobre la malla', type: 'seg', options: [['si', 'Gravilla o asfalto'], ['no', 'Sin capa']], def: 'si' },
+        { id: 'rhoS', label: 'Resistividad de la capa ρs (Ω·m)', def: '3000', hint: 'Gravilla chancada húmeda: 3.000 a 5.000 Ω·m. Asfalto: sobre 10.000 Ω·m.', show: (v) => v.capa !== 'no' },
+        { id: 'hs', label: 'Espesor de la capa hs (m)', def: '0,1', show: (v) => v.capa !== 'no' },
+        { id: 'ts', label: 'Duración de la falla ts (s)', def: '0,5', hint: 'Tiempo de la protección de respaldo de media tensión (RIC N°06, anexo 6.1).' },
+        { id: 'peso', label: 'Cuerpo de', type: 'seg', options: [['50', '50 kg (más exigente)'], ['70', '70 kg']], def: '50' },
+        { id: 'IG', label: 'Corriente máxima por la malla IG (A)', hint: 'La falla fase-tierra en media tensión que informa la distribuidora. Si no conoces el factor de división, usa la corriente completa: queda del lado seguro.' },
+        { id: 'Lx', label: 'Largo de la malla (m)' },
+        { id: 'Ly', label: 'Ancho de la malla (m)' },
+        { id: 'D', label: 'Retícula D (m)', def: '3' },
+        { id: 'h', label: 'Profundidad h (m)', def: '0,6' },
+        { id: 'S', label: 'Conductor de la malla (mm²)', def: '67,4', hint: 'Cobre desnudo; 67,4 mm² es el 2/0 AWG.' },
+        { id: 'nB', label: 'Barras verticales (cantidad)', def: '0' },
+        { id: 'Lr', label: 'Largo de cada barra (m)', def: '3', show: (v) => v.nB > 0 },
+        { id: 'perim', label: 'Ubicación de las barras', type: 'seg', options: [['si', 'En el perímetro o esquinas'], ['no', 'Repartidas dentro']], def: 'si', show: (v) => v.nB > 0 },
+        { id: 'Rg', label: 'Resistencia de la malla Rg (Ω), opcional', hint: 'La de la memoria (Schwarz). En blanco se calcula por Sverak (IEEE 80).' },
+      ],
+      ejemplo: { rho: '400', capa: 'si', rhoS: '2500', hs: '0,102', ts: '0,5', peso: '70', IG: '1908', Lx: '70', Ly: '70', D: '7', h: '0,5', S: '78,5', nB: '0', Rg: '' },
+      ejemploTxt: 'Ejemplo B.1 de IEEE 80: malla de 70 × 70 m con retícula de 7 m, 400 Ω·m, gravilla de 2.500 Ω·m y 1.908 A.',
+      calc(v) {
+        const conCapa = v.capa !== 'no';
+        const p = { rho: v.rho, rhoS: conCapa ? v.rhoS : null, hs: conCapa ? v.hs : null, ts: v.ts, peso: Number(v.peso) || 50, Lx: v.Lx, Ly: v.Ly, D: v.D, h: v.h, S: v.S, nBarras: v.nB || 0, Lr: v.Lr || 0, perimetro: v.perim !== 'no', IG: v.IG, Rg: v.Rg };
+        const r = PC.pasoContacto(p);
+        if (!r) return null;
+        const t = r.tol; const m = r.malla;
+        const cumple = r.cumpleContacto && r.cumplePaso;
+        const fila = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
+        const pasos = [];
+        if (!cumple) {
+          const red = PC.reticulaQueCumple(p);
+          if (red) pasos.push(`<b>Achica la retícula a ${fmt(red.D, 1)} m</b> (hoy ${fmt(v.D, 1)} m): la tensión de contacto baja a ${fmt(red.r.malla.Em, 0)} V.`);
+          if (!conCapa || (v.rhoS || 0) < 3000) pasos.push('<b>Pon una capa de gravilla chancada</b> de 10 a 15 cm sobre la malla (3.000 Ω·m o más): sube mucho las tensiones tolerables.');
+          if (!(v.nB > 0) || v.perim === 'no') pasos.push('<b>Agrega barras verticales en el perímetro</b>: llevan la corriente a capas profundas y bajan la tensión en las esquinas, donde es mayor.');
+          pasos.push('<b>Pide a la distribuidora el tiempo real de despeje</b> de la falla en media tensión: con menos tiempo suben las tensiones tolerables.');
+          pasos.push('Agranda la malla más allá de los equipos (1 m fuera del cierre) y une a ella el cierre metálico, para que nadie toque desde afuera.');
+        }
+        const qh = cumple ? '' : caja({
+          que: `${!r.cumpleContacto ? `la tensión de contacto en la malla (${fmt(m.Em, 0)} V) pasa la tolerable de ${fmt(t.Vcontacto, 0)} V` : ''}${!r.cumpleContacto && !r.cumplePaso ? ' y ' : ''}${!r.cumplePaso ? `la tensión de paso (${fmt(m.Es, 0)} V) pasa la tolerable de ${fmt(t.Vpaso, 0)} V` : ''}. Una persona que toque una estructura durante la falla podría recibir una descarga peligrosa.`,
+          pasos,
+          ref: 'RIC N°06, anexo 6.1, punto 4: en ninguna circunstancia se deben sobrepasar las tensiones de paso y de contacto tolerables.',
+        });
+        return `<div class="big">Contacto ${fmt(m.Em, 0)} V ${ok(cumple)}</div>
+          <h4>Tolerables (cuerpo de ${v.peso || 50} kg)</h4>
+          <table class="kv">
+            ${fila('Cs = 1 − 0,09 · (1 − ρ / ρs) / (2 · hs + 0,09)', fmt(t.Cs, 3))}
+            ${fila(`Contacto = (1000 + 1,5 · Cs · ρs) · ${fmt(t.k, 3)} / √ts`, `${fmt(t.Vcontacto, 0)} V`)}
+            ${fila(`Paso = (1000 + 6 · Cs · ρs) · ${fmt(t.k, 3)} / √ts`, `${fmt(t.Vpaso, 0)} V`)}
+          </table>
+          <h4>En la malla (IEEE 80, cap. 16)</h4>
+          <table class="kv">
+            ${fila('Conductor horizontal LC', `${fmt(m.LC, 1)} m${m.LR ? ` + barras ${fmt(m.LR, 1)} m` : ''}`)}
+            ${fila('n = na · nb', fmt(m.n, 2))}
+            ${fila('Km (espaciamiento)', fmt(m.Km, 3))}
+            ${fila('Ki = 0,644 + 0,148 · n', fmt(m.Ki, 3))}
+            ${fila('Em = ρ · Km · Ki · IG / LM', `${fmt(m.Em, 0)} V ${ok(r.cumpleContacto)}`)}
+            ${fila('Ks (paso)', fmt(m.Ks, 3))}
+            ${fila('Es = ρ · Ks · Ki · IG / LS', `${fmt(m.Es, 0)} V ${ok(r.cumplePaso)}`)}
+            ${fila(`Rg${r.RgSverak ? ' (Sverak)' : ''}`, `${fmt(r.Rg, 2)} Ω`)}
+            ${fila('Elevación de potencial GPR = IG · Rg', `${fmt(r.GPR, 0)} V`)}
+          </table>
+          ${r.gprBajo ? '<p class="note">El GPR no pasa la tensión de contacto tolerable: la malla cumple sin más análisis (IEEE 80, figura 33).</p>' : ''}
+          ${m.avisos.map((x) => `<p class="warn-s">⚠️ ${x}</p>`).join('')}
+          ${qh}
+          <p class="note">Las fórmulas son las de IEEE Std 80-2013 para mallas rectangulares en terreno uniforme. Con capas muy distintas usa la ρ equivalente y, para el proyecto final, un programa de cálculo de mallas.</p>
+          ${ref('RIC N°06, puntos 5.2 y 5.4 y anexo 6.1 (criterio de tensión de paso y contacto tolerables según IEEE Std 80). RIC N°13, 14.1.4 a 14.1.7.')}`;
       },
     },
   ];

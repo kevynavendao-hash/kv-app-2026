@@ -4,6 +4,7 @@
 // Funciones puras, sin interfaz, para poder probarlas.
 import { SECCIONES, AWG, AMPACIDAD, factorFt } from './data.js';
 import { textoParte } from './instalacion.js';
+import { pasoContacto } from './paso-contacto.js';
 
 const SQRT3 = Math.sqrt(3);
 
@@ -354,7 +355,12 @@ export function tierra(t = {}, IkA = null) {
     ...(t.subestacion ? [{ id: 'subestacion', texto: 'Con subestación propia ≤ 5 Ω (RIC N°06, 6.7.3)', max: 5 }] : []),
     ...(I0 > 0 ? [{ id: 'proteccion', texto: `Tierra de protección RTP ≤ ${VS} V / ${String(I0).replace('.', ',')} A (RIC N°06, 7.3)`, max: VS / I0 }] : []),
   ].map((c) => ({ ...c, cumple: R <= c.max })) : [];
-  return { electrodo, med, by, rho, If, ond, Sc, L, sw, R, criterios };
+  // Tensiones de paso y contacto (RIC N°06, anexo 6.1): con subestación propia, malla y corriente de falla
+  const pc = malla && t.subestacion && sw && If && s > 0 ? pasoContacto({
+    rho, rhoS: n(t.rhoS) > 0 ? n(t.rhoS) : null, hs: n(t.hs) > 0 ? n(t.hs) : null, ts: n(t.t, 0.5), peso: 50,
+    Lx: A, Ly: B, D: s, h: he, S: Sc, IG: If, Rg: sw.R,
+  }) : null;
+  return { electrodo, med, by, rho, If, ond, Sc, L, sw, R, criterios, pc };
 }
 
 // ---------- Ejemplo: taller metalmecánico ----------
