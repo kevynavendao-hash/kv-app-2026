@@ -230,8 +230,7 @@ export function vistaSEV(host, state, save, setTitle) {
       ${eq ? `<table class="kv"><tr><td>Superficie S = A · B</td><td>${fmt(eq.S, 1)} m²</td></tr><tr><td>r = √(S / π)</td><td>${fmt(eq.r, 3)} m</td></tr><tr><td>r0 = √(r² − he²)</td><td>${fmt(eq.r0, 3)} m</td></tr><tr><td>q = √(2 · r · (r + he))</td><td>${fmt(eq.q, 3)} m</td></tr></table>
         <table class="grid memo-t"><tr><th>Capa</th><th>h m</th><th>V</th><th>F</th><th>ρ Ω·m</th></tr>${eq.filas.map((f, i) => `<tr><td>${i + 1}</td><td>${Number.isFinite(f.h) ? fmt(f.h, 3) : '∞'}</td><td>${fmt(f.V, 4)}</td><td>${fmt(f.F, 4)}</td><td>${sig(f.rho)}</td></tr>`).join('')}</table>
         <p class="formula">ρeq = Fn / Σ ((Fi − Fi−1) / ρi)</p>
-        <div class="big">ρeq = ${sig(eq.rhoEq)} Ω·m</div>
-        ${eq.valido ? '' : '<p class="warn">La profundidad he debe ser menor que r.</p>'}
+        ${eq.valido ? `<div class="big">ρeq = ${sig(eq.rhoEq)} Ω·m</div>` : `<p class="warn">La malla es muy chica para esa profundidad: su radio equivalente r = ${fmt(eq.r, 2)} m tiene que ser mayor que he = ${fmt(num(mm.he), 2)} m. Agranda la malla o entiérrala menos.</p>`}
         <div class="actions"><button type="button" data-act="memoria">Llevar capas y malla a la memoria de cálculo</button></div>${msgMemo ? `<p class="note">${msgMemo}</p>` : ''}
         <p class="note">En la memoria se calcula la resistencia de la malla (Schwarz), la sección del conductor (Onderdonk) y se compara con el valor exigido. El RIC N°06 no fija el método de la resistividad equivalente: Burgsdorf-Yakobs es el de uso habitual en Chile.</p>`
       : '<p class="placeholder">Ingresa las medidas de la malla.</p>'}` : '';

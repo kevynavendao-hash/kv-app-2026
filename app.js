@@ -343,7 +343,8 @@ const CALCS = [
         return `<div class="big">Zs ${fmt(v.Zs, 2)} Ω ${ok(cumple)}</div>
           <table class="kv"><tr><td>Disparo magnético curva ${v.curva || 'C'} (Ia = ${C.IA_TABLA_19_2_1[v.curva || 'C']} × ${fmt(v.In)} A)</td><td>${fmt(t.Ia, 0)} A</td></tr>
           <tr><td>Zs máxima (220 V / Ia, tabla 19.2.1)</td><td>${fmt(t.ZsMax, 2)} Ω</td></tr>
-          <tr><td>Corriente de falla fase–tierra Ipcc = 220 × 1,06 / Zs</td><td>${fmt((220 * 1.06) / v.Zs, 0)} A</td></tr></table>
+          <tr><td>Corriente de falla a 220 V (220 / Zs), la que compara la tabla</td><td>${fmt(220 / v.Zs, 0)} A</td></tr>
+          <tr><td>Corriente proyectada Ipcc = 220 × 1,06 / Zs (RIC N°19, informativa)</td><td>${fmt((220 * 1.06) / v.Zs, 0)} A</td></tr></table>
           ${QH.qhTNaut({ Zs: v.Zs, curva: v.curva || 'C', In: v.In })}
           <p class="note">Mide Zs en la última toma de cada circuito (RIC N°19, procedimiento de impedancia de bucle). Si no cumple, revisa conexiones y sección del conductor de protección; el diferencial de 30 mA del circuito sigue siendo obligatorio (RIC N°10, 5.2 c).</p>
           ${nota}${tabla}${ref('RIC N°19, 7.6.2, 7.6.6 y tabla 19.2.1. RIC N°05, 6.4 y 8.7.6. RIC N°10, 5.2 f.')}`;
@@ -1146,6 +1147,7 @@ const CALCS = [
           ${m === 2 ? '<li>Modo 2: el cable de carga (IC-CPD) trae su propio diferencial de 30 mA sensible a CC de 6 mA. En enchufe doméstico (tipo L o F) su corriente no puede pasar de 10 A (16.2).</li>' : ''}
         </ul>
         <p><a class="linkbtn" href="#/verificacion/nueva?tipo=irve">🔌 Hacer el informe de pruebas del cargador (RIC N°15 y N°19) ›</a></p>
+        <p><a class="linkbtn" href="#/ev-te6">📝 Varios cargadores: alimentador y trámite TE6 ›</a></p>
         ${ref(`RIC N°15 (2024), puntos ${r.dif.ref}, 12.1 a 12.6, 10.4, 13, 15 y 16.3.`)}`;
     },
   },
@@ -1193,6 +1195,7 @@ const CALCS = [
           <li>Si necesitas empalme nuevo o aumento de capacidad, pide antes la factibilidad técnica a la distribuidora.</li>
           <li>Lo que más se sanciona en terreno: datos falsos o erróneos, conductores subdimensionados (protección a 1,10 · In), diferenciales que no operan o son del tipo incorrecto y partes metálicas sin tierra.</li>
         </ul>
+        <p><a class="linkbtn" href="#/ev-cargador">🚗 Circuito, protección y diferencial de cada cargador ›</a></p>
         ${ref('RIC N°15 (2024), puntos 7.5, 9.2 y 9.4, tabla N°15.1. Guía SEC de buenas y malas prácticas TE6.')}`;
     },
   },
@@ -1508,13 +1511,12 @@ const SECCIONES_INICIO = [
   { id: 'proyectar', titulo: '🏗️ Proyectar', ids: ['instalacion', 'instalacion-fv', 'arbol-tableros', 'memoria'] },
   { id: 'calculadoras', titulo: '🧮 Calculadoras', grupos: [
     { titulo: 'Básicos', ids: ['basicos', 'ohm'] },
-    { titulo: 'Conductores y ductos', ids: ['caida', 'conductor', 'cableprot', 'demanda', 'ducto'] },
-    { titulo: 'Protecciones y tierra', ids: ['proteccion', 'cortocircuito', 'tt', 'tierra', 'aislamiento'] },
-    { titulo: 'Iluminación · RIC N°10', ids: ['iluminacion'] },
+    { titulo: 'Conductores y ductos', ids: ['demanda', 'conductor', 'cableprot', 'caida', 'ducto'] },
+    { titulo: 'Protecciones', ids: ['proteccion', 'cortocircuito', 'tt', 'aislamiento'] },
+    { titulo: 'Puesta a tierra · RIC N°06', ids: ['tierra', 'sev'] },
+    { titulo: 'Otras instalaciones', ids: ['iluminacion', 'ev-cargador', 'clima'] },
     { titulo: 'Solar y baterías · RGR N°02 y N°06', ids: ['fv-paneles', 'fv-angulo', 'fv-caida', 'fv-prot', 'fv-inversor', 'bess', 'bess-plomo'] },
-    { titulo: 'Autos eléctricos · RIC N°15', ids: ['ev-cargador'] },
-    { titulo: 'Referencias rápidas', ids: ['ip', 'colores', 'awg', 'tuberias', 'clima'] },
-    { titulo: 'Circuitos CC y CA', ids: ['leyes', 'ficha-cc', 'ficha-ca', 'serie-paralelo', 'codigo-colores', 'rlc', 'estrella-triangulo', 'kirchhoff', 'joule', 'faraday'] },
+    { titulo: 'Referencias rápidas', ids: ['ip', 'colores', 'awg', 'tuberias'] },
   ] },
   { id: 'motores', titulo: '⚙️ Motores y transformadores', ids: ['comandos', 'motor', 'motor-partida', 'motor-conexiones', 'motor-velocidad', 'motor-fp', 'motor-mono', 'motor-desbalance', 'motor-megger', 'motor-eficiencia', 'motor-checklist', 'transformador'] },
   { id: 'automatizacion', titulo: '🤖 Automatización', grupos: [
@@ -1522,10 +1524,13 @@ const SECCIONES_INICIO = [
     { titulo: 'PLC y comunicaciones', ids: ['plc', 'redes-ip', 'redes'] },
     { titulo: 'Neumática e hidráulica', ids: ['cilindros', 'neumatica'] },
   ] },
-  { id: 'terreno', titulo: '📋 Terreno y verificación', ids: ['fallas-casa', 'verificacion', 'sev', 'iviv', 'mant-plan', 'termografia'] },
+  { id: 'terreno', titulo: '📋 Terreno y verificación', ids: ['fallas-casa', 'verificacion', 'iviv', 'mant-plan', 'termografia'] },
   { id: 'tramites', titulo: '📜 Trámites SEC', ids: ['declarar', 'ev-te6', 'conexion-nb', 'alumbrado', 'catastrofe'] },
   { id: 'normativa', titulo: '📚 Normativa', ids: ['preguntas', 'biblioteca', 'norma-aplica', 'empalmes'] },
   { id: 'negocio', titulo: '💼 Mi negocio', ids: ['cotizaciones', 'partidas', 'clientes', 'cobros', 'compras', 'bodega'] },
+  { id: 'aprender', titulo: '🎓 Aprender', grupos: [
+    { titulo: 'Circuitos CC y CA', ids: ['leyes', 'ficha-cc', 'ficha-ca', 'serie-paralelo', 'codigo-colores', 'rlc', 'estrella-triangulo', 'kirchhoff', 'joule', 'faraday'] },
+  ] },
 ];
 const ABIERTAS = 'inicio-abiertas';
 const abiertas = () => { try { return JSON.parse(localStorage.getItem(ABIERTAS)) || ['proyectar']; } catch { return ['proyectar']; } };

@@ -136,7 +136,7 @@ export function qhTNaut({ Zs, curva = 'C', In }) {
   const alt = ['B', 'C', 'D'].filter((c) => c !== curva).map((c) => ({ c, Zm: 220 / (K_CURVA[c] * In) })).filter((x) => x.Zm >= Zs);
   const inB = inMaxPorZs({ Zs, curva });
   return caja({
-    que: `la corriente de falla a tierra (${fmt((220 * 1.06) / Zs, 0)} A) no alcanza para que el automático ${curva}${fmt(In)} dispare en forma instantánea (necesita ${fmt(K_CURVA[curva] * In, 0)} A). Una carcasa energizada quedaría con tensión peligrosa más tiempo del permitido.`,
+    que: `con la tensión nominal, la corriente de falla a tierra sería ${fmt(220 / Zs, 0)} A (220 V / Zs) y no alcanza para que el automático ${curva}${fmt(In)} dispare en forma instantánea (necesita ${fmt(K_CURVA[curva] * In, 0)} A, tabla 19.2.1). Una carcasa energizada quedaría con tensión peligrosa más tiempo del permitido.`,
     pasos: [
       'Si el circuito tiene diferencial de 30 mA, este corta la falla: verifica con la opción "Diferencial" (es obligatorio en circuitos de alumbrado y enchufes).',
       `<b>Baja Zs a ${fmt(abajo(ZsMax, 2))} Ω o menos</b>: aprieta conexiones, revisa empalmes del conductor de protección y de la fase, sube su sección o acorta el circuito.`,

@@ -211,9 +211,9 @@ export const MANUAL = [
     ${tip('En caída de tensión, sección de conductor y conductor vs protección puedes elegir mm² (IEC) o AWG / kcmil.')}`,
   },
   {
-    id: 'circuitos', icon: '⚖️', titulo: 'Circuitos y leyes de la electricidad',
+    id: 'circuitos', icon: '⚖️', titulo: 'Circuitos y leyes de la electricidad', inicio: 'aprender',
     rutas: ['leyes', 'ficha-cc', 'ficha-ca', 'serie-paralelo', 'codigo-colores', 'rlc', 'estrella-triangulo', 'kirchhoff', 'joule', 'faraday'],
-    html: `<p>Están en Calculadoras › <b>Circuitos CC y CA</b>. Sirven para entender y resolver circuitos de corriente continua y alterna, desde una resistencia hasta una red con varias fuentes.</p>
+    html: `<p>Están en Aprender › <b>Circuitos CC y CA</b>. Sirven para entender y resolver circuitos de corriente continua y alterna, desde una resistencia hasta una red con varias fuentes.</p>
     <h3>Leyes de la electricidad en terreno</h3>
     <p>Una ficha con Ohm, las dos leyes de Kirchhoff, Joule, superposición, Thévenin, Faraday, Lenz y potencia en alterna. Cada ley trae su fórmula, la idea en pocas líneas, un caso real de terreno y el enlace a la calculadora donde se usa. Las fichas de <b>corriente continua</b> y <b>alterna</b> tienen la teoría más completa.</p>
     <h3>Serie y paralelo: R, C y L (armador de circuitos mixtos)</h3>
@@ -305,7 +305,7 @@ export const MANUAL = [
     id: 'sev', icon: '🪨', titulo: 'Sondeo eléctrico vertical (SEV)', rutas: ['sev'],
     html: `<p>Interpreta la medición de resistividad del terreno (RIC N°06, anexo 6.6) como un terreno de capas: espesor y resistividad de cada una. Sirve para diseñar mallas de puesta a tierra y, con fines académicos, para prospección de agua subterránea.</p>
     ${pasos([
-      'Abre Terreno › <b>Sondeo eléctrico vertical (SEV)</b>. Con <b>Ejemplo: terreno de 3 capas</b> ves cómo funciona.',
+      'Abre Calculadoras › Puesta a tierra › <b>Sondeo eléctrico vertical (SEV)</b>. Con <b>Ejemplo: terreno de 3 capas</b> ves cómo funciona.',
       'Elige el arreglo (<b>Schlumberger</b> o <b>Wenner</b>) y si vas a escribir la lectura R del telurómetro o la ρa ya calculada.',
       'Ingresa cada lectura: AB/2, MN/2 y R (en Wenner, la separación a y R). Si mediste con n y a del RIC: AB/2 = (n + ½) · a y MN/2 = a / 2. También puedes <b>pegar desde una planilla</b>.',
       'La app dibuja los puntos en bilogarítmico y ajusta modelos de 1 a 5 capas por mínimos cuadrados. Bajo cada botón está el error: elige el menor número de capas que deje el error en 2 a 5 %.',

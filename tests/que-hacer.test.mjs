@@ -179,3 +179,14 @@ test('cada pantalla con resultados "no cumple" muestra el recuadro', () => {
   usa('fv-ui.js', /QH\.qhInversor\(/); usa('tableros-ui.js', /arreglarCaida/); usa('asistente.js', /qhRecintos\(/);
   usa('verificacion-ui.js', /qhMedicionCircuito/); usa('sw.js', /que-hacer\.js/);
 });
+
+test('TN con automático: la corriente del mensaje es la misma del criterio (220 V / Zs)', () => {
+  // C16 con Zs 1,42 Ω: 220 / 1,42 = 155 A < 160 A. Antes mostraba 164 A (con 1,06) y decía que no alcanzaba.
+  const h = txt(QH.qhTNaut({ Zs: 1.42, curva: 'C', In: 16 }));
+  assert.match(h, /sería 155 A/);
+  assert.match(h, /necesita 160 A/);
+  for (let Zs = 1.38; Zs < 1.46; Zs += 0.01) {
+    const m = txt(QH.qhTNaut({ Zs, curva: 'C', In: 16 })).match(/sería ([\d.]+) A/);
+    assert.ok(Number(m[1].replace('.', '')) < 160, `Zs ${Zs}`);
+  }
+});

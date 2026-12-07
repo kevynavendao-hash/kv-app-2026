@@ -153,7 +153,7 @@ export function vistaMemoria(host, state, save, setTitle) {
       <td>${fmt(c.P / 1000, 2)}</td><td>${fmt(c.I, 2)}</td><td>${fmt(c.Q / 1000, 2)}</td><td>${c.pctTotal == null ? '–' : `${fmt(c.pctTotal, 2)}${c.pctTotal > 5 ? ' ⚠️' : ''}`}</td></tr>`).join('');
     const tabla = t.circ.length ? `<table class="grid memo-t"><tr><th>Circuito</th><th>P kW</th><th>I A</th><th>Q kvar</th><th>ΔV total %</th></tr>${filas}
       <tr class="tot"><td>Instalado</td><td>${fmt(t.Pinst / 1000, 2)}</td><td></td><td>${fmt(t.Qinst / 1000, 2)}</td><td></td></tr></table>
-      <p class="tref">P es la potencia absorbida (W c/u × centros / η). I por circuito; los "n ×" se suman n veces al tablero.</p>` : '<p class="placeholder">Agrega circuitos, o deja el tablero vacío si solo alimenta a otros.</p>';
+      <p class="tref">P es la potencia absorbida (W c/u × centros / η). I por circuito; los "n ×" se suman n veces al tablero. La caída se calcula como en las memorias SEC, ΔV = k · I · ρ · L / S, sin cos φ ni reactancia: da un poco más que la calculadora Caída de tensión (que usa R · cos φ + X · sen φ) y queda del lado seguro.</p>` : '<p class="placeholder">Agrega circuitos, o deja el tablero vacío si solo alimenta a otros.</p>';
     const avisos = [];
     if (!a.ftValido) avisos.push('Temperatura fuera de la tabla 4.7 (5 a 60 °C): se usó ft = 1.');
     if (a.Id == null && a.In > 0) avisos.push('La corriente supera el disyuntor más grande de la lista.');
@@ -277,12 +277,12 @@ export function vistaMemoria(host, state, save, setTitle) {
         <table class="grid memo-t"><tr><th>Capa</th><th>h m</th><th>V</th><th>F</th><th>ρ Ω·m</th></tr>
         ${b.filas.map((f, i) => `<tr><td>${i + 1}</td><td>${Number.isFinite(f.h) ? fmt(f.h) : '∞'}</td><td>${fmt(f.V, 4)}</td><td>${fmt(f.F, 4)}</td><td>${Number.isFinite(f.rho) ? fmt(f.rho, 1) : '∞'}</td></tr>`).join('')}</table>
         <p class="formula">V = √(½ · [(q² + h² + r0²) − √((q² + h² + r0²)² − 4 · q² · r0²)])<br>F = √(1 − (V / r0)²)<br>ρeq = Fn / Σ ((Fi − Fi−1) / ρi)</p>
-        <div class="big">ρeq = ${fmt(b.rhoEq, 2)} Ω·m</div>
-        ${b.valido ? '' : '<p class="warn">La profundidad he debe ser menor que r.</p>'}
+        ${b.valido ? `<div class="big">ρeq = ${fmt(b.rhoEq, 2)} Ω·m</div>` : `<p class="warn">La malla es muy chica para esa profundidad: su radio equivalente r = ${fmt(b.r, 2)} m tiene que ser mayor que he = ${fmt(M.n(t.he, 0.6), 2)} m. Agranda la malla o entiérrala menos.</p>`}
         <p class="note">Se calcula con todos los decimales: como V es casi igual a r0, redondear V cambia mucho F.</p>`);
     }
     if (r.ond) {
       partes.push(`<h4>Sección del conductor (Onderdonk)</h4>
+        ${t.subestacion && !n0(t.If) ? '<p class="warn-s">⚠️ Con subestación propia, la corriente que fija la sección de la malla es la falla fase-tierra en media tensión que informa la distribuidora, no la Ik3 de baja tensión. Escríbela en «Corriente de falla».</p>' : ''}
         <table class="kv"><tr><td>Corriente de falla</td><td>${fmt(r.If / 1000, 2)} kA${n0(t.If) ? '' : ' (Ik3 calculada)'}</td></tr><tr><td>K (Tm ${r.ond.Tm} °C, Ta 40 °C)</td><td>${fmt(r.ond.K, 2)}</td></tr>
         <tr><td>Smin = K · I · √t / 1973</td><td>${fmt(r.ond.Smin, 2)} mm²</td></tr><tr><td>Mínimo RIC N°06, 8.7</td><td>25 mm²</td></tr><tr><td>Conductor usado</td><td>${fmt(r.Sc, 1)} mm²${r.Sc < Math.max(25, r.ond.Smin) ? ` ${ok(false)}` : ''}</td></tr></table>
         <p class="note">Usa la corriente de falla a tierra. Si la dejas vacía se usa la Ik3 del cortocircuito, que es una aproximación.</p>
