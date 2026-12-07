@@ -1,6 +1,7 @@
 // Pantalla "Árbol de tableros" (Proyectar). Se guarda en el teléfono como el resto de los datos.
 import * as T from './tableros.js';
 import { SECCIONES_MM2 } from './calc.js';
+import { caja } from './que-hacer.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (x, d = 2) => (Number.isFinite(x) ? Number(x).toLocaleString('es-CL', { maximumFractionDigits: d }) : '–');
@@ -58,7 +59,15 @@ export function refsTableros({ st, save, ref }) {
         <table class="kv">${peor ? `<tr><td>Punto más desfavorable</td><td>${esc(peor.nombre)}: ${fmt(r.peor.total, 2)} %</td></tr>` : ''}
           <tr><td>Límites (RIC N°03)</td><td>3 % hasta cada tablero · 5 % hasta el final de cada circuito</td></tr>
           <tr><td>Fuera de límite</td><td>${r.fallas.length ? r.fallas.map((id) => esc(d.nodos.find((n) => n.id === id)?.nombre)).join(', ') : 'Ninguno'}</td></tr></table>
-        ${r.fallas.length ? '<p class="warn-s">Para bajar la caída, sube la sección del tramo que más aporta (mira el % de cada tramo) o acorta el recorrido. Subir el alimentador ayuda a todos los circuitos que cuelgan de él.</p>' : ''}
+        ${r.fallas.length ? caja({
+    que: 'en los tramos marcados en rojo la caída acumulada desde el empalme pasa el límite (3 % hasta cada tablero, 5 % hasta el final de cada circuito). Los equipos al final reciben menos tensión de la nominal.',
+    pasos: [...r.fallas.map((id) => { const n = d.nodos.find((x) => x.id === id); const x = r.res[id]; const a = T.arreglarCaida(n, x); if (!a) return '';
+      const padre = d.nodos.find((p) => p.id === n.padre);
+      if (a.arriba) return `<b>${esc(n.nombre)}</b> (${fmt(x.total, 2)} %): lo de aguas arriba ya llega a ${fmt(x.acum, 2)} %. Arregla primero ${padre ? `<b>${esc(padre.nombre)}</b>` : 'el alimentador'}.`;
+      return `<b>${esc(n.nombre)}</b> (${fmt(x.total, 2)} %): ${a.S ? `sube a ${fmt(a.S, 1)} mm² (el tramo queda en ${fmt(a.pctS, 2)} %)` : 'ninguna sección de la lista alcanza: divide la carga'}${a.Lmax ? `, o con ${fmt(num(n.S), 1)} mm² acorta el tramo a ${fmt(Math.floor(a.Lmax * 10) / 10, 1)} m` : ''}${padre ? `, o sube la sección de ${esc(padre.nombre)} para que le deje más margen` : ''}.`; }),
+      'Subir un alimentador baja la caída de todos los circuitos que cuelgan de él: muchas veces conviene más que subir cada circuito.'],
+    ref: 'RIC N°03, punto 5.1.3.',
+  }) : ''}
         <p class="note">La caída se calcula con la corriente de demanda de cada tramo, resistencia del cobre 0,018 Ω·mm²/m (aluminio 0,029) y reactancia 0,08 mΩ/m, igual que la calculadora Caída de tensión. El cortocircuito es el máximo trifásico en cada tablero (monofásico si el tablero es monofásico), con el método de impedancias de la calculadora Cortocircuito. Revisa además que cada conductor soporte su corriente (Conductor por capacidad).</p>
         <div class="actions"><button type="button" class="ghost" data-reiniciar-arbol>Volver al ejemplo</button><a class="btn ghost" href="#/caida">📉 Caída de tensión</a><a class="btn ghost" href="#/cortocircuito">💥 Cortocircuito</a></div>
         ${ref('RIC N°03: caída de tensión máxima 3 % en alimentadores y 5 % hasta el punto más desfavorable; demanda con las tablas 3.1 y 3.2. Poder de ruptura de las protecciones: RIC N°05.')}</section>`;

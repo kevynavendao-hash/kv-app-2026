@@ -1,7 +1,7 @@
 // Árbol de tableros: empalme → tablero general → subtableros → circuitos. Calcula en cada punto la
 // demanda, la corriente del tramo, la caída de tensión del tramo y acumulada desde el empalme
 // (RIC N°03: alimentadores hasta 3 %, punto final hasta 5 %) y el cortocircuito máximo. Funciones puras.
-import { caidaTension } from './calc.js';
+import { caidaTension, SECCIONES_MM2 } from './calc.js';
 import { fuente as fuenteCC, RHO, X_CABLE, PODER_RUPTURA } from './cortocircuito.js';
 
 const SQRT3 = Math.sqrt(3);
@@ -57,7 +57,7 @@ export function calcularArbol({ fuente = {}, nodos = [] }) {
       Ik = trifasico ? (1.05 * U) / (SQRT3 * Math.hypot(Z.R, Z.X)) : (1.05 * U0) / Math.hypot(Z.Rb, Z.Xb); // kA
     }
     res[n.id] = {
-      id: n.id, prof, P, Q, S, fp, I, V, caida, total, limite, ok: total <= limite + 1e-9, Ik,
+      id: n.id, prof, P, Q, S, fp, I, V, caida, total, acum, limite, ok: total <= limite + 1e-9, Ik, tri: trifasico, mat,
       icu: Ik != null ? PODER_RUPTURA.find((x) => x >= Ik) ?? null : null,
     };
     for (const h of hijos(nodos, n.id)) recorrer(h, prof + 1, total, Z);
@@ -82,3 +82,16 @@ export function quitarNodo(nodos, id) {
   return nodos.filter((n) => !fuera.has(n.id));
 }
 export function nuevoId(nodos, pref) { let i = 1; while (nodos.some((n) => n.id === `${pref}${i}`)) i++; return `${pref}${i}`; }
+
+// Qué cambiar en un tramo fuera de límite: sección que cumple con lo que ya trae de aguas arriba y largo máximo.
+// Si lo de aguas arriba ya pasa el límite, el arreglo está en el padre (arriba: true).
+export function arreglarCaida(nodo, x) {
+  if (!x || x.ok) return null;
+  const disp = x.limite - x.acum; // % que le queda a este tramo
+  if (disp <= 1e-9) return { arriba: true, disp };
+  const L = Number(nodo.L) || 0; const sec = Number(nodo.S) || 0;
+  if (!(L > 0 && sec > 0 && x.I > 0)) return { arriba: false, disp };
+  const S = SECCIONES_MM2.find((s) => s > sec && caidaTension({ sistema: x.tri ? 'tri' : 'mono', V: x.V, I: x.I, L, S: s, fp: x.fp, rho: RHO_CAIDA[x.mat], X: X_CABLE }).pct <= disp + 1e-9) ?? null;
+  const pctS = S ? caidaTension({ sistema: x.tri ? 'tri' : 'mono', V: x.V, I: x.I, L, S, fp: x.fp, rho: RHO_CAIDA[x.mat], X: X_CABLE }).pct : null;
+  return { arriba: false, disp, S, pctS, Lmax: x.caida > 0 ? (L * disp) / x.caida : null };
+}

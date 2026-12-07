@@ -302,6 +302,21 @@ export function schwarz({ rho, A, B, he, Sc, L }) {
   return { d, K1, K2, S, R };
 }
 
+// Malla que cumple Rmax: agranda A y B en la misma proporción (misma retícula, profundidad y conductor),
+// recalculando la ρ equivalente si viene de capas (Burgsdorf-Yakobs depende del área). Hasta 4 veces cada lado.
+export function mallaParaCumplir({ A, B, he = 0.6, s = 1, Sc = 25, rho = null, capas = [], Rmax }) {
+  if (!(A > 0 && B > 0 && Rmax > 0)) return null;
+  for (let k = 1; k <= 4 + 1e-9; k += 0.05) {
+    const a = Math.ceil(A * k * 10 - 1e-9) / 10; const b = Math.ceil(B * k * 10 - 1e-9) / 10;
+    const r = rho > 0 ? rho : capas.length ? burgsdorfYakobs({ S: a * b, he, capas })?.rhoEq : null;
+    if (!(r > 0)) return null;
+    const L = largoMalla({ A: a, B: b, s });
+    const R = schwarz({ rho: r, A: a, B: b, he, Sc, L }).R;
+    if (R <= Rmax) return { A: a, B: b, L, R, rho: r };
+  }
+  return null;
+}
+
 // Electrodos simples, RIC N°06 tabla 6.4
 export const ELECTRODOS = {
   malla: 'Malla (Schwarz)',

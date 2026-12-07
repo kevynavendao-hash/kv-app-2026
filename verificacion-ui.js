@@ -1,6 +1,7 @@
 // Pantallas de los informes de verificación inicial (RIC N°19) y de puesta a tierra (RIC N°06).
 import { TIPOS_INFORME, ESTADOS_ITEM, PLANTILLAS, nuevoInforme, avance, evaluarCircuito, evaluarSPT, calibracionVigente, conclusionSugerida, plantillaDesde, seccionesDesde, MIN_AISLACION, T_DIF_MAX, CAIDA_MAX, aUTM, textoUTM, ensayoAislacionFV, evaluarString, evaluarTiemposFV, difIRVE, DIF_IRVE, VOC_MAX_STRING, DESVIO_VOC } from './verificacion.js';
 import { GUIAS_MEDICION, GUIAS_TIPO } from './guias-medicion.js';
+import { qhMedicionCircuito, qhMedicionString, qhSPT } from './que-hacer.js';
 import { obtenerGPS } from './iviv-ui.js';
 import { generarPDFInforme, nombreArchivoInforme } from './pdf-verificacion.js';
 import { fechaLarga } from './pdf-cotizacion.js';
@@ -101,8 +102,10 @@ function editor(app, inf, ctx) {
       <small class="min">Aislación en MΩ (mínimo ${String(e.min).replace('.', ',')} MΩ)</small>
       <div class="g4">${n('aFF', 'F-F')}${n('aFN', 'F-N')}${n('aFT', 'F-T')}${n('aNT', 'N-T')}</div>
       <div class="g4">${n('cont', 'Contin. PE Ω')}${n('zs', e.zsMax != null ? `Zs Ω (máx. ${String(e.zsMax).replace('.', ',')})` : 'Bucle Zs Ω')}${n('tdis', 'Disparo ms')}${n('caida', 'Caída %')}</div>
+      <div data-qh>${qhCirc(e, m)}</div>
     </div>`;
   };
+  const qhCirc = (e, m) => qhMedicionCircuito(e, m, { tdisMax: T_DIF_MAX, caidaMax: CAIDA_MAX });
   const evBadge = (e) => (e.cumple == null ? '' : e.cumple ? '<span class="est est-aceptada">Cumple</span>' : '<span class="est est-rechazada">Revisar</span>');
 
   const sptHTML = () => {
@@ -112,7 +115,7 @@ function editor(app, inf, ctx) {
       ${caja(e.promedio ? 'Medido (promedio)' : 'Medido', e.rFinal == null ? '—' : `${String(e.rFinal).replace('.', ',')} Ω`, e.cumple)}
       ${d.uso !== 'proteccion' ? caja('Máx. servicio', `${e.limServicio} Ω`, e.cumpleS) : ''}
       ${d.uso !== 'servicio' ? caja('Máx. protección', e.limProteccion == null ? 'Falta I0' : `${String(e.limProteccion).replace('.', ',')} Ω`, e.cumpleP) : ''}
-    </div>`;
+    </div>${qhSPT(e)}`;
   };
 
   const emergHTML = () => `
@@ -134,6 +137,7 @@ function editor(app, inf, ctx) {
       <div class="g4"><label><span>Nombre</span><input data-sm="nombre" value="${esc(x.nombre)}" placeholder="MPPT1-A"></label>${n('mod', 'Módulos', '10')}${n('vocEsp', 'Voc esperada V')}${n('voc', 'Voc medida V')}</div>
       <div class="g4">${n('isc', 'Isc A')}<label><span>Polaridad</span><select data-sm="pol" ${mal('pol')}>${Object.entries({ '': '—', ok: 'Correcta', no: 'Invertida' }).map(([v, t]) => `<option value="${v}" ${(x.pol || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
       ${d.metodo === '2' ? n('aCorto', '(+ y −) a T MΩ') : `${n('aPos', '+ a tierra MΩ')}${n('aNeg', '− a tierra MΩ')}`}</div>
+      <div data-qh>${qhMedicionString(e, x, { vocMax: VOC_MAX_STRING, desvio: DESVIO_VOC })}</div>
     </div>`;
   };
   const stringsHTML = () => `
@@ -256,6 +260,7 @@ function editor(app, inf, ctx) {
     const ev = evaluarString(d.strings[st.dataset.si], d.vocStc, d.metodo);
     st.querySelector('[data-ev]').innerHTML = evBadge(ev);
     st.querySelectorAll('[data-sm]').forEach((x) => x.classList.toggle('bad-in', ev.malos.includes(x.dataset.sm)));
+    const q = st.querySelector('[data-qh]'); if (q) q.innerHTML = qhMedicionString(ev, d.strings[st.dataset.si], { vocMax: VOC_MAX_STRING, desvio: DESVIO_VOC });
   };
   const msg = (s) => { const el = host.querySelector('#vfmsg'); if (el) el.textContent = s; };
   const keep = () => { const y = window.scrollY; render(); window.scrollTo(0, y); };
@@ -277,6 +282,7 @@ function editor(app, inf, ctx) {
       const ev = evaluarCircuito(m, d.tensionEnsayo, d.esquema);
       cm.querySelector('[data-ev]').innerHTML = evBadge(ev);
       cm.querySelectorAll('[data-m]').forEach((x) => x.classList.toggle('bad-in', ev.malos.includes(x.dataset.m)));
+      const q = cm.querySelector('[data-qh]'); if (q) q.innerHTML = qhCirc(ev, m);
       return;
     }
     const st = t.closest('.vf-str');

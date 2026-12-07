@@ -6,6 +6,7 @@ import { estimacionDesdeEstado } from './plano.js';
 import { memoriaDesdeInstalacion, exigenciasRIC18 } from './memoria.js';
 import { exportarSvgPng } from './exportar-svg.js';
 import { pestanasInstalacion } from './fv-ui.js';
+import { qhRecintos } from './que-hacer.js';
 
 const fmt = (x, d = 2) => (x == null || !Number.isFinite(x) ? '–' : Number(x).toLocaleString('es-CL', { maximumFractionDigits: d }));
 const num = (v) => {
@@ -459,6 +460,7 @@ function resultado(r, p, ej) {
     <table class="grid"><tr><th>Recinto</th><th>Centros</th><th>Enchufes</th><th></th></tr>
     ${r.recintos.map((x) => `<tr><td>${esc(x.nombre)}${x.area ? ` · ${fmt(x.area)} m²` : ''}</td><td>${x.nC} × ${fmt(x.wC, 0)} W<br><small>mín. ${x.min.centros}</small></td><td>${x.nE} × ${fmt(x.wE, 0)} W<br><small>mín. ${x.min.enchufes}</small></td><td>${ok(!x.bajoMin.length)}</td></tr>`).join('')}
     </table>
+    ${qhRecintos(r.recintos, esc)}
   </div>
 
   ${htmlCircuitos(r)}

@@ -8,6 +8,7 @@ import { rutaCotizaciones, destinoAtras } from './cotizaciones.js';
 import { esNativo, iniciarNativo, versionNueva, abrirExterno, APK_URL, esPlay, gestionarSuscripcion } from './nativo.js';
 import * as FV from './fv.js';
 import * as REF from './referencias.js';
+import * as QH from './que-hacer.js';
 import { vistaBiblioteca } from './biblioteca.js';
 import { vistaHistorial, guardarEnHistorial, detalleDatos } from './historial.js';
 import { rutaClientes } from './cotizaciones.js';
@@ -201,6 +202,7 @@ const CALCS = [
         ${necCu ? `<tr><td>Lo mismo en cobre</td><td>${necCu.Snorm ? `${fmt(necCu.Snorm)} mm²` : 'sobre 300 mm²'}</td></tr>` : ''}</table>
         <p class="formula">${formula}, con R = ρ / S</p>
         ${mat !== 'cu' ? `<p class="note">El aluminio conduce cerca del 61 % de lo que conduce el cobre: para la misma caída necesita unas 1,6 veces la sección. En líneas aéreas de baja tensión se permiten conductores aislados de aluminio, como el preensamblado, y la unión con el cobre de la instalación se hace con conectores bimetálicos.</p>` : ''}
+        ${QH.qhCaida({ ...v, S: Number(v.S), rho: Number(v.rho) || 0.018, X: v.X || 0, fp: v.fp || 1, pct: r.pct, pctMax, lista: listaCaida(v), label: (x) => labelCaida(x, v), tramo: v.tramo === 'alim' ? 'alimentador' : 'recorrido hasta el punto más lejano' })}
         ${ref(`RIC N°03, punto 5.1.3: máximo 3% en alimentadores y subalimentadores, y 5% total hasta el punto más desfavorable.${mat !== 'cu' ? ' RIC N°04, puntos 7.3.1 y 7.3.2 (aluminio en líneas aéreas y conectores bimetálicos).' : ''}`)}`;
     },
   },
@@ -302,6 +304,7 @@ const CALCS = [
         ${cen ? `<tr><td>Centros máximos (90% de capacidad)</td><td>${cen.n} de ${fmt(v.Pcentro)} W</td></tr>` : ''}
         <tr><td>Diferencial</td><td>30 mA por circuito, máx. 3 circuitos por diferencial</td></tr></table>
         <p class="note">${D.CURVAS[curva].uso}. Rangos de disparo según IEC 60898-1.</p>
+        ${cumpleIz === false ? QH.qhProteccionConductor({ In: r.In, Ic: v.Iz, Ib: r.Ib, maxIn: [...D.PROTECCIONES].reverse().find((x) => x <= v.Iz + 1e-9) ?? null }) : ''}
         ${ref('RIC N°10 puntos 5.1.3.7, 5.1.4.1, 5.1.4.2, 5.1.4.4 a 5.1.4.6. RIC N°05 punto 7.8.')}`;
     },
   },
@@ -327,6 +330,7 @@ const CALCS = [
         return `<div class="big">${fmt(r.Ut)} V ${ok(r.cumple)}</div>
           <table class="kv"><tr><td>Tensión de contacto RA × Ia</td><td>${fmt(r.Ut)} V</td></tr>
           <tr><td>RA máxima admisible</td><td>${fmt(r.RAmax, 1)} Ω</td></tr></table>
+          ${QH.qhTT({ RA: v.RA, Ia: v.Ia / 1000, UL: Number(v.UL) || 50 })}
           <p class="note">En TT las masas van a una tierra separada de la del neutro, y la protección contra contactos indirectos la dan los diferenciales de 30 mA o menos (8.7.7.4). Las viviendas no usan TT: usan TN-S (RIC N°10, 5.2 f).</p>
           ${tabla}${ref('RIC N°05, puntos 5.8, 6.5 y 8.7.7. Tensión de seguridad 50 V CA en lugares secos y 24 V CA en húmedos.')}`;
       }
@@ -340,6 +344,7 @@ const CALCS = [
           <table class="kv"><tr><td>Disparo magnético curva ${v.curva || 'C'} (Ia = ${C.IA_TABLA_19_2_1[v.curva || 'C']} × ${fmt(v.In)} A)</td><td>${fmt(t.Ia, 0)} A</td></tr>
           <tr><td>Zs máxima (220 V / Ia, tabla 19.2.1)</td><td>${fmt(t.ZsMax, 2)} Ω</td></tr>
           <tr><td>Corriente de falla fase–tierra Ipcc = 220 × 1,06 / Zs</td><td>${fmt((220 * 1.06) / v.Zs, 0)} A</td></tr></table>
+          ${QH.qhTNaut({ Zs: v.Zs, curva: v.curva || 'C', In: v.In })}
           <p class="note">Mide Zs en la última toma de cada circuito (RIC N°19, procedimiento de impedancia de bucle). Si no cumple, revisa conexiones y sección del conductor de protección; el diferencial de 30 mA del circuito sigue siendo obligatorio (RIC N°10, 5.2 c).</p>
           ${nota}${tabla}${ref('RIC N°19, 7.6.2, 7.6.6 y tabla 19.2.1. RIC N°05, 6.4 y 8.7.6. RIC N°10, 5.2 f.')}`;
       }
@@ -351,6 +356,7 @@ const CALCS = [
         <tr><td>Zs × IΔn</td><td>${fmt(r.Ut)} V (máx. ${fmt(v.UL)} V)</td></tr>
         <tr><td>Zs máxima admisible</td><td>${fmt(r.ZsMax, 2)} Ω</td></tr>
         ${r.Ipcc ? `<tr><td>Corriente de falla fase–tierra Ipcc = 220 × 1,06 / Zs</td><td>${fmt(r.Ipcc, 0)} A</td></tr>` : ''}</table>
+        ${QH.qhTNdif({ Zs: v.Zs, Ia, UL: Number(v.UL) || 50 })}
         ${nota}
         ${tabla}${ref('RIC N°05, puntos 6.4, 6.7.1.2 y 8.7.6. RIC N°10, 5.2 f. RIC N°19, 7.6.2 y 7.6.6.')}`;
     },
@@ -390,6 +396,7 @@ const CALCS = [
         <tr><td>Tierra de servicio ≤ 80 Ω (casos del punto 6.2)</td><td>${ok(R <= 80)}</td></tr>
         ${rtp ? `<tr><td>RTP máx. = 50 V / I0</td><td>${fmt(rtp, 1)} Ω ${ok(R <= rtp)}</td></tr>` : ''}</table>
         <p class="note">Es una estimación. El valor real se debe medir al poner en servicio (RIC N°06, 8.14 y 9.2).</p>
+        ${QH.qhTierra({ tipo: v.tipo, rho: v.rho, R, L: v.L, P: v.P, criterios: [{ id: 'servicio', max: 20, cumple: R <= 20 }, ...(rtp ? [{ id: 'proteccion', max: rtp, cumple: R <= rtp, texto: 'RTP' }] : [])] })}
         ${ref('RIC N°06, tabla 6.4, puntos 6.1, 6.2 y 7.3.')}`;
     },
   },
@@ -778,6 +785,7 @@ const CALCS = [
         <table class="kv"><tr><td>Conductores</td><td>${r.n}</td></tr><tr><td>Área ocupada</td><td>${fmt(r.Acond, 1)} mm²</td></tr>
         <tr><td>Área del ducto</td><td>${fmt(r.Aducto, 1)} mm²</td></tr><tr><td>Límite</td><td>${r.limite} %</td></tr></table>
         <p class="note">Incluye el conductor de tierra. En tuberías de unión de tableros de hasta 1 m se acepta 60%. Sobre 3 conductores activos aplica fn (tabla 4.6).</p>
+        ${QH.qhDucto({ Acond: r.Acond, pct: r.pct, limite: r.limite, dDucto: v.dDucto })}
         ${ref('RIC N°04, punto 7.16.1.14 y tabla 4.21.')}`;
     },
   },
@@ -794,6 +802,7 @@ const CALCS = [
       return `<div class="big">${fmt(v.MOhm)} MΩ ${ok(r.cumple)}</div>
         <table class="kv"><tr><td>Tensión de ensayo</td><td>${r.ensayo} V CC</td></tr><tr><td>Mínimo exigido</td><td>≥ ${fmt(r.min)} MΩ</td></tr></table>
         <p class="note">Mide con los aparatos desconectados, entre conductores activos y entre cada uno y tierra.</p>
+        ${QH.qhAislamiento({ MOhm: v.MOhm, min: r.min })}
         ${ref('RIC N°19, punto 7.3 y tabla 19.1.')}`;
     },
   },  {
@@ -829,7 +838,7 @@ const CALCS = [
         <tr><td>Protección máxima para este conductor</td><td>${maxIn ? `${maxIn} A` : 'Ninguna de la serie'}</td></tr>
         <tr><td>Sección mínima para ${fmt(v.In)} A</td><td>${minS ? sl(minS) : 'Sobre la mayor de la tabla'}</td></tr></table>
         <p class="formula">Ib ≤ In ≤ Ic, con Ic = It · fn · ft</p>
-        ${!okCable ? `<p class="warn">El automático de ${fmt(v.In)} A deja al conductor sin protección contra sobrecarga. Baja a ${maxIn ? `${maxIn} A` : 'una protección menor'} o sube la sección${minS ? ` a ${sl(minS)}` : ''}.</p>` : ''}
+        ${QH.qhProteccionConductor({ In: v.In, Ic: cap.Ic, Ib: v.Ib, maxIn, minS: minS ? sl(minS) : null })}
         ${ref('RIC N°10, 5.1.3.4 (la protección debe ser adecuada a la capacidad del conductor). RIC N°03, 5.2.2. RIC N°04, tablas 4.4, 4.6 y 4.7.')}`;
     },
   },
@@ -986,6 +995,7 @@ const CALCS = [
         <tr><td>Capacidad del cable (referencial)</td><td>${r.Iz ? `${r.Iz} A ${ok(r.cumpleI)}` : '–'}</td></tr>
         <tr><td>Sección mínima por caída y corriente</td><td>${r.nec.S ? `${fmt(r.nec.S)} mm²` : 'Sobre 120 mm²'}</td></tr></table>
         ${sugerenciaSeccionDC(v, r)}
+        ${QH.qhCaidaDC({ pct: r.pct, L: v.L, S: Number(v.S), nec: r.nec })}
         <p class="formula">ΔV = 2 · L · I · ρ / S · % = ΔV / (Ns · Vmp)</p>
         <p class="note">Capacidad de cable solar H1Z2Z2-K unipolar al aire a 60 °C (EN 50618). Agrupado o en ducto es menor: revisa la ficha del fabricante. Del inversor al empalme, en CA, la caída debe ser menor a 3 % (usa la calculadora de caída de tensión).</p>
         ${ref('RGR N°02/2024: caída en CC menor a 1,5 %, conductores para 1,25 veces la corriente máxima del circuito, mínimo 2,5 mm² (tierra 4 mm²) y cobre estañado de 1,8 kV CC.')}`;
@@ -1020,6 +1030,7 @@ const CALCS = [
         <tr><td>Strings en paralelo</td><td>${fmt(v.Np || 1)} · suman ${fmt(r.suma, 1)} A</td></tr>
         <tr><td>Fusible: mínimo 1,25 · corriente máxima</td><td>${fmt(r.fusibleMin, 1)} A → ${r.fusible ?? '–'} A gPV ${ok(r.fusibleOk, 'Cumple', 'Supera Irev')}</td></tr>
         <tr><td>Fusible: máximo (corriente inversa)</td><td>${fmt(v.Irev || 20)} A</td></tr>
+        ${r.requiereFusibles && !r.fusibleOk ? `<tr><td colspan="2">${QH.qhFusibleFV({ fusible: r.fusible, fusibleMin: r.fusibleMin, Irev: v.Irev || 20, Np: v.Np || 1 })}</td></tr>` : ''}
         <tr><td>Tensión del fusible y portafusible</td><td>${r.tensionFusible ? `${r.tensionFusible} V CC o más` : 'Sobre 1.500 V'}</td></tr>
         <tr><td>Seccionador bajo carga (1,25 · corriente máxima total)</td><td>${fmt(r.Isecc, 1)} A → ${r.seccionador ?? '–'} A, ${fmt(r.VocMax, 0)} V CC o más</td></tr>
         <tr><td>Descargador (DPS) tipo 2 en CC</td><td>Ucpv ≥ ${fmt(r.VocMax, 0)} V</td></tr>
@@ -1074,6 +1085,7 @@ const CALCS = [
         ${r.ok.corriente == null ? '' : `<tr><td>Cortocircuito por MPPT (${fmt(v.Np || 1, 0)} × Isc) ≤ ${fmt(v.IscMppt || v.ImaxMppt)} A${v.IscMppt ? '' : ' <small>(corriente máx., falta la Isc máx.)</small>'}</td><td>${fmt(r.Ient, 2)} A ${ok(r.ok.corriente)}</td></tr>`}
         <tr><td>Módulos en serie posibles</td><td>${r.NsMin <= r.NsMax ? `de ${r.NsMin} a ${r.NsMax}` : 'Ninguno: cambia de inversor'}</td></tr></table>
         ${r.ok.operacion === false ? `<p class="warn-s">La corriente de trabajo de cada MPPT (${fmt(r.Iop, 2)} A) pasa la máxima del inversor (${fmt(v.ImaxMppt)} A): no es peligroso, pero el inversor la limita y en las horas de más sol se pierde algo de energía. Con paneles de menor corriente, o un inversor que admita más corriente por MPPT, se evita.</p>` : ''}
+        ${QH.qhInversor({ r, Ns: v.Ns, Np: v.Np || 1, Isc: v.Isc, IscMppt: v.IscMppt, ImaxMppt: v.ImaxMppt, Wp: v.Wp, Pac: v.Pac })}
         <p class="note">${rat}. Revisa también la potencia CC máxima que admite el inversor en su ficha. Desde el 1 de enero de 2026 la SEC solo acepta en el TE4 inversores con protección contra arco eléctrico (AFCI, IEC 63027 o UL 1699B), o un AFCI externo como proyecto especial.</p>
         <p class="formula">V(T) = V · (1 + coef · (T − 25) / 100)</p>
         ${ref('RGR N°02/2024 (V11, con REX N°33.038/2025): tensión de los equipos igual o superior a la tensión máxima del sistema fotovoltaico, y AFCI en inversores. Las autorizaciones SEC de inversores sin AFCI vencieron el 31-12-2025.')}`;
@@ -1119,6 +1131,7 @@ const CALCS = [
           <tr><td>Grado de protección del cargador</td><td>${ex.ip} · ${ex.ik}</td></tr>
         </table>
         ${r.limita === 'caida' ? '<p class="note">La sección la fija la caída de tensión, no la corriente.</p>' : ''}
+        ${r.caida && r.S ? QH.qhCaida({ sistema: r.tri ? 'tri' : 'mono', V: r.V, I: r.I, L: v.L, S: r.S, pct: r.caida.pct, pctMax: r.pctMax, lista: C.SECCIONES_MM2, tramo: 'circuito del cargador' }) : ''}
         <ul class="small">
           <li>Circuito exclusivo para cada cargador o enchufe de recarga, sin otros consumos (12.1 y 12.2). Mínimo 2,5 mm² (12.4).</li>
           <li>Protecciones en un tablero con puerta, cubierta y placa "Alimentación de infraestructura de recarga de vehículos eléctricos IRVE", identificadas también en el unilineal (8.3 y 8.4). Conexión a barras o borneras dedicadas, nunca derivando desde otro circuito (8.2).</li>
@@ -1166,6 +1179,7 @@ const CALCS = [
           ${a.caida ? `<tr><td>Caída del alimentador (${fmt(v.L)} m) ≤ 3 %</td><td>${fmt(a.caida.pct)} % ${ok(a.caida.pct <= 3)}</td></tr>` : ''}
           <tr><td>Empalme: IRVE + existente</td><td>${fmt(d.instalada + (v.kWExist || 0), 1)} kW</td></tr>
         </table>
+        ${a.caida && a.S ? QH.qhCaida({ sistema: v.sistema, V: v.sistema === 'tri' ? 380 : 220, I: a.I, L: v.L, S: a.S, pct: a.caida.pct, pctMax: 3, lista: C.SECCIONES_MM2, tramo: 'alimentador' }) : ''}
         ${d.demanda > d.instalada + 1e-9 ? `<p class="note">La demanda del alimentador (${fmt(d.demanda, 1)} kW) sale mayor que la potencia instalada con SGC (${fmt(d.instalada, 1)} kW) y no es un error: la potencia instalada (7.5) usa el factor de gestión mínimo del SGC y es la que define el empalme, pero el alimentador se dimensiona con los factores de la tabla 15.1 (9.4.1), cada uno con su mínimo por tramo.</p>` : ''}
         ${v.sgc === 'si' ? '<p class="note">Con SGC se aplican como mínimo los factores de la tabla 15.1 (se usa el menor de cada rango). Sin SGC el factor es 1. Los subalimentadores van con factor 1 (9.4.2).</p>' : '<p class="note">Sin sistema de gestión de carga el factor de demanda es 1 (9.4.1).</p>'}
         <h4>Antes de declarar el TE6 (errores frecuentes de la SEC)</h4>
@@ -1209,6 +1223,15 @@ const CALCS = [
           ${mp ? `<tr><td>Corriente del inversor (P / ${fmt(mp.V, 1)} V)</td><td>${fmt(mp.Inom, 1)} A${mp.Ipeak ? ` · peak ${fmt(mp.Ipeak, 1)} A` : ''}</td></tr>
           <tr><td>Módulos en paralelo mínimos</td><td>${mp.n ?? '–'}</td></tr>` : ''}
         </table>
+        ${!r.ubic.permitido ? QH.caja({
+          que: 'dentro de una vivienda o local de reunión de personas solo se aceptan baterías de litio y de 20 kWh nominales como máximo, por el riesgo de incendio y de gases.',
+          pasos: [
+            v.quimica !== 'litio' ? '<b>Las baterías de plomo ácido van fuera de la vivienda</b>: en un muro exterior o dependencia anexa, en una sala eléctrica (muros RF120) o en una caseta o gabinete exclusivo IP55 o más.' : '',
+            v.quimica === 'litio' && v.kWh > 20 ? `<b>Deja dentro de la vivienda 20 kWh como máximo</b> (tienes ${fmt(v.kWh)} kWh) y el resto en una ubicación exterior, o instala todo el banco fuera.` : '',
+            'Elige la nueva ubicación arriba y revisa las exigencias que aparecen para ella.',
+          ],
+          ref: 'RGR N°06/2024, sección 8 (ubicación de los sistemas de almacenamiento).',
+        }) : ''}
         ${r.tension ? `<p class="${r.tension.id === 'at' ? 'warn-s' : 'note'}">${r.tension.txt}.</p>` : ''}
         <h4>Exigencias de esta ubicación</h4>
         <ul class="small">${r.ubic.avisos.map((a) => `<li>${a}</li>`).join('')}</ul>
