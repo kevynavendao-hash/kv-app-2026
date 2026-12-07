@@ -2,6 +2,8 @@
 import { cargarJsPDF } from './pdf-cotizacion.js';
 import { METODOS } from './data.js';
 import { ELECTRODOS } from './memoria.js';
+import * as SEV from './sev.js';
+import { graficoSEV } from './pdf-sev.js';
 
 // Las fuentes estándar del PDF solo tienen caracteres latinos (WinAnsi)
 const MAPA = { 'Ω': 'ohm', 'φ': 'phi', 'η': 'eta', 'ρ': 'rho', '≤': '<=', '≥': '>=', 'Σ': 'Suma', 'π': 'pi', 'ω': 'w', '∞': 'inf', '−': '-', '→': '->', 'Δ': 'D', '…': '...', '“': '"', '”': '"', '‘': "'", '’': "'" };
@@ -203,6 +205,28 @@ export async function generarPDFMemoria(m, r) {
     if (ti.med.length) {
       h2('Mediciones Schlumberger: ρa = π · n · (n + 1) · a · R');
       tabla(['n', 'L m', 'a m', 'R ohm', 'ρa ohm·m'], ti.med.map((x) => [fmt(x.n), fmt(x.L), fmt(x.a), fmt(x.R, 3), fmt(x.rho, 0)]), [0.2, 0.2, 0.2, 0.2, 0.2]);
+      // Sondeo eléctrico vertical: curva bilogarítmica, modelo de capas y curva patrón que corresponde
+      const sev = SEV.sevDesdeMemoria(m.tierra);
+      if (sev.datos.length >= 2) {
+        h2('Curva de resistividad aparente (sondeo eléctrico vertical)');
+        const Ls = sev.datos.map((d) => d.L); const a0 = Math.min(...Ls) / 1.5; const a1 = Math.max(...Ls) * 1.5;
+        const ss = Array.from({ length: 70 }, (_, i) => a0 * (a1 / a0) ** (i / 69));
+        const curvaDe = (capas) => ss.map((x) => [x, Math.max(1e-6, SEV.rhoaSchlumberger(x, capas))]);
+        let z = 0; const escalon = [];
+        if (sev.capas) sev.capas.forEach((c, i) => { const techo = Math.max(z, a0); const piso = i < sev.capas.length - 1 ? Math.max(z + c.h, a0) : a1; if (Number.isFinite(c.rho)) escalon.push([techo, c.rho], [piso, c.rho]); z += c.h || 0; });
+        y = graficoSEV(doc, { y, M, ANCHO, espacio }, { datos: sev.datos, wen: false, curva: sev.capas ? curvaDe(sev.capas) : [], escalon: escalon.length ? escalon : null,
+          mejor: sev.patronCapas ? { puntos: curvaDe(sev.patronCapas), etiqueta: sev.patron.texto.replace(/^Familia [A-Z]+ /, '').replace(/^Lámina 1 \(dos capas\), curva /, '') } : null });
+        if (sev.capas) {
+          kv([
+            ['Modelo del terreno', `${sev.capas.length} capa${sev.capas.length > 1 ? 's' : ''}${sev.patron?.capas >= 3 ? `, tipo ${sev.patron.tipo}` : ''}`],
+            ...(sev.patron ? [['Curva patrón Orellana-Mooney', sev.patron.texto]] : []),
+            ['Error RMS entre las mediciones y el modelo', `${fmt(sev.rms, 1)} %`],
+          ]);
+          if (sev.patron?.descripcion) p(`Tipo ${sev.patron.tipo}: ${sev.patron.descripcion.join('; ')}.`, { gris: true, size: 8 });
+          let zz = 0;
+          tabla(['Capa', 'ρ ohm·m', 'Espesor m', 'Techo m'], sev.capas.map((c, i) => { const techo = zz; zz += c.h || 0; return [String(i + 1), Number.isFinite(c.rho) ? fmt(c.rho, 1) : 'inf', i < sev.capas.length - 1 ? fmt(c.h, 2) : 'inf', fmt(techo, 2)]; }), [0.25, 0.25, 0.25, 0.25]);
+        } else p('Ingresa las capas del terreno para dibujar la curva del modelo y compararla con las mediciones.', { gris: true, size: 8 });
+      }
     }
     if (ti.by) {
       const b = ti.by;

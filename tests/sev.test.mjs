@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as S from '../sev.js';
-import { burgsdorfYakobs } from '../memoria.js';
+import { burgsdorfYakobs, ejemploTaller } from '../memoria.js';
 
 // Solución exacta de dos capas por el método de imágenes (independiente del filtro)
 const k = (r1, r2) => (r2 - r1) / (r2 + r1);
@@ -116,4 +116,13 @@ test('SEV: curva patrón que corresponde al modelo', () => {
   const p2 = S.curvaPatronDe([{ rho: 100, h: 1 }, { rho: 700 }]);
   assert.equal(p2.capas, 2); assert.equal(p2.razones[1], 7); assert.match(p2.texto, /Lámina 1/);
   assert.equal(S.curvaPatronDe([{ rho: 10, h: 1 }, { rho: 100, h: 3 }, { rho: 20, h: 5 }, { rho: 500 }]).tipo, 'KH');
+});
+
+test('sondeo de la memoria de ejemplo: datos, ajuste y curva patrón', () => {
+  const s = S.sevDesdeMemoria(ejemploTaller().tierra);
+  assert.equal(s.datos.length, 14);
+  assert.equal(s.capas.length, 3);
+  assert.ok(s.rms < 10, `rms ${s.rms}`);
+  assert.equal(s.patron.tipo, 'A');
+  assert.equal(s.patronCapas.length, 3);
 });

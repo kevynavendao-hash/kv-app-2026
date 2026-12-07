@@ -90,60 +90,7 @@ export async function generarPDFSEV(r) {
 
   // ---------- Gráfico ----------
   h1('2. Curva de resistividad aparente');
-  const xs = r.datos.map((d) => (wen ? d.a : d.L)); const ys = r.datos.map((d) => d.rho);
-  const curva = r.curva || [];
-  const ysT = [...ys, ...curva.map((q) => q[1])];
-  let x0 = Math.floor(Math.log10(Math.min(...xs) / 1.3)); let x1 = Math.ceil(Math.log10(Math.max(...xs) * 1.3));
-  let y0 = Math.floor(Math.log10(Math.min(...ysT) / 1.3)); let y1 = Math.ceil(Math.log10(Math.max(...ysT) * 1.3));
-  if (x1 - x0 < 2) x1 = x0 + 2; if (y1 - y0 < 2) { y0 -= 1; y1 = Math.max(y1, y0 + 2); }
-  // Misma escala por década en ambos ejes, como el papel bilogarítmico de las láminas
-  const gx = M + 14; const gw = ANCHO - 18;
-  const dec = Math.min(gw / (x1 - x0), 120 / (y1 - y0));
-  const gW = (x1 - x0) * dec; const gHt = (y1 - y0) * dec;
-  espacio(gHt + 20);
-  const gy = y; const gh = gHt;
-  const X = (v) => gx + (Math.log10(v) - x0) * dec;
-  const Y = (v) => gy + gh - (Math.log10(v) - y0) * dec;
-  doc.setLineWidth(0.08);
-  for (let e = x0; e <= x1; e++) {
-    doc.setDrawColor(150); doc.line(X(10 ** e), gy + gh - gHt, X(10 ** e), gy + gh);
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(80); texto(fmt(10 ** e, 4), X(10 ** e), gy + gh + 4, { align: 'center' });
-    if (e < x1) { doc.setDrawColor(215); for (let k = 2; k < 10; k++) doc.line(X(k * 10 ** e), gy + gh - gHt, X(k * 10 ** e), gy + gh); }
-  }
-  for (let e = y0; e <= y1; e++) {
-    doc.setDrawColor(150); doc.line(gx, Y(10 ** e), gx + gW, Y(10 ** e));
-    texto(fmt(10 ** e, 4), gx - 1.5, Y(10 ** e) + 1, { align: 'right' });
-    if (e < y1) { doc.setDrawColor(215); for (let k = 2; k < 10; k++) doc.line(gx, Y(k * 10 ** e), gx + gW, Y(k * 10 ** e)); }
-  }
-  doc.setDrawColor(60); doc.setLineWidth(0.2); doc.rect(gx, gy + gh - gHt, gW, gHt);
-  doc.setFontSize(8); doc.setTextColor(30);
-  texto(wen ? 'Separación a (m)' : 'AB/2 (m)', gx + gW / 2, gy + gh + 9, { align: 'center' });
-  texto('rho a (ohm·m)', gx - 11, gy + gh - gHt / 2, { angle: 90, align: 'center' });
-  const dentro = (q) => q[0] > 0 && q[1] > 0 && Math.log10(q[0]) >= x0 && Math.log10(q[0]) <= x1 && Math.log10(q[1]) >= y0 && Math.log10(q[1]) <= y1;
-  const polilinea = (pts, color, ancho, guion) => {
-    doc.setDrawColor(...color); doc.setLineWidth(ancho);
-    if (guion) doc.setLineDashPattern([1.5, 1.2], 0);
-    let ant = null;
-    for (const q of pts) { if (dentro(q)) { if (ant) doc.line(X(ant[0]), Y(ant[1]), X(q[0]), Y(q[1])); ant = q; } else ant = null; }
-    if (guion) doc.setLineDashPattern([], 0);
-  };
-  if (r.escalon) polilinea(r.escalon, AZUL, 0.3, true);
-  if (r.mejor) polilinea(r.mejor.puntos, VERDE, 0.4);
-  polilinea(curva, NARANJA, 0.6);
-  doc.setFillColor(...AZUL);
-  r.datos.forEach((d, i) => { const q = [xs[i], d.rho]; if (dentro(q)) doc.circle(X(q[0]), Y(q[1]), 0.9, 'F'); });
-  // Leyenda
-  y = gy + gh + 14;
-  doc.setFontSize(7.5); doc.setTextColor(60);
-  let lx = M;
-  const ley = (color, txt, tipo) => {
-    if (tipo === 'pt') { doc.setFillColor(...color); doc.circle(lx + 1.5, y - 1, 0.9, 'F'); }
-    else { doc.setDrawColor(...color); doc.setLineWidth(tipo === 'fino' ? 0.4 : 0.6); if (tipo === 'guion') doc.setLineDashPattern([1.5, 1.2], 0); doc.line(lx, y - 1, lx + 6, y - 1); doc.setLineDashPattern([], 0); }
-    texto(txt, lx + 8, y); lx += 8 + doc.getTextWidth(t(txt)) + 6;
-  };
-  ley(AZUL, 'medido', 'pt'); ley(NARANJA, 'modelo ajustado'); ley(AZUL, 'capas (rho contra profundidad)', 'guion');
-  if (r.mejor) ley(VERDE, `curva patrón ${r.mejor.etiqueta}`, 'fino');
-  y += 6;
+  y = graficoSEV(doc, { y, M, ANCHO, espacio }, { datos: r.datos, wen, curva: r.curva, escalon: r.escalon, mejor: r.mejor });
 
   // ---------- Capas ----------
   h1('3. Modelo de capas');
@@ -189,4 +136,66 @@ export async function generarPDFSEV(r) {
     texto(`Informe SEV · generado con Calculadoras RIC · página ${i} de ${n}`, W / 2, H - 8, { align: 'center' });
   }
   return doc;
+}
+
+// Gráfico bilogarítmico del sondeo dibujado con vectores: mediciones, curva del modelo, curva patrón y capas.
+// Usa la misma escala por década en ambos ejes, como el papel de las láminas. Devuelve la nueva posición y.
+export function graficoSEV(doc, { y, M, ANCHO, espacio }, g) {
+  const wen = g.wen;
+  const texto = (s, x, yy, o) => doc.text(t(s), x, yy, o);
+  const xs = g.datos.map((d) => (wen ? d.a : d.L)); const ys = g.datos.map((d) => d.rho);
+  const curva = g.curva || [];
+  const ysT = [...ys, ...curva.map((q) => q[1])];
+  let x0 = Math.floor(Math.log10(Math.min(...xs) / 1.3)); let x1 = Math.ceil(Math.log10(Math.max(...xs) * 1.3));
+  let y0 = Math.floor(Math.log10(Math.min(...ysT) / 1.3)); let y1 = Math.ceil(Math.log10(Math.max(...ysT) * 1.3));
+  if (x1 - x0 < 2) x1 = x0 + 2; if (y1 - y0 < 2) { y0 -= 1; y1 = Math.max(y1, y0 + 2); }
+  // Misma escala por década en ambos ejes, como el papel bilogarítmico de las láminas
+  const gx = M + 14; const gw = ANCHO - 18;
+  const dec = Math.min(gw / (x1 - x0), 120 / (y1 - y0));
+  const gW = (x1 - x0) * dec; const gHt = (y1 - y0) * dec;
+  espacio(gHt + 20);
+  const gy = y; const gh = gHt;
+  const X = (v) => gx + (Math.log10(v) - x0) * dec;
+  const Y = (v) => gy + gh - (Math.log10(v) - y0) * dec;
+  doc.setLineWidth(0.08);
+  for (let e = x0; e <= x1; e++) {
+    doc.setDrawColor(150); doc.line(X(10 ** e), gy + gh - gHt, X(10 ** e), gy + gh);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(80); texto(fmt(10 ** e, 4), X(10 ** e), gy + gh + 4, { align: 'center' });
+    if (e < x1) { doc.setDrawColor(215); for (let k = 2; k < 10; k++) doc.line(X(k * 10 ** e), gy + gh - gHt, X(k * 10 ** e), gy + gh); }
+  }
+  for (let e = y0; e <= y1; e++) {
+    doc.setDrawColor(150); doc.line(gx, Y(10 ** e), gx + gW, Y(10 ** e));
+    texto(fmt(10 ** e, 4), gx - 1.5, Y(10 ** e) + 1, { align: 'right' });
+    if (e < y1) { doc.setDrawColor(215); for (let k = 2; k < 10; k++) doc.line(gx, Y(k * 10 ** e), gx + gW, Y(k * 10 ** e)); }
+  }
+  doc.setDrawColor(60); doc.setLineWidth(0.2); doc.rect(gx, gy + gh - gHt, gW, gHt);
+  doc.setFontSize(8); doc.setTextColor(30);
+  texto(wen ? 'Separación a (m)' : 'AB/2 (m)', gx + gW / 2, gy + gh + 9, { align: 'center' });
+  texto('rho a (ohm·m)', gx - 11, gy + gh - gHt / 2, { angle: 90, align: 'center' });
+  const dentro = (q) => q[0] > 0 && q[1] > 0 && Math.log10(q[0]) >= x0 && Math.log10(q[0]) <= x1 && Math.log10(q[1]) >= y0 && Math.log10(q[1]) <= y1;
+  const polilinea = (pts, color, ancho, guion) => {
+    doc.setDrawColor(...color); doc.setLineWidth(ancho);
+    if (guion) doc.setLineDashPattern([1.5, 1.2], 0);
+    let ant = null;
+    for (const q of pts) { if (dentro(q)) { if (ant) doc.line(X(ant[0]), Y(ant[1]), X(q[0]), Y(q[1])); ant = q; } else ant = null; }
+    if (guion) doc.setLineDashPattern([], 0);
+  };
+  if (g.escalon) polilinea(g.escalon, AZUL, 0.3, true);
+  if (g.mejor) polilinea(g.mejor.puntos, VERDE, 0.4);
+  polilinea(curva, NARANJA, 0.6);
+  doc.setFillColor(...AZUL);
+  g.datos.forEach((d, i) => { const q = [xs[i], d.rho]; if (dentro(q)) doc.circle(X(q[0]), Y(q[1]), 0.9, 'F'); });
+  // Leyenda
+  y = gy + gh + 14;
+  doc.setFontSize(7.5); doc.setTextColor(60);
+  let lx = M;
+  const ley = (color, txt, tipo) => {
+    if (tipo === 'pt') { doc.setFillColor(...color); doc.circle(lx + 1.5, y - 1, 0.9, 'F'); }
+    else { doc.setDrawColor(...color); doc.setLineWidth(tipo === 'fino' ? 0.4 : 0.6); if (tipo === 'guion') doc.setLineDashPattern([1.5, 1.2], 0); doc.line(lx, y - 1, lx + 6, y - 1); doc.setLineDashPattern([], 0); }
+    texto(txt, lx + 8, y); lx += 8 + doc.getTextWidth(t(txt)) + 6;
+  };
+  ley(AZUL, 'medido', 'pt'); ley(NARANJA, 'modelo ajustado'); ley(AZUL, 'capas (rho contra profundidad)', 'guion');
+  if (g.mejor) ley(VERDE, `curva patrón ${g.mejor.etiqueta}`, 'fino');
+  y += 6;
+  return y;
 }

@@ -138,6 +138,29 @@ export function curvaPatronDe(capas) {
   const texto = `Familia ${tipo} ${razones.map(fmtK).join(' : ')}${E.length ? `, ${E.map((e, i) => `E${i + 2}/E1 ≈ ${fmtK(e)}`).join(', ')}` : ''}`;
   return { capas: capas.length, tipo, razones, E, texto, E1: capas[0].h, descripcion: tipo.split('').map((t) => DESCRIPCION_TIPO[t]) };
 }
+// Capas de la curva patrón que corresponde (2 o 3 capas), trasladada a la cruz ρ1, E1 del modelo
+export function capasPatron(capas) {
+  const pat = curvaPatronDe(capas);
+  if (!pat || pat.capas > 3) return null;
+  const r1 = capas[0].rho; const E1 = capas[0].h;
+  if (pat.capas === 2) return [{ rho: r1, h: E1 }, { rho: r1 * pat.razones[1] }];
+  return [{ rho: r1, h: E1 }, { rho: r1 * pat.razones[1], h: E1 * pat.E[0] }, { rho: r1 * pat.razones[2] }];
+}
+// Datos y capas de la memoria de cálculo (mediciones n, a, R y capas E, ρ como texto) en el formato del SEV
+const numTxt = (x) => { const t = String(x ?? '').trim(); if (t === '∞' || /^inf/i.test(t)) return Infinity; const v = parseFloat(t.replace(',', '.')); return Number.isFinite(v) ? v : null; };
+export function sevDesdeMemoria(tierra = {}) {
+  const datos = (tierra.med || []).map((f) => {
+    const n = numTxt(f.n); const a = numTxt(f.a) ?? 1; const R = numTxt(f.R);
+    if (!(n > 0 && a > 0 && R > 0)) return null;
+    const g = geometriaNA(n, a);
+    return { ...g, R, rho: factorK(g) * R };
+  }).filter(Boolean).sort((x, y) => x.L - y.L);
+  const lista = (tierra.capas || []).map((c, i, arr) => ({ rho: numTxt(c.rho), h: i < arr.length - 1 ? numTxt(c.E) : undefined }));
+  const valida = lista.length >= 1 && lista.every((c, i) => c.rho != null && c.rho >= 0 && (i === lista.length - 1 || c.h > 0));
+  const capas = valida ? lista.map((c, i) => (i < lista.length - 1 ? { rho: c.rho, h: c.h } : { rho: c.rho })) : null;
+  if (datos.length < 2) return { datos, capas, rms: null };
+  return { datos, capas, rms: capas ? errorRMS(datos, capas) : null, patron: capas ? curvaPatronDe(capas) : null, patronCapas: capas ? capasPatron(capas) : null };
+}
 const S2 = (k) => (k > 0 && Number.isFinite(k) ? cercano(k, RAZONES_2.filter((v) => v > 0 && Number.isFinite(v))) : k);
 const S3 = (k) => (k > 0 && Number.isFinite(k) ? cercano(k, RAZONES_3.filter((v) => v > 0 && Number.isFinite(v))) : k);
 const fmtK = (k) => (k === Infinity ? '∞' : String(k).replace('.', ','));
