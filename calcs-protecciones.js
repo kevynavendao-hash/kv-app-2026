@@ -1,0 +1,132 @@
+// Calculadoras de protecciones del proyecto: selectividad entre dos protecciones en serie.
+// Las definiciones usan el mismo formato que CALCS de app.js.
+import * as SL from './selectividad.js';
+import { PROTECCIONES } from './data.js';
+import { caja } from './que-hacer.js';
+
+const TIPOS = [['mcb', 'Automático modular (IEC 60898)'], ['mccb', 'Caja moldeada termomagnética'], ['lsi', 'Interruptor con relé electrónico (LSI)']];
+const NOMBRE_TIPO = { mcb: 'automático', mccb: 'caja moldeada', lsi: 'relé electrónico' };
+const opcIn = PROTECCIONES.map((x) => [String(x), `${x} A`]);
+const lista = [...PROTECCIONES, 315, 400, 500, 630, 800, 1000, 1250, 1600];
+
+// Gráfico tiempo-corriente en bilogarítmico con las dos bandas, Ik e Is
+export function svgSelectividad({ A, B, Ik, Is, fmt }) {
+  const W = 640; const H = 420; const m = { l: 58, r: 14, t: 14, b: 44 };
+  const a = SL.protecc(A); const b = SL.protecc(B);
+  const iMin = b.Ir * 0.8; const iMax = Math.max(Ik || 0, SL.umbralRapido(a)[1] || 0, SL.umbralRapido(b)[1]) * 1.6;
+  const x0 = Math.floor(Math.log10(iMin)); const x1 = Math.max(x0 + 2, Math.ceil(Math.log10(iMax)));
+  const y0 = -2; const y1 = 4;
+  const X = (v) => m.l + ((Math.log10(v) - x0) / (x1 - x0)) * (W - m.l - m.r);
+  const Y = (v) => H - m.b - ((Math.log10(Math.min(10 ** y1, Math.max(10 ** y0, v))) - y0) / (y1 - y0)) * (H - m.t - m.b);
+  const et = (e) => (e >= 0 ? (10 ** e).toLocaleString('es-CL') : (10 ** e).toFixed(-e).replace('.', ','));
+  let grid = '';
+  for (let e = x0; e <= x1; e++) {
+    grid += `<line x1="${X(10 ** e)}" y1="${m.t}" x2="${X(10 ** e)}" y2="${H - m.b}" class="sev-g1"/><text x="${X(10 ** e)}" y="${H - m.b + 16}" text-anchor="middle">${et(e)}</text>`;
+    if (e < x1) for (let k = 2; k < 10; k++) grid += `<line x1="${X(k * 10 ** e)}" y1="${m.t}" x2="${X(k * 10 ** e)}" y2="${H - m.b}" class="sev-g2"/>`;
+  }
+  for (let e = y0; e <= y1; e++) grid += `<line x1="${m.l}" y1="${Y(10 ** e)}" x2="${W - m.r}" y2="${Y(10 ** e)}" class="sev-g1"/><text x="${m.l - 6}" y="${Y(10 ** e) + 4}" text-anchor="end">${et(e)}</text>`;
+  const zona = (p, cls) => {
+    const pts = SL.banda(p, 10 ** x0, 10 ** x1, { tBajo: 10 ** y0, tAlto: 10 ** y1, n: 220 });
+    const arriba = pts.filter((q) => q[2] < 10 ** y1 || q[1] < 10 ** y1);
+    if (!arriba.length) return '';
+    const sup = arriba.map((q) => `${X(q[0]).toFixed(1)},${Y(q[2]).toFixed(1)}`);
+    const inf = [...arriba].reverse().map((q) => `${X(q[0]).toFixed(1)},${Y(q[1]).toFixed(1)}`);
+    return `<polygon points="${[...sup, ...inf].join(' ')}" class="${cls}"/>`;
+  };
+  const vline = (I, cls, txt) => (I > 10 ** x0 && I < 10 ** x1 ? `<line x1="${X(I)}" y1="${m.t}" x2="${X(I)}" y2="${H - m.b}" class="${cls}"/><text x="${X(I) + 4}" y="${m.t + 14}" class="sel-txt">${txt}</text>` : '');
+  return `<svg viewBox="0 0 ${W} ${H}" class="diag sev-svg" role="img" aria-label="Curvas tiempo-corriente de las dos protecciones">
+    <g class="sev-ejes">${grid}</g>${zona(A, 'sel-a')}${zona(B, 'sel-b')}
+    ${vline(Ik, 'sel-ik', `Ik ${fmt(Ik / 1000, 2)} kA`)}${Is ? vline(Is, 'sel-is', `Is ${fmt(Is, 0)} A`) : ''}
+    <rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="none" class="sev-marco"/>
+    <text x="${(W + m.l) / 2}" y="${H - 6}" text-anchor="middle" class="sev-lab">Corriente (A)</text>
+    <text x="14" y="${(H - m.b) / 2}" text-anchor="middle" transform="rotate(-90 14 ${(H - m.b) / 2})" class="sev-lab">Tiempo (s)</text></svg>`;
+}
+
+export function calcsProtecciones({ fmt, ok, ref }) {
+  const deA = (v) => ({ tipo: v.tipoA, curva: v.curvaA, In: v.InA, Ir: v.IrA, Im: v.ImA, tr: v.trA, Isd: v.IsdA, tsd: v.tsdA, Ii: v.IiA });
+  const deB = (v) => ({ tipo: v.tipoB, curva: v.curvaB, In: v.InB, Ir: v.IrB, Im: v.ImB });
+  const desc = (p) => (p.tipo === 'mcb' ? `${p.curva}${fmt(p.In)}` : p.tipo === 'mccb' ? `caja moldeada ${fmt(p.In)} A (Ir ${fmt(p.Ir)} A, Im ${fmt(p.Im)} × In)` : `relé electrónico ${fmt(p.In)} A (Ir ${fmt(p.Ir)} A${p.Isd ? `, Isd ${fmt(p.Isd)} × Ir a ${fmt(p.tsd, 2)} s` : ''}${p.Ii ? `, Ii ${fmt(p.Ii)} × In` : ', sin instantáneo'})`);
+  return [
+    {
+      id: 'selectividad', icon: '🪜', titulo: 'Selectividad de protecciones', sub: 'RIC N°10 5.1.4.2 · curvas, Is e Ik',
+      nota: 'Compara la protección de aguas arriba (por ejemplo el general del tablero) con la de aguas abajo (un circuito). Hay selectividad cuando, ante una falla en el circuito, abre solo la de abajo. Sobre 20 kW la memoria debe incluir el estudio de selectividad (RIC N°18, 6.2.3.2.8).',
+      fields: [
+        { id: 'tipoA', label: 'Aguas arriba: tipo', type: 'select', options: TIPOS, def: 'mcb' },
+        { id: 'curvaA', label: 'Aguas arriba: curva', type: 'seg', options: [['B', 'B'], ['C', 'C'], ['D', 'D']], def: 'D', show: (v) => v.tipoA === 'mcb' },
+        { id: 'InA', label: 'Aguas arriba: corriente nominal In (A)', type: 'combo', options: opcIn },
+        { id: 'IrA', label: 'Aguas arriba: ajuste térmico Ir (A)', hint: 'En blanco, Ir = In.', show: (v) => v.tipoA !== 'mcb' },
+        { id: 'ImA', label: 'Aguas arriba: ajuste magnético Im (× In)', type: 'select', options: [5, 6, 7, 8, 9, 10, 12, 15].map((x) => [String(x), `${x} × In`]), def: '10', show: (v) => v.tipoA === 'mccb' },
+        { id: 'trA', label: 'Aguas arriba: retardo largo tr a 6 Ir (s)', type: 'select', options: [2, 5, 10, 15, 20, 24].map((x) => [String(x), `${x} s`]), def: '10', show: (v) => v.tipoA === 'lsi' },
+        { id: 'IsdA', label: 'Aguas arriba: corto retardo Isd (× Ir)', type: 'select', options: [['0', 'Desactivado'], ...[1.5, 2, 3, 4, 5, 6, 8, 10].map((x) => [String(x), `${String(x).replace('.', ',')} × Ir`])], def: '6', show: (v) => v.tipoA === 'lsi' },
+        { id: 'tsdA', label: 'Aguas arriba: tiempo del corto retardo tsd', type: 'select', options: [0.1, 0.2, 0.3, 0.4].map((x) => [String(x), `${String(x).replace('.', ',')} s`]), def: '0.2', show: (v) => v.tipoA === 'lsi' && Number(v.IsdA) > 0 },
+        { id: 'IiA', label: 'Aguas arriba: instantáneo Ii (× In)', type: 'select', options: [['0', 'Desactivado'], ...[2, 3, 4, 6, 8, 10, 12, 15].map((x) => [String(x), `${x} × In`])], def: '0', show: (v) => v.tipoA === 'lsi' },
+        { id: 'tipoB', label: 'Aguas abajo: tipo', type: 'select', options: TIPOS.slice(0, 2), def: 'mcb' },
+        { id: 'curvaB', label: 'Aguas abajo: curva', type: 'seg', options: [['B', 'B'], ['C', 'C'], ['D', 'D']], def: 'C', show: (v) => v.tipoB === 'mcb' },
+        { id: 'InB', label: 'Aguas abajo: corriente nominal In (A)', type: 'combo', options: opcIn },
+        { id: 'IrB', label: 'Aguas abajo: ajuste térmico Ir (A)', hint: 'En blanco, Ir = In.', show: (v) => v.tipoB === 'mccb' },
+        { id: 'ImB', label: 'Aguas abajo: ajuste magnético Im (× In)', type: 'select', options: [5, 6, 7, 8, 9, 10, 12, 15].map((x) => [String(x), `${x} × In`]), def: '10', show: (v) => v.tipoB === 'mccb' },
+        { id: 'Ik', label: 'Cortocircuito máximo donde está la protección de abajo (kA)', hint: 'Del tablero donde va la protección de abajo. Calcúlalo con «Cortocircuito en un punto» o en la memoria.' },
+        { id: 'dif', label: '¿Revisar también diferenciales en serie?', type: 'seg', options: [['no', 'No'], ['si', 'Sí']], def: 'no' },
+        { id: 'IdnA', label: 'Diferencial de arriba (mA)', type: 'select', options: [30, 100, 300, 500, 1000].map((x) => [String(x), `${x} mA`]), def: '300', show: (v) => v.dif === 'si' },
+        { id: 'tipoDifA', label: 'Diferencial de arriba: tipo', type: 'seg', options: [['G', 'General (instantáneo)'], ['S', 'Temporizado (S)']], def: 'S', show: (v) => v.dif === 'si' },
+        { id: 'IdnB', label: 'Diferencial de abajo (mA)', type: 'select', options: [10, 30, 100, 300].map((x) => [String(x), `${x} mA`]), def: '30', show: (v) => v.dif === 'si' },
+      ],
+      ejemplo: { tipoA: 'mcb', curvaA: 'D', InA: '40', tipoB: 'mcb', curvaB: 'C', InB: '16', Ik: '3', dif: 'si', IdnA: '300', tipoDifA: 'S', IdnB: '30' },
+      ejemploTxt: 'General D40 de un tablero de casa y circuito de enchufes C16, con 3 kA en el tablero; diferencial general de 300 mA tipo S y de 30 mA en el circuito.',
+      calc(v) {
+        if (!v.InA || !v.InB) return null;
+        const Ik = v.Ik > 0 ? v.Ik * 1000 : null;
+        const r = SL.selectividad({ A: deA(v), B: deB(v), Ik });
+        if (!r) return null;
+        const a = r.A; const b = r.B;
+        const big = r.tipo === 'total' ? `Selectiva${Ik ? ` hasta ${fmt(v.Ik, 2)} kA` : ''}` : r.tipo === 'parcial' ? `Parcial hasta ${fmt(r.Is / 1000, 2)} kA` : 'No selectiva';
+        const fila = (t, x) => `<tr><td>${t}</td><td>${x}</td></tr>`;
+        const rapido = (p, u) => (p.tipo === 'lsi' ? (p.Isd ? `corto retardo desde ${fmt(u[0], 0)} A` : p.Ii ? `instantáneo desde ${fmt(u[0], 0)} A` : 'sin disparo rápido') : `${fmt(u[0], 0)} a ${fmt(u[1], 0)} A`);
+        // Qué hacer
+        const pasos = [];
+        if (r.tipo !== 'total') {
+          if (r.zona === 'sobrecarga') {
+            const min = lista.find((x) => x >= 1.6 * b.Ir - 1e-9);
+            pasos.push(`<b>Sube la protección de arriba a ${min ?? 'más'} A o más</b> (al menos 1,6 veces la de abajo, ${fmt(b.Ir)} A), si el conductor que protege lo permite; o baja la de abajo.`);
+          } else {
+            if (a.tipo === 'mcb' && a.curva !== 'D') pasos.push(`<b>Usa curva D arriba</b> (D${fmt(a.In)}): el magnético sube a ${fmt(10 * a.In, 0)} A y la selectividad llega hasta ahí.`);
+            const op = SL.arribaQueCumple({ B: deB(v), Ik, lista, desde: a.In });
+            if (op.length && op[0].In <= 4 * a.In) pasos.push(`<b>Un automático ${op[0].curva}${op[0].In} arriba</b> es selectivo hasta ${fmt(v.Ik, 2)} kA, si el conductor y la carga lo permiten.`);
+            pasos.push('<b>Interruptor con corto retardo arriba</b> (caja moldeada con relé electrónico): Isd sobre el magnético de la protección de abajo, tsd de 0,2 s o más y el instantáneo desactivado o sobre la Ik. Revisa que la Ik no pase la Icw del interruptor.');
+            pasos.push('<b>Selectividad por energía:</b> con protecciones del mismo fabricante suele haber selectividad más allá del magnético de arriba. Búscala en sus tablas de selectividad y adjúntala a la memoria.');
+          }
+        }
+        const qh = r.tipo === 'total' ? '' : caja({
+          que: r.zona === 'sobrecarga'
+            ? `la protección de arriba puede disparar antes o junto con la de abajo ya en sobrecarga (desde ${fmt(r.Is, 0)} A): una falla en el circuito dejaría sin energía todo lo que cuelga del ${NOMBRE_TIPO[a.tipo]} de arriba.`
+            : `sobre ${fmt(r.Is, 0)} A (${fmt(r.Is / 1000, 2)} kA) la de arriba también puede abrir${Ik ? `, y en el tablero hay hasta ${fmt(v.Ik, 2)} kA` : ''}. Un cortocircuito franco cerca del tablero apagaría todo.`,
+          pasos,
+          ref: 'RIC N°10, 5.1.4.2: el estudio de coordinación y selectividad determina las curvas de operación y el nivel de ruptura de las protecciones.',
+        });
+        const d = v.dif === 'si' ? SL.selectividadDiferencial({ IdnA: v.IdnA, IdnB: v.IdnB, tipoA: v.tipoDifA }) : null;
+        const lsiSinI = a.tipo === 'lsi' && !a.Ii;
+        return `<div class="big">${big} ${ok(r.tipo === 'total', 'Cumple', r.tipo === 'parcial' ? 'Parcial' : 'No cumple')}</div>
+          <table class="kv">
+            ${fila('Aguas arriba', desc(a))}
+            ${fila('Aguas abajo', desc(b))}
+            ${fila('Disparo rápido de arriba', rapido(a, r.rapidoA))}
+            ${fila('Disparo magnético de abajo', rapido(b, r.rapidoB))}
+            ${fila('Límite de selectividad Is', r.Is == null ? 'Sobre la Ik' : `${fmt(r.Is, 0)} A`)}
+            ${Ik ? fila('Cortocircuito en el punto de abajo', `${fmt(v.Ik, 2)} kA`) : ''}
+          </table>
+          ${svgSelectividad({ A: deA(v), B: deB(v), Ik, Is: r.Is, fmt })}
+          <p class="tref"><span class="sev-k sel-ka"></span> Aguas arriba · <span class="sev-k sel-kb"></span> Aguas abajo. Cada banda va del tiempo mínimo al máximo de disparo. Hay selectividad mientras la banda de abajo queda completa a la izquierda y bajo la de arriba.</p>
+          ${!Ik ? '<p class="note">Escribe el cortocircuito en el punto de abajo para saber si la selectividad alcanza.</p>' : ''}
+          ${r.avisos.map((x) => `<p class="warn-s">⚠️ ${x}</p>`).join('')}
+          ${lsiSinI ? '<p class="warn-s">⚠️ Sin instantáneo, el interruptor de arriba aguanta el cortocircuito durante tsd: revisa que la Ik no pase su corriente de corta duración Icw.</p>' : ''}
+          ${qh}
+          ${d ? `<h4>Diferenciales en serie</h4>
+            <table class="kv">${fila('Arriba', `${v.IdnA} mA ${v.tipoDifA === 'S' ? 'tipo S (temporizado)' : 'general'}`)}${fila('Abajo', `${v.IdnB} mA`)}${fila('Razón de sensibilidades', `${fmt(d.razon, 1)} (mín. 3)`)}${fila('Selectividad', ok(d.cumple))}</table>
+            ${d.motivos.map((x) => `<p class="warn-s">⚠️ ${x}</p>`).join('')}
+            <p class="note">El diferencial temporizado de arriba debe operar en 1 s como máximo (RIC N°05, 8.7.7.7) y los circuitos de alumbrado y enchufes llevan su propio diferencial de 30 mA.</p>` : ''}
+          <p class="note">Curvas típicas según IEC 60898-1 y IEC 60947-2. Es una verificación de selectividad por corriente y tiempo: para la memoria adjunta las curvas o tablas del fabricante de las protecciones que instalas.</p>
+          ${ref('RIC N°10, 5.1.4.2 (estudio de coordinación y selectividad, curvas B, C, D, Z y MA). RIC N°18, 6.2.3.2.8. RIC N°05, 8.7.6.9 y 8.7.7.7 (diferenciales tipo S).')}`;
+      },
+    },
+  ];
+}

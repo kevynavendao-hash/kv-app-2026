@@ -29,6 +29,7 @@ import { rutaComandos } from './comandos-ui.js';
 import { rutaIVIV } from './iviv-ui.js';
 import { rutaFallasCasa } from './fallas-casa-ui.js';
 import { calcsTerreno, refsTerreno } from './calcs-terreno.js';
+import { calcsProtecciones } from './calcs-protecciones.js';
 import { calcsAutomatizacion, refsAutomatizacion } from './automatizacion-ui.js';
 import { calcsFundamentos, refsFundamentos } from './fundamentos-ui.js';
 import { refsTableros } from './tableros-ui.js';
@@ -1335,6 +1336,7 @@ const CALCS = [
     },
   },
   ...calcsTerreno({ fmt, ok, ref }),
+  ...calcsProtecciones({ fmt, ok, ref }),
   ...calcsAutomatizacion({ fmt, ok, ref }),
   ...calcsFundamentos({ fmt, ok, ref }),
 ];
@@ -1512,7 +1514,7 @@ const SECCIONES_INICIO = [
   { id: 'calculadoras', titulo: '🧮 Calculadoras', grupos: [
     { titulo: 'Básicos', ids: ['basicos', 'ohm'] },
     { titulo: 'Conductores y ductos', ids: ['demanda', 'conductor', 'cableprot', 'caida', 'ducto'] },
-    { titulo: 'Protecciones', ids: ['proteccion', 'cortocircuito', 'tt', 'aislamiento'] },
+    { titulo: 'Protecciones', ids: ['proteccion', 'cortocircuito', 'selectividad', 'tt', 'aislamiento'] },
     { titulo: 'Puesta a tierra · RIC N°06', ids: ['tierra', 'sev'] },
     { titulo: 'Otras instalaciones', ids: ['iluminacion', 'ev-cargador', 'clima'] },
     { titulo: 'Solar y baterías · RGR N°02 y N°06', ids: ['fv-paneles', 'fv-angulo', 'fv-caida', 'fv-prot', 'fv-inversor', 'bess', 'bess-plomo'] },

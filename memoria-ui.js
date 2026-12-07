@@ -320,7 +320,7 @@ export function vistaMemoria(host, state, save, setTitle) {
     if (!tab.tableros.length) return '';
     const ex = M.exigenciasRIC18({ kW: tab.Pinst / 1000, ...(m().exigencias || {}) });
     const exHTML = ex.memoria
-      ? `<p class="warn-s">📋 Memoria explicativa obligatoria: ${ex.motivos.map((x) => `${x.texto[0].toLowerCase()}${x.texto.slice(1)} (${x.ref})`).join('; ')}. Incluye el informe de imágenes (6.4.1).${ex.adicionales ? ' Sobre 20 kW o en media tensión agrega estudio de selectividad, cálculos de iluminación y diseño de la puesta a tierra con la medición de resistividad (6.2.3.2.8).' : ''}</p>`
+      ? `<p class="warn-s">📋 Memoria explicativa obligatoria: ${ex.motivos.map((x) => `${x.texto[0].toLowerCase()}${x.texto.slice(1)} (${x.ref})`).join('; ')}. Incluye el informe de imágenes (6.4.1).${ex.adicionales ? ' Sobre 20 kW o en media tensión agrega estudio de selectividad (<a href="#/selectividad">Selectividad de protecciones</a>), cálculos de iluminación y diseño de la puesta a tierra con la medición de resistividad (6.2.3.2.8).' : ''}</p>`
       : `<p class="note">📋 Con ${fmt(ex.kW, 1)} kW la memoria explicativa no es obligatoria, salvo edificios, locales de reunión de personas, ambientes explosivos o empalme en media tensión (RIC N°18, 6.2.1).</p>`;
     return `${exHTML}<table class="grid memo-t"><tr><th>Tablero</th><th>Disyuntor</th><th>Sección</th><th>ΔV acum.</th></tr>
       ${tab.tableros.map((t) => `<tr><td>${'· '.repeat(t.nivel)}${esc(t.nombre)}</td><td>${t.alim.Id ?? '–'} A</td><td>${secTxt(t.alim.S)}</td><td>${fmt(t.pctAcum, 2)} %${t.cumple3 ? '' : ' ⚠️'}</td></tr>`).join('')}</table>

@@ -446,6 +446,12 @@ html .sec-inicio>summary .grupo-h{margin:0;flex:1}
 .sev-cruz circle{fill:none;stroke:var(--bad);stroke-width:2}
 .sev-mover{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
 .sev-mover button{min-width:46px}
+.sel-a{fill:#e08a1e;fill-opacity:.25;stroke:#e08a1e;stroke-width:1.5}
+.sel-b{fill:#2f6fd6;fill-opacity:.25;stroke:#2f6fd6;stroke-width:1.5}
+.sel-ka{color:#e08a1e}.sel-kb{color:#2f6fd6}
+.sel-ik{stroke:var(--bad);stroke-width:1.5;stroke-dasharray:5 4}
+.sel-is{stroke:var(--ok);stroke-width:1.5;stroke-dasharray:2 3}
+.sev-svg .sel-txt{font-size:11px;fill:var(--ink)}
 .sev-k{display:inline-block;width:16px;height:0;border-top:3px solid;vertical-align:middle;margin-right:3px}
 .sev-k-pt{width:9px;height:9px;border:0;border-radius:50%;background:var(--pri)}
 .sev-k-aj{border-color:var(--acc)}.sev-k-esc{border-top-style:dashed;border-color:var(--pri)}

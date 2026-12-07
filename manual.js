@@ -15,8 +15,8 @@ export const GRUPOS_MANUAL = [
   { titulo: 'Para empezar', ids: ['primeros-pasos', 'ajustes', 'respaldo', 'suscripcion'] },
   { titulo: 'Paso a paso', ids: ['flujo-obra', 'pdf'] },
   { titulo: 'Proyectar', ids: ['instalacion', 'plano', 'instalacion-fv', 'arbol-tableros', 'memoria'] },
-  { titulo: 'Calcular y consultar', ids: ['calculadoras', 'circuitos', 'historial', 'motores', 'automatizacion', 'normativa'] },
-  { titulo: 'En terreno y ante la SEC', ids: ['terreno', 'sev', 'informes', 'iviv', 'tramites'] },
+  { titulo: 'Calcular y consultar', ids: ['calculadoras', 'selectividad', 'sev', 'circuitos', 'historial', 'motores', 'automatizacion', 'normativa'] },
+  { titulo: 'En terreno y ante la SEC', ids: ['terreno', 'informes', 'iviv', 'tramites'] },
   { titulo: 'Mi negocio', ids: ['negocio', 'cotizaciones', 'bodega', 'compras', 'cobros', 'clientes', 'partidas'] },
   { titulo: 'Ayuda', ids: ['problemas'] },
 ];
@@ -209,6 +209,22 @@ export const MANUAL = [
       `Con <b>🕘 Guardar en historial</b> lo guardas para abrirlo después con los mismos datos. Ver ${ver('historial', 'Historial')}.`,
     ])}
     ${tip('En caída de tensión, sección de conductor y conductor vs protección puedes elegir mm² (IEC) o AWG / kcmil.')}`,
+  },
+  {
+    id: 'selectividad', icon: '🪜', titulo: 'Selectividad de protecciones', rutas: ['selectividad'],
+    html: `<p>Revisa si ante una falla en un circuito abre solo su protección y no la del tablero de arriba (RIC N°10, 5.1.4.2). Sobre 20 kW o en media tensión la memoria debe incluir este estudio (RIC N°18, 6.2.3.2.8).</p>
+    ${pasos([
+      'Abre Calculadoras › Protecciones › <b>Selectividad de protecciones</b>.',
+      'Elige la protección de <b>aguas arriba</b> (general del tablero o del alimentador): automático modular con su curva, caja moldeada termomagnética con Ir e Im, o relé electrónico con largo retardo, corto retardo (Isd y tsd) e instantáneo.',
+      'Elige la protección de <b>aguas abajo</b> (el circuito) y escribe el <b>cortocircuito</b> en el tablero donde está. Lo sacas de «Cortocircuito en un punto» o de la memoria de cálculo.',
+      'La app dibuja las dos curvas tiempo-corriente y te dice si la selectividad es total, parcial (hasta qué corriente Is) o nula. Si no cumple, el recuadro «Qué hacer» propone curva D, un automático mayor o un general con corto retardo.',
+      'Marca <b>diferenciales en serie</b> para revisar que el de arriba sea temporizado (tipo S) y tenga al menos 3 veces la sensibilidad del de abajo.',
+    ])}
+    ${lista([
+      'Entre dos automáticos modulares, la selectividad por corriente llega como máximo hasta el magnético de arriba: un C32 sobre un C16 es selectivo hasta 160 A; con D32, hasta 320 A.',
+      'Las curvas son típicas según IEC 60898-1 e IEC 60947-2. Para la memoria adjunta las curvas o tablas de selectividad del fabricante: entre protecciones de la misma marca suele haber selectividad por energía más allá del magnético.',
+    ])}
+    ${ir('selectividad', 'Abrir Selectividad de protecciones')}`,
   },
   {
     id: 'circuitos', icon: '⚖️', titulo: 'Circuitos y leyes de la electricidad', inicio: 'aprender',
