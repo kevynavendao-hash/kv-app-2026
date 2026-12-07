@@ -473,3 +473,5 @@ html .sec-inicio>summary .grupo-h{margin:0;flex:1}
 .ficha-chips{display:flex;flex-wrap:wrap;gap:5px}.ficha-chips .est{font-size:12.5px}
 .ficha-m{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;margin-bottom:8px}
 .ficha-m p{margin:6px 0}.ficha-m .chips{margin-top:6px}.ficha-m .actions{margin-top:6px;justify-content:flex-end}.ficha-m .actions button{flex:none;padding:6px 12px;font-size:13px}
+.llevar{display:flex;flex-direction:column;gap:6px;margin:6px 0 12px}
+.chk.diag-s{align-items:flex-start}.chk.diag-s input{flex:none;margin-top:1px}.diag-pasos{margin:0 0 10px 28px;font-size:14px}

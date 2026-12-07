@@ -745,6 +745,17 @@ function editor(app, c, ctx) {
   render();
 }
 
+// Crea una cotización con los materiales y la mano de obra por punto de "Nueva instalación"
+export function cotizarInstalacion(r, pr, plano = null) {
+  db = iniciar(cargar());
+  const { items, descripcion } = materialesDesdeInstalacion(r, pr, db.tarifas, plano);
+  const c = nuevaCotizacion(db.perfil, db.perfil.siguiente || 1);
+  db.perfil.siguiente = (db.perfil.siguiente || 1) + 1;
+  Object.assign(c, { tipoTrabajo: 'Instalación eléctrica nueva', descripcion, items: conPrecios(items) });
+  db.cotizaciones.push(c); guardar();
+  return c.id;
+}
+
 // Crea una cotización con ítems armados en otra sección (por ejemplo, la instalación fotovoltaica)
 export function crearCotizacionCon({ tipoTrabajo, descripcion, items }) {
   db = iniciar(cargar());

@@ -5,6 +5,7 @@ import { esNativo, guardarArchivo, compartirArchivo } from './nativo.js';
 import { generarPDFMemoria, nombreArchivoMemoria } from './pdf-memoria.js';
 import * as QH from './que-hacer.js';
 import { montarGuardarFicha } from './ficha-ui.js';
+import * as LL from './llevar.js';
 
 const fmt = (x, d = 2) => (x == null || Number.isNaN(x) || !Number.isFinite(x) ? '–' : Number(x).toLocaleString('es-CL', { maximumFractionDigits: d, minimumFractionDigits: 0 }));
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -141,6 +142,7 @@ export function vistaMemoria(host, state, save, setTitle) {
         <p class="tref">Usa la resistividad medida (Wenner o Schlumberger a una separación parecida al largo del electrodo) o un valor de la tabla 6.2. Con diferencial, I0 es su sensibilidad.</p>`}
         <div class="result memo-r" id="r-ti"></div>`)}
       ${det('res', 'Resumen y PDF', `<div class="result memo-r" id="r-res"></div>
+        <div id="mm-llevar"></div>
         <p class="aviso-ref">⚠️ Antes de generar el PDF, revisa los datos y resultados: la app puede tener errores y el documento lo firmas tú.</p>
         <div class="actions"><button type="button" id="mm-pdf">Guardar PDF</button><button type="button" id="mm-share" class="ghost">Compartir</button></div>
         <p class="note" id="mm-msg"></p>
@@ -366,7 +368,7 @@ export function vistaMemoria(host, state, save, setTitle) {
       if (el) el.innerHTML = htmlTabRes(t);
     });
     const put = (id, html) => { const el = app.querySelector(id); if (el) el.innerHTML = html; };
-    put('#r-fp', htmlFP()); put('#r-cc', htmlCC()); put('#r-bd', htmlBD()); put('#r-ti', htmlTI()); put('#r-res', htmlRes());
+    put('#r-fp', htmlFP()); put('#r-cc', htmlCC()); put('#r-bd', htmlBD()); put('#r-ti', htmlTI()); put('#r-res', htmlRes()); put('#mm-llevar', htmlLlevar());
     // Nombres de tableros en títulos y listas
     m().tableros.forEach((t, i) => {
       const s = app.querySelector(`[data-tn="${i}"]`); if (s) s.textContent = t.nombre || 'Tablero';
@@ -451,8 +453,31 @@ export function vistaMemoria(host, state, save, setTitle) {
       const ks = b.dataset.del.split('.'); const j = Number(ks.pop());
       get(ks.join('.')).splice(j, 1); render(); return;
     }
+    if (b.dataset.llevar) {
+      const [destino, id] = b.dataset.llevar.split(':');
+      const tab = ultimo.tab;
+      const datos = destino === 'balance-fases' ? LL.balanceDesdeTablero(tab.tableros.find((t) => t.id === id), tab)
+        : destino === 'grupo-electrogeno' ? LL.grupoDesdeMemoria(tab) : LL.ric14DesdeMemoria(tab);
+      if (!datos) return;
+      delete datos.n;
+      state[destino] = { ...(state[destino] || {}), ...datos, _ej: false };
+      save(); location.hash = `#/${destino}`; return;
+    }
     if (b.id === 'mm-pdf' || b.id === 'mm-share') await accionPDF(b.id === 'mm-share' ? 'compartir' : 'guardar');
   };
+
+  // Botones para seguir en otra calculadora con lo calculado aquí
+  function htmlLlevar() {
+    const tab = ultimo?.tab;
+    if (!(tab?.P > 0)) return '';
+    const bal = LL.tablerosParaBalance(tab);
+    const bs = [
+      ...bal.map((t) => `<button type="button" class="chip" data-llevar="balance-fases:${esc(t.id)}">⚖️ Balance de fases del ${esc(t.nombre)} (${LL.balanceDesdeTablero(t, tab).n} cargas)</button>`),
+      '<button type="button" class="chip" data-llevar="grupo-electrogeno">🔋 Grupo electrógeno para esta demanda</button>',
+      '<button type="button" class="chip" data-llevar="ric14">🌿 Revisar con el RIC N°14 (caídas y exigencias)</button>',
+    ];
+    return `<h4>Seguir en otra calculadora</h4><p class="tref">Abre la calculadora con los datos de esta memoria: corrientes de los circuitos monofásicos, demanda y factor de potencia, o las caídas calculadas.</p><div class="llevar">${bs.join('')}</div>`;
+  }
 
   // Botón que pide un segundo toque para confirmar (sin diálogos del navegador)
   function confirmarEn(b, texto) {

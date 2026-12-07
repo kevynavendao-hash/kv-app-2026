@@ -188,6 +188,7 @@ Grado IP (RIC N°04 anexo 4.1) con los lugares donde los pliegos exigen cada gra
 
 - **Biblioteca:** los 19 pliegos RIC y las 6 instrucciones RGR con enlace al PDF oficial de la SEC, búsqueda por tema y cantidad de puntos del texto que responden la búsqueda (abre *Preguntas RIC* filtrado por pliego). En `biblioteca.js`.
 - **Clientes:** lista de clientes con contacto (llamar, WhatsApp, correo), notas y sus cotizaciones; se agregan desde una cotización o se importan de las existentes, y desde un cliente se crea una cotización nueva.
+- **Pasar resultados entre secciones:** la memoria de cálculo abre *Balance de fases* de cada tablero trifásico (corriente de cada circuito monofásico, uno por cada circuito igual, y de los subtableros monofásicos; lo trifásico aparte en kW), *Grupo electrógeno* (demanda total, factor de potencia sin banco y tensión) y *RIC N°14* (mayor caída acumulada en alimentadores y mayor caída de un circuito). *Nueva instalación* tiene *💰 Cotizar esta instalación*, que crea la cotización con materiales, cantidades del plano y mano de obra por punto. *Fallas domiciliarias* arma un **informe de diagnóstico en PDF** para el cliente con el problema, los pasos revisados, la medición de tensión con carga y su análisis, la causa, el trabajo realizado y las recomendaciones; se puede guardar en la ficha del cliente. El SEV ya llevaba capas y malla a la memoria.
 - **Historial de la instalación:** la ficha de cada cliente junta cotizaciones, cobros, informes de verificación e IVIV, copias de la memoria de cálculo, del SEV y de cualquier calculadora (botón *📁 Guardar en la ficha de un cliente*; al abrir una copia avisa si lo que estaba abierto no quedó guardado) y el registro de mantenciones: equipo según las rutinas de *Mantenimiento*, tareas hechas, resistencia de tierra, aislación (mínimo 0,5 MΩ a 500 V, tabla 19.1) y disparo del diferencial (300 ms), comparación con la medición anterior (aviso si la tierra sube más de 20 %, RIC N°06 12.3) y próxima fecha por equipo (RIC N°17 6.1.3; RIC N°08 6.9). La lista de clientes muestra las mantenciones vencidas o de los próximos 30 días. En `ficha.js` y `ficha-ui.js`.
 - **Historial:** cada calculadora tiene *Guardar en historial*; el botón 🕘 de arriba muestra los cálculos guardados y los abre con los mismos datos. En `historial.js`.
 
@@ -289,6 +290,7 @@ npm test
 - `unilineal-fv.js`: diagramas unilineales fotovoltaicos (on-grid y off-grid). `exportar-svg.js`: guarda un SVG como PNG.
 - `cotizacion.js`, `cotizaciones.js`, `pdf-cotizacion.js`: cotizaciones y PDF.
 - `ficha.js`, `ficha-ui.js`: historial de la instalación de cada cliente (copias guardadas, informes y mantenciones).
+- `llevar.js`: datos que la memoria de cálculo pasa a Balance de fases, Grupo electrógeno y RIC N°14. `pdf-diagnostico.js`: informe de diagnóstico de Fallas domiciliarias.
 - `lector-factura.js`, `compras.js`, `compras-ui.js`: facturas de compra (lectura de la foto, IVA crédito, margen y precios).
 - `app.js`: interfaz.
 - `sw.js`, `manifest.webmanifest`: funcionamiento sin conexión e instalación.

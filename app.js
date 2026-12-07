@@ -1798,7 +1798,7 @@ function route() {
   else if (id === 'compras' || id.startsWith('compras/')) { $('#back').hidden = false; rutaCompras(app, id.split('/')[1], { setTitle }, params); }
   else if (id.startsWith('partidas')) { $('#back').hidden = false; rutaPartidas(app, id.split('/')[1], { setTitle }); }
   else if (id.startsWith('comandos')) { $('#back').hidden = false; rutaComandos(app, id.split('/')[1], { setTitle }); }
-  else if (id === 'fallas-casa' || id.startsWith('fallas-casa/')) { $('#back').hidden = false; rutaFallasCasa(app, id.split('/')[1], { setTitle }); }
+  else if (id === 'fallas-casa' || id.startsWith('fallas-casa/')) { $('#back').hidden = false; rutaFallasCasa(app, id.split('/')[1], { setTitle, state, save }); }
   else if (id === 'iviv' || id.startsWith('iviv/')) { $('#back').hidden = false; rutaIVIV(app, id.split('/')[1], { setTitle }, params); }
   else if (id === 'alumbrado') { $('#back').hidden = false; vistaAlumbrado(app, setTitle); }
   else if (id === 'conexion-nb') { $('#back').hidden = false; vistaConexionNB(app, setTitle); }

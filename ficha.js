@@ -7,6 +7,7 @@ import { MIN_AISLACION, T_DIF_MAX } from './verificacion.js';
 export const TIPOS_ARCHIVO = {
   memoria: { icon: '📑', nombre: 'Memoria de cálculo', ruta: 'memoria', clave: 'memoria', donde: 'la memoria de cálculo' },
   sev: { icon: '📈', nombre: 'Sondeo eléctrico (SEV)', ruta: 'sev', clave: 'sev', donde: 'el SEV' },
+  diagnostico: { icon: '🩺', nombre: 'Informe de diagnóstico', ruta: 'fallas-casa/informe', clave: 'diagnostico', donde: 'el informe de diagnóstico' },
   calculo: { icon: '🧮', nombre: 'Cálculo' },
 };
 

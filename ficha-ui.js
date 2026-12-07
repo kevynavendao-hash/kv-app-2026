@@ -4,6 +4,7 @@ import * as F from './ficha.js';
 import { PLANES, FRECUENCIAS } from './mantenimiento.js';
 import { memoriaVacia } from './memoria.js';
 import { TIPOS_INFORME } from './verificacion.js';
+import { diagnosticoVacio } from './fallas-casa.js';
 
 const KEY_COT = 'ric-cotiz-v1';
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -18,6 +19,7 @@ const ordenar = (cs) => [...cs].sort((a, b) => String(a.nombre).localeCompare(St
 const VACIO = {
   memoria: (m) => JSON.stringify(m) === JSON.stringify(memoriaVacia()),
   sev: (s) => !(s.filas || []).some((f) => String(f.v ?? '').trim() !== ''),
+  diagnostico: diagnosticoVacio,
 };
 
 // ---------- Botón «Guardar en la ficha de un cliente» ----------
@@ -126,7 +128,7 @@ export function montarSeccionesFicha(div, { k, state, save, guardar }) {
 
   const archivoHTML = () => {
     const xs = archivo();
-    if (!xs.length) return '<p class="placeholder">Nada guardado todavía. En la memoria de cálculo, el SEV o cualquier calculadora toca <b>📁 Guardar en la ficha de un cliente</b>.</p>';
+    if (!xs.length) return '<p class="placeholder">Nada guardado todavía. En la memoria de cálculo, el SEV, el informe de diagnóstico de Fallas domiciliarias o cualquier calculadora toca <b>📁 Guardar en la ficha de un cliente</b>.</p>';
     return xs.map((x) => {
       const T = F.TIPOS_ARCHIVO[x.tipo];
       return `<article class="hist">

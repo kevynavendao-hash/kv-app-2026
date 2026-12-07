@@ -140,7 +140,7 @@ export const MANUAL = [
     ${lista([
       '<b>🖼 Guardar o compartir imagen</b> del diagrama unilineal.',
       `<b>📐 Abrir en Memoria de cálculo</b> para generar la memoria en PDF. Ver ${ver('memoria', 'Memoria de cálculo')}.`,
-      `Cotiza con <b>⬇ Importar materiales de "Nueva instalación"</b> dentro de una cotización. Ver ${ver('cotizaciones', 'Cotizaciones')}.`,
+      `<b>💰 Cotizar esta instalación</b> (bajo Materiales) crea una cotización con los materiales, las cantidades estimadas y la mano de obra por punto con tus tarifas. También puedes usar <b>⬇ Importar materiales de "Nueva instalación"</b> dentro de una cotización que ya tengas. Ver ${ver('cotizaciones', 'Cotizaciones')}.`,
       '<b>Empezar de nuevo</b> borra la instalación actual. Lo que ingresas queda guardado aunque cierres la app.',
     ])}
     ${ir('instalacion', 'Abrir Nueva instalación')}`,
@@ -183,6 +183,14 @@ export const MANUAL = [
       'Dentro de cada tablero suma sus circuitos con <b>+ Circuito</b> (potencia, FP, rendimiento, largo y sección si los tienes).',
       'Completa canalizaciones, cables, mediciones de resistividad (<b>+ Medición</b>, <b>+ Capa</b>) y cortocircuito según lo que necesites.',
       'Toca <b>Guardar PDF</b> o <b>Compartir</b>.',
+    ])}
+    <h3>Seguir en otra calculadora</h3>
+    <p>En «Resumen y PDF» hay botones que abren otra calculadora con los datos de la memoria:</p>
+    ${lista([
+      '<b>⚖️ Balance de fases</b> de cada tablero trifásico: lleva la corriente de cada circuito monofásico (uno por cada circuito igual) y de los subtableros monofásicos, y suma aparte lo trifásico.',
+      '<b>🔋 Grupo electrógeno</b>: lleva la demanda total, el factor de potencia sin banco de condensadores y la tensión. Agrega el motor mayor y el régimen.',
+      '<b>🌿 RIC N°14</b>: lleva la mayor caída acumulada en alimentadores y la mayor de un circuito. Completa la superficie del edificio.',
+      `<b>📁 Guardar en la ficha de un cliente</b> deja una copia de la memoria en su ${ver('clientes', 'ficha')}.`,
     ])}
     ${tip('Desde Nueva instalación, el botón <b>📐 Abrir en Memoria de cálculo</b> trae el proyecto de una vivienda o local ya armado.')}
     ${ir('memoria', 'Abrir Memoria de cálculo')}`,
@@ -390,6 +398,7 @@ export const MANUAL = [
     id: 'terreno', icon: '🔧', titulo: 'Terreno y mantenimiento', inicio: 'terreno', rutas: ['fallas-casa', 'mant-plan', 'termografia'],
     html: `<h3>Fallas domiciliarias</h3>
     <p>Elige el síntoma (salta el diferencial, parte de la casa sin luz, enchufe caliente u olor a quemado, la tensión baja…) y la app te muestra las causas probables, cómo medir con multímetro o pinza, la solución y qué dice el RIC. Empieza siempre por las indicaciones de seguridad.</p>
+    <p><b>📄 Informe para el cliente:</b> arma un PDF con tus datos y logo, el cliente, el problema informado, los pasos que marcaste en la guía, la medición de tensión con carga y su análisis, la causa encontrada, el trabajo realizado y las recomendaciones. Puedes guardarlo en la ficha del cliente.</p>
     <h3>Plan de mantenimiento</h3>
     <p>Rutinas por equipo (tablero, puesta a tierra, emergencia, motor, transformador y FV) con frecuencia y checklist que queda guardado.</p>
     <h3>Termografía</h3>
