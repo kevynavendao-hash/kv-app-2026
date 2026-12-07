@@ -28,7 +28,7 @@ export const PLACAS = [
         nota: 'La red entra a 1U, 1V y 1W. 2U, 2V y 2W quedan libres y aislados entre sí: no llevan puentes ni van a tierra.' },
       { id: 'dpc-alta', nombre: 'Alta velocidad', conexion: 'YY (doble estrella)', placa: DOS, red: 'arriba',
         puentes: [['1U', '1V'], ['1V', '1W']], libres: [],
-        nota: 'La red entra a 2U, 2V y 2W y 1U-1V-1W se unen entre sí (en el tablero lo hace un tercer contactor). Así las dos mitades de cada fase quedan en paralelo: doble estrella.' },
+        nota: 'La red entra a 2U, 2V y 2W y 1U-1V-1W se unen entre sí (en el tablero lo hace un tercer contactor). Así las dos mitades de cada fase quedan en paralelo: doble estrella. Comprueba el sentido de giro en las dos velocidades: en motores antiguos o rebobinados que no siguen la IEC 60034-8, la alta puede girar al revés y hay que cruzar dos fases en el contactor de alta.' },
     ],
   },
   {
@@ -39,7 +39,7 @@ export const PLACAS = [
         nota: 'La red entra a 1U, 1V y 1W y se unen 2U-2V-2W. Es al revés que el de par constante: el puente va en la baja velocidad.' },
       { id: 'dpp-alta', nombre: 'Alta velocidad', conexion: 'Δ (triángulo)', placa: DOS, red: 'arriba',
         puentes: [], libres: ['1U', '1V', '1W'],
-        nota: 'La red entra a 2U, 2V y 2W. 1U, 1V y 1W quedan libres y aislados entre sí.' },
+        nota: 'La red entra a 2U, 2V y 2W. 1U, 1V y 1W quedan libres y aislados entre sí. Comprueba el sentido de giro en las dos velocidades: si el motor no sigue la IEC 60034-8, cruza dos fases en el contactor de alta.' },
     ],
   },
   {

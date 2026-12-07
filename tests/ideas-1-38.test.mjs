@@ -3,11 +3,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import * as Q from '../calidad.js';
+import * as Q from '../factor-potencia.js';
 import * as MT from '../mantenimiento.js';
 import * as P from '../permisos.js';
 import * as ME from '../memoria.js';
-import { calcsCalidad } from '../calidad-ui.js';
+import { calcsCompensacion } from '../compensacion-ui.js';
 import { arcoTablero } from '../calcs-terreno.js';
 import { seccionAyuda, buscarManual } from '../manual.js';
 
@@ -35,21 +35,10 @@ test('banco de condensadores: Qc = P (tan φ1 − tan φ2), normalizado y circui
   assert.equal(Q.escalones(10), null);
 });
 
-test('neutro con armónicas: IN = 3 · I3 y mínimos del RIC', () => {
-  const r = Q.neutroArmonicos({ I: 40, h3: 40, filtros: 'sin', tipo: '90', metodo: 'B1', temp: 30 });
-  cerca(r.I1, 40 / Math.sqrt(1.16), 1e-9);
-  cerca(r.IN, 3 * 0.4 * r.I1, 1e-9);
-  assert.equal(r.iec.por, 'neutro');
-  assert.ok(r.SN >= 1.5 * r.SF); // RIC N°04, 5.3
-  const d = Q.neutroArmonicos({ I: 40, h3: 10, filtros: 'distribuido', Sfase: 10 });
-  assert.equal(d.minRIC, 10); // RIC N°03, 6.4.3 b: al menos igual a la fase
-  assert.equal(Q.neutroArmonicos({ I: 40, h3: 10, filtros: 'concentrado', Sfase: 10 }).minRIC, 16); // 6.4.3 a
-});
-
-test('pantallas de calidad calculan con su ejemplo', () => {
+test('compensación calcula con su ejemplo', () => {
   const fmt = (x, d = 2) => Number(x).toFixed(d); const ok = (b) => (b ? 'OK' : 'NO'); const ref = (t) => t;
   const num = (x) => (typeof x === 'string' && /^-?[\d,.]+$/.test(x) ? Number(x.replace(',', '.')) : x);
-  for (const c of calcsCalidad({ fmt, ok, ref })) {
+  for (const c of calcsCompensacion({ fmt, ok, ref })) {
     const v = Object.fromEntries(c.fields.map((f) => [f.id, num(c.ejemplo[f.id] ?? f.def)]));
     assert.ok(c.calc(v).includes('class="big"'), c.id);
   }
@@ -102,9 +91,9 @@ test('nuevas pantallas en el inicio, el manual, el respaldo y sin conexión', ()
   const app = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
   for (const id of ['compensacion', 'armonicos', 'mant-calendario', 'permisos']) assert.ok(app.includes(`'${id}'`), id);
   const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  for (const f of ['calidad.js', 'calidad-ui.js', 'lienzo.js', 'permisos.js', 'permisos-ui.js', 'pdf-permisos.js']) assert.ok(sw.includes(`'./${f}'`), f);
+  for (const f of ['factor-potencia.js', 'compensacion-ui.js', 'lienzo.js', 'permisos.js', 'permisos-ui.js', 'pdf-permisos.js']) assert.ok(sw.includes(`'./${f}'`), f);
   assert.ok(fs.readFileSync(new URL('../respaldo.js', import.meta.url), 'utf8').includes("'ric-permisos-v1'"));
   assert.equal(seccionAyuda('permisos', 'seguridad'), 'seguridad');
   assert.equal(seccionAyuda('mant-calendario', 'terreno'), 'terreno');
-  assert.equal(buscarManual('armonicos')[0]?.id, 'calculadoras');
+  assert.equal(buscarManual('compensacion')[0]?.id, 'calidad');
 });

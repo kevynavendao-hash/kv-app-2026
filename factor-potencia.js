@@ -1,0 +1,50 @@
+// Factor de potencia: recargo por bajo factor de potencia y compensación de reactivos con banco de condensadores.
+// Funciones puras.
+import { SQRT3 } from './calc.js';
+
+// ---------- Factor de potencia y recargo ----------
+// En Chile, si el factor de potencia medio mensual es inferior a 0,93, la facturación se recarga en 1 % por cada
+// 0,01 en que baje de 0,93 (decretos tarifarios de distribución; SEC, oficio circular 13190).
+export const FP_MIN = 0.93;
+export const BANCOS_KVAR = [2.5, 5, 7.5, 10, 12.5, 15, 20, 25, 30, 40, 50, 60, 75, 100, 125, 150, 175, 200, 250, 300, 350, 400, 500, 600];
+
+export const fpMedio = ({ kWh, kvarh }) => (kWh > 0 && kvarh >= 0 ? kWh / Math.hypot(kWh, kvarh) : null);
+
+export function recargoFP(fp) {
+  if (!(fp > 0)) return null;
+  return fp >= FP_MIN ? 0 : Math.round((FP_MIN - fp) * 100 * 100) / 100; // %
+}
+
+// P en kW, fp actual y objetivo. Devuelve kvar necesarios, el banco normalizado y su circuito (RIC N°07, 6.2.4).
+export function compensacion({ P, fp, fpObj = 0.95, V = 380, f = 50 }) {
+  if (!(P > 0 && fp > 0 && fp <= 1)) return null;
+  const tan1 = Math.tan(Math.acos(fp));
+  const tan2 = Math.tan(Math.acos(Math.min(fpObj, 0.999)));
+  const Qc = Math.max(0, P * (tan1 - tan2));
+  const Q93 = Math.max(0, P * (tan1 - Math.tan(Math.acos(FP_MIN))));
+  const banco = Qc > 0 ? BANCOS_KVAR.find((x) => x >= Qc - 1e-9) ?? null : 0;
+  const Qb = banco ?? Qc;
+  const fpFinal = Math.cos(Math.atan(Math.max(0, tan1 - Qb / P)));
+  const In = (Qb * 1000) / (SQRT3 * V);
+  const w = 2 * Math.PI * f;
+  return {
+    Q: P * tan1, Qc, Q93, banco, fpFinal, In, I135: 1.35 * In,
+    Ctri: ((Qb * 1000) / (3 * V * V * w)) * 1e6, // µF por fase, banco en triángulo
+    automatico: Qb > 15, // sobre unos 15 kvar o con carga variable conviene banco automático por escalones
+    escalones: escalones(Qb),
+  };
+}
+
+// Propuesta de escalones para un banco automático: 1-1-2-2… del escalón base (cerca de 1/6 del total)
+export function escalones(Q) {
+  if (!(Q > 15)) return null;
+  let mejor = null;
+  for (const base of BANCOS_KVAR.filter((x) => x <= Q / 3 + 1e-9)) {
+    const pasos = [base, base];
+    while (pasos.reduce((a, b) => a + b, 0) < Q - 1e-9) pasos.push(2 * base);
+    const total = pasos.reduce((a, b) => a + b, 0);
+    if (pasos.length < 4 || pasos.length > 8) continue;
+    if (!mejor || total < mejor.total - 1e-9 || (Math.abs(total - mejor.total) < 1e-9 && pasos.length < mejor.pasos.length)) mejor = { base, pasos, total };
+  }
+  return mejor;
+}

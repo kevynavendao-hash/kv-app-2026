@@ -1,5 +1,8 @@
 // Pantalla "Fallas domiciliarias": guía por síntoma y análisis de tensión con carga.
 import * as F from './fallas-casa.js';
+import { esNativo, guardarArchivo, compartirArchivo } from './nativo.js';
+import { generarPDFDiagnostico, nombreArchivoDiagnostico } from './pdf-diagnostico.js';
+import { montarGuardarFicha } from './ficha-ui.js';
 
 const fmt = (x, d = 1) => (x == null || !Number.isFinite(x) ? '–' : Number(x).toLocaleString('es-CL', { maximumFractionDigits: d }));
 const num = (s) => { const n = parseFloat(String(s ?? '').replace(',', '.')); return Number.isFinite(n) ? n : null; };
@@ -10,8 +13,9 @@ const STORE = 'fallas-casa-v1';
 const st = (() => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; } })();
 const guardar = () => { try { localStorage.setItem(STORE, JSON.stringify(st)); } catch { /* sin almacenamiento */ } };
 
-export function rutaFallasCasa(app, sub, { setTitle }) {
+export function rutaFallasCasa(app, sub, { setTitle, state, save }) {
   if (sub === 'tension') return tension(app, setTitle);
+  if (sub === 'informe' && state) return informe(app, setTitle, state, save);
   return guia(app, setTitle);
 }
 
@@ -23,6 +27,7 @@ function guia(app, setTitle) {
     <div class="atajos">
       <a href="#/fallas-casa/tension"><span class="ic">📉</span><b>Analizar tensión con carga</b><small>¿Neutro, fase o red? Con tus mediciones</small></a>
       <a href="#/comandos/fallas"><span class="ic">⚙️</span><b>Fallas de motores</b><small>Contactores, guardamotor y partidas</small></a>
+      <a href="#/fallas-casa/informe"><span class="ic">📄</span><b>Informe para el cliente</b><small>PDF con lo revisado, las mediciones y el trabajo hecho</small></a>
     </div>
     <input id="fc-q" placeholder="Buscar síntoma, por ejemplo: baja la tensión, diferencial, cosquilleo" aria-label="Buscar síntoma">
     <div id="fc-lista">${F.FALLAS_CASA.map((f) => `<details class="result falla checklist" data-id="${f.id}" ${abrir === f.id ? 'open' : ''}>
@@ -86,6 +91,7 @@ function tension(app, setTitle) {
       <tr><td>Al conectar carga una fase sube y otra baja</td><td>Neutro abierto en trifásico: peligro de sobretensión</td></tr></table>`}
       <p class="note">Si también baja en las casas vecinas, es la red o el transformador de la distribuidora. Confirma siempre encontrando la unión caliente o dañada.</p>
       ${ref('RIC N°05, 6.4.3 y 6.5.1 (esquemas TN-S y TT); RIC N°03, 5.1.3 (caída máxima 3 % en alimentadores y 5 % total); NT de Calidad de Servicio para Sistemas de Distribución, art. 3-1.')}</section>
+    <p><a href="#/fallas-casa/informe">📄 Armar el informe para el cliente con esta medición</a></p>
     <p><a href="#/fallas-casa?f=baja-con-carga">‹ Volver a la guía: la tensión baja al encender artefactos</a></p>`;
   const res = app.querySelector('#fc-res');
   const pintar = () => {
@@ -109,5 +115,110 @@ function tension(app, setTitle) {
     if (k === 'esquema') { const y = window.scrollY; tension(app, setTitle); window.scrollTo(0, y); return; }
     b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); pintar();
   }));
+  pintar();
+}
+
+// ---------- Informe de diagnóstico para el cliente ----------
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const leer = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
+
+function informe(app, setTitle, state, save) {
+  setTitle('Informe de diagnóstico');
+  state.diagnostico ??= F.nuevoDiagnostico({ marc: st.marc, tension: st.tension });
+  const d = () => state.diagnostico;
+  let confirmar = false;
+  const cot = () => { const c = leer('ric-cotiz-v1'); c.clientes ??= []; c.perfil ??= {}; return c; };
+  const resumenTension = (t) => {
+    const r = F.analizarTensionInforme(t); if (!r) return '';
+    const est = { ok: 'caída normal', atencion: 'caída alta', falla: 'caída excesiva' }[r.nivel];
+    return `${t.V0} V sin carga, ${t.Vc} V con carga: ${fmt(r.pct)} %, ${est}`;
+  };
+  const pintar = () => {
+    const x = d(); const c = cot();
+    const ultima = F.tensionParaInforme(st.tension);
+    const distinta = ultima && JSON.stringify(ultima) !== JSON.stringify(x.tension);
+    app.innerHTML = `<p class="intro">Arma el informe para dejarle al cliente: qué revisaste, lo que mediste, la causa y lo que hiciste. Los pasos vienen de lo que marcaste en la guía.</p>
+      <form class="calc" autocomplete="off" onsubmit="return false">
+        ${c.clientes.length ? `<label class="field"><span>Cliente</span><select data-dcli><option value="">Elegir de mis clientes…</option>${[...c.clientes].sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es')).map((k) => `<option value="${k.id}" ${x.clienteId === k.id ? 'selected' : ''}>${esc(k.nombre || 'Sin nombre')}</option>`).join('')}</select></label>` : ''}
+        <div class="g2"><label><span>Nombre</span><input data-d="cliente.nombre" value="${esc(x.cliente.nombre)}"></label><label><span>RUT</span><input data-d="cliente.rut" value="${esc(x.cliente.rut)}"></label></div>
+        <div class="g2"><label><span>Dirección</span><input data-d="cliente.direccion" value="${esc(x.cliente.direccion)}"></label><label><span>Comuna</span><input data-d="cliente.comuna" value="${esc(x.cliente.comuna)}"></label></div>
+        <label class="field"><span>Fecha</span><input type="date" data-d="fecha" value="${esc(x.fecha)}"></label>
+        <h4>Problema informado</h4>
+        ${F.FALLAS_CASA.map((f) => {
+          const on = x.sintomas.includes(f.id);
+          const n = f.pasos.filter((_, i) => x.marcas[`${f.id}-${i}`]).length;
+          return `<label class="chk diag-s"><input type="checkbox" data-sint="${f.id}" ${on ? 'checked' : ''}> <span>${f.icon} ${f.titulo}</span></label>
+            ${on ? `<details class="diag-pasos"><summary>Pasos revisados: ${n} de ${f.pasos.length}</summary>${f.pasos.map((p, i) => `<label class="ck"><input type="checkbox" data-mk="${f.id}-${i}" ${x.marcas[`${f.id}-${i}`] ? 'checked' : ''}><span>${p}</span></label>`).join('')}</details>` : ''}`;
+        }).join('')}
+        <h4>Tensión con carga</h4>
+        ${x.tension ? `<label class="chk"><input type="checkbox" data-dchk="conTension" ${x.conTension ? 'checked' : ''}> <span>Incluir la medición: ${esc(resumenTension(x.tension))}</span></label>` : '<p class="note">Sin medición. Si mediste, hazlo en <a href="#/fallas-casa/tension">Analizar tensión con carga</a> y vuelve.</p>'}
+        ${distinta ? `<button type="button" class="add" data-dact="tension">Usar la última medición (${esc(resumenTension(ultima))})</button>` : ''}
+        <label class="field"><span>Causa encontrada</span><textarea data-d="causa" rows="3" placeholder="Por ejemplo: unión del neutro sulfatada en la mufa">${esc(x.causa)}</textarea></label>
+        <label class="field"><span>Trabajo realizado</span><textarea data-d="trabajo" rows="3" placeholder="Por ejemplo: se rehízo la unión del neutro en el tablero y se reapretaron los bornes">${esc(x.trabajo)}</textarea></label>
+        <label class="field"><span>Recomendaciones</span><textarea data-d="recomendaciones" rows="3" placeholder="Por ejemplo: pedir a la distribuidora revisar la acometida">${esc(x.recomendaciones)}</textarea></label>
+      </form>
+      <div class="actions"><button type="button" data-dact="pdf">Guardar PDF</button><button type="button" class="ghost" data-dact="compartir">Compartir</button></div>
+      <p class="note" id="diag-msg"></p>
+      <div id="diag-ficha"></div>
+      <div class="actions"><button type="button" class="ghost" data-dact="nuevo">${confirmar ? 'Toca de nuevo: se borra este informe' : '↺ Nuevo informe con lo marcado en la guía'}</button></div>
+      <p class="disclaimer">Revisa el informe antes de entregarlo: lo firmas tú.</p>`;
+    montarGuardarFicha(app.querySelector('#diag-ficha'), {
+      state, save, tipo: 'diagnostico', datos: () => d(), sugerido: () => d().cliente?.nombre,
+      titulo: () => { const r = F.revisadoDiagnostico(d()); return `Diagnóstico${r.length ? `: ${r[0].titulo}` : ''}`; },
+      resumen: () => String(d().causa || '').split('\n')[0].slice(0, 90),
+    });
+  };
+  const set = (p, v) => { const ks = p.split('.'); const k = ks.pop(); ks.reduce((a, q) => a[q], d())[k] = v; };
+  app.oninput = (e) => { const p = e.target.dataset.d; if (!p) return; set(p, e.target.value); save(); };
+  app.onchange = (e) => {
+    const el = e.target; const x = d();
+    if (el.dataset.dcli != null) {
+      const k = cot().clientes.find((y) => y.id === el.value); x.clienteId = el.value;
+      if (k) x.cliente = { nombre: k.nombre || '', rut: k.rut || '', direccion: k.direccion || '', comuna: k.comuna || '' };
+      save(); keep(pintar); return;
+    }
+    if (el.dataset.sint) {
+      const id = el.dataset.sint;
+      x.sintomas = el.checked ? [...new Set([...x.sintomas, id])] : x.sintomas.filter((y) => y !== id);
+      if (el.checked) F.fallaCasa(id).pasos.forEach((_, i) => { if (st.marc?.[`${id}-${i}`]) x.marcas[`${id}-${i}`] = true; });
+      save(); keep(pintar); return;
+    }
+    if (el.dataset.mk) { if (el.checked) x.marcas[el.dataset.mk] = true; else delete x.marcas[el.dataset.mk]; save(); const s2 = el.closest('details')?.querySelector('summary'); if (s2) { const id = el.dataset.mk.replace(/-\d+$/, ''); const f = F.fallaCasa(id); s2.textContent = `Pasos revisados: ${f.pasos.filter((_, i) => x.marcas[`${id}-${i}`]).length} de ${f.pasos.length}`; } return; }
+    if (el.dataset.dchk) { x[el.dataset.dchk] = el.checked; save(); }
+  };
+  app.onclick = async (e) => {
+    const b = e.target.closest('button[data-dact]'); if (!b) return;
+    const a = b.dataset.dact;
+    if (a === 'tension') { d().tension = F.tensionParaInforme(st.tension); d().conTension = true; save(); keep(pintar); return; }
+    if (a === 'nuevo') {
+      if (!confirmar && !F.diagnosticoVacio(d())) { confirmar = true; keep(pintar); setTimeout(() => { if (confirmar) { confirmar = false; if (app.isConnected) keep(pintar); } }, 4000); return; }
+      confirmar = false; state.diagnostico = F.nuevoDiagnostico({ marc: st.marc, tension: st.tension }); save(); keep(pintar); return;
+    }
+    if (a === 'pdf' || a === 'compartir') await accionPDF(a);
+  };
+  const keep = (fn) => { const y = window.scrollY; fn(); window.scrollTo(0, y); };
+
+  async function accionPDF(modo) {
+    const msg = (t) => { const el = app.querySelector('#diag-msg'); if (el) el.textContent = t; };
+    msg('Generando PDF…');
+    let blob;
+    try { blob = (await generarPDFDiagnostico(d(), cot().perfil)).output('blob'); } catch (err) { console.error(err); msg('No se pudo generar el PDF. Abre la app con internet una vez para descargar el generador.'); return; }
+    const nombre = nombreArchivoDiagnostico(d()); const titulo = 'Informe de diagnóstico';
+    if (esNativo()) {
+      try {
+        if (modo === 'compartir') { await compartirArchivo(blob, nombre, titulo); msg('Listo.'); return; }
+        await guardarArchivo(blob, nombre); msg(`PDF guardado en Mis archivos › Documentos › Calculadoras RIC (${nombre}).`);
+      } catch (err) { console.error(err); try { await compartirArchivo(blob, nombre, titulo); msg('Elige dónde guardar o enviar el PDF.'); } catch { msg('No se pudo guardar el PDF.'); } }
+      return;
+    }
+    const file = new File([blob], nombre, { type: 'application/pdf' });
+    if (modo === 'compartir' && navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: titulo }); msg('Listo.'); return; } catch (err) { if (err.name === 'AbortError') { msg(''); return; } }
+    }
+    const url = URL.createObjectURL(blob);
+    const el = document.createElement('a'); el.href = url; el.download = nombre; document.body.appendChild(el); el.click(); el.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    msg(`PDF descargado: ${nombre}`);
+  }
   pintar();
 }

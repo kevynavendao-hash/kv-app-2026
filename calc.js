@@ -96,6 +96,11 @@ export function leyOhm({ V, I, R, P }) {
 
 // ---------- Caída de tensión (RIC N°03, 5.1.3) ----------
 // L en m, S en mm², I en A, X en Ω/km. Para mono V es fase-neutro; para tri V es fase-fase.
+// Valores para la caída de tensión (IEC 60364-5-52, anexo G): resistividad a la temperatura de servicio,
+// ρ1 = 1,25 · ρ20 (0,0225 Ω·mm²/m en cobre y 0,036 en aluminio), y reactancia típica de cables 0,08 mΩ/m.
+export const RHO_CAIDA_CU = 0.0225;
+export const RHO_CAIDA_AL = 0.036;
+export const X_CAIDA = 0.08; // Ω/km
 export function caidaTension({ sistema, V, I, L, S, fp = 1, rho = 0.018, X = 0 }) {
   const k = sistema === 'tri' ? SQRT3 : 2;
   const R = rho / S; // Ω/m
@@ -105,11 +110,16 @@ export function caidaTension({ sistema, V, I, L, S, fp = 1, rho = 0.018, X = 0 }
   const pct = (dV / V) * 100;
   return { dV, pct, Vfinal: V - dV };
 }
-// Sección mínima para no exceder un porcentaje de caída (despreciando reactancia)
-export function seccionPorCaida({ sistema, V, I, L, fp = 1, rho = 0.018, pctMax, lista = SECCIONES }) {
+// Sección mínima para no exceder un porcentaje de caída, con la reactancia X (Ω/km):
+// ρ / S · cos φ = ΔVmax / (k · I · L) − x · sen φ  →  S = ρ · cos φ / (ΔVmax / (k · I · L) − x · sen φ).
+// Si la reactancia sola ya agota la caída permitida, ninguna sección alcanza (Smin = ∞).
+export function seccionPorCaida({ sistema, V, I, L, fp = 1, rho = 0.018, X = 0, pctMax, lista = SECCIONES }) {
   const k = sistema === 'tri' ? SQRT3 : 2;
   const dVmax = (V * pctMax) / 100;
-  const Smin = (k * I * L * rho * fp) / dVmax;
+  const cos = Math.min(1, Math.max(0, fp));
+  const disp = dVmax / (k * I * L) - ((X || 0) / 1000) * Math.sqrt(1 - cos * cos); // Ω/m que quedan para la resistencia
+  if (!(disp > 0)) return { Smin: Infinity, Snorm: null, porReactancia: true };
+  const Smin = (rho * cos) / disp;
   return { Smin, Snorm: seccionNormalizada(Smin, lista) };
 }
 export function seccionNormalizada(Smin, lista = SECCIONES) {

@@ -217,6 +217,7 @@ h3.grupo{font-size:15px;margin:16px 2px 8px;color:var(--pri)}h3.grupo small{colo
 .ref-aut{font-size:13.5px;margin:4px 0 6px}.mute{color:var(--mute);font-weight:400}
 .avisos-c{margin:6px 0 0;padding-left:18px;font-size:12.5px;color:#a15c00}.avisos-c li{margin:2px 0}
 .avisos-g{border:1px solid var(--acc);background:#f2a90014;border-radius:10px;padding:4px 10px 8px;margin-bottom:8px}
+.ge-lista{margin:6px 0 10px;padding-left:18px;font-size:13px;line-height:1.45}.ge-lista li{margin:4px 0}
 .circ.ed{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px;background:var(--bg)}
 .circ.ed.libre{border-color:var(--acc);border-style:dashed}
 .circ.ed input,.circ.ed select{background:var(--card)}
@@ -446,6 +447,12 @@ html .sec-inicio>summary .grupo-h{margin:0;flex:1}
 .sev-cruz circle{fill:none;stroke:var(--bad);stroke-width:2}
 .sev-mover{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
 .sev-mover button{min-width:46px}
+.sel-a{fill:#e08a1e;fill-opacity:.25;stroke:#e08a1e;stroke-width:1.5}
+.sel-b{fill:#2f6fd6;fill-opacity:.25;stroke:#2f6fd6;stroke-width:1.5}
+.sel-ka{color:#e08a1e}.sel-kb{color:#2f6fd6}
+.sel-ik{stroke:var(--bad);stroke-width:1.5;stroke-dasharray:5 4}
+.sel-is{stroke:var(--ok);stroke-width:1.5;stroke-dasharray:2 3}
+.sev-svg .sel-txt{font-size:11px;fill:var(--ink)}
 .sev-k{display:inline-block;width:16px;height:0;border-top:3px solid;vertical-align:middle;margin-right:3px}
 .sev-k-pt{width:9px;height:9px;border:0;border-radius:50%;background:var(--pri)}
 .sev-k-aj{border-color:var(--acc)}.sev-k-esc{border-top-style:dashed;border-color:var(--pri)}
@@ -458,7 +465,16 @@ html .sec-inicio>summary .grupo-h{margin:0;flex:1}
 .que-hacer .qh-pasos{margin:4px 0 0;padding-left:20px}
 .que-hacer .qh-pasos li{margin:4px 0}
 .que-hacer .qh-ref{margin:8px 0 0;font-size:12.5px;color:var(--pri)}
-
+/* Ficha de la instalación del cliente */
+.ficha-g{border:1px dashed var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}
+.ficha-g .chk{font-size:14px;align-items:flex-start}.ficha-g .chk input{flex:none;margin-top:1px}
+.ficha-g .g2{margin-bottom:10px}
+.ficha-prox{margin:6px 0 10px}.ficha-prox>small{display:block;font-weight:600;color:var(--mute);margin-bottom:4px}
+.ficha-chips{display:flex;flex-wrap:wrap;gap:5px}.ficha-chips .est{font-size:12.5px}
+.ficha-m{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;margin-bottom:8px}
+.ficha-m p{margin:6px 0}.ficha-m .chips{margin-top:6px}.ficha-m .actions{margin-top:6px;justify-content:flex-end}.ficha-m .actions button{flex:none;padding:6px 12px;font-size:13px}
+.llevar{display:flex;flex-direction:column;gap:6px;margin:6px 0 12px}
+.chk.diag-s{align-items:flex-start}.chk.diag-s input{flex:none;margin-top:1px}.diag-pasos{margin:0 0 10px 28px;font-size:14px}
 /* Etiqueta de arco eléctrico (NFPA 70E 130.5(H)) */
 .etiqueta-arco{display:flex;flex-direction:column;gap:3px;margin:12px 0;padding:10px 12px;border:3px solid #111;border-radius:6px;background:#ffd400;color:#111;font-size:14px}
 .etiqueta-arco b{background:#e4002b;color:#fff;margin:-10px -12px 6px;padding:6px 12px;font-size:15px;letter-spacing:.3px}

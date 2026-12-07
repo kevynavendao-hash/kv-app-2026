@@ -367,3 +367,38 @@ export function analizarTension({ V0, Vc, I, Vlt, Vnt, Ipe, esquema = 'TN-S', do
   }
   return { dV, pct, nivel, Z, vmin, vmax, sospecha, parteNeutro, hallazgos };
 }
+
+// ---------- Informe de diagnóstico para el cliente ----------
+const num = (s) => { const x = parseFloat(String(s ?? '').replace(',', '.')); return Number.isFinite(x) ? x : null; };
+const idDeMarca = (k) => k.replace(/-\d+$/, '');
+
+// Mediciones de «Tensión con carga» con lo mínimo para analizarlas, o null
+export function tensionParaInforme(v) {
+  if (!v || !(num(v.V0) > 0) || !(num(v.Vc) > 0)) return null;
+  const tn = v.esquema !== 'TT';
+  return { esquema: v.esquema || 'TN-S', donde: v.donde || 'tablero', rural: v.rural || 'no', V0: v.V0, Vc: v.Vc, I: v.I ?? '', Vnt: v.Vnt ?? '', ...(tn ? { Ipe: v.Ipe ?? '' } : { Vlt: v.Vlt ?? '' }) };
+}
+export function analizarTensionInforme(t) {
+  if (!t) return null;
+  const tn = t.esquema !== 'TT';
+  return analizarTension({ V0: num(t.V0), Vc: num(t.Vc), I: num(t.I), Vlt: tn ? null : num(t.Vlt), Ipe: tn ? num(t.Ipe) : null, Vnt: num(t.Vnt), esquema: t.esquema, donde: t.donde, rural: t.rural === 'si' });
+}
+
+// Informe nuevo con los síntomas que tienen pasos marcados en la guía y la última medición de tensión
+export function nuevoDiagnostico({ marc = {}, tension = null } = {}, hoy = new Date()) {
+  const sintomas = FALLAS_CASA.filter((f) => f.pasos.some((_, i) => marc[`${f.id}-${i}`])).map((f) => f.id);
+  const marcas = Object.fromEntries(Object.entries(marc).filter(([k, v]) => v && sintomas.includes(idDeMarca(k))));
+  const t = tensionParaInforme(tension);
+  const fecha = new Date(hoy.getTime() - hoy.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  return { fecha, clienteId: '', cliente: { nombre: '', rut: '', direccion: '', comuna: '' }, sintomas, marcas, tension: t, conTension: !!t, causa: '', trabajo: '', recomendaciones: '' };
+}
+
+// Por cada síntoma del informe: los pasos revisados (texto) y la referencia del pliego
+export function revisadoDiagnostico(d) {
+  return (d?.sintomas || []).map(fallaCasa).filter(Boolean).map((f) => ({
+    id: f.id, icon: f.icon, titulo: f.titulo, ric: f.ric,
+    pasos: f.pasos.filter((_, i) => d.marcas?.[`${f.id}-${i}`]), total: f.pasos.length,
+  }));
+}
+
+export const diagnosticoVacio = (d) => !d || (!(d.sintomas || []).length && !String(d.causa || '').trim() && !String(d.trabajo || '').trim() && !String(d.recomendaciones || '').trim());
