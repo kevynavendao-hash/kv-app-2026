@@ -15,7 +15,7 @@ export const GRUPOS_MANUAL = [
   { titulo: 'Para empezar', ids: ['primeros-pasos', 'ajustes', 'respaldo', 'suscripcion'] },
   { titulo: 'Paso a paso', ids: ['flujo-obra', 'pdf'] },
   { titulo: 'Proyectar', ids: ['instalacion', 'plano', 'instalacion-fv', 'arbol-tableros', 'memoria'] },
-  { titulo: 'Calcular y consultar', ids: ['calculadoras', 'selectividad', 'sev', 'paso-contacto', 'grupo-electrogeno', 'circuitos', 'historial', 'motores', 'automatizacion', 'normativa'] },
+  { titulo: 'Calcular y consultar', ids: ['calculadoras', 'selectividad', 'sev', 'paso-contacto', 'grupo-electrogeno', 'iluminacion-emergencia', 'circuitos', 'historial', 'motores', 'automatizacion', 'normativa'] },
   { titulo: 'En terreno y ante la SEC', ids: ['terreno', 'informes', 'iviv', 'tramites'] },
   { titulo: 'Mi negocio', ids: ['negocio', 'cotizaciones', 'bodega', 'compras', 'cobros', 'clientes', 'partidas'] },
   { titulo: 'Ayuda', ids: ['problemas'] },
@@ -227,6 +227,22 @@ export const MANUAL = [
       'El ruido se calcula en campo libre desde el dato de la ficha. De noche el límite es más bajo, y un grupo de emergencia puede partir a cualquier hora.',
     ])}
     ${ir('grupo-electrogeno', 'Abrir Grupo electrógeno')}`,
+  },
+  {
+    id: 'iluminacion-emergencia', icon: '🚪', titulo: 'Alumbrado de emergencia', rutas: ['iluminacion-emergencia'],
+    html: `<p>Calcula cuántos equipos de emergencia necesitas para la iluminancia mínima de la tabla 8.3 del RIC N°08 y lista los puntos donde el 10.7 pide uno.</p>
+    ${pasos([
+      'Abre Calculadoras › Respaldo y emergencia › <b>Alumbrado de emergencia</b>.',
+      'Elige el <b>recinto</b> (define la autonomía de 1 o 2 h) y la <b>zona</b>: vía de evacuación (1 lux en el eje), local antipánico (0,5 lux) o trabajo riesgoso (10 % de la iluminación normal, mínimo 15 lux).',
+      'Escribe el largo (y el ancho del local), el <b>flujo del equipo en modo emergencia</b> y la altura de montaje.',
+      'Agrega cuántos extintores, puertas de salida, escaleras, cambios de nivel, giros, cruces y tableros hay: en cada uno va un equipo a no más de 2 m.',
+    ])}
+    ${lista([
+      'El cálculo es punto por punto con una óptica genérica (lambertiana), del lado seguro. Para el proyecto confírmalo con la fotometría del fabricante.',
+      'Junto a extintores, alarmas y tableros se piden 5 lux; la app revisa si el equipo los da justo debajo.',
+      'Con el alto del pictograma calcula hasta qué distancia se identifica la señal de salida (d = 200 · p con luz interna).',
+    ])}
+    ${ir('iluminacion-emergencia', 'Abrir Alumbrado de emergencia')}`,
   },
   {
     id: 'selectividad', icon: '🪜', titulo: 'Selectividad de protecciones', rutas: ['selectividad'],

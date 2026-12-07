@@ -1,7 +1,8 @@
 // Calculadoras de respaldo y emergencia: grupo electrógeno (ISO 8528, RIC N°07, N°08 y N°09, RGR N°05/2020,
-// DS 38/2020 y DS 38/2011 del MMA, DS 160/2008 y OGUC).
+// DS 38/2020 y DS 38/2011 del MMA, DS 160/2008 y OGUC) y alumbrado de emergencia (RIC N°08).
 // Las definiciones usan el mismo formato que CALCS de app.js.
 import * as GE from './grupo-electrogeno.js';
+import * as AE from './iluminacion-emergencia.js';
 import { caja } from './que-hacer.js';
 
 const opc = (o) => Object.entries(o).map(([k, x]) => [k, x.nombre]);
@@ -155,6 +156,61 @@ export function calcsRespaldo({ fmt, ok, ref }) {
           <li>El escape es un conducto de humo: sale en vertical al menos 1,5 m sobre la cubierta, con resistencia al fuego F-60 y a 20 cm o más de cualquier madera (OGUC, 4.3.15).</li>
           ${r.interior ? '<li>Muros y losa de la sala con la resistencia al fuego que pide la OGUC para el tipo de edificio (Título 4, Capítulo 3), y entradas de aire y salida del radiador con el caudal que indica el fabricante.</li>' : '<li>Cabina para intemperie con el grado de protección adecuado, sobre base firme y lejos de ventanas y tomas de aire del edificio.</li>'}</ul>
           ${ref('ISO 8528-1 y 8528-5. RIC N°07, 5.4. RIC N°08, 6.7 a 6.11, 7.1, 8.4, 8.5, 8.8, 8.11, 8.14 y tabla 8.1. RIC N°09. RGR N°05/2020. DS 38/2020 y DS 38/2011 del MMA. DS 160/2008. OGUC, Título 4, Capítulo 3.')}`);
+        return out.join('');
+      },
+    },
+    {
+      id: 'iluminacion-emergencia', icon: '🚪', titulo: 'Alumbrado de emergencia', sub: 'RIC N°08 · tabla 8.3',
+      nota: 'Cantidad de equipos para la iluminancia mínima de la tabla 8.3 del RIC N°08 (evacuación, antipánico o trabajos riesgosos), los puntos donde el 10.7 pide un equipo, la autonomía y los tiempos de encendido.',
+      fields: [
+        { id: 'recinto', label: 'Recinto', type: 'select', options: opc(AE.RECINTOS), def: 'general' },
+        { id: 'zona', label: 'Zona a iluminar', type: 'select', options: opc(AE.TABLA_8_3), def: 'evacuacion' },
+        { id: 'L', label: 'Largo (m)', hint: 'De la vía de escape, en tramo recto hasta la salida (si dobla, calcula cada tramo: en cada giro va un equipo), o del local.' },
+        { id: 'W', label: 'Ancho del local (m)', show: (v) => v.zona === 'antipanico' || v.zona === 'riesgo' },
+        { id: 'En', label: 'Iluminancia normal de la zona (lux)', hint: 'La del alumbrado normal en esa tarea. La de emergencia es el 10 %, mínimo 15 lux.', show: (v) => v.zona === 'riesgo' },
+        { id: 'phi', label: 'Flujo del equipo en emergencia (lm)', def: '200', hint: 'De la ficha, en modo emergencia (no el del modo normal).' },
+        { id: 'h', label: 'Altura de montaje (m)', def: '2,5', hint: 'RIC N°08, 10.9: a 2 m o más del suelo.' },
+        { id: 'fm', label: 'Factor de mantenimiento', def: '0,8', hint: 'Por suciedad y envejecimiento de la batería y la lámpara.' },
+        ...AE.PUNTOS_10_7.map((p) => ({ id: p.id, label: `Puntos ${p.letra}): ${p.texto}`, show: (v) => v.zona !== 'riesgo' })),
+        { id: 'pSen', label: 'Altura del pictograma de la señal de salida (cm), opcional' },
+        { id: 'senal', label: 'Señal', type: 'seg', options: [['int', 'Con luz interna'], ['ext', 'Iluminada desde afuera']], def: 'int', show: (v) => v.pSen > 0 },
+      ],
+      ejemplo: { recinto: 'pisos', zona: 'evacuacion', L: '30', phi: '200', h: '2,5', fm: '0,8', nExt: '2', nPuertas: '1', nEsc: '1', nNivel: '0', nGiro: '1', nCruce: '2', nSalExt: '0', nTab: '0', pSen: '15', senal: 'int' },
+      ejemploTxt: 'Pasillo de 30 m de un edificio de 8 pisos, con equipos de 200 lm a 2,5 m, dos extintores, una puerta de salida, una escalera, un giro y dos cruces.',
+      calc(v) {
+        const r = AE.alumbradoEmergencia(v);
+        const T = r.T;
+        if (!r.phi) return null;
+        if (!r.r) {
+          const faltan = r.zona === 'evacuacion' ? !(v.L > 0) : !(v.L > 0 && v.W > 0);
+          if (faltan) return null;
+          return `<p class="warn">Con equipos de ${fmt(r.phi, 0)} lm no se logra la iluminancia de la tabla 8.3 con una cantidad razonable. Usa equipos de más flujo o bájalos.</p>`;
+        }
+        const x = r.r;
+        const out = [];
+        out.push(`<div class="big">${x.n} equipos</div>
+          <p class="formula">${r.zona === 'evacuacion' ? `Uno sobre la salida y uno cada ${fmt(x.s, 1)} m como máximo` : `Retícula de ${x.nx} × ${x.ny}, cada ${fmt(x.sx, 1)} × ${fmt(x.sy, 1)} m`}${r.nPuntos ? `, más los de los puntos obligatorios (${r.nPuntos})` : ''}.</p>`);
+        out.push(`<table class="kv">
+          ${fila(`Iluminancia mínima exigida, ${T.corto}`, `${fmt(r.E, 1)} lux${r.zona === 'antipanico' ? ', sin la franja de 0,5 m junto a los muros' : r.zona === 'evacuacion' ? ' en el eje de la vía' : ''}`)}
+          ${fila('Mínima lograda', `${fmt(x.Emin, 2)} lux ${ok(true)}`)}
+          ${fila(`Emáx / Emín (máx. ${T.uni})`, `${fmt(x.uniformidad, 1)} ${ok(true)}`)}
+          ${fila('Bajo un equipo', `${fmt(r.Ebajo, 1)} lux${r.zona !== 'riesgo' ? ` (los puntos a y h piden ${AE.E_PUNTOS} lux) ${ok(r.cumplePuntos5)}` : ''}`)}
+          ${r.autonomia ? fila('Autonomía', `${r.autonomia} h${r.autonomia === 2 ? ' (más de 5 pisos, asistencial, educacional o de reunión)' : ''}`) : fila('Autonomía', 'la necesaria para salir de la zona de riesgo')}
+          ${r.zona === 'riesgo' ? fila('Encendido', 'ojalá instantáneo; máximo 0,5 s') : fila('Encendido', '50 % en 5 s y 100 % en 60 s')}</table>
+          <p class="formula">E = Σ I0 · h² / (h² + r²)², con I0 = Φ · fm / π (equipo lambertiano)</p>
+          <p class="note">Es un cálculo conservador con una óptica genérica. Para el proyecto confírmalo con la fotometría del fabricante. La falla de una sola lámpara no debe dejar ninguna zona totalmente oscura (10.8): por eso conviene que cada punto reciba luz de dos equipos.</p>`);
+        if (r.bajo2m) out.push(`<p class="warn">Montaje a ${fmt(r.h, 2)} m: el RIC N°08 (10.9) pide 2 m o más, o a nivel de cielo si no hay esa altura.</p>`);
+        if (r.cumplePuntos5 === false) out.push(caja({ que: `bajo un equipo hay ${fmt(r.Ebajo, 1)} lux y junto a extintores, alarmas y tableros se piden ${AE.E_PUNTOS} lux.`, pasos: [`<b>En esos puntos usa equipos de unos ${fmt(Math.ceil((AE.E_PUNTOS * Math.PI * r.h * r.h) / r.fm / 10) * 10, 0)} lm</b> o más, o móntalos más bajo (sin bajar de 2 m).`], ref: 'RIC N°08, tabla 8.3 y punto 10.7 a) y h).' }));
+        if (r.puntos.length) out.push(`<h4>Puntos obligatorios (RIC N°08, 10.7)</h4><table class="kv">${r.puntos.map((p) => fila(`${p.letra}) ${p.texto}`, `${p.n}`)).join('')}</table>
+          <p class="note">Cada uno a no más de 2 m del punto. Si un equipo de la vía ya queda a menos de 2 m, sirve para los dos.</p>`);
+        if (r.senal) out.push(`<h4>Señal de salida (10.14 a 10.20)</h4><table class="kv">${fila(`Pictograma de ${fmt(r.senal.p, 0)} cm, ${v.senal === 'ext' ? 'iluminado desde afuera' : 'con luz interna'}`, `se identifica hasta ${fmt(r.senal.d, 0)} m`)}</table>
+          <p class="note">d = s · p, con s = ${v.senal === 'ext' ? 100 : 200}. Luminancia de 2 cd/m² en el color de seguridad, razón máx/mín hasta 10, razón blanco/color entre 5 y 15, y colores según ISO 3864.</p>`);
+        out.push(`<h4>Equipos autónomos (RIC N°08, 8.10)</h4><ul class="ge-lista">
+          <li>Batería recargable sin mantención, con cargador y encendido automático al fallar la red (8.10.1). Mantiene el 87,5 % de su tensión durante ${r.autonomia === 2 ? '120' : '60'} min a plena carga (8.10.2).</li>
+          <li>Montaje fijo, que no se saque sin herramientas, y conectados en forma permanente a un circuito normal, sin interruptor entre batería y lámparas (8.10.3, 8.10.5 y 8.10.6). Con certificación SEC (8.10.4).</li>
+          <li>Si el alumbrado es centralizado (grupo o banco de baterías), los cables de iluminación de seguridad son RZ1-K (AS+) (tabla 8.1).</li>
+          <li>Pruebas según el fabricante y al menos una vez al año, con registro escrito; baterías con mantención al menos anual (6.9 a 6.11).</li></ul>
+          ${ref('RIC N°08: 6.9 a 6.11, 8.10, tabla 8.1, tabla 8.3 y 10.7 a 10.20.')}`);
         return out.join('');
       },
     },

@@ -1518,7 +1518,7 @@ const SECCIONES_INICIO = [
     { titulo: 'Conductores y ductos', ids: ['demanda', 'conductor', 'cableprot', 'caida', 'ducto'] },
     { titulo: 'Protecciones', ids: ['proteccion', 'cortocircuito', 'selectividad', 'tt', 'aislamiento'] },
     { titulo: 'Puesta a tierra · RIC N°06', ids: ['tierra', 'sev', 'paso-contacto'] },
-    { titulo: 'Respaldo y emergencia · RIC N°08', ids: ['grupo-electrogeno'] },
+    { titulo: 'Respaldo y emergencia · RIC N°08', ids: ['grupo-electrogeno', 'iluminacion-emergencia'] },
     { titulo: 'Otras instalaciones', ids: ['iluminacion', 'ev-cargador', 'clima'] },
     { titulo: 'Solar y baterías · RGR N°02 y N°06', ids: ['fv-paneles', 'fv-angulo', 'fv-caida', 'fv-prot', 'fv-inversor', 'bess', 'bess-plomo'] },
     { titulo: 'Referencias rápidas', ids: ['ip', 'colores', 'awg', 'tuberias'] },
