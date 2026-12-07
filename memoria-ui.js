@@ -3,6 +3,7 @@ import * as M from './memoria.js';
 import { AMPACIDAD, METODOS, TIPOS_CABLE } from './data.js';
 import { esNativo, guardarArchivo, compartirArchivo } from './nativo.js';
 import { generarPDFMemoria, nombreArchivoMemoria } from './pdf-memoria.js';
+import * as QH from './que-hacer.js';
 
 const fmt = (x, d = 2) => (x == null || Number.isNaN(x) || !Number.isFinite(x) ? '–' : Number(x).toLocaleString('es-CL', { maximumFractionDigits: d, minimumFractionDigits: 0 }));
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -171,7 +172,16 @@ export function vistaMemoria(host, state, save, setTitle) {
         <tr><td>Caída del alimentador</td><td>${fmt(a.pct, 2)} %</td></tr>
         <tr><td>Caída acumulada hasta el tablero</td><td>${fmt(t.pctAcum, 2)} % ${ok(t.cumple3, '≤ 3 %', '> 3 %')}</td></tr>
       </table>
-      ${avisos.map((x) => `<p class="warn-s">⚠️ ${x}</p>`).join('')}`;
+      ${avisos.map((x) => `<p class="warn-s">⚠️ ${x}</p>`).join('')}
+      ${!t.cumple3 ? QH.caja({
+    que: `la caída acumulada desde el empalme hasta este tablero es ${fmt(t.pctAcum, 2)} % y el máximo para alimentadores y subalimentadores es 3 %. ${t.pctAcum - a.pct >= 3 - 1e-9 ? 'Los tramos de aguas arriba ya llegan al límite, así que este alimentador no lo puede arreglar solo.' : ''}`,
+    pasos: [
+      t.pctAcum - a.pct >= 3 - 1e-9 ? '<b>Primero corrige los alimentadores de aguas arriba</b> (el tablero que alimenta a este): subir su sección baja la caída de todo lo que cuelga de él.' : `<b>Sube la sección de este alimentador</b> (hoy ${secTxt(a.S)}): la app la aumenta sola hasta el máximo de la tabla; si ya está ahí, pon conductores en paralelo o divide la carga.`,
+      `Acorta el recorrido (hoy ${fmt(M.n(t.tablero.L))} m) o lleva el tablero más cerca del empalme.`,
+      'Revisa el factor de demanda y que las cargas estén bien repartidas entre las fases.',
+    ],
+    ref: 'RIC N°03, punto 5.1.3.',
+  }) : ''}`;
   }
 
   function htmlFP() {
@@ -194,7 +204,8 @@ export function vistaMemoria(host, state, save, setTitle) {
         <tr><td>Condensador por fase, estrella</td><td>${fmt(f.Cest, 1)} µF</td></tr>
       </table>
       <p class="formula">Qc = P · (tan φ1 − tan φ2)<br>C (triángulo) = Qc / (3 · V² · ω)<br>C (estrella) = Qc / (V² · ω), con ω = 2π · ${fmt(d.f, 0)}</p>
-      <p class="note">Potencia instalada (sin factor de demanda): ${fmt(r.Pinst / 1000, 2)} kW y ${fmt(r.Qinst / 1000, 2)} kvar. En motores la potencia es la absorbida (P eje / η), igual que la reactiva.</p>`;
+      <p class="note">Potencia instalada (sin factor de demanda): ${fmt(r.Pinst / 1000, 2)} kW y ${fmt(r.Qinst / 1000, 2)} kvar. En motores la potencia es la absorbida (P eje / η), igual que la reactiva.</p>
+      ${QH.qhFP({ fp: f.fp, Qc93: f.Qc93, Qc: f.Qc, fpObj: d.fpObj, V: d.V, conBanco: d.banco })}`;
   }
 
   function htmlCC() {
@@ -232,7 +243,22 @@ export function vistaMemoria(host, state, save, setTitle) {
         <tr class="tot"><td colspan="3">Área ocupada</td><td>${fmt(r.ocupada, 1)}</td></tr></table>
       <table class="kv"><tr><td>Área útil</td><td>${fmt(r.util, 0)} mm²</td></tr><tr><td>40 % del área útil</td><td>${fmt(r.limite, 0)} mm²</td></tr></table>
       <p class="formula">Área de cada cable = π · (D / 2)²</p>
+      ${QH.qhBandeja({ ocupada: r.ocupada, util: r.util, pct: r.pct, ancho: M.n(m().bandeja?.ancho), alto: M.n(m().bandeja?.alto) })}
       ${ref('RIC N°04, punto 7.7.9: los cables no deben ocupar más del 40 % de la sección útil de la bandeja.')}`;
+  }
+
+  // Malla que no cumple: tamaño que sí cumple, con la misma retícula, profundidad y conductor
+  function qhMalla(r, t) {
+    const malos = r.criterios.filter((c) => !c.cumple);
+    if (!malos.length) return '';
+    const Rmax = Math.min(...malos.map((c) => c.max));
+    const A = M.n(t.A); const B = M.n(t.B);
+    const g = M.mallaParaCumplir({ A, B, he: M.n(t.he, 0.6), s: M.n(t.ret, 1), Sc: r.Sc, rho: M.n(t.rhoManual), capas: t.capas || [], Rmax });
+    const extra = [g ? `<b>Agranda la malla a ${fmt(g.A, 1)} × ${fmt(g.B, 1)} m</b> (hoy ${fmt(A, 1)} × ${fmt(B, 1)} m) con la misma retícula: queda en ${fmt(g.R, 2)} Ω${g.rho !== r.rho ? ` (ρeq ${fmt(g.rho, 1)} Ω·m para esa área)` : ''}. Es lo que más baja la resistencia.`
+      : 'Ni agrandando cada lado 4 veces se llega al valor: combina la malla con barras verticales profundas o busca un terreno de menor resistividad.',
+    'Agregar barras verticales en el perímetro de la malla, sobre todo si las capas profundas tienen menor resistividad, también la baja.',
+    'Achicar la retícula baja poco la resistencia: sirve más para las tensiones de paso y contacto.'];
+    return QH.qhTierra({ tipo: 'malla', rho: r.rho, R: r.R, criterios: r.criterios, extra });
   }
 
   function htmlTI() {
@@ -259,7 +285,8 @@ export function vistaMemoria(host, state, save, setTitle) {
       partes.push(`<h4>Sección del conductor (Onderdonk)</h4>
         <table class="kv"><tr><td>Corriente de falla</td><td>${fmt(r.If / 1000, 2)} kA${n0(t.If) ? '' : ' (Ik3 calculada)'}</td></tr><tr><td>K (Tm ${r.ond.Tm} °C, Ta 40 °C)</td><td>${fmt(r.ond.K, 2)}</td></tr>
         <tr><td>Smin = K · I · √t / 1973</td><td>${fmt(r.ond.Smin, 2)} mm²</td></tr><tr><td>Mínimo RIC N°06, 8.7</td><td>25 mm²</td></tr><tr><td>Conductor usado</td><td>${fmt(r.Sc, 1)} mm²${r.Sc < Math.max(25, r.ond.Smin) ? ` ${ok(false)}` : ''}</td></tr></table>
-        <p class="note">Usa la corriente de falla a tierra. Si la dejas vacía se usa la Ik3 del cortocircuito, que es una aproximación.</p>`);
+        <p class="note">Usa la corriente de falla a tierra. Si la dejas vacía se usa la Ik3 del cortocircuito, que es una aproximación.</p>
+        ${r.Sc < Math.max(25, r.ond.Smin) ? QH.caja({ que: `el conductor de la malla (${fmt(r.Sc, 1)} mm²) es menor que ${r.ond.Smin > 25 ? `lo que pide la corriente de falla (${fmt(r.ond.Smin, 2)} mm²)` : 'el mínimo de 25 mm² para conductores desnudos de electrodos'}: con la falla se podría fundir o cortar la unión, y la malla quedaría inútil.`, pasos: [`<b>Usa conductor de cobre desnudo de ${r.ond.Snorm ? `${fmt(r.ond.Snorm)} mm²` : 'mayor sección'} o más</b>.`, 'Si la corriente de falla es alta, uniones exotérmicas (soportan más temperatura que las de compresión o pernos, y bajan la sección necesaria).'], ref: 'RIC N°06, punto 8.7 (mínimo 25 mm²).' }) : ''}`);
     }
     if (r.sw) {
       const s = r.sw;
@@ -269,14 +296,16 @@ export function vistaMemoria(host, state, save, setTitle) {
         <p class="formula">R = ρeq / (π · L) · (ln(2L / √(he · d)) + K1 · L / √S − K2)</p>
         <div class="big">R = ${fmt(s.R, 2)} Ω</div>
         <table class="kv">${r.criterios.map((c) => `<tr><td>${c.texto}</td><td>${fmt(c.max, 1)} Ω ${ok(c.cumple)}</td></tr>`).join('')}</table>
-        <p class="note">El límite de 5 Ω corresponde a la tierra de servicio cuando la instalación tiene subestación propia. Para la tierra de protección manda RTP ≤ VS / I0; con diferencial, I0 es su sensibilidad.</p>`);
+        <p class="note">El límite de 5 Ω corresponde a la tierra de servicio cuando la instalación tiene subestación propia. Para la tierra de protección manda RTP ≤ VS / I0; con diferencial, I0 es su sensibilidad.</p>
+        ${qhMalla(r, t)}`);
     } else if (r.electrodo !== 'malla') {
       if (r.R != null) {
         const f = { pica: 'R = ρ / L', placa: 'R = 0,8 · ρ / P', horizontal: 'R = 2 · ρ / L' }[r.electrodo];
         partes.push(`<h4>${M.ELECTRODOS[r.electrodo].split(' (')[0]}</h4><p class="formula">${f}, con ρ = ${fmt(r.rho, 1)} Ω·m</p>
           <div class="big">R = ${fmt(r.R, 2)} Ω</div>
           <table class="kv">${r.criterios.map((c) => `<tr><td>${c.texto}</td><td>${fmt(c.max, 1)} Ω ${ok(c.cumple)}</td></tr>`).join('')}</table>
-          <p class="note">Es una estimación (RIC N°06, tabla 6.4). El valor se debe medir al poner en servicio.</p>`);
+          <p class="note">Es una estimación (RIC N°06, tabla 6.4). El valor se debe medir al poner en servicio.</p>
+          ${QH.qhTierra({ tipo: r.electrodo, rho: r.rho, R: r.R, criterios: r.criterios, L: r.electrodo === 'placa' ? null : r.L, P: M.n(t.Pe) })}`);
       } else partes.push('<p class="placeholder">Ingresa la resistividad del terreno y el largo del electrodo.</p>');
     } else if (!r.by && !r.med.length) {
       partes.push('<p class="placeholder">Ingresa las mediciones, las capas del terreno y las medidas de la malla.</p>');

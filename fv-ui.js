@@ -5,6 +5,8 @@ import { crearCotizacionCon } from './cotizaciones.js';
 import * as MF from './modelos-fv.js';
 import { unilinealFVRed, unilinealFVAislada } from './unilineal-fv.js';
 import { exportarSvgPng } from './exportar-svg.js';
+import * as QH from './que-hacer.js';
+import { SECCIONES_MM2 } from './calc.js';
 
 const fmt = (x, d = 2) => (x == null || !Number.isFinite(x) ? '–' : Number(x).toLocaleString('es-CL', { maximumFractionDigits: d }));
 const num = (v) => {
@@ -327,6 +329,7 @@ function resultado(r, s, p = paramsFV(s)) {
       <tr><td>Cortocircuito por MPPT (${cfg.Np} × Isc) ≤ ${fmt(inv.IscMppt || inv.ImaxMppt)} A${inv.IscMppt ? '' : ' <small>(corriente máx.)</small>'}</td><td>${fmt(invr.Ient, 1)} A ${ok(invr.ok.corriente)}</td></tr>
     </table>
     ${invr.ok.operacion === false ? `<p class="warn-s">La corriente de trabajo de cada MPPT pasa la máxima del inversor: el inversor la limita y en las horas de más sol se pierde algo de energía.</p>` : ''}
+    ${QH.qhInversor({ r: invr, Ns: cfg.Ns, Np: cfg.Np, Isc: panel.Isc, IscMppt: inv.IscMppt, ImaxMppt: inv.ImaxMppt, Wp: panel.Wp, Pac: r.Pac })}
     <p class="note">El inversor debe estar autorizado por la SEC (IEC 62109-1 y 62109-2 o UL 1741), con protección anti-isla (IEC 62116) y detección e interrupción de arco eléctrico (AFCI, IEC 63027 o UL 1699B). Desde el 1 de enero de 2026 la SEC solo acepta inversores con AFCI integrado en el TE4: las autorizaciones de inversores sin AFCI vencieron el 31 de diciembre de 2025 (REX N°33.038/2025). Un inversor sin AFCI solo se acepta como proyecto especial aprobado antes por la SEC (punto 5.13), con un AFCI externo, justificación técnica, planos y especificaciones de esa protección.${exig.modbus ? ' Sobre 5 kW por inversor (o sobre 20 kW sumando varios inversores) debe tener comunicación Modbus (RTU, TCP/IP o RS485) o IEC 61850.' : ''}</p>
     ${exig.afciLargo ? '<p class="warn-s">Entre el AFCI y el último módulo no puede haber más de 80 m de conductor de CC, salvo que el fabricante acredite más.</p>' : ''}
     ${ref('RGR N°02/2024 (V11, con REX N°33.038/2025), puntos 9, 10 y 12.')}
@@ -344,6 +347,8 @@ function resultado(r, s, p = paramsFV(s)) {
       <tr><td>Seccionador bajo carga CC</td><td>${prot.seccionador ?? '–'} A, ${fmt(prot.VocMax, 0)} V CC o más</td></tr>
       <tr><td>Descargador (DPS) tipo 2 en CC</td><td>Ucpv ≥ ${fmt(prot.VocMax, 0)} V</td></tr>
     </table>
+    ${r.dc ? QH.qhCaidaDC({ pct: r.dc.pct, L: r.Ldc, S: r.Sdc, nec: r.dc.nec }) : ''}
+    ${prot.requiereFusibles ? QH.qhFusibleFV({ fusible: prot.fusible, fusibleMin: prot.fusibleMin, Irev: panel.Irev ?? 20, Np: cfg.Np }) : ''}
     <ul class="small">
       <li>Cable H1Z2Z2-K (UNE-EN 50618) de cobre estañado, 1 kV CA y 1,8 kV CC; positivo <b>rojo</b>, negativo <b>negro</b> y tierra verde o verde/amarillo.</li>
       <li>Mínimo 2,5 mm² en conductores activos y 4 mm² en el de tierra (2,5 mm² si va canalizado).</li>
@@ -367,6 +372,7 @@ function resultado(r, s, p = paramsFV(s)) {
       ${ac.caida ? `<tr><td>Caída de tensión (${fmt(ac.L)} m) &lt; 3 %</td><td>${fmt(ac.caida.pct)} % ${ok(ac.cumpleCaida)}</td></tr>` : ''}
       <tr><td>Conductor de protección</td><td>${fmt(ac.Spe)} mm²</td></tr>
     </table>
+    ${ac.caida && ac.cumpleCaida === false ? QH.qhCaida({ sistema: ac.tri ? 'tri' : 'mono', V: ac.V, I: ac.I, L: ac.L, S: ac.S, pct: ac.caida.pct, pctMax: 3, lista: SECCIONES_MM2, tramo: 'circuito del inversor' }) : ''}
     <ul class="small">
       <li>Diferencial de ${ac.IDn} mA como máximo para ${r.P <= 5 ? 'hasta 5 kW' : r.P <= 10 ? 'más de 5 y hasta 10 kW' : 'más de 10 y hasta 300 kW'}. Tipo ${ac.tipoDif}${ac.tipoDif === 'B' ? ' porque el inversor puede inyectar más de 1 % de CC' : ' si el inversor inyecta 1 % de CC o menos; si inyecta más, tipo B'}. Uno por circuito fotovoltaico.</li>
       <li>Aunque el fabricante del inversor recomiende un diferencial menos sensible (de más mA), manda el máximo de la RGR. Los disparos intempestivos se evitan eligiendo bien el tipo (A o B) y con selectividad, nunca subiendo los mA (REX N°33.038/2025, punto 14.16).</li>
@@ -429,6 +435,11 @@ function resultadoAislada(r, s, p) {
       <tr><td>Inversor aislado</td><td>${r.Pinv ? `${fmt(r.Pinv)} kW, 220 V 50 Hz` : '–'}</td></tr>
     </table>
     ${r.avisos.map((a) => `<p class="warn-s">${esc(a)}</p>`).join('')}
+    ${r.prodDiaInvierno < r.Edia - 1e-9 ? QH.caja({
+    que: `en junio, el mes de menos sol, los paneles producen ${fmt(r.prodDiaInvierno, 1)} kWh al día y el consumo es ${fmt(r.Edia, 1)} kWh: en invierno las baterías se irán descargando y el sistema se cortará.`,
+    pasos: [`<b>Usa ${Math.ceil((cfg.total * r.Edia) / r.prodDiaInvierno - 1e-9)} paneles o más</b> (hoy ${cfg.total}), armados en strings de ${r.NsMin} a ${r.NsMax}.`, 'O baja el consumo de diseño (equipos más eficientes, menos horas de uso) o agrega un generador de respaldo para el invierno.', 'Inclinar más los paneles (cerca de la latitud + 10 a 15°) aumenta la producción de invierno.'],
+    ref: 'ITG RIC N°9.1/2021, puntos 12 y 13 (dimensionamiento de sistemas aislados).',
+  }) : ''}
     <p class="note">Se dimensiona para el mes de menos sol (junio), con ${fmt(r.autonomia)} día${r.autonomia === 1 ? '' : 's'} de autonomía y una descarga de ${fmt(r.dod * 100, 0)} % de las baterías${r.quimica === 'plomo' ? ' (en plomo ácido conviene no pasar del 50 % para alargar su vida)' : ''}. La radiación es una estimación: para un proyecto usa el Explorador Solar del Ministerio de Energía y escribe las horas sol pico de junio sobre los paneles.</p>
     ${ref('ITG RIC N°9.1/2021, puntos 12 y 13. RGR N°06/2024, anexo D (profundidad de descarga).')}
   </div>
@@ -446,6 +457,12 @@ function resultadoAislada(r, s, p) {
       <tr><td>Protección del banco de baterías</td><td>${r.protBat ?? '–'} A CC con seccionador · ${r.Sbat ? `${fmt(r.Sbat)} mm²` : '–'}</td></tr>
       <tr><td>Protección barra CC → inversor</td><td>${r.protInv ?? '–'} A CC · ${r.Sinv ? `${fmt(r.Sinv)} mm²` : '–'} <small>(${r.Ibat ? fmt(r.Ibat, 0) : '–'} A a plena carga)</small></td></tr>
     </table>
+    ${r.VocFrio > r.VmaxCtrl || r.VmpCalor < 1.2 * r.Vbanco ? QH.caja({
+      que: r.VocFrio > r.VmaxCtrl ? `en frío la tensión del string (${fmt(r.VocFrio, 0)} V) supera la entrada máxima del controlador (${fmt(r.VmaxCtrl, 0)} V): lo puede dañar.` : `en verano la tensión de trabajo del string (${fmt(r.VmpCalor, 0)} V) queda muy cerca de la del banco: el controlador MPPT no alcanza a cargarlo bien.`,
+      pasos: [r.NsMin <= r.NsMax ? `<b>Arma strings de ${r.NsMin} a ${r.NsMax} paneles</b> (hoy ${cfg.Ns}).` : '', 'O usa un controlador con mayor tensión de entrada FV.'],
+      ref: 'RGR N°02/2024: tensión de los equipos igual o mayor que la tensión máxima del sistema fotovoltaico. Rango del controlador según su ficha.',
+    }) : ''}
+    ${prot.requiereFusibles ? QH.qhFusibleFV({ fusible: prot.fusible, fusibleMin: prot.fusibleMin, Irev: panel.Irev ?? 20, Np: cfg.Np }) : ''}
     <ul class="small">
       <li>Fusibles gPV (IEC 60269-6), interruptores y seccionadores de CC (IEC 60947-2 o 60947-3) capaces de cortar arcos en CC; DPS tipo 2 (IEC 61643-11). Lado CC con aislamiento clase II (14.4 a 14.9).</li>
       <li>Elementos de seccionamiento para desconectar el controlador, las baterías y el inversor de todas sus fuentes a la vez (6.3).</li>
