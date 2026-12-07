@@ -32,6 +32,7 @@ import { calcsTerreno, refsTerreno } from './calcs-terreno.js';
 import { calcsAutomatizacion, refsAutomatizacion } from './automatizacion-ui.js';
 import { calcsFundamentos, refsFundamentos } from './fundamentos-ui.js';
 import { refsTableros } from './tableros-ui.js';
+import { calcsSeguridad, refsSeguridad } from './seguridad-ui.js';
 import { vistaManual, seccionAyuda } from './manual.js';
 import { vistaSEV } from './sev-ui.js';
 import { vistaAlumbrado, vistaNormaAplica, vistaEmpalmes, vistaCatastrofe, vistaDeclarar, vistaConexionNB } from './guias-ui.js';
@@ -1334,6 +1335,7 @@ const CALCS = [
   ...calcsTerreno({ fmt, ok, ref }),
   ...calcsAutomatizacion({ fmt, ok, ref }),
   ...calcsFundamentos({ fmt, ok, ref }),
+  ...calcsSeguridad({ fmt, ok, ref }),
 ];
 
 // ---------- Referencias rápidas (tablas sin datos que ingresar) ----------
@@ -1457,6 +1459,7 @@ const REFS = [
   ...refsTableros({ st: () => state, save: () => save(), ref }),
   ...refsAutomatizacion({ ref }),
   ...refsFundamentos({ ref }),
+  ...refsSeguridad({ st: () => state, save: () => save(), ref }),
 ];
 
 function vistaRef(r) {
@@ -1523,6 +1526,7 @@ const SECCIONES_INICIO = [
     { titulo: 'Neumática e hidráulica', ids: ['cilindros', 'neumatica'] },
   ] },
   { id: 'terreno', titulo: '📋 Terreno y verificación', ids: ['fallas-casa', 'verificacion', 'sev', 'iviv', 'mant-plan', 'termografia'] },
+  { id: 'seguridad', titulo: '🦺 Seguridad eléctrica', ids: ['trabajo-seguro', 'arco-energia', 'arco-categoria', 'distancias-aprox', 'epp-arco'] },
   { id: 'tramites', titulo: '📜 Trámites SEC', ids: ['declarar', 'ev-te6', 'conexion-nb', 'alumbrado', 'catastrofe'] },
   { id: 'normativa', titulo: '📚 Normativa', ids: ['preguntas', 'biblioteca', 'norma-aplica', 'empalmes'] },
   { id: 'negocio', titulo: '💼 Mi negocio', ids: ['cotizaciones', 'partidas', 'clientes', 'cobros', 'compras', 'bodega'] },

@@ -458,3 +458,8 @@ html .sec-inicio>summary .grupo-h{margin:0;flex:1}
 .que-hacer .qh-pasos{margin:4px 0 0;padding-left:20px}
 .que-hacer .qh-pasos li{margin:4px 0}
 .que-hacer .qh-ref{margin:8px 0 0;font-size:12.5px;color:var(--pri)}
+
+/* Etiqueta de arco eléctrico (NFPA 70E 130.5(H)) */
+.etiqueta-arco{display:flex;flex-direction:column;gap:3px;margin:12px 0;padding:10px 12px;border:3px solid #111;border-radius:6px;background:#ffd400;color:#111;font-size:14px}
+.etiqueta-arco b{background:#e4002b;color:#fff;margin:-10px -12px 6px;padding:6px 12px;font-size:15px;letter-spacing:.3px}
+.etiqueta-arco small{color:#333;margin-top:4px}

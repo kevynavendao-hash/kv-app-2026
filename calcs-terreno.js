@@ -237,6 +237,7 @@ export function refsTerreno({ st, save, ref }) {
         <p class="note">📘 ${esc(plan.ref)}</p>
         <div class="actions"><button type="button" id="mp-reset" class="ghost">Empezar otra revisión</button><a class="btn ghost" href="#/termografia">🌡️ Evaluar una termografía</a><a class="btn ghost" href="#/verificacion">📋 Informe con PDF</a></div>
         <h4>Antes de intervenir: las 5 reglas de oro</h4>
+        <p class="note">Hazlo paso a paso con el <a href="#/trabajo-seguro">Checklist de trabajo seguro</a> y revisa el EPP con <a href="#/arco-energia">Energía incidente por arco</a>.</p>
         <ol><li>Abrir todas las fuentes de energía (incluye generadores, FV y UPS).</li><li>Bloquear con candado y etiqueta.</li><li>Verificar ausencia de tensión con un detector de la categoría adecuada, entre fases y fase a tierra.</li><li>Poner a tierra y en cortocircuito.</li><li>Delimitar y señalizar la zona de trabajo.</li></ol>
         <details><summary>Tipos de mantenimiento y cómo armar un plan</summary>
         <table class="grid"><tr><th>Tipo</th><th>Qué es</th><th>Conviene en</th></tr>${MT.TIPOS_MANT.map((t) => `<tr><td><b>${t.nombre}</b></td><td>${t.que}<small class="min">Contra: ${t.contra}</small></td><td>${t.cuando}</td></tr>`).join('')}</table>

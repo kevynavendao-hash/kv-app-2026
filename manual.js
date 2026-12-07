@@ -16,7 +16,7 @@ export const GRUPOS_MANUAL = [
   { titulo: 'Paso a paso', ids: ['flujo-obra', 'pdf'] },
   { titulo: 'Proyectar', ids: ['instalacion', 'plano', 'instalacion-fv', 'arbol-tableros', 'memoria'] },
   { titulo: 'Calcular y consultar', ids: ['calculadoras', 'circuitos', 'historial', 'motores', 'automatizacion', 'normativa'] },
-  { titulo: 'En terreno y ante la SEC', ids: ['terreno', 'sev', 'informes', 'iviv', 'tramites'] },
+  { titulo: 'En terreno y ante la SEC', ids: ['terreno', 'seguridad', 'sev', 'informes', 'iviv', 'tramites'] },
   { titulo: 'Mi negocio', ids: ['negocio', 'cotizaciones', 'bodega', 'compras', 'cobros', 'clientes', 'partidas'] },
   { titulo: 'Ayuda', ids: ['problemas'] },
 ];
@@ -28,7 +28,7 @@ export const MANUAL = [
     <h3>La pantalla de inicio</h3>
     ${lista([
       '<b>Buscador de arriba:</b> escribe una duda (por ejemplo "altura del tablero") y la app te muestra los puntos del pliego que la responden.',
-      '<b>Secciones:</b> Proyectar, Calculadoras, Motores y transformadores, Automatización, Terreno y verificación, Trámites SEC, Normativa y Mi negocio. Se abren y cierran con un toque y la app recuerda cuáles dejaste abiertas.',
+      '<b>Secciones:</b> Proyectar, Calculadoras, Motores y transformadores, Automatización, Terreno y verificación, Seguridad eléctrica, Trámites SEC, Normativa y Mi negocio. Se abren y cierran con un toque y la app recuerda cuáles dejaste abiertas.',
       '<b>Tarjetas:</b> cada una abre una pantalla. Debajo del nombre verás qué hace.',
     ])}
     <h3>La barra de arriba</h3>
@@ -300,6 +300,29 @@ export const MANUAL = [
     <h3>Termografía</h3>
     <p>Con la diferencia de temperatura que mediste, la app te dice qué tan grave es la falla y qué hacer.</p>
     ${tip(`Los informes con PDF están en ${ver('informes', 'Informes de verificación')} e ${ver('iviv', 'Informe visual IVIV')}.`)}`,
+  },
+  {
+    id: 'seguridad', icon: '🦺', titulo: 'Seguridad eléctrica (arco y bloqueo)', inicio: 'seguridad', rutas: ['trabajo-seguro', 'arco-energia', 'arco-categoria', 'distancias-aprox', 'epp-arco'],
+    html: `<p>Herramientas para trabajar seguro antes de abrir un tablero: riesgo de choque, riesgo de arco eléctrico, equipo de protección personal (EPP) y el procedimiento de bloqueo. Usan la <b>NFPA 70E 2021</b> como referencia técnica; en Chile lo obligatorio es el <b>RIC N°17</b> (programa de seguridad eléctrica y 5 reglas de oro) y la normativa de prevención de riesgos.</p>
+    <h3>Checklist de trabajo seguro</h3>
+    <p>Planificación, las 5 reglas de oro con bloqueo y etiquetado (candado y tarjeta) y la vuelta al servicio. Queda guardado mientras trabajas. Incluye en qué tareas es probable un arco y cuándo se permite trabajar con tensión.</p>
+    <h3>Energía incidente por arco</h3>
+    ${pasos([
+      'Escribe la tensión y la <b>corriente de cortocircuito</b> en el punto (puedes sacarla de Calculadoras › Cortocircuito en un punto).',
+      'Elige el <b>tiempo de despeje</b> de la protección de aguas arriba (o escribe el de su curva) y la <b>distancia de trabajo</b>.',
+      'La app te da la energía en cal/cm², el <b>límite de arco</b> (donde baja a 1,2 cal/cm²), la ropa con arc rating que necesitas y los datos para la etiqueta del tablero.',
+    ])}
+    ${lista([
+      'Hasta 600 V usa Doughty-Neal y sobre 600 V Ralph Lee (anexo D de la NFPA 70E). Si la corriente queda fuera de 16 a 50 kA, toma el mayor de los dos.',
+      'Con el botón <b>Cargar ejemplo</b> ves el ejemplo de la norma: 20 kA, 0,2 s y 455 mm: unos 8,2 cal/cm² (la norma da 8,1 a 18", 457 mm).',
+    ])}
+    <h3>Categoría de EPP por tabla</h3>
+    <p>Sin calcular la energía: eliges el equipo, la corriente y el tiempo de despeje, y si caben en la tabla 130.7(C)(15)(a) la app te da la categoría 1 a 4, el límite de arco y la ropa. Si no caben, te manda al cálculo de energía.</p>
+    <h3>Distancias de aproximación</h3>
+    <p>Límite limitado y restringido por riesgo de choque, en alterna o continua, y la clase de guantes aislantes.</p>
+    <h3>EPP contra arco y guantes</h3>
+    <p>Tabla de categorías, clases de guantes, ropa que no se puede usar y qué debe decir la etiqueta del tablero.</p>
+    ${tip('Primero siempre se busca desenergizar. Estos cálculos son estimaciones: en salas eléctricas, celdas de media tensión o industrias pide un estudio de arco formal (IEEE 1584).')}`,
   },
   {
     id: 'sev', icon: '🪨', titulo: 'Sondeo eléctrico vertical (SEV)', rutas: ['sev'],
