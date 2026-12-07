@@ -24,11 +24,12 @@ export const n = (x, d = 0) => {
   return Number.isFinite(v) ? v : d;
 };
 
-export const DATOS_DEFECTO = { V: '380', Vf: '220', f: '50', fpObj: '0.95', rho: '0.018', banco: true };
+// ρ = 0,0225 Ω·mm²/m: cobre a su temperatura de servicio (1,25 · ρ20, IEC 60364-5-52 anexo G). x en mΩ/m.
+export const DATOS_DEFECTO = { V: '380', Vf: '220', f: '50', fpObj: '0.95', rho: '0.0225', x: '0.08', banco: true };
 
 export function datosDe(m = {}) {
   const d = { ...DATOS_DEFECTO, ...(m.datos || {}) };
-  return { V: n(d.V, 380), Vf: n(d.Vf, 220), f: n(d.f, 50), fpObj: Math.min(1, n(d.fpObj, 0.95)), rho: n(d.rho, 0.018), banco: d.banco !== false };
+  return { V: n(d.V, 380), Vf: n(d.Vf, 220), f: n(d.f, 50), fpObj: Math.min(1, n(d.fpObj, 0.95)), rho: n(d.rho, 0.0225), x: Math.max(0, n(d.x, 0.08)), banco: d.banco !== false };
 }
 
 // ---------- Cuadro de cargas ----------
@@ -48,11 +49,18 @@ export function cargaCircuito(c = {}, { V = 380, Vf = 220 } = {}) {
   return { centros, Wu, Pu, P, Q, S: P / fp, I, fp, eta, tri, U, cant };
 }
 
-// Caída de tensión: trifásica √3·I·ρ·L/S, monofásica 2·I·ρ·L/S (RIC N°03)
-export function caida({ tri, I, L, S, rho, U }) {
+// Caída de tensión (IEC 60364-5-52, anexo G): ΔV = k · I · L · (ρ / S · cos φ + x · sen φ),
+// k = √3 trifásica (ΔV entre fases) y 2 monofásica (ida y vuelta). ρ del cobre en servicio y x en mΩ/m.
+// Los límites (3 % y 5 %) son del RIC N°03, punto 5.1.3.
+export function caida({ tri, I, L, S, rho, U, fp = 1, x = 0.08 }) {
   if (!(L > 0) || !(S > 0)) return null;
-  const dV = (tri ? SQRT3 : 2) * I * rho * L / S;
-  return { dV, pct: (dV / U) * 100 };
+  const cos = Math.min(1, Math.max(0, fp));
+  const sen = Math.sqrt(1 - cos * cos);
+  const k = (tri ? SQRT3 : 2) * I * L;
+  const dR = k * (rho / S) * cos;
+  const dX = k * (x / 1000) * sen;
+  const dV = dR + dX;
+  return { dV, pct: (dV / U) * 100, dR, dX };
 }
 
 // ---------- Factor de potencia ----------
@@ -74,7 +82,7 @@ export function factorPotencia({ P, Q, fpObj = 0.95, V = 380, f = 50 }) {
 
 // ---------- Alimentadores ----------
 // Ic = 1,25·In → disyuntor → It = I disyuntor / (ft·fa·fs) → sección por tabla 4.4 → verificación de caída.
-export function alimentador({ P, Q, tri = true, V = 380, Vf = 220, L = 0, metodo = 'B1', tipo = 90, temp = 30, fa = 1, fs = 1, serie = 'mm2', rho = 0.018, Smin = 4, pctMax = 3, fpMin = 0, kc = 1.25, IdFijo = 0 }) {
+export function alimentador({ P, Q, tri = true, V = 380, Vf = 220, L = 0, metodo = 'B1', tipo = 90, temp = 30, fa = 1, fs = 1, serie = 'mm2', rho = 0.0225, x = 0.08, Smin = 4, pctMax = 3, fpMin = 0, kc = 1.25, IdFijo = 0 }) {
   const fpReal = P > 0 ? P / Math.hypot(P, Q) : 1;
   const fp = Math.max(fpReal, fpMin);
   const U = tri ? V : Vf;
@@ -92,7 +100,7 @@ export function alimentador({ P, Q, tri = true, V = 380, Vf = 220, L = 0, metodo
   const Scap = It == null || !col ? null : lista.find((S) => S >= Smin && cap(S) != null && cap(S) >= It - 1e-9) ?? null;
   let S = Scap;
   let porCaida = false;
-  const cd = (s) => caida({ tri, I: In, L, S: s, rho, U });
+  const cd = (s) => caida({ tri, I: In, L, S: s, rho, U, fp, x });
   if (S != null && L > 0 && pctMax > 0) {
     while (S != null && cd(S).pct > pctMax) {
       const sig = lista[lista.indexOf(S) + 1];
@@ -122,7 +130,7 @@ export function calcularTableros(m = {}) {
     enCurso.add(t.id);
     const circ = (t.circuitos || []).map((c) => {
       const r = cargaCircuito(c, d);
-      const cd = caida({ tri: r.tri, I: r.I, L: n(c.L), S: n(c.S), rho: d.rho, U: r.U });
+      const cd = caida({ tri: r.tri, I: r.I, L: n(c.L), S: n(c.S), rho: d.rho, U: r.U, fp: r.fp, x: d.x });
       return { ...r, nombre: c.nombre || '', id: c.id, L: n(c.L), Sc: n(c.S), caida: cd };
     });
     const Pinst = circ.reduce((a, c) => a + c.cant * c.P, 0);
@@ -147,7 +155,7 @@ export function calcularTableros(m = {}) {
     const limite = 3 - acum;
     const a = alimentador({
       P: r.Pd, Q: r.Qd, tri, V: d.V, Vf: d.Vf, L: n(t.L), metodo: t.metodo || 'B1', tipo: n(t.tipo, 90),
-      temp: n(t.temp, 30), fa: n(t.fa, 1), fs: n(t.fs, 1), serie: t.serie || 'mm2', rho: d.rho,
+      temp: n(t.temp, 30), fa: n(t.fa, 1), fs: n(t.fs, 1), serie: t.serie || 'mm2', rho: d.rho, x: d.x,
       Smin: raiz ? 4 : 2.5, pctMax: limite > 0 ? limite : 0, fpMin: raiz && d.banco ? d.fpObj : 0,
       kc: n(t.kc, 1.25), IdFijo: n(t.Id, 0),
     });
@@ -340,7 +348,10 @@ export function tierra(t = {}, IkA = null) {
   const S = A * B;
   const by = malla && S > 0 && (t.capas || []).length ? burgsdorfYakobs({ S, he, capas: t.capas }) : null;
   const rho = n(t.rhoManual) > 0 ? n(t.rhoManual) : by?.rhoEq ?? null;
-  const If = n(t.If) > 0 ? n(t.If) * 1000 : IkA ? IkA * 1000 : null;
+  // Con subestación propia la corriente que entra a la malla es la falla fase-tierra en MT (la informa la distribuidora).
+  // Sin ella, Onderdonk usa la Ik3 de BT como aproximación, pero paso y contacto no se calculan con esa corriente.
+  const IfEscrita = n(t.If) > 0 ? n(t.If) * 1000 : null;
+  const If = IfEscrita ?? (IkA ? IkA * 1000 : null);
   const ond = malla && If ? onderdonk({ I: If, t: n(t.t, 0.5), union: t.union || 'exotermica' }) : null;
   const Sc = n(t.Sc) > 0 ? n(t.Sc) : ond?.Snorm ?? 25;
   const L = malla ? largoMalla({ A, B, s }) : n(t.Le);
@@ -356,11 +367,11 @@ export function tierra(t = {}, IkA = null) {
     ...(I0 > 0 ? [{ id: 'proteccion', texto: `Tierra de protección RTP ≤ ${VS} V / ${String(I0).replace('.', ',')} A (RIC N°06, 7.3)`, max: VS / I0 }] : []),
   ].map((c) => ({ ...c, cumple: R <= c.max })) : [];
   // Tensiones de paso y contacto (RIC N°06, anexo 6.1): con subestación propia, malla y corriente de falla
-  const pc = malla && t.subestacion && sw && If && s > 0 ? pasoContacto({
+  const pc = malla && t.subestacion && sw && IfEscrita && s > 0 ? pasoContacto({
     rho, rhoS: n(t.rhoS) > 0 ? n(t.rhoS) : null, hs: n(t.hs) > 0 ? n(t.hs) : null, ts: n(t.t, 0.5), peso: 50,
     Lx: A, Ly: B, D: s, h: he, S: Sc, IG: If, Rg: sw.R,
   }) : null;
-  return { electrodo, med, by, rho, If, ond, Sc, L, sw, R, criterios, pc };
+  return { electrodo, med, by, rho, If, IfEscrita: IfEscrita != null, ond, Sc, L, sw, R, criterios, pc, faltaIfMT: !!(malla && t.subestacion && !IfEscrita) };
 }
 
 // ---------- Ejemplo: taller metalmecánico ----------

@@ -11,7 +11,7 @@ const ok = (b, si = 'Cumple', no = 'No cumple') => `<span class="badge ${b ? 'ok
 const ref = (t) => `<p class="ref">📘 ${t}</p>`;
 const secTxt = (s) => (s == null ? '–' : `${fmt(s)} mm²`);
 
-const RHO = [['0.018', '0,018 Ω·mm²/m (práctica habitual, 20 °C)'], ['0.0206', '0,0206 a 70 °C'], ['0.0221', '0,0221 a 90 °C (RV-K en servicio)'], ['0.017241', '0,0172 a 20 °C (IACS)']];
+const RHO = [['0.0225', '0,0225 Ω·mm²/m: cobre en servicio (IEC 60364-5-52)'], ['0.0221', '0,0221 a 90 °C (RV-K, XLPE)'], ['0.0206', '0,0206 a 70 °C (THHN, PVC)'], ['0.018', '0,018 en frío (da menos caída que la real)'], ['0.017241', '0,0172 a 20 °C (IACS)']];
 const FP_OBJ = [['0.93', '0,93 (mínimo exigido)'], ['0.95', '0,95'], ['0.97', '0,97']];
 const abiertos = new Set(['info', 'tab', 't-0', 'res']);
 
@@ -88,7 +88,8 @@ export function vistaMemoria(host, state, save, setTitle) {
       <p class="note" id="mm-aviso">${m().origen === 'instalacion' ? '📥 Proyecto traído desde Nueva instalación. Si lo cambias allá, vuelve a tocar "Abrir en Memoria de cálculo".' : ''}</p>
       ${det('info', 'Proyecto', `<div class="g2">${inp('Proyecto', 'info.proyecto', { txt: true })}${inp('Cliente', 'info.cliente', { txt: true })}${inp('Dirección', 'info.direccion', { txt: true })}${inp('Proyectista', 'info.autor', { txt: true })}</div>`)}
       ${det('datos', '1. Datos generales', `<div class="g2">${inp('Tensión entre fases (V)', 'datos.V')}${inp('Tensión fase-neutro (V)', 'datos.Vf')}${inp('Frecuencia (Hz)', 'datos.f')}${sel('FP a lograr', 'datos.fpObj', FP_OBJ)}</div>
-        ${sel('Resistividad del cobre para caída de tensión', 'datos.rho', RHO)}
+        <div class="g2">${sel('Resistividad del cobre para caída de tensión', 'datos.rho', RHO)}${inp('Reactancia de los cables x (mΩ/m)', 'datos.x', { ph: '0,08' })}</div>
+        <p class="tref">La caída se calcula con ΔV = k · I · L · (ρ / S · cos φ + x · sen φ) (IEC 60364-5-52, anexo G), con el cos φ de cada circuito y de cada alimentador. ρ = 0,0225 es el cobre a su temperatura de servicio (1,25 veces el valor a 20 °C).</p>
         <label class="chk"><input type="checkbox" data-p="datos.banco" ${d.banco !== false ? 'checked' : ''}> Banco de condensadores en el tablero general (el alimentador desde el empalme se calcula con el FP corregido)</label>`)}
       ${det('tab', '2. Cuadro de cargas y alimentadores', `${m().tableros.map(htmlTablero).join('')}<button type="button" class="add" id="mm-add-t">+ Tablero</button>`)}
       ${det('fp', '3. Factor de potencia', '<div class="result memo-r" id="r-fp"></div>')}
@@ -154,7 +155,7 @@ export function vistaMemoria(host, state, save, setTitle) {
       <td>${fmt(c.P / 1000, 2)}</td><td>${fmt(c.I, 2)}</td><td>${fmt(c.Q / 1000, 2)}</td><td>${c.pctTotal == null ? '–' : `${fmt(c.pctTotal, 2)}${c.pctTotal > 5 ? ' ⚠️' : ''}`}</td></tr>`).join('');
     const tabla = t.circ.length ? `<table class="grid memo-t"><tr><th>Circuito</th><th>P kW</th><th>I A</th><th>Q kvar</th><th>ΔV total %</th></tr>${filas}
       <tr class="tot"><td>Instalado</td><td>${fmt(t.Pinst / 1000, 2)}</td><td></td><td>${fmt(t.Qinst / 1000, 2)}</td><td></td></tr></table>
-      <p class="tref">P es la potencia absorbida (W c/u × centros / η). I por circuito; los "n ×" se suman n veces al tablero. La caída se calcula como en las memorias SEC, ΔV = k · I · ρ · L / S, sin cos φ ni reactancia: da un poco más que la calculadora Caída de tensión (que usa R · cos φ + X · sen φ) y queda del lado seguro.</p>` : '<p class="placeholder">Agrega circuitos, o deja el tablero vacío si solo alimenta a otros.</p>';
+      <p class="tref">P es la potencia absorbida (W c/u × centros / η). I por circuito; los "n ×" se suman n veces al tablero. La caída usa la misma fórmula que la calculadora Caída de tensión: ΔV = k · I · L · (ρ / S · cos φ + x · sen φ), con k = √3 en trifásico y 2 en monofásico.</p>` : '<p class="placeholder">Agrega circuitos, o deja el tablero vacío si solo alimenta a otros.</p>';
     const avisos = [];
     if (!a.ftValido) avisos.push('Temperatura fuera de la tabla 4.7 (5 a 60 °C): se usó ft = 1.');
     if (a.Id == null && a.In > 0) avisos.push('La corriente supera el disyuntor más grande de la lista.');
@@ -321,6 +322,9 @@ export function vistaMemoria(host, state, save, setTitle) {
         <tr><td>Paso en la malla Es</td><td>${fmt(p.malla.Es, 0)} V (máx. ${fmt(p.tol.Vpaso, 0)} V) ${ok(p.cumplePaso)}</td></tr>
         <tr><td>GPR = IG · R</td><td>${fmt(p.GPR, 0)} V</td></tr></table>
         <p class="note">Cuerpo de 50 kg, falla de ${fmt(M.n(t.t, 0.5), 2)} s. ${p.cumpleContacto && p.cumplePaso ? '' : 'No cumple: '}Revisa el detalle y las soluciones en <a href="#/paso-contacto">Tensiones de paso y contacto</a>.</p>`);
+    } else if (r.faltaIfMT && r.sw) {
+      partes.push(`<h4>Tensiones de paso y contacto (IEEE 80, RIC N°06 anexo 6.1)</h4>
+        <p class="warn-s">⚠️ Para calcularlas falta la corriente de falla fase-tierra en media tensión que entra a la malla (la informa la distribuidora). Escríbela en «Corriente de falla»: la Ik3 de baja tensión no sirve para esto, porque esa corriente vuelve por los conductores y no por el terreno.</p>`);
     }
     return partes.join('');
   }

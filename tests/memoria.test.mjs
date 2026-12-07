@@ -191,3 +191,49 @@ test('RIC N°18: cuándo se exige memoria explicativa', () => {
   assert.equal(M.exigenciasRIC18({ kW: 3, mt: true }).adicionales, true);
   assert.equal(M.exigenciasRIC18({ kW: 10 }).memoria, false);
 });
+
+test('caída con cos φ y reactancia (IEC 60364-5-52, anexo G)', () => {
+  const r = M.caida({ tri: true, I: 100, L: 50, S: 25, rho: 0.0225, U: 380, fp: 0.85, x: 0.08 });
+  const sen = Math.sqrt(1 - 0.85 ** 2);
+  near(r.dV, Math.sqrt(3) * 100 * 50 * (0.0225 / 25 * 0.85 + 0.08e-3 * sen), 1e-9);
+  near(r.dR + r.dX, r.dV, 1e-12);
+  // con cos φ = 1 la reactancia no pesa
+  near(M.caida({ tri: false, I: 10, L: 20, S: 2.5, rho: 0.0225, U: 220, fp: 1, x: 0.08 }).dV, 2 * 10 * 20 * 0.0225 / 2.5, 1e-12);
+});
+
+test('la memoria y la calculadora dan la misma caída', async () => {
+  const C = await import('../calc.js');
+  const m = { datos: { ...M.DATOS_DEFECTO }, tableros: [{ id: 't1', nombre: 'TG', fases: '3', L: '40', metodo: 'B1', tipo: '90', circuitos: [{ id: 'c1', nombre: 'Motor', fases: 3, W: 7500, eta: 0.88, fp: 0.85, L: '35', S: '4' }] }] };
+  const tg = M.calcularTableros(m).tableros[0];
+  const c = tg.circ[0];
+  const ref = C.caidaTension({ sistema: 'tri', V: 380, I: c.I, L: 35, S: 4, fp: 0.85, rho: C.RHO_CAIDA_CU, X: C.X_CAIDA });
+  near(c.caida.pct, ref.pct, 1e-9);
+  assert.equal(M.datosDe({}).rho, 0.0225);
+  assert.equal(M.datosDe({}).x, 0.08);
+});
+
+test('sección por caída con reactancia', async () => {
+  const C = await import('../calc.js');
+  const p = { sistema: 'tri', V: 380, I: 120, L: 150, fp: 0.8, rho: 0.0225, X: 0.08, pctMax: 3, lista: C.SECCIONES_MM2 };
+  const s = C.seccionPorCaida(p);
+  // la sección mínima da exactamente el 3 %
+  near(C.caidaTension({ ...p, S: s.Smin }).pct, 3, 1e-9);
+  assert.ok(C.caidaTension({ ...p, S: s.Snorm }).pct <= 3);
+  // sin reactancia pide menos sección
+  assert.ok(C.seccionPorCaida({ ...p, X: 0 }).Smin < s.Smin);
+  // si la reactancia sola pasa el límite, ninguna sección alcanza
+  const lejos = C.seccionPorCaida({ ...p, L: 3000 });
+  assert.equal(lejos.Snorm, null); assert.ok(lejos.porReactancia);
+});
+
+test('con subestación, paso y contacto piden la corriente de falla en MT', () => {
+  const m = M.ejemploTaller();
+  m.tierra.subestacion = true; m.tierra.If = '';
+  const ti = M.calcularMemoria(m).ti;
+  assert.equal(ti.pc, null);
+  assert.equal(ti.faltaIfMT, true);
+  assert.ok(ti.ond); // Onderdonk sigue con la Ik3 como aproximación, con aviso
+  m.tierra.If = '1.2';
+  const t2 = M.calcularMemoria(m).ti;
+  assert.ok(t2.pc); assert.equal(t2.faltaIfMT, false);
+});

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../tableros.js';
-import { caidaTension } from '../calc.js';
+import { caidaTension, RHO_CAIDA_CU } from '../calc.js';
 
 const near = (a, b, tol = 1e-9) => assert.ok(Math.abs(a - b) <= tol, `${a} ≠ ${b}`);
 
@@ -13,7 +13,7 @@ test('árbol de tableros: demanda, caída acumulada y cortocircuito', () => {
   near(tg.P, 1.2 + 2.5 + 6.8);
   // la caída de un circuito se suma a la de los tramos anteriores
   near(r.res.c4.total, tg.caida + st1.caida + r.res.c4.caida);
-  const c = caidaTension({ sistema: 'mono', V: 380 / Math.sqrt(3), I: r.res.c4.I, L: 20, S: 2.5, fp: r.res.c4.fp, rho: 0.018, X: 0.08 });
+  const c = caidaTension({ sistema: 'mono', V: 380 / Math.sqrt(3), I: r.res.c4.I, L: 20, S: 2.5, fp: r.res.c4.fp, rho: RHO_CAIDA_CU, X: 0.08 });
   near(r.res.c4.caida, c.pct);
   // el cortocircuito baja a medida que se aleja del empalme y nunca supera el del empalme
   assert.ok(tg.Ik < 10 * 1.05 && st1.Ik < tg.Ik);

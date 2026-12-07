@@ -42,7 +42,7 @@ Para proyectos industriales y comerciales. Se arma por tableros (cada uno indica
 - **Cuadro de cargas:** P, FP, rendimiento η, corriente y potencia reactiva por circuito. En motores la potencia es la absorbida (P eje / η), tanto para la corriente como para la reactiva.
 - **Factor de potencia:** S = √(P² + Q²), FP = P / S, banco Qc = P · (tan φ1 − tan φ2) para el FP elegido y para 0,93, y capacidad por fase en triángulo (Qc / 3V²ω) y en estrella (Qc / V²ω).
 - **Alimentadores:** demanda con factor de demanda por tablero, Ic = 1,25 · In, disyuntor inmediatamente superior, It = I disyuntor / (ft · fa · fs) y sección por la tabla 4.4 del RIC N°04 (series mm² o AWG). Sube la sección si la caída acumulada pasa del 3 % (RIC N°03).
-- **Caída de tensión:** trifásica √3 · I · ρ · L / S y monofásica 2 · I · ρ · L / S, acumulada por tablero y, si se indica largo y sección del circuito, hasta el punto final (5 %).
+- **Caída de tensión:** ΔV = k · I · L · (ρ / S · cos φ + x · sen φ), k = √3 trifásica y 2 monofásica (IEC 60364-5-52, anexo G), con el cos φ de cada circuito y alimentador, ρ del cobre en servicio (0,0225 Ω·mm²/m por defecto, se puede elegir otra) y x = 0,08 mΩ/m. Acumulada por tablero y, si se indica largo y sección del circuito, hasta el punto final (5 %). Es la misma fórmula y los mismos valores de la calculadora Caída de tensión, Tableros en árbol, Nueva instalación, cargador EV y fotovoltaica.
 - **Cortocircuito:** desde la Ik del empalme, o con red (X = U2² / Sk), transformador (Z, R por pérdidas en el cobre, X = √(Z² − R²)) y cables, con Ik3 = c · U2 / (√3 · Z) en cada punto.
 - **Bandeja:** ocupación hasta el 40 % del área útil (RIC N°04, 7.7.9).
 - **Malla a tierra:** resistividad aparente Schlumberger, resistividad equivalente por Burgsdorf-Yakobs (sin redondear), sección por Onderdonk con mínimo de 25 mm² (RIC N°06, 8.7) y resistencia por Schwarz, comparada con 20 Ω, 5 Ω (subestación propia) y RTP = VS / I0.
@@ -245,7 +245,7 @@ Buscador sin conexión sobre el texto de los 19 pliegos RIC y las 6 instruccione
 |---|---|
 | Corriente, potencia y tensión (mono/trifásico) | Fórmulas generales |
 | Ley de Ohm | Fórmulas generales |
-| Caída de tensión (3% y 5%), en cobre (mm² o AWG), aluminio o preensamblado de aluminio | RIC N°03, 5.1.3; RIC N°04, 7.3.1 y 7.3.2 |
+| Caída de tensión (3% y 5%) con R · cos φ + X · sen φ y ρ en servicio, en cobre (mm² o AWG), aluminio o preensamblado de aluminio | RIC N°03, 5.1.3; RIC N°04, 7.3.1 y 7.3.2; IEC 60364-5-52, anexo G |
 | Sección de conductor (capacidad + caída + mínimos + conductor de protección), en mm² o AWG/kcmil | RIC N°04 tablas 4.4, 4.6, 4.7; RIC N°03 5.1.2; RIC N°06 anexo 6.7 |
 | Demanda de alimentadores | RIC N°03 tablas 3.1 y 3.2 |
 | Protecciones y curvas | RIC N°10 5.1.3 y 5.1.4; curvas IEC 60898-1 |

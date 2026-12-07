@@ -1,6 +1,6 @@
 // Electromovilidad: circuitos de recarga de vehículos eléctricos (IRVE) según el pliego técnico RIC N°15 (2024)
 // y la guía de buenas y malas prácticas del trámite TE6 de la SEC. Funciones puras: la interfaz está en app.js.
-import { seccionPorCorriente, seccionPorCaida, caidaTension, capacidadCorregida, seccionProteccion, SECCIONES_MM2 } from './calc.js';
+import { seccionPorCorriente, seccionPorCaida, caidaTension, capacidadCorregida, seccionProteccion, RHO_CAIDA_CU, X_CAIDA, SECCIONES_MM2 } from './calc.js';
 import { PROTECCIONES } from './data.js';
 
 // Potencias habituales de cargadores (SAVE) de modo 3: [kW, sistema, corriente nominal por fase]
@@ -46,11 +46,11 @@ export function circuitoRecarga({ modo = 3, kW, In, sistema = 'mono', V, L = 0, 
   const nConductores = tri ? 3 : 2;
   // El conductor queda protegido por la protección del circuito (12.3), mínimo 2,5 mm² (12.4)
   const pc = Iprot ? seccionPorCorriente({ I: Iprot, tipo: tipoCable, metodo, temp, nConductores, lista: SECCIONES_MM2 }) : null;
-  const pca = L ? seccionPorCaida({ sistema, V: Vn, I, L, rho: 0.018, pctMax, lista: SECCIONES_MM2 }) : null;
+  const pca = L ? seccionPorCaida({ sistema, V: Vn, I, L, rho: RHO_CAIDA_CU, X: X_CAIDA, pctMax, lista: SECCIONES_MM2 }) : null;
   const necesaria = Math.max(pc?.S ?? Infinity, pca?.Snorm ?? 0, 2.5);
   const S = SECCIONES_MM2.find((x) => x >= necesaria - 1e-9) ?? null;
   const Iz = S ? capacidadCorregida({ S, tipo: tipoCable, metodo, temp, nConductores })?.Ic ?? null : null;
-  const caida = S && L ? caidaTension({ sistema, V: Vn, I, L, S, rho: 0.018 }) : null;
+  const caida = S && L ? caidaTension({ sistema, V: Vn, I, L, S, rho: RHO_CAIDA_CU, X: X_CAIDA }) : null;
   return {
     tri, V: Vn, I, Iajuste, Iprot, polos: tri ? 4 : 2, S, Iz, caida, cumpleCaida: caida ? caida.pct <= pctMax : null, pctMax,
     Spe: S ? seccionProteccion(S) : null, limita: pc && pca && (pca.Snorm ?? 0) > pc.S ? 'caida' : 'corriente',
@@ -93,9 +93,9 @@ export function alimentadorIRVE({ kW, sistema = 'tri', V, L = 0, metodo = 'B1', 
   const In = PROTECCIONES.find((x) => x >= I - 1e-9) ?? null;
   const nConductores = tri ? 3 : 2;
   const pc = In ? seccionPorCorriente({ I: In, tipo: 90, metodo, temp, nConductores, lista: SECCIONES_MM2 }) : null;
-  const pca = L ? seccionPorCaida({ sistema, V: Vn, I, L, rho: 0.018, pctMax, lista: SECCIONES_MM2 }) : null;
+  const pca = L ? seccionPorCaida({ sistema, V: Vn, I, L, rho: RHO_CAIDA_CU, X: X_CAIDA, pctMax, lista: SECCIONES_MM2 }) : null;
   const S = SECCIONES_MM2.find((x) => x >= Math.max(pc?.S ?? Infinity, pca?.Snorm ?? 0, 4) - 1e-9) ?? null;
-  const caida = S && L ? caidaTension({ sistema, V: Vn, I, L, S, rho: 0.018 }) : null;
+  const caida = S && L ? caidaTension({ sistema, V: Vn, I, L, S, rho: RHO_CAIDA_CU, X: X_CAIDA }) : null;
   return { I, In, S, caida, polos: tri ? 4 : 2 };
 }
 

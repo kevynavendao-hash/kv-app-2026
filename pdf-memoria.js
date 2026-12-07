@@ -100,6 +100,7 @@ export async function generarPDFMemoria(m, r) {
     ['Frecuencia', `${fmt(d.f, 0)} Hz`],
     ['Factor de potencia a lograr', fmt(d.fpObj)],
     ['Resistividad del cobre (caída de tensión)', `${fmt(d.rho, 4)} ohm·mm²/m`],
+    ['Reactancia de los cables', `${fmt(d.x, 3)} mohm/m`],
   ]);
 
   // ---------- 2. Cuadro de cargas ----------
@@ -139,7 +140,7 @@ export async function generarPDFMemoria(m, r) {
 
   // ---------- 4. Alimentadores y caída de tensión ----------
   h1('4. Alimentadores y caída de tensión');
-  p('Ic = k · In (k = 1,25 con motores, RIC N°07); se elige el disyuntor inmediatamente superior; It = I disyuntor / (ft · fa · fs); la sección se obtiene de la tabla 4.4 del RIC N°04 según el método de instalación. Caída de tensión trifásica ΔV = √3 · I · ρ · L / S y monofásica ΔV = 2 · I · ρ · L / S; máximo 3 % hasta cada tablero y 5 % hasta el punto más lejano (RIC N°03).', { gris: true });
+  p('Ic = k · In (k = 1,25 con motores, RIC N°07); se elige el disyuntor inmediatamente superior; It = I disyuntor / (ft · fa · fs); la sección se obtiene de la tabla 4.4 del RIC N°04 según el método de instalación. Caída de tensión ΔV = k · I · L · (ρ / S · cos φ + x · sen φ), con k = √3 en trifásico y 2 en monofásico, ρ a la temperatura de servicio del conductor y x la reactancia del cable (IEC 60364-5-52, anexo G); máximo 3 % hasta cada tablero y 5 % hasta el punto más lejano (RIC N°03, 5.1.3).', { gris: true });
   const nombre = (id) => r.tab.tableros.find((x) => x.id === id)?.nombre || 'Empalme';
   tabla(['Tablero', 'Desde', 'P dem. kW', 'FP', 'In A', 'Ic A', 'Disy. A', 'ft·fa·fs', 'It A', 'Mét.', 'Sección', 'L m', 'ΔV %', 'Acum. %'],
     r.tab.tableros.map((tb) => {

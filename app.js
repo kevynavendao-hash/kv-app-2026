@@ -68,8 +68,8 @@ const ajustarSeccion = (raw, lista) => {
 // Caída de tensión: cobre, aluminio o preensamblado de aluminio
 const MATERIALES = { cu: 'Cobre', al: 'Aluminio', pre: 'Preensamblado Al' };
 const RHO_OPC = {
-  cu: [['0.018', '0,018 Ω·mm²/m (práctica habitual)'], ['0.0206', '0,0206 a 70 °C'], ['0.0221', '0,0221 a 90 °C'], ['0.017241', '0,0172 a 20 °C']],
-  al: [['0.028', '0,028 Ω·mm²/m (práctica habitual)'], ['0.034', '0,034 a 70 °C'], ['0.0362', '0,0362 a 90 °C (XLPE)'], ['0.02826', '0,0283 a 20 °C']],
+  cu: [['0.0225', '0,0225 Ω·mm²/m en servicio (IEC 60364-5-52)'], ['0.0206', '0,0206 a 70 °C'], ['0.0221', '0,0221 a 90 °C'], ['0.018', '0,018 en frío (da menos caída que la real)'], ['0.017241', '0,0172 a 20 °C']],
+  al: [['0.036', '0,036 Ω·mm²/m en servicio (IEC 60364-5-52)'], ['0.034', '0,034 a 70 °C'], ['0.0362', '0,0362 a 90 °C (XLPE)'], ['0.028', '0,028 en frío (da menos caída que la real)'], ['0.02826', '0,0283 a 20 °C']],
 };
 const listaCaida = (v) => (v.material === 'al' ? C.SECCIONES_AL : v.material === 'pre' ? C.PREENSAMBLADO.map(([x]) => x) : C.listaCalibres(v.calibre));
 const labelCaida = (x, v) => (v.material === 'al' ? `${fmt(x)} mm² Al` : v.material === 'pre' ? C.PREENSAMBLADO.find(([y]) => y === x)?.[1] ?? `${fmt(x)} mm²` : secLabelC(x, v.calibre));
@@ -171,8 +171,8 @@ const CALCS = [
       { ...calibreField, show: (v) => (v.material || 'cu') === 'cu' },
       { id: 'S', label: 'Sección del conductor', type: 'select', options: (v) => listaCaida(v).map((x) => [String(x), labelCaida(x, v)]), def: '2.5' },
       { id: 'fp', label: 'Factor de potencia (cos φ)', def: '1' },
-      { id: 'rho', label: 'Resistividad', type: 'select', options: (v) => RHO_OPC[(v.material || 'cu') === 'cu' ? 'cu' : 'al'], def: '0.018' },
-      { id: 'X', label: 'Reactancia (Ω/km), opcional', hint: 'Déjalo en 0 para secciones pequeñas. Típico 0,08 en cables mayores y 0,1 en preensamblado.', def: '0' },
+      { id: 'rho', label: 'Resistividad', type: 'select', options: (v) => RHO_OPC[(v.material || 'cu') === 'cu' ? 'cu' : 'al'], def: '0.0225' },
+      { id: 'X', label: 'Reactancia (Ω/km)', hint: '0,08 en cables (IEC 60364-5-52) y 0,1 en preensamblado. Solo pesa si el cos φ es menor que 1.', def: '0,08' },
     ],
     ajustar(raw) {
       const mat = raw.material || 'cu';
@@ -180,12 +180,12 @@ const CALCS = [
       const rhos = RHO_OPC[mat === 'cu' ? 'cu' : 'al'].map(([k]) => k);
       if (!rhos.includes(raw.rho)) raw.rho = rhos[0];
       if (raw._mat !== mat) { // el preensamblado va con reactancia de línea aérea
-        if (mat === 'pre' && (!raw.X || raw.X === '0')) raw.X = '0,1';
-        else if (raw._mat === 'pre' && raw.X === '0,1') raw.X = '0';
+        if (mat === 'pre' && (!raw.X || raw.X === '0' || raw.X === '0,08')) raw.X = '0,1';
+        else if (raw._mat === 'pre' && raw.X === '0,1') raw.X = '0,08';
         raw._mat = mat;
       }
     },
-    ejemplo: { sistema: 'mono', tramo: 'total', V: '220', I: '16', L: '35', S: '2.5', fp: '1', rho: '0.018', X: '0' },
+    ejemplo: { sistema: 'mono', tramo: 'total', V: '220', I: '16', L: '35', S: '2.5', fp: '1', rho: '0.0225', X: '0,08' },
     ejemploTxt: 'Circuito de enchufes de 16 A, a 35 m del tablero, en 2,5 mm².',
     calc(v) {
       if (!v.V || !v.I || !v.L || !v.S) return null;
@@ -193,17 +193,17 @@ const CALCS = [
       const mat = v.material || 'cu';
       const r = C.caidaTension(v);
       const nec = C.seccionPorCaida({ ...v, pctMax, lista: listaCaida(v) });
-      const necCu = mat === 'cu' ? null : C.seccionPorCaida({ ...v, rho: 0.018, pctMax, lista: C.SECCIONES_MM2 });
+      const necCu = mat === 'cu' ? null : C.seccionPorCaida({ ...v, rho: C.RHO_CAIDA_CU, pctMax, lista: C.SECCIONES_MM2 });
       const formula = v.sistema === 'tri' ? 'ΔV = √3 · I · L · (R·cos φ + X·sen φ)' : 'ΔV = 2 · I · L · (R·cos φ + X·sen φ)';
       return `<div class="big">${fmt(r.pct)} % ${ok(r.pct <= pctMax)}</div>
         <table class="kv"><tr><td>Caída ΔV</td><td>${fmt(r.dV)} V</td></tr>
         <tr><td>Tensión en el extremo</td><td>${fmt(r.Vfinal)} V</td></tr>
         <tr><td>Límite</td><td>${pctMax} % = ${fmt((v.V * pctMax) / 100)} V</td></tr>
-        <tr><td>Sección mínima por caída</td><td>${fmt(nec.Smin)} mm² → usar ${nec.Snorm ? labelCaida(nec.Snorm, v) : mat === 'pre' ? 'sobre 3×95 mm²: usa dos líneas o cobre' : `sobre ${fmt(listaCaida(v).at(-1))} mm²`}</td></tr>
+        <tr><td>Sección mínima por caída</td><td>${nec.porReactancia ? 'ninguna alcanza: la reactancia del cable sola ya pasa el límite. Acorta el tramo o sube la tensión' : `${fmt(nec.Smin)} mm² → usar ${nec.Snorm ? labelCaida(nec.Snorm, v) : mat === 'pre' ? 'sobre 3×95 mm²: usa dos líneas o cobre' : `sobre ${fmt(listaCaida(v).at(-1))} mm²`}`}</td></tr>
         ${necCu ? `<tr><td>Lo mismo en cobre</td><td>${necCu.Snorm ? `${fmt(necCu.Snorm)} mm²` : 'sobre 300 mm²'}</td></tr>` : ''}</table>
         <p class="formula">${formula}, con R = ρ / S</p>
         ${mat !== 'cu' ? `<p class="note">El aluminio conduce cerca del 61 % de lo que conduce el cobre: para la misma caída necesita unas 1,6 veces la sección. En líneas aéreas de baja tensión se permiten conductores aislados de aluminio, como el preensamblado, y la unión con el cobre de la instalación se hace con conectores bimetálicos.</p>` : ''}
-        ${QH.qhCaida({ ...v, S: Number(v.S), rho: Number(v.rho) || 0.018, X: v.X || 0, fp: v.fp || 1, pct: r.pct, pctMax, lista: listaCaida(v), label: (x) => labelCaida(x, v), tramo: v.tramo === 'alim' ? 'alimentador' : 'recorrido hasta el punto más lejano' })}
+        ${QH.qhCaida({ ...v, S: Number(v.S), rho: Number(v.rho) || C.RHO_CAIDA_CU, X: v.X || 0, fp: v.fp || 1, pct: r.pct, pctMax, lista: listaCaida(v), label: (x) => labelCaida(x, v), tramo: v.tramo === 'alim' ? 'alimentador' : 'recorrido hasta el punto más lejano' })}
         ${ref(`RIC N°03, punto 5.1.3: máximo 3% en alimentadores y subalimentadores, y 5% total hasta el punto más desfavorable.${mat !== 'cu' ? ' RIC N°04, puntos 7.3.1 y 7.3.2 (aluminio en líneas aéreas y conectores bimetálicos).' : ''}`)}`;
     },
   },
@@ -229,7 +229,7 @@ const CALCS = [
       if (!v.I || !v.V || !v.L) return null;
       const lista = C.listaCalibres(v.calibre);
       const sl = (x) => secLabelC(x, v.calibre);
-      const r = C.dimensionarConductor({ ...v, tipo: Number(v.tipo), rho: 0.018, lista });
+      const r = C.dimensionarConductor({ ...v, tipo: Number(v.tipo), rho: C.RHO_CAIDA_CU, X: C.X_CAIDA, lista });
       if (!r.porCorriente) return `<p class="warn">Ninguna sección de la tabla 4.4 alcanza esa corriente con estas condiciones. Revisa método, temperatura o usa conductores en paralelo.</p>`;
       return `<div class="big">${sl(r.S)}</div>
         <table class="kv">
@@ -448,12 +448,12 @@ const CALCS = [
       // Sección del cable
       const tipo = Number(v.tipo || 90);
       const Icond = c.Idis ?? In * 1.25;
-      const p = { sistema: v.sistema, I: Icond, V: v.V, L: v.L, fp: v.fp || 0.85, pctMax: 3, tipo, metodo: v.metodo, temp: v.temp ?? 30, nConductores: v.sistema === 'tri' ? 3 : 2, rho: 0.018, uso: hp != null && hp > 3 ? 'motor3hp' : 'circuito' };
+      const p = { sistema: v.sistema, I: Icond, V: v.V, L: v.L, fp: v.fp || 0.85, pctMax: 3, tipo, metodo: v.metodo, temp: v.temp ?? 30, nConductores: v.sistema === 'tri' ? 3 : 2, rho: C.RHO_CAIDA_CU, X: C.X_CAIDA, uso: hp != null && hp > 3 ? 'motor3hp' : 'circuito' };
       let cable = '';
       if (v.L) {
         const r = C.dimensionarConductor({ ...p, I: Icond });
-        const caidaIn = r.S ? C.caidaTension({ ...p, I: In, S: r.S, X: 0.08 }) : null;
-        const caidaIa = r.S ? C.caidaTension({ ...p, I: IaPartida, S: r.S, fp: 0.35, X: 0.08 }) : null;
+        const caidaIn = r.S ? C.caidaTension({ ...p, I: In, S: r.S }) : null;
+        const caidaIa = r.S ? C.caidaTension({ ...p, I: IaPartida, S: r.S, fp: 0.35 }) : null;
         cable = r.S ? `<tr><td>Sección del cable (corriente y caída ≤ 3 %)</td><td>${secLabel(r.S)}</td></tr>
           <tr><td>Caída a plena carga con esa sección</td><td>${fmt(caidaIn.pct)} %</td></tr>
           <tr><td>Caída del cable en la partida (aprox.)</td><td>${fmt(caidaIa.pct, 1)} % ${caidaIa.pct > 10 ? '<span class="warn-s">alta</span>' : ''}</td></tr>` : '<tr><td>Sección del cable</td><td>Sobre la mayor de la tabla</td></tr>';

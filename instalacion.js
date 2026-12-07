@@ -1,7 +1,7 @@
 // Asistente "Nueva instalación": reglas y cálculo de un proyecto preliminar.
 // Fuentes: RIC N°02, N°03, N°04, N°05, N°10 y N°11. Resultado orientativo, no reemplaza el proyecto.
 import { PROTECCIONES } from './data.js';
-import { demandaAlumbrado, dimensionarConductor, seccionPorCorriente, caidaTension, corrienteDesdePotencia, dimensionarDucto } from './calc.js';
+import { demandaAlumbrado, dimensionarConductor, seccionPorCorriente, caidaTension, corrienteDesdePotencia, dimensionarDucto, RHO_CAIDA_CU, X_CAIDA } from './calc.js';
 
 export const TIPOS_INSTALACION = {
   vivienda: { nombre: 'Casa habitación o departamento', demanda: 'casa', reunion: false },
@@ -417,10 +417,10 @@ export function calcularInstalacion(p) {
     const porI = seccionPorCorriente({ I: c.In, tipo: 70, metodo: metodoCirc, temp: p.temp || 30, nConductores: 2 });
     const SECC = [1.5, 2.5, 4, 6, 10, 16, 25, 35];
     let S = SECC.find((x) => x >= Math.max(Smin, porI?.S ?? Smin)) ?? 35;
-    let cd = caidaTension({ sistema: 'mono', V: V_MONO, I: Ib, L: Lcirc, S, rho: 0.018 });
+    let cd = caidaTension({ sistema: 'mono', V: V_MONO, I: Ib, L: Lcirc, S, rho: RHO_CAIDA_CU, X: X_CAIDA });
     while (cd.pct > pctMaxCirc && SECC.find((x) => x > S)) {
       S = SECC.find((x) => x > S);
-      cd = caidaTension({ sistema: 'mono', V: V_MONO, I: Ib, L: Lcirc, S, rho: 0.018 });
+      cd = caidaTension({ sistema: 'mono', V: V_MONO, I: Ib, L: Lcirc, S, rho: RHO_CAIDA_CU, X: X_CAIDA });
     }
     const cond = conductorPara(p.tipo, canalPrincipal, 'circuito');
     const ducto = dimensionarDucto([{ familia: cond.familia, S, n: 3 }], { subterraneo: canalPrincipal === 'subterraneo' });
@@ -478,7 +478,7 @@ export function calcularInstalacion(p) {
     const Sd = [1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185, 240].find((x) => x >= alimentador.S);
     const Spe = [1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120].find((x) => x >= alimentador.Spe);
     alimentador.Smm = Sd;
-    alimentador.caidaMm = caidaTension({ sistema: tri ? 'tri' : 'mono', V: Vsis, I: InGeneral, L: p.largoAlimentador, fp: p.fp || 1, S: Sd, rho: 0.018 }).pct;
+    alimentador.caidaMm = caidaTension({ sistema: tri ? 'tri' : 'mono', V: Vsis, I: InGeneral, L: p.largoAlimentador, fp: p.fp || 1, S: Sd, rho: RHO_CAIDA_CU, X: X_CAIDA }).pct;
     alimentador.SpeMm = Spe;
     alimentador.conductor = condAlim.nombre;
     alimentador.ducto = dimensionarDucto(Spe === Sd
