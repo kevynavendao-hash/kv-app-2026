@@ -106,6 +106,7 @@ Pantallas en `calcs-terreno.js`, pruebas en `tests/terreno.test.mjs`.
 - **Ajuste por mínimos cuadrados** (Levenberg-Marquardt en logaritmos) de 1 a 5 capas con varios modelos de partida, error RMS e incertidumbre de cada parámetro.
 - **Curvas patrón** de dos y tres capas (familias H, K, A y Q de las láminas, una curva por E2/E1) calculadas y trasladadas a una cruz que se mueve sobre los puntos; muestra la curva que mejor sigue los datos y permite afinarla.
 - **Resistividad equivalente** por Burgsdorf-Yakobs para la malla y traspaso de capas, mediciones y medidas a la memoria de cálculo.
+- **Curva patrón que corresponde** (tipo H, K, A, Q y razones de las láminas) e **informe PDF** con gráfico bilogarítmico, capas, ρ equivalente y mediciones (`pdf-sev.js`).
 - **Uso académico e hidrogeológico:** tipo de curva, parámetros de Dar Zarrouk (S y T), rangos típicos de resistividad y guía de interpretación.
 
 Cálculo en `sev.js`, pantalla en `sev-ui.js`, pruebas en `tests/sev.test.mjs`.
