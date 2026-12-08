@@ -4,6 +4,7 @@
 //  - inicio: sección del inicio que explica; la lista de pantallas de esa sección se arma sola con
 //    los títulos de la app, así lo nuevo aparece en el manual sin tocar este archivo.
 //  - html: el texto, en lenguaje simple.
+//  - resumen: la sección solo resume otras (Qué hay de nuevo); en la búsqueda queda después de ellas.
 
 const pasos = (xs) => `<ol class="man-pasos">${xs.map((x) => `<li>${x}</li>`).join('')}</ol>`;
 const lista = (xs) => `<ul>${xs.map((x) => `<li>${x}</li>`).join('')}</ul>`;
@@ -12,7 +13,7 @@ const ver = (id, txt) => `<a href="#/ayuda?s=${id}">${txt}</a>`;
 const tip = (t) => `<p class="man-tip">💡 ${t}</p>`;
 
 export const GRUPOS_MANUAL = [
-  { titulo: 'Para empezar', ids: ['primeros-pasos', 'ajustes', 'respaldo', 'suscripcion'] },
+  { titulo: 'Para empezar', ids: ['primeros-pasos', 'novedades', 'ajustes', 'respaldo', 'suscripcion'] },
   { titulo: 'Paso a paso', ids: ['flujo-obra', 'pdf'] },
   { titulo: 'Proyectar', ids: ['instalacion', 'plano', 'instalacion-fv', 'arbol-tableros', 'memoria'] },
   { titulo: 'Calcular y consultar', ids: ['calculadoras', 'selectividad', 'sev', 'paso-contacto', 'grupo-electrogeno', 'iluminacion-emergencia', 'calidad', 'ric14', 'circuitos', 'historial', 'motores', 'automatizacion', 'normativa'] },
@@ -28,7 +29,8 @@ export const MANUAL = [
     <h3>La pantalla de inicio</h3>
     ${lista([
       '<b>Buscador de arriba:</b> escribe una duda (por ejemplo "altura del tablero") y la app te muestra los puntos del pliego que la responden.',
-      '<b>Secciones:</b> Proyectar, Calculadoras, Motores y transformadores, Automatización, Terreno y verificación, Seguridad eléctrica, Trámites SEC, Normativa y Mi negocio. Se abren y cierran con un toque y la app recuerda cuáles dejaste abiertas.',
+      '<b>Secciones:</b> Proyectar, Calculadoras, Motores y transformadores, Automatización, Terreno y verificación, Seguridad eléctrica, Trámites SEC, Normativa, Mi negocio y Aprender. Se abren y cierran con un toque y la app recuerda cuáles dejaste abiertas.',
+      '<b>Avisos en las tarjetas:</b> la de Bodega muestra el stock bajo y la de Calendario de mantenimiento las tareas vencidas o que vencen en 15 días.',
       '<b>Tarjetas:</b> cada una abre una pantalla. Debajo del nombre verás qué hace.',
     ])}
     <h3>La barra de arriba</h3>
@@ -41,6 +43,38 @@ export const MANUAL = [
     <h3>Antes de usar un resultado</h3>
     <p>Los resultados, diagramas, planos y PDF son <b>referenciales</b>: compruébalos siempre con el pliego vigente. La app no reemplaza el proyecto firmado por un instalador autorizado.</p>
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
+  },
+  {
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.48)', resumen: true,
+    html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
+    <h3>Para proyectar</h3>
+    ${lista([
+      `<b>Memoria de cálculo completa según el RIC N°18:</b> eliges el tipo de instalación y sus sistemas, y la app te dice qué contenido exige el pliego, con ✅ lo que está y ⚠️ lo que falta. Suma cortocircuito y poder de corte por tablero, selectividad, esfuerzos en barras, distancias de seguridad, iluminación, resistencia de tierra medida, emergencia, especificaciones, láminas, cubicación y firma. Ver ${ver('memoria', 'Memoria de cálculo')}.`,
+      `<b>Caída de tensión con reactancia:</b> toda la app usa ahora ΔV con resistencia y reactancia del cable y el cos φ de cada carga (IEC 60364-5-52, anexo G), con el cobre a temperatura de servicio. Algunas secciones pueden salir un número más grandes que antes.`,
+      `<b>Plano más legible:</b> los nombres, medidas y equipos ya no se ven encimados en Android. Ver ${ver('plano', 'Plano y recorridos')}.`,
+    ])}
+    <h3>Calculadoras nuevas</h3>
+    ${lista([
+      `${ver('selectividad', 'Selectividad de protecciones')} con las dos curvas dibujadas.`,
+      `${ver('paso-contacto', 'Tensiones de paso y contacto')} para mallas con transformador de MT (IEEE 80).`,
+      `${ver('grupo-electrogeno', 'Grupo electrógeno')} y ${ver('iluminacion-emergencia', 'Alumbrado de emergencia')} (RIC N°08).`,
+      `${ver('calidad', 'Balance de fases, armónicos y neutro, compensación de reactivos y DPS')}.`,
+      `${ver('ric14', 'Eficiencia energética RIC N°14')}.`,
+      `${ver('sev', 'Sondeo eléctrico vertical')}: ahora te dice qué curva patrón Orellana-Mooney corresponde, arma un informe en PDF y su gráfico sale en la memoria.`,
+    ])}
+    <h3>Seguridad y terreno</h3>
+    ${lista([
+      `Sección nueva <b>🦺 Seguridad eléctrica</b> con la NFPA 70E: energía de arco, categoría de EPP, distancias de aproximación, checklist de trabajo seguro y permisos y bloqueos con firma y PDF. Ver ${ver('seguridad', 'Seguridad eléctrica')}.`,
+      `<b>Calendario de mantenimiento</b> con aviso de tareas vencidas e <b>informe de diagnóstico en PDF</b> desde Fallas domiciliarias. Ver ${ver('terreno', 'Terreno y mantenimiento')}.`,
+      `<b>Informes de verificación:</b> marcas sobre las fotos y firmas del instalador y del propietario. Ver ${ver('informes', 'Informes de verificación')}.`,
+    ])}
+    <h3>En toda la app</h3>
+    ${lista([
+      `<b>Qué hacer para que cumpla:</b> cuando un resultado no cumple, aparece un recuadro con lo que significa, qué cambiar con valores ya calculados y el punto del pliego. Ver ${ver('calculadoras', 'Calculadoras')}.`,
+      `<b>Ficha de cada cliente con el historial de su instalación:</b> cotizaciones, cobros, informes, copias de memorias y cálculos, y mantenciones. Ver ${ver('clientes', 'Clientes')}.`,
+      `<b>Pasar datos entre secciones:</b> de la memoria al balance de fases, al grupo electrógeno y al RIC N°14, y de Nueva instalación a una cotización.`,
+      '<b>Menú reordenado:</b> Puesta a tierra, Respaldo y emergencia y Otras instalaciones tienen su propio grupo en Calculadoras, y los circuitos CC y CA están en la sección nueva <b>🎓 Aprender</b>, al final del inicio.',
+    ])}`,
   },
   {
     id: 'ajustes', icon: '⚙️', titulo: 'Ajustes', rutas: ['ajustes', 'cotizaciones/perfil'],
@@ -72,7 +106,7 @@ export const MANUAL = [
     ])}
     <p>Restaurar <b>reemplaza</b> lo que tienes ahora. Antes de hacerlo, la app guarda una copia de tus datos: si te equivocaste de archivo, toca <b>↩ Volver a mis datos anteriores</b>.</p>
     <h3>Qué incluye</h3>
-    <p>Cálculos e historial, Nueva instalación, instalación FV, memoria de cálculo, cotizaciones, clientes, Mis datos, precios y tarifas, cobros, informes de verificación e IVIV con sus fotos, partidas, bodega y facturas de compra. <b>No incluye</b> las fotos de las facturas de compra (los datos sí).</p>
+    <p>Cálculos e historial, Nueva instalación, instalación FV, memoria de cálculo, calendario de mantenimiento, cotizaciones, clientes con sus mantenciones y las copias guardadas en su ficha, Mis datos, precios y tarifas, cobros, informes de verificación e IVIV con sus fotos, permisos de trabajo y registros de bloqueo con sus firmas, partidas, bodega y facturas de compra. <b>No incluye</b> las fotos de las facturas de compra (los datos sí).</p>
     ${ir('respaldo', 'Abrir Respaldo')}`,
   },
   {
@@ -96,6 +130,7 @@ export const MANUAL = [
       `<b>Cuando el cliente acepta:</b> cambia el estado a <b>Aceptada</b>. Si tienes la ${ver('bodega', 'bodega')} activa, los materiales se descuentan solos y la app te avisa si falta algo.`,
       `<b>Compra lo que falta:</b> fotografía la factura en ${ver('compras', 'Facturas de compra')}. El stock sube solo y puedes asociar la compra a la cotización para ver tu margen.`,
       `<b>Cobra:</b> en ${ver('cobros', 'Cobros')} crea la obra con el monto de la cotización y anota anticipos y pagos.`,
+      `<b>Antes de intervenir un tablero:</b> recorre el ${ver('seguridad', 'checklist de trabajo seguro')} y anota el bloqueo con candado y tarjeta en <b>Permisos y bloqueos</b>.`,
       `<b>Verifica y entrega:</b> llena el ${ver('informes', 'informe de verificación')} con tus mediciones y descarga el PDF. Para el trámite usa ${ver('tramites', 'Preparar TE1 a TE4')}.`,
       `<b>Respalda</b> tus datos al terminar. Ver ${ver('respaldo', 'Respaldo')}.`,
     ])}
@@ -106,7 +141,10 @@ export const MANUAL = [
     html: `<p>Estas pantallas generan un PDF listo para enviar o imprimir:</p>
     ${lista([
       `<b>Cotización:</b> ${ver('cotizaciones', 'Cotizaciones')} › abre una › <b>📄 Generar PDF</b>. Antes de crearlo la app te recuerda revisar cantidades, precios y datos del cliente. El PDF no lleva avisos internos porque es para el cliente.`,
-      `<b>Memoria de cálculo:</b> ${ver('memoria', 'Memoria de cálculo')} › <b>Guardar PDF</b>.`,
+      `<b>Memoria de cálculo:</b> ${ver('memoria', 'Memoria de cálculo')} › <b>Guardar PDF</b>. Trae al final la lista de contenido que exige el RIC N°18 para ese tipo de instalación.`,
+      `<b>Informe del sondeo eléctrico vertical:</b> ${ver('sev', 'SEV')} › <b>Guardar PDF</b>, con el gráfico bilogarítmico y la curva patrón.`,
+      `<b>Permiso de trabajo energizado y registro de bloqueo:</b> ${ver('seguridad', 'Seguridad eléctrica')} › Permisos y bloqueos › abre uno › descarga el PDF con las firmas.`,
+      `<b>Informe de diagnóstico</b> para el cliente: ${ver('terreno', 'Fallas domiciliarias')} › <b>📄 Informe para el cliente</b>.`,
       `<b>Informes de verificación</b> (inicial RIC N°19, puesta a tierra, FV, electromovilidad, catástrofe): ${ver('informes', 'Informes de verificación')} › abre uno › <b>📄 Descargar PDF</b>.`,
       `<b>Informe visual IVIV</b> para el TE4: ${ver('iviv', 'Informe visual IVIV')} › <b>📄 Descargar PDF</b>.`,
       '<b>Diagramas unilineales</b> de Nueva instalación y FV: <b>🖼 Guardar o compartir imagen</b> (PNG).',
@@ -153,6 +191,7 @@ export const MANUAL = [
       '<b>Modo Letras:</b> toca un interruptor y luego los centros que enciende; quedan con la misma letra (a, b, c…). Tocando la pared de un recinto agregas otro interruptor. Dos interruptores con la misma letra son una combinación (escalera).',
       '<b>Modo Embutido / sobrepuesto:</b> toca cada tramo para marcarlo. El embutido se dibuja con línea continua y el sobrepuesto con trazos. Ahí mismo puedes poner cajas de derivación.',
       '<b>Ver un circuito:</b> toca su botón bajo el plano y se resalta con sus tramos y cajas; tócalo de nuevo para ver todos.',
+      '<b>Textos:</b> el nombre y las medidas de cada recinto se achican solos si no caben, y llevan un borde blanco para leerse sobre las líneas de los circuitos.',
     ])}
     <p>La app calcula por circuito los metros de tubería y cable (fase, neutro y tierra, con 10 % extra), las cajas y el punto más lejano. Al importar en una cotización, usa estos metros y separa tubería embutida y sobrepuesta. Es una aproximación: no incluye el alimentador ni desvíos por vigas o puertas.</p>`,
   },
@@ -176,7 +215,7 @@ export const MANUAL = [
   },
   {
     id: 'memoria', icon: '📐', titulo: 'Memoria de cálculo', rutas: ['memoria'],
-    html: `<p>Para proyectos industriales y comerciales. Se arma por tableros y entrega el cuadro de cargas, factor de potencia y banco de condensadores, alimentadores, caída de tensión, cortocircuito, bandejas, canalizaciones y malla a tierra.</p>
+    html: `<p>Arma la memoria explicativa que pide el <b>RIC N°18 (punto 6.2)</b> para cualquier tipo de instalación, desde una vivienda hasta una industria. Se arma por tableros y entrega el cuadro de cargas, factor de potencia y banco de condensadores, alimentadores, caída de tensión, cortocircuito y poder de corte por tablero, selectividad, bandejas, canalizaciones y malla a tierra. El contenido que aparece depende del tipo de instalación que elijas.</p>
     ${pasos([
       'Abre Proyectar › <b>Memoria de cálculo</b>. Para practicar toca <b>Cargar ejemplo: taller</b>; para partir en blanco, <b>Empezar de cero</b>.',
       'En <b>Tipo de instalación y contenido exigido</b> elige el tipo (vivienda, edificio, comercio, industria, local de reunión, recinto asistencial o ambiente explosivo) y marca los sistemas que tiene (MT, emergencia, autogeneración, fotovoltaica, autos eléctricos). Aparece la lista de lo que pide el RIC N°18 para ese caso, con ✅ lo que ya está y ⚠️ lo que falta.',
@@ -187,9 +226,23 @@ export const MANUAL = [
       'Revisa las <b>distancias de seguridad</b>, agrega los recintos de <b>iluminación</b>, la <b>resistencia de tierra medida</b> (+ Lectura) y, si aplica, la emergencia, las especificaciones, las láminas y los materiales.',
       'Toca <b>Guardar PDF</b> o <b>Compartir</b>.',
     ])}
+    <h3>Qué calcula y revisa cada parte</h3>
+    ${lista([
+      '<b>Caída de tensión:</b> con la resistencia y la reactancia del cable y el cos φ de cada circuito y alimentador (IEC 60364-5-52, anexo G). Por defecto usa cobre a temperatura de servicio (0,0225 Ω·mm²/m) y 0,08 mΩ/m de reactancia; puedes cambiarlos en Datos generales.',
+      '<b>Cortocircuito en cada tablero:</b> parte de la Ik del punto de suministro y suma la impedancia de cada alimentador. Compara cada Ik con el poder de corte que escribiste. Si eliges el tiempo de despeje, agrega la energía de arco y la ropa mínima por tablero.',
+      '<b>Selectividad:</b> sobre 20 kW o con media tensión revisa la protección de cada tablero contra la del tablero que lo alimenta (RIC N°18, 6.2.3.2.8.1).',
+      '<b>Esfuerzos en barras</b> para tableros de más de 500 A (RIC N°02, 6.2.8).',
+      '<b>Puesta a tierra:</b> resistividad por Schlumberger o Wenner con el gráfico del sondeo (mediciones, modelo, capas y la curva patrón que corresponde), malla, resistencia medida por caída de potencial con su curva y la meseta al 61,8 % (RIC N°06, anexo 6.3), y paso y contacto si hay subestación propia.',
+      '<b>Distancias de seguridad</b> según el tipo de instalación (tableros, canalizaciones, baños, recinto de empalmes, zonas peligrosas y subestación).',
+      '<b>Iluminación</b> por recinto con el método de los lúmenes (RIC N°10, anexo 10.1).',
+      '<b>Emergencia y sistemas especiales:</b> grupo electrógeno y su combustible para 120 minutos (RIC N°08), autogeneración en paralelo, fotovoltaica, carga de autos eléctricos y ambientes explosivos, según lo que marcaste.',
+      '<b>Especificaciones, láminas y cubicación:</b> especificaciones técnicas, lista de láminas del proyecto (6.3.8), cubicación de materiales calculada más tus propios ítems, y la firma con licencia y RUT del proyectista.',
+    ])}
+    <p>Si algo no cumple, bajo el resultado aparece el recuadro <b>Qué hacer para que cumpla</b> con la sección o el cambio que lo arregla.</p>
     <h3>Seguir en otra calculadora</h3>
     <p>En «Resumen y PDF» hay botones que abren otra calculadora con los datos de la memoria:</p>
     ${lista([
+      `<b>🪨 Sondeo eléctrico vertical:</b> desde el ${ver('sev', 'SEV')} usa <b>Llevar capas y malla a la memoria de cálculo</b> para traer las capas del terreno.`,
       '<b>⚖️ Balance de fases</b> de cada tablero trifásico: lleva la corriente de cada circuito monofásico (uno por cada circuito igual) y de los subtableros monofásicos, y suma aparte lo trifásico.',
       '<b>🔋 Grupo electrógeno</b>: lleva la demanda total, el factor de potencia sin banco de condensadores y la tensión. Agrega el motor mayor y el régimen.',
       '<b>🌿 RIC N°14</b>: lleva la mayor caída acumulada en alimentadores y la mayor de un circuito. Completa la superficie del edificio.',
@@ -218,7 +271,10 @@ export const MANUAL = [
       'Usa <b>Cargar ejemplo</b> para ver datos de prueba y <b>Limpiar</b> para borrar.',
       'Bajo el resultado aparece la referencia 📘 al pliego y punto que se aplicó.',
       `Con <b>🕘 Guardar en historial</b> lo guardas para abrirlo después con los mismos datos. Ver ${ver('historial', 'Historial')}.`,
+      `Con <b>📁 Guardar en la ficha de un cliente</b> queda una copia en el historial de su instalación. Ver ${ver('clientes', 'Clientes')}.`,
     ])}
+    <h3>Qué hacer para que cumpla</h3>
+    <p>Cuando un resultado sale en rojo (no cumple), debajo aparece un recuadro que explica qué significa, <b>qué cambiar con valores ya calculados</b> (por ejemplo, la sección de cable que deja la caída bajo el 3 %, el largo de barra que baja la resistencia de tierra o los kvar que llevan el factor de potencia a 0,93) y el punto del pliego. Aparece en caída de tensión, factor de potencia, protección y conductor, TT y TN, puesta a tierra, ducto y bandeja, aislación, fotovoltaica, baterías, selectividad, paso y contacto, árbol de tableros, memoria e informes de verificación.</p>
     ${tip('En caída de tensión, sección de conductor y conductor vs protección puedes elegir mm² (IEC) o AWG / kcmil.')}`,
   },
   {
@@ -424,6 +480,7 @@ export const MANUAL = [
       'Firma con el dedo y descarga el PDF. Abajo la app te dice qué falta para que quede completo.',
     ])}
     <h3>Energía incidente por arco</h3>
+    <p>Calcula la energía de arco en el punto donde vas a trabajar y la ropa que necesitas.</p>
     ${pasos([
       'Escribe la tensión y la <b>corriente de cortocircuito</b> en el punto (puedes sacarla de Calculadoras › Cortocircuito en un punto).',
       'Elige el <b>tiempo de despeje</b> de la protección de aguas arriba (o escribe el de su curva) y la <b>distancia de trabajo</b>.',
@@ -629,6 +686,10 @@ export const MANUAL = [
     <p>Saca la foto derecha, con buena luz y el documento completo. Puedes corregir cualquier dato antes de guardar o ingresarla a mano.</p>
     <h3>No se descontó el material de la bodega</h3>
     <p>Revisa que la bodega esté activa, que la cotización esté <b>Aceptada</b> y que el material se llame igual en la cotización y en la bodega.</p>
+    <h3>Un resultado sale «No cumple»</h3>
+    <p>Lee el recuadro <b>Qué hacer para que cumpla</b> que aparece debajo: trae el cambio con valores calculados. Ver ${ver('calculadoras', 'Calculadoras')}.</p>
+    <h3>Después de actualizar, una sección de cable cambió</h3>
+    <p>Desde la versión 1.40 la caída de tensión considera la reactancia del cable y el cobre a temperatura de servicio, que es más exacto y algo más exigente. Ver ${ver('novedades', 'Qué hay de nuevo')}.</p>
     <h3>¿Dónde quedó mi PDF?</h3>
     <p>En <b>Documentos › Calculadoras RIC</b> del teléfono. Ver ${ver('pdf', 'Informes y PDF')}.</p>`,
   },
@@ -669,6 +730,10 @@ export function buscarManual(q, grupos, pantallas) {
       if (!enTit && !veces) { todas = false; break; }
       puntos += (enTit ? 10 : 0) + Math.min(veces, 5);
     }
+    // La frase completa, tal como se escribió, vale más que las palabras sueltas
+    if (todas && palabras.length > 1 && txt.includes(palabras.join(' '))) puntos += 20;
+    // Un resumen (Qué hay de nuevo) nombra muchos temas: va después de la sección que explica cada uno
+    if (s.resumen && !palabras.every((w) => tit.includes(w))) puntos /= 2;
     if (todas) out.push({ id: s.id, puntos, extracto: extracto(plano, palabras[0]) });
   }
   return out.sort((a, b) => b.puntos - a.puntos);

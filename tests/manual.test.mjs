@@ -22,7 +22,7 @@ test('el índice incluye todas las secciones y solo secciones que existen', () =
 
 test('los enlaces internos del manual apuntan a secciones que existen', () => {
   const ids = new Set(MANUAL.map((s) => s.id));
-  for (const s of MANUAL) for (const m of s.html.matchAll(/#\/ayuda\?s=([a-z-]+)/g)) assert.ok(ids.has(m[1]), `${s.id} → ${m[1]}`);
+  for (const s of MANUAL) for (const m of s.html.matchAll(/#\/ayuda\?s=([a-z0-9-]+)/g)) assert.ok(ids.has(m[1]), `${s.id} → ${m[1]}`);
 });
 
 test('cada sección del inicio tiene su parte en el manual', () => {
@@ -129,4 +129,29 @@ test('los ejemplos numéricos del manual salen de las calculadoras de la app', a
   assert.deepEqual(e('dpp-baja').puentes.flat().filter((x, i, a) => a.indexOf(x) === i).sort(), ['2U', '2V', '2W']);
   assert.deepEqual(e('dpp-alta').libres, ['1U', '1V', '1W']);
   assert.deepEqual(e('triangulo').puentes, [['W2', 'U1'], ['U2', 'V1'], ['V2', 'W1']]);
+});
+
+test('el manual cubre lo agregado de la 1.35 a la 1.48', () => {
+  const primero = (q) => buscarManual(q)[0]?.id;
+  assert.equal(primero('que hay de nuevo'), 'novedades');
+  const cumpla = buscarManual('que hacer para que cumpla').slice(0, 2).map((r) => r.id);
+  assert.ok(cumpla.includes('calculadoras') && !cumpla.includes('novedades'), cumpla.join());
+  assert.equal(primero('energia de arco'), 'seguridad');
+  assert.ok(buscarManual('bloqueo').some((r) => r.id === 'seguridad'));
+  assert.ok(buscarManual('curva patron').some((r) => r.id === 'sev'));
+  assert.ok(buscarManual('poder de corte').some((r) => r.id === 'memoria'));
+  assert.ok(buscarManual('cubicacion').some((r) => r.id === 'memoria'));
+  assert.ok(buscarManual('grafico del sondeo').some((r) => r.id === 'memoria'));
+  assert.ok(buscarManual('reactancia').some((r) => r.id === 'memoria'));
+  const pdf = MANUAL.find((s) => s.id === 'pdf').html;
+  for (const t of ['SEV', 'bloqueo', 'diagnóstico']) assert.ok(pdf.includes(t), t);
+  const resp = MANUAL.find((s) => s.id === 'respaldo').html;
+  for (const t of ['permisos de trabajo', 'mantenciones', 'calendario']) assert.ok(resp.includes(t), t);
+});
+
+test('la sección de novedades enlaza a secciones que existen y nombra la versión actual', () => {
+  const v = JSON.parse(fs.readFileSync(new URL('../version.json', import.meta.url), 'utf8')).version;
+  const nov = MANUAL.find((s) => s.id === 'novedades');
+  assert.ok(nov.titulo.includes(v.split('.').slice(0, 2).join('.')));
+  assert.ok([...nov.html.matchAll(/#\/ayuda\?s=/g)].length >= 10);
 });
