@@ -265,6 +265,9 @@ export function schlumberger(filas = []) {
   }).filter((f) => f.n > 0 && f.R > 0);
 }
 
+// Filas de medición de resistividad en el formato Schlumberger (n, a, R). Con Wenner, n = 1.
+export const medicionesDe = (t = {}) => (t.metodo === 'wenner' ? (t.med || []).map((f) => ({ ...f, n: '1' })) : (t.med || []));
+
 // Burgsdorf-Yakobs: resistividad equivalente de un terreno de varias capas para una malla de superficie S (m²)
 // enterrada a he (m). capas: [{E (espesor, m), rho (Ω·m)}]; la última capa es de espesor infinito.
 export function burgsdorfYakobs({ S, he, capas = [] }) {
@@ -361,7 +364,8 @@ export function resistenciaElectrodoSimple({ tipo, rho, L, P }) {
 export function tierra(t = {}, IkA = null) {
   const electrodo = t.electrodo || 'malla';
   const malla = electrodo === 'malla';
-  const med = schlumberger(t.med || []);
+  // Wenner (a, R) es el arreglo Schlumberger con n = 1: L = 1,5a, l = a/2 y ρa = 2π · a · R
+  const med = schlumberger(medicionesDe(t));
   const A = n(t.A); const B = n(t.B); const he = n(t.he, 0.6); const s = n(t.ret, 1);
   const S = A * B;
   const by = malla && S > 0 && (t.capas || []).length ? burgsdorfYakobs({ S, he, capas: t.capas }) : null;
@@ -400,10 +404,23 @@ export function ejemploTaller() {
   sec = 0;
   const TG = 'tg'; const A1 = 'tda1';
   return {
+    tipo: 'industrial',
+    sistemas: {},
+    desc: {
+      finalidad: 'Instalación eléctrica de un taller metalmecánico: máquinas herramientas, soldadura, alumbrado y enchufes.',
+      funcionamiento: 'La energía llega desde la red de media tensión a un transformador de 630 kVA y por un alimentador subterráneo al tablero general (T.G.). Desde el T.G. salen el tablero de fuerza (T.D.F.), que alimenta las máquinas, y los tableros de alumbrado y enchufes (T.D.A.1, T.D.A.2 y T.D.A.3, y el T.D.C. de climatización desde el T.D.A.1). El taller trabaja en turno de día.',
+      comuna: 'Ejemplo, Región Metropolitana', coordenadas: '19H 346512 E, 6297402 N (WGS84)',
+    },
+    suministro: { distribuidora: 'Distribuidora de ejemplo', empalme: 'MT con transformador propio de 630 kVA', cliente: '', kW: '', esquema: 'TN-S' },
+    distancias: { trabajo: 'si', mando: 'si', gas: 'na', subt: 'si', cruce: 'si', bandeja: 'si' },
+    iluminacion: [
+      { id: uid(), nombre: 'Nave de máquinas', recinto: 'ind-soldadura', a: '30', b: '15', h: '6', flujo: '20000', potencia: '150', Em: '' },
+      { id: uid(), nombre: 'Oficina', recinto: 'ofi-escritura', a: '5', b: '4', h: '2.6', flujo: '4000', potencia: '36', Em: '' },
+    ],
     datos: { ...DATOS_DEFECTO },
     tableros: [
-      { id: TG, nombre: 'T.G.', desde: '', fases: '3', fd: '1', L: '32', metodo: 'D1', tipo: '90', temp: '20', fa: '1', fs: '1', serie: 'mm2', circuitos: [] },
-      { id: A1, nombre: 'T.D.A.1', desde: TG, fases: '3', fd: '0.9', L: '9', metodo: 'E', tipo: '90', temp: '30', fa: '1', fs: '1', serie: 'mm2', circuitos: [
+      { id: TG, nombre: 'T.G.', desde: '', fases: '3', fd: '1', L: '32', metodo: 'D1', tipo: '90', temp: '20', fa: '1', fs: '1', serie: 'mm2', pdc: '25', circuitos: [] },
+      { id: A1, nombre: 'T.D.A.1', desde: TG, fases: '3', fd: '0.9', L: '9', metodo: 'E', tipo: '90', temp: '30', fa: '1', fs: '1', serie: 'mm2', pdc: '10', circuitos: [
         circ('Iluminación focos LED', 4, 400, 0.9, 1, 1, 3),
         circ('Iluminación equipos LED 2x18', 12, 36, 0.5),
         circ('Iluminación equipos y estancos', 28, 36, 0.875),
@@ -412,11 +429,11 @@ export function ejemploTaller() {
         circ('Enchufes', 3, 250, 0.95),
         circ('Enchufes', 4, 250, 0.95),
       ] },
-      { id: 'tdc', nombre: 'T.D.C.', desde: A1, fases: '3', fd: '0.9', L: '1', metodo: 'E', tipo: '90', temp: '30', fa: '1', fs: '1', serie: 'mm2', circuitos: [
+      { id: 'tdc', nombre: 'T.D.C.', desde: A1, fases: '3', fd: '0.9', L: '1', metodo: 'E', tipo: '90', temp: '30', fa: '1', fs: '1', serie: 'mm2', pdc: '6', circuitos: [
         circ('Enchufes 10/16 A', 3, 250, 0.95, 1, 1, 2),
         circ('Aire acondicionado', 1, 2300, 0.87, 1, 1, 3),
       ] },
-      { id: 'tdf', nombre: 'T.D.F.', desde: TG, fases: '3', fd: '0.9', L: '13', metodo: 'E', tipo: '90', temp: '30', fa: '1', fs: '1', serie: 'mm2', circuitos: [
+      { id: 'tdf', nombre: 'T.D.F.', desde: TG, fases: '3', fd: '0.9', L: '13', metodo: 'E', tipo: '90', temp: '30', fa: '1', fs: '1', serie: 'mm2', pdc: '25', circuitos: [
         circ('Torno', 1, 7500, 0.85, 0.88, 3, 2),
         circ('Fresadora', 1, 7500, 0.86, 0.9, 3),
         circ('Fresadora', 1, 3000, 0.83, 0.79, 3),
@@ -436,7 +453,7 @@ export function ejemploTaller() {
         circ('Enchufe fuerza', 1, 1490, 0.83, 0.75, 1),
         circ('Enchufe fuerza', 1, 746, 0.77, 0.75, 1),
       ] },
-      { id: 'tda2', nombre: 'T.D.A.2', desde: TG, fases: '3', fd: '0.9', L: '50', metodo: 'E', tipo: '90', temp: '30', fa: '1', fs: '1', serie: 'mm2', circuitos: [
+      { id: 'tda2', nombre: 'T.D.A.2', desde: TG, fases: '3', fd: '0.9', L: '50', metodo: 'E', tipo: '90', temp: '30', fa: '1', fs: '1', serie: 'mm2', pdc: '6', circuitos: [
         circ('Iluminación equipos LED 2x18', 12, 36, 0.5),
         circ('Iluminación equipos LED 2x18', 21, 36, 0.5),
         circ('Iluminación equipos y estancos', 19, 36, 0.82),
@@ -446,7 +463,7 @@ export function ejemploTaller() {
         circ('Enchufes', 2, 250, 0.95),
         circ('Enchufes de emergencia', 20, 90, 0.95),
       ] },
-      { id: 'tda3', nombre: 'T.D.A.3', desde: TG, fases: '3', fd: '0.9', L: '12', metodo: 'B2', tipo: '90', temp: '30', fa: '1', fs: '1', serie: 'mm2', circuitos: [
+      { id: 'tda3', nombre: 'T.D.A.3', desde: TG, fases: '3', fd: '0.9', L: '12', metodo: 'B2', tipo: '90', temp: '30', fa: '1', fs: '1', serie: 'mm2', pdc: '6', circuitos: [
         circ('Proyectores LED', 7, 200, 0.95, 1, 1, 2),
         circ('Proyectores LED', 6, 200, 0.95),
       ] },
@@ -469,6 +486,11 @@ export function ejemploTaller() {
       capas: [{ id: uid(), E: '1', rho: '119' }, { id: uid(), E: '17.7', rho: '423' }, { id: uid(), E: '', rho: '∞' }],
       electrodo: 'malla', subestacion: false, Le: '', Pe: '',
       A: '10', B: '10', he: '1', ret: '1', Sc: '26.7', union: 'exotermica', t: '0.5', If: '', VS: '50', I0: '', rhoManual: '',
+      metodo: 'schlumberger', fechaMed: '', instrumento: '',
+      // Lecturas de ejemplo del método de caída de potencial (C a 85 m, 6 veces la diagonal de 14,1 m)
+      rptC: '85', rptD: '14.1', rptFecha: '', rpt: [[10, 8.1], [20, 11.6], [30, 12.9], [40, 13.4], [45, 13.6], [50, 13.7], [55, 13.8], [60, 14.1], [70, 15.9], [80, 21.5]]
+        .map(([d, R]) => ({ id: uid(), d: String(d), R: String(R) })),
+      ubicacion: 'Patio norte, junto a la sala del transformador', registro: 'Una cámara de registro de 30 × 30 cm en la esquina noreste', conexion: 'MT/BT', interconexion: 'Única puesta a tierra del recinto; se une a la del transformador en la barra equipotencial del T.G.',
     },
     canalizaciones: [
       { id: uid(), nombre: 'Alimentador 1: empalme a T.G.', conductor: 'RV-K 4 × 53,5 mm²', ducto: 'Tubería 110 mm SCH', largo: '32', tipo: 'Subterránea' },

@@ -179,9 +179,12 @@ export const MANUAL = [
     html: `<p>Para proyectos industriales y comerciales. Se arma por tableros y entrega el cuadro de cargas, factor de potencia y banco de condensadores, alimentadores, caída de tensión, cortocircuito, bandejas, canalizaciones y malla a tierra.</p>
     ${pasos([
       'Abre Proyectar › <b>Memoria de cálculo</b>. Para practicar toca <b>Cargar ejemplo: taller</b>; para partir en blanco, <b>Empezar de cero</b>.',
+      'En <b>Tipo de instalación y contenido exigido</b> elige el tipo (vivienda, edificio, comercio, industria, local de reunión, recinto asistencial o ambiente explosivo) y marca los sistemas que tiene (MT, emergencia, autogeneración, fotovoltaica, autos eléctricos). Aparece la lista de lo que pide el RIC N°18 para ese caso, con ✅ lo que ya está y ⚠️ lo que falta.',
+      'Completa la <b>Descripción de la obra y suministro</b>: finalidad, funcionamiento, comuna, coordenadas, distribuidora y empalme.',
       'Agrega cada tablero con <b>+ Tablero</b> e indica desde qué tablero se alimenta.',
       'Dentro de cada tablero suma sus circuitos con <b>+ Circuito</b> (potencia, FP, rendimiento, largo y sección si los tienes).',
-      'Completa canalizaciones, cables, mediciones de resistividad (<b>+ Medición</b>, <b>+ Capa</b>) y cortocircuito según lo que necesites.',
+      'Completa canalizaciones, cables, mediciones de resistividad (<b>+ Medición</b>, <b>+ Capa</b>, con fecha y método) y cortocircuito. En cada tablero escribe el <b>poder de corte</b> de sus protecciones: la app lo compara con la Ik de ese tablero.',
+      'Revisa las <b>distancias de seguridad</b>, agrega los recintos de <b>iluminación</b>, la <b>resistencia de tierra medida</b> (+ Lectura) y, si aplica, la emergencia, las especificaciones, las láminas y los materiales.',
       'Toca <b>Guardar PDF</b> o <b>Compartir</b>.',
     ])}
     <h3>Seguir en otra calculadora</h3>
