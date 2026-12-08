@@ -9,6 +9,7 @@ import { montarGuardarFicha } from './ficha-ui.js';
 import * as LL from './llevar.js';
 import * as RU from './memoria-ric-ui.js';
 import { ikTableros } from './memoria-ric.js';
+import { botonEjemplo, marcarEjemplo } from './ejemplos-ui.js';
 
 const fmt = (x, d = 2) => (x == null || Number.isNaN(x) || !Number.isFinite(x) ? '–' : Number(x).toLocaleString('es-CL', { maximumFractionDigits: d, minimumFractionDigits: 0 }));
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -34,6 +35,7 @@ export function vistaMemoria(host, state, save, setTitle) {
     const ks = p.split('.'); const k = ks.pop();
     const o = ks.reduce((a, x) => a[x], m());
     o[k] = v;
+    if (m()._ej) { m()._ej = false; marcarEjemplo(app, null); }
   };
 
   const inp = (label, p, opts = {}) => `<label${opts.cls ? ` class="${opts.cls}"` : ''}><span>${label}</span><input data-p="${p}" ${opts.txt ? '' : 'inputmode="decimal"'} value="${esc(get(p))}" autocomplete="off"${opts.ph ? ` placeholder="${esc(opts.ph)}"` : ''}></label>`;
@@ -97,7 +99,7 @@ export function vistaMemoria(host, state, save, setTitle) {
     const cc = m().cc; const ti = m().tierra; const malla = (ti.electrodo || 'malla') === 'malla';
     app.innerHTML = `<div class="memo">
       <p class="intro">Memoria de cálculo de proyectos industriales, comerciales y de viviendas: cuadro de cargas, factor de potencia, alimentadores, caída de tensión, cortocircuito, canalizaciones y puesta a tierra. También puedes traer un proyecto desde Nueva instalación.</p>
-      <div class="actions"><button type="button" id="mm-ej">Cargar ejemplo: taller</button><button type="button" id="mm-nuevo" class="ghost">Empezar de cero</button></div>
+      <div class="actions">${botonEjemplo('taller', 'Cargar ejemplo: taller', !!m()._ej, 'id="mm-ej"', true, 'Ejemplo cargado: taller')}<button type="button" id="mm-nuevo" class="ghost">Empezar de cero</button></div>
       <p class="note" id="mm-aviso">${m().origen === 'instalacion' ? '📥 Proyecto traído desde Nueva instalación. Si lo cambias allá, vuelve a tocar "Abrir en Memoria de cálculo".' : ''}</p>
       ${det('info', 'Proyecto', `<div class="g2">${inp('Proyecto', 'info.proyecto', { txt: true })}${inp('Propietario o cliente', 'info.cliente', { txt: true })}${inp('RUT del propietario', 'info.rutCliente', { txt: true })}${inp('Dirección', 'info.direccion', { txt: true })}${inp('Proyectista', 'info.autor', { txt: true })}${inp('Licencia SEC (clase)', 'info.licencia', { txt: true, ph: 'A, B, C o D' })}${inp('RUT del proyectista', 'info.rutAutor', { txt: true })}</div>`)}
       ${RU.htmlTipo(h())}
@@ -447,11 +449,12 @@ export function vistaMemoria(host, state, save, setTitle) {
   }, true);
   app.onclick = async (e) => {
     const b = e.target.closest('button'); if (!b) return;
+    if (m()._ej && (b.id === 'mm-add-t' || b.dataset.add || b.dataset.addC || b.dataset.del || b.dataset.delC || b.dataset.delT)) m()._ej = false;
     const aviso = (t) => { const el = app.querySelector('#mm-aviso'); if (el) el.textContent = t; };
     if (b.id === 'mm-ej') {
       const vacia = m().tableros.every((t) => !(t.circuitos || []).length);
       if (!vacia && !confirmarEn(b, 'Esto reemplaza tus datos. Toca otra vez para confirmar.')) return;
-      state.memoria = M.ejemploTaller();
+      state.memoria = M.ejemploTaller(); state.memoria._ej = true;
       state.memoria.info = { proyecto: 'Taller metalmecánico (ejemplo)', cliente: '', direccion: '', autor: '' };
       ['info', 'tab', 'res', 'fp', 'cc', 'ti'].forEach((s) => abiertos.add(s));
       render(); aviso('Ejemplo cargado con los datos de la memoria del taller, ya corregidos (P/η, Xtransfo; el tramo empalme a T.G. del cortocircuito usa los 120 mm² que resulta para el alimentador del T.G.; las capas del terreno salen del ajuste de sus mediciones en el módulo SEV). Las cantidades de cables en la bandeja son de ejemplo.');

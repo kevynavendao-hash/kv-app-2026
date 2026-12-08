@@ -32,7 +32,7 @@ export function refsTableros({ st, save, ref }) {
       const editor = sel ? `<div class="armador arbol-ed" style="--prof:${r.res[sel.id]?.prof ?? 0}">
         <h4>${sel.tipo === 'tablero' ? 'Tablero' : 'Circuito'}: ${esc(sel.nombre)}</h4>
         <label class="lbl">Nombre<input data-campo="nombre" type="text" value="${esc(sel.nombre)}"></label>
-        <div class="seg" data-grupo="fases">${[['mono', 'Monofásico'], ['tri', 'Trifásico']].map(([k, t]) => `<button type="button" data-fases="${k}" class="${(sel.fases || 'mono') === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+        <div class="seg" data-grupo="fases">${[['mono', 'Monofásico'], ['tri', 'Trifásico']].map(([k, t]) => `<button type="button" data-fases="${k}" class="${(sel.fases || 'mono') === k ? 'on' : ''}"${k === 'tri' && d.fuente.tri === false ? ' disabled title="La fuente es monofásica"' : ''}>${t}</button>`).join('')}</div>
         <div class="g2">${campo('L', `Largo del ${sel.tipo === 'tablero' ? 'alimentador' : 'circuito'} (m)`, sel.L)}
           <label class="lbl">Sección (mm²)<select data-campo="S">${SECCIONES_MM2.map((s) => `<option value="${s}"${Number(sel.S) === s ? ' selected' : ''}>${fmt(s, 1)}</option>`).join('')}</select></label></div>
         <div class="seg">${[['cu', 'Cobre'], ['al', 'Aluminio']].map(([k, t]) => `<button type="button" data-material="${k}" class="${(sel.material || 'cu') === k ? 'on' : ''}">${t}</button>`).join('')}</div>

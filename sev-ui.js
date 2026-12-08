@@ -2,6 +2,7 @@
 // ajuste por mínimos cuadrados, curvas patrón tipo Orellana-Mooney superpuestas, resistividad
 // equivalente para la malla (Burgsdorf-Yakobs) y nota de interpretación hidrogeológica.
 import * as S from './sev.js';
+import { botonEjemplo } from './ejemplos-ui.js';
 import { memoriaVacia } from './memoria.js';
 import { esNativo, guardarArchivo, compartirArchivo } from './nativo.js';
 import { generarPDFSEV, nombreArchivoSEV } from './pdf-sev.js';
@@ -258,7 +259,7 @@ export function vistaSEV(host, state, save, setTitle) {
 
     app.innerHTML = `<form class="calc memo" autocomplete="off" onsubmit="return false">
       <p class="note">Ingresa las lecturas del sondeo. La app dibuja la curva en bilogarítmico, la ajusta a un modelo de capas por mínimos cuadrados, te deja superponer las curvas patrón de Orellana-Mooney (calculadas, no copiadas del libro) y entrega la resistividad equivalente para diseñar la malla.</p>
-      <div class="actions"><button type="button" data-act="ej1">Ejemplo: terreno de 3 capas</button><button type="button" class="ghost" data-act="ej2">Ejemplo: mediciones de la memoria</button><button type="button" class="ghost" data-act="limpiar">Limpiar</button></div>
+      <div class="actions">${[['ej1', 'Ejemplo: terreno de 3 capas'], ['ej2', 'Ejemplo: mediciones de la memoria']].map(([k, t]) => botonEjemplo(k, t, s._ej === k, `data-act="${k}"`)).join('')}<button type="button" class="ghost" data-act="limpiar">Limpiar</button></div>
       <label class="field"><span>Arreglo</span></label>${seg('arreglo', s.arreglo, [['schl', 'Schlumberger'], ['wenner', 'Wenner']])}
       <label class="field"><span>Dato de cada lectura</span></label>${seg('entrada', s.entrada, [['R', 'Lectura R del telurómetro'], ['rho', 'ρa ya calculada']])}
       <h4>Lecturas</h4>
@@ -303,6 +304,7 @@ export function vistaSEV(host, state, save, setTitle) {
       afinado = null; guardar(); rr(); return;
     }
     set(p, t.value);
+    if (p.startsWith('filas.')) st()._ej = null;
     if (p.startsWith('patron.k')) afinado = null;
     guardar(); rr();
   });
@@ -313,9 +315,10 @@ export function vistaSEV(host, state, save, setTitle) {
       set(b.dataset.seg, b.dataset.v);
       if (b.dataset.seg === 'n') { s.n = Number(b.dataset.v); s.manual = null; }
       if (b.dataset.seg === 'arreglo') s.filas.forEach((f) => { f.l = ''; });
+      if (b.dataset.seg === 'arreglo' || b.dataset.seg === 'entrada') s._ej = null;
       afinado = null; guardar(); rr(); return;
     }
-    if (b.dataset.del != null) { s.filas.splice(Number(b.dataset.del), 1); if (!s.filas.length) s.filas.push({ L: '', l: '', v: '' }); guardar(); rr(); return; }
+    if (b.dataset.del != null) { s._ej = null; s.filas.splice(Number(b.dataset.del), 1); if (!s.filas.length) s.filas.push({ L: '', l: '', v: '' }); guardar(); rr(); return; }
     if (b.dataset.delcapa != null) {
       const datos = leerFilas(s);
       s.manual ??= (comparar(datos).find((r) => r.n === Number(s.n))?.capas || []).map((c) => ({ ...c }));
@@ -334,12 +337,12 @@ export function vistaSEV(host, state, save, setTitle) {
     }
     const act = b.dataset.act;
     if (!act) return;
-    if (act === 'ej1' || act === 'ej2') { state.sev = act === 'ej1' ? ejemploSintetico() : ejemploMemoria(); afinado = null; msgMemo = ''; guardar(); render(); return; }
+    if (act === 'ej1' || act === 'ej2') { state.sev = act === 'ej1' ? ejemploSintetico() : ejemploMemoria(); state.sev._ej = act; afinado = null; msgMemo = ''; guardar(); render(); return; }
     if (act === 'limpiar') { state.sev = nuevo(); afinado = null; msgMemo = ''; guardar(); render(); return; }
-    if (act === 'fila+') { s.filas.push({ L: '', l: s.filas[s.filas.length - 1]?.l || '', v: '' }); guardar(); rr(); return; }
+    if (act === 'fila+') { s._ej = null; s.filas.push({ L: '', l: s.filas[s.filas.length - 1]?.l || '', v: '' }); guardar(); rr(); return; }
     if (act === 'pegar') {
       const filas = pegarDatos(app.querySelector('#sev-pegar')?.value, s.arreglo);
-      if (filas.length) { s.filas = filas; s.manual = null; afinado = null; guardar(); rr(); }
+      if (filas.length) { s._ej = null; s.filas = filas; s.manual = null; afinado = null; guardar(); rr(); }
       return;
     }
     if (act === 'auto') { s.manual = null; afinado = null; guardar(); rr(); return; }

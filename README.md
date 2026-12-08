@@ -305,6 +305,10 @@ Buscador sin conexión sobre el texto de los 19 pliegos RIC y las 6 instruccione
 
 Al volver con la flecha ‹, el botón atrás de Android o el del navegador, cada pantalla queda en la posición donde estaba (por ejemplo, la lista del inicio en la tarjeta que se abrió). Una pantalla que se abre de nuevo desde un enlace parte arriba. Las secciones abiertas del inicio ya se recordaban. En `app.js` (pila de pantallas con su posición, junto a `route`).
 
+## Ejemplos que se ven seleccionados
+
+Al cargar un ejemplo, su botón queda marcado (relleno, con ✓ y borde) hasta que se cambia un dato; los otros ejemplos quedan como botón secundario. Aplica al Sondeo eléctrico vertical (terreno de 3 capas y mediciones de la memoria), Nueva instalación (casa, local, restaurante), Fotovoltaica (casa, comercio, parcela sin red), la Memoria de cálculo (taller) y el "Cargar ejemplo" de todas las calculadoras ("✓ Ejemplo cargado"). En el árbol de tableros, con la fuente monofásica el botón Trifásico de cada tablero queda desactivado en vez de no hacer nada. En `ejemplos-ui.js`.
+
 ## Uso local
 
 ```

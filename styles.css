@@ -56,6 +56,8 @@ details summary{cursor:pointer;color:var(--pri);font-size:14px;margin-top:8px}
 .min{display:block;color:var(--mute);font-size:12px;margin-top:6px}.warn-s{color:#a15c00}
 .chk{display:flex;gap:8px;align-items:center;font-size:15px;margin:6px 0}.chk input{width:20px;height:20px}
 .ej3 button{font-size:13px;padding:10px 6px}
+.actions .ej-btn.on{outline:2px solid var(--pri);outline-offset:2px}
+.seg button:disabled{opacity:.4;cursor:not-allowed}
 .result h3{margin:0 0 8px;font-size:16px}
 .falt{border-color:var(--acc);background:#f2a90014}
 .circ{border-bottom:1px solid var(--line);padding:8px 0}.circ-h{font-size:14.5px}.circ-b{color:var(--mute);font-size:13px;margin:2px 0 6px}
