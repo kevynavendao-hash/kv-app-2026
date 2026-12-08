@@ -301,6 +301,10 @@ Buscador sin conexión sobre el texto de los 19 pliegos RIC y las 6 instruccione
 | Resistencia de aislamiento | RIC N°19 tabla 19.1 |
 | Conductor vs protección (Ib ≤ In ≤ Ic), en mm² o AWG/kcmil | RIC N°10 5.1.3.4; RIC N°03 5.2.2; RIC N°04 tablas 4.4, 4.6 y 4.7 |
 
+## Volver atrás sin perder el lugar
+
+Al volver con la flecha ‹, el botón atrás de Android o el del navegador, cada pantalla queda en la posición donde estaba (por ejemplo, la lista del inicio en la tarjeta que se abrió). Una pantalla que se abre de nuevo desde un enlace parte arriba. Las secciones abiertas del inicio ya se recordaban. En `app.js` (pila de pantallas con su posición, junto a `route`).
+
 ## Uso local
 
 ```

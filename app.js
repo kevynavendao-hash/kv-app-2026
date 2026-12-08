@@ -1877,7 +1877,41 @@ $('#ayuda').onclick = () => {
   ayudaDirecta = ruta ? `#/ayuda?s=${seccionAyuda(ruta, grupoDe(base))}&c=${encodeURIComponent(base)}` : '';
   location.hash = ayudaDirecta || '#/ayuda';
 };
-window.addEventListener('hashchange', route);
+// Al volver atrás (flecha ‹, botón atrás de Android o del navegador) cada pantalla queda en la posición donde estaba,
+// así no hay que bajar de nuevo por la lista. Se lleva una pila con las pantallas abiertas y la posición de cada una:
+// si la pantalla nueva ya está en la pila, se vuelve a ella y se recupera su posición; si no, se abre arriba.
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+const rutaDe = (h) => String(h || '').replace(/^#\/?/, '');
+const pila = [{ ruta: rutaDe(location.hash), y: 0 }];
+function navegar(nueva) {
+  const i = pila.map((p) => p.ruta).lastIndexOf(nueva, pila.length - 2);
+  if (pila.length > 1 && i >= 0) { pila.length = i + 1; return pila[i].y; }
+  pila[pila.length - 1].y = window.scrollY;
+  pila.push({ ruta: nueva, y: 0 });
+  if (pila.length > 60) pila.shift();
+  return 0;
+}
+// La pantalla puede tardar un momento en tener su alto completo: se reintenta hasta llegar o hasta que la persona
+// toque la pantalla.
+let cancelarRestaurar = null;
+function restaurar(y) {
+  cancelarRestaurar?.();
+  let n = 0; let t = 0;
+  const parar = () => { clearTimeout(t); cancelarRestaurar = null; ['touchstart', 'wheel', 'keydown'].forEach((ev) => window.removeEventListener(ev, parar)); };
+  ['touchstart', 'wheel', 'keydown'].forEach((ev) => window.addEventListener(ev, parar, { passive: true }));
+  cancelarRestaurar = parar;
+  const ir = () => {
+    window.scrollTo({ top: y, behavior: 'instant' });
+    if (Math.abs(window.scrollY - y) > 2 && n++ < 30) t = setTimeout(ir, 50); else parar();
+  };
+  requestAnimationFrame(() => requestAnimationFrame(ir));
+}
+window.addEventListener('hashchange', () => {
+  const y = navegar(rutaDe(location.hash));
+  if (!y) cancelarRestaurar?.();
+  route();
+  if (y) restaurar(y);
+});
 route();
 
 // Botón atrás de Android: hace lo mismo que la flecha ‹ y, en el inicio, minimiza la app
