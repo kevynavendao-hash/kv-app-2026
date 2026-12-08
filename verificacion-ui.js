@@ -1,5 +1,6 @@
 // Pantallas de los informes de verificación inicial (RIC N°19) y de puesta a tierra (RIC N°06).
 import { TIPOS_INFORME, ESTADOS_ITEM, PLANTILLAS, nuevoInforme, avance, evaluarCircuito, evaluarSPT, calibracionVigente, conclusionSugerida, plantillaDesde, seccionesDesde, MIN_AISLACION, T_DIF_MAX, CAIDA_MAX, aUTM, textoUTM, ensayoAislacionFV, evaluarString, evaluarTiemposFV, difIRVE, DIF_IRVE, VOC_MAX_STRING, DESVIO_VOC } from './verificacion.js';
+import { tensionAlCambiarSistema } from './calc.js';
 import { GUIAS_MEDICION, GUIAS_TIPO } from './guias-medicion.js';
 import { qhMedicionCircuito, qhMedicionString, qhSPT } from './que-hacer.js';
 import { obtenerGPS } from './iviv-ui.js';
@@ -303,7 +304,12 @@ function editor(app, inf, ctx) {
       guardar(); keep(); return;
     }
     if (t.dataset.p && t.type === 'checkbox') { setP(inf, t.dataset.p, t.checked); guardar(); host.querySelector('#sptev').innerHTML = sptHTML(); return; }
-    if (t.dataset.p && t.tagName === 'SELECT') { setP(inf, t.dataset.p, t.value); guardar(); keep(); return; }
+    if (t.dataset.p && t.tagName === 'SELECT') {
+      setP(inf, t.dataset.p, t.value);
+      // Al pasar de monofásico a trifásico (o al revés) la tensión típica cambia con él
+      if (t.dataset.p === 'datos.sistema' && inf.datos) inf.datos.tension = tensionAlCambiarSistema(inf.datos.tension, t.value);
+      guardar(); keep(); return;
+    }
     if (t.id === 'foto' && t.files[0]) {
       msg('Agregando foto…');
       try {

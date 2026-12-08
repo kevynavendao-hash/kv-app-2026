@@ -309,6 +309,10 @@ Al volver con la flecha ‹, el botón atrás de Android o el del navegador, cad
 
 Al cargar un ejemplo, su botón queda marcado (relleno, con ✓ y borde) hasta que se cambia un dato; los otros ejemplos quedan como botón secundario. Aplica al Sondeo eléctrico vertical (terreno de 3 capas y mediciones de la memoria), Nueva instalación (casa, local, restaurante), Fotovoltaica (casa, comercio, parcela sin red), la Memoria de cálculo (taller) y el "Cargar ejemplo" de todas las calculadoras ("✓ Ejemplo cargado"). En el árbol de tableros, con la fuente monofásica el botón Trifásico de cada tablero queda desactivado en vez de no hacer nada. En `ejemplos-ui.js`.
 
+## La tensión sigue al sistema monofásico o trifásico
+
+Al cambiar el selector Sistema entre monofásico y trifásico, la tensión pasa de 220 V a 380 V (o al revés) si tenía el valor típico; si se escribió otra tensión a mano, se respeta. Aplica a todas las calculadoras con campo de tensión (V, U y la tensión medida del motor en terreno) y a los informes de verificación (inicial e IRVE). En Protección contra sobretensiones (DPS) ahora se ingresa la tensión del sistema (220 mono, 380 tri) y la U0 fase-neutro se calcula y se muestra en el resultado; los datos guardados con la U0 anterior se convierten solos. En `app.js`, `calcs-calidad.js`, `calidad.js` y `verificacion-ui.js`.
+
 ## Uso local
 
 ```

@@ -1672,6 +1672,7 @@ function values(calc) {
 function ensureDefaults(calc) {
   state[calc.id] ??= Object.fromEntries(calc.fields.filter((f) => f.def != null).map((f) => [f.id, f.def]));
   const s = state[calc.id];
+  calc.migrar?.(s); // datos guardados con campos de versiones anteriores
   for (const f of calc.fields) if (f.def != null && s[f.id] === undefined) s[f.id] = f.def;
   // Método válido para el tipo de cable
   if ((calc.id === 'conductor' || calc.id === 'cableprot') && !(s.metodo in D.AMPACIDAD[s.tipo])) s.metodo = 'B1';
@@ -1722,7 +1723,7 @@ function view(calc) {
     if (b) {
       raw[b.dataset.id] = b.dataset.val; raw._ej = false;
       // Al pasar de monofásico a trifásico (o al revés) la tensión típica cambia con él
-      if (b.dataset.id === 'sistema') for (const k of ['V', 'U']) if (k in raw) raw[k] = C.tensionAlCambiarSistema(raw[k], b.dataset.val);
+      if (b.dataset.id === 'sistema') for (const k of ['V', 'U', 'Vm']) if (k in raw) raw[k] = C.tensionAlCambiarSistema(raw[k], b.dataset.val);
       rerender(calc); return;
     }
     const g = e.target.closest('button[data-guardar-modelo]');

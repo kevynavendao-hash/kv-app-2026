@@ -53,3 +53,36 @@ test('DPS: tipo, Uc y conexión según esquema', () => {
   assert.equal(Q.dps({ aerea: true }).recom1, true);
   assert.deepEqual(Q.dps({ ascensor: true, tierra80: true }).exigido, ['tierra80', 'ascensor']);
 });
+
+test('DPS: U0 sale de la tensión del sistema (mono 220, tri 380/220)', async () => {
+  const Q = await import('../calidad.js');
+  assert.equal(Q.tensionFaseNeutro(220, false), 220);
+  assert.equal(Q.tensionFaseNeutro(380, true), 220);
+  assert.equal(Q.tensionFaseNeutro(400, true), 230);
+  assert.ok(Math.abs(Q.tensionFaseNeutro(500, true) - 500 / Math.sqrt(3)) < 1e-9);
+  assert.equal(Q.tensionFaseNeutro('', true, '230'), 230);
+  assert.equal(Q.tensionFaseNeutro(null, true), 220);
+});
+
+test('DPS en pantalla: tensión del sistema, U0 en el resultado y datos viejos convertidos', async () => {
+  const { calcsCalidad } = await import('../calcs-calidad.js');
+  const { tensionAlCambiarSistema } = await import('../calc.js');
+  const fmt = (x, d = 0) => Number(x).toFixed(d);
+  const calcs = calcsCalidad({ fmt, ok: () => '', ref: (t) => t });
+  const dps = calcs.find((c) => c.id === 'dps');
+  assert.ok(dps.fields.some((f) => f.id === 'V') && !dps.fields.some((f) => f.id === 'U0'));
+  // El selector cambia 380 ↔ 220 (lo hace app.js con tensionAlCambiarSistema)
+  assert.equal(tensionAlCambiarSistema('380', 'mono'), '220');
+  assert.equal(tensionAlCambiarSistema('220', 'tri'), '380');
+  assert.equal(tensionAlCambiarSistema('400', 'mono'), '400');
+  const base = { esquema: 'TN-S', pararrayos: 'no', aerea: 'no', sensibles: 'no', dEq: 0, ascensor: 'no', t80: 'no' };
+  const tri = dps.calc({ ...base, sistema: 'tri', V: 380 });
+  assert.match(tri, /Tensión fase-neutro U0<\/td><td>220 V \(red de 380 V entre fases\)/);
+  assert.match(tri, /Uc entre fase y tierra<\/td><td>≥ 242 V/);
+  const mono = dps.calc({ ...base, sistema: 'mono', V: 220 });
+  assert.match(mono, /Tensión fase-neutro U0<\/td><td>220 V<\/td>/);
+  const s1 = { sistema: 'tri', U0: '220' }; dps.migrar(s1);
+  assert.deepEqual(s1, { sistema: 'tri', V: '380' });
+  const s2 = { sistema: 'mono', U0: '220' }; dps.migrar(s2);
+  assert.deepEqual(s2, { sistema: 'mono', V: '220' });
+});
