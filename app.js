@@ -41,6 +41,7 @@ import { calcsCompensacion } from './compensacion-ui.js';
 import { rutaPermisos } from './permisos-ui.js';
 import { vistaManual, seccionAyuda } from './manual.js';
 import { vistaSEV } from './sev-ui.js';
+import { botonEjemplo, marcarEjemplo } from './ejemplos-ui.js';
 import { vistaAlumbrado, vistaNormaAplica, vistaEmpalmes, vistaCatastrofe, vistaDeclarar, vistaConexionNB } from './guias-ui.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -1685,7 +1686,7 @@ function view(calc) {
   app.innerHTML = `<form class="calc" autocomplete="off">
       ${calc.nota ? `<p class="note">${calc.nota}</p>` : ''}
       ${calc.fields.map((f) => fieldHTML(f, raw, calc)).join('')}
-      <div class="actions"><button type="button" id="ej">Cargar ejemplo</button><button type="button" id="clr" class="ghost">Limpiar</button></div>
+      <div class="actions">${botonEjemplo('1', 'Cargar ejemplo', !!raw._ej, 'id="ej"', true, 'Ejemplo cargado')}<button type="button" id="clr" class="ghost">Limpiar</button></div>
     </form>
     <section id="res" class="result"></section>
     <div class="actions"><button type="button" id="hguardar" class="ghost" hidden>🕘 Guardar en historial</button></div>
@@ -1695,7 +1696,7 @@ function view(calc) {
     if (e.target.tagName === 'SELECT' || !e.target.name) return;
     const name = e.target.name;
     raw[name] = e.target.value;
-    raw._ej = false;
+    raw._ej = false; marcarEjemplo(form, null);
     // Si se cambia un dato que vino de un modelo, ya no es ese modelo: pasa a "escribir a mano"
     const f = calc.fields.find((x) => x.id === name);
     if (f?.de && raw[f.de]) {

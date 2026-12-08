@@ -8,6 +8,7 @@ import { exportarSvgPng } from './exportar-svg.js';
 import { pestanasInstalacion } from './fv-ui.js';
 import { qhRecintos } from './que-hacer.js';
 import { cotizarInstalacion } from './cotizaciones.js';
+import { botonEjemplo, marcarEjemplo } from './ejemplos-ui.js';
 
 const fmt = (x, d = 2) => (x == null || !Number.isFinite(x) ? '–' : Number(x).toLocaleString('es-CL', { maximumFractionDigits: d }));
 const num = (v) => {
@@ -119,7 +120,7 @@ export function vistaAsistente(app, state, save, setTitle) {
 
     app.innerHTML = `${pestanasInstalacion('consumo')}
       <p class="intro">Responde lo que sepas. Con eso armo una propuesta de circuitos, protecciones, tablero y materiales según los pliegos RIC, y te digo qué datos faltan.</p>
-      <div class="actions ej3"><button type="button" data-ej="casa">Ejemplo casa</button><button type="button" data-ej="local">Ejemplo local</button><button type="button" data-ej="reunion">Ejemplo restaurante</button></div>
+      <div class="actions ej3">${[['casa', 'Ejemplo casa'], ['local', 'Ejemplo local'], ['reunion', 'Ejemplo restaurante']].map(([k, t]) => botonEjemplo(k, t, s._ej === k, `data-ej="${k}"`)).join('')}</div>
       <form class="calc wiz" autocomplete="off">
         <h3>1. Tipo de instalación</h3>
         <label class="field"><span>Tipo de consumidor</span><select data-g="tipo">${Object.entries(TIPOS_INSTALACION).map(([k, v]) => `<option value="${k}" ${s.tipo === k ? 'selected' : ''}>${v.nombre}</option>`).join('')}</select>
@@ -214,7 +215,7 @@ export function vistaAsistente(app, state, save, setTitle) {
         else if (t.dataset.k === 'area' && a > 0 && sup > 0) { x.largo = coma(sup / a); rec.querySelector('[data-k=largo]').value = x.largo; }
         actualizarMinimos(rec, x);
       }
-      s._ej = null; save();
+      s._ej = null; marcarEjemplo(app, null); save();
     });
     form.addEventListener('change', (e) => {
       const t = e.target;
@@ -225,7 +226,7 @@ export function vistaAsistente(app, state, save, setTitle) {
       else if (rec) s.recintos[rec.dataset.i][t.dataset.k] = t.value;
       else if (eq) s.equipos[eq.dataset.e][t.dataset.k] = t.type === 'checkbox' ? t.checked : t.value;
       else return;
-      s._ej = null; save();
+      s._ej = null; marcarEjemplo(app, null); save();
       if (t.tagName === 'SELECT' || t.dataset.canal) keepScroll(render);
     });
     form.addEventListener('click', (e) => {

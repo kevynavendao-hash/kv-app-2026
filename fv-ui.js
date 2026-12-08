@@ -7,6 +7,7 @@ import { unilinealFVRed, unilinealFVAislada } from './unilineal-fv.js';
 import { exportarSvgPng } from './exportar-svg.js';
 import * as QH from './que-hacer.js';
 import { SECCIONES_MM2 } from './calc.js';
+import { botonEjemplo, marcarEjemplo } from './ejemplos-ui.js';
 
 const fmt = (x, d = 2) => (x == null || !Number.isFinite(x) ? '–' : Number(x).toLocaleString('es-CL', { maximumFractionDigits: d }));
 const num = (v) => {
@@ -117,9 +118,9 @@ export function vistaFV(app, state, save, setTitle) {
       <label class="field"><span>Tipo de sistema</span><div class="seg">${[['red', '🔌 Conectado a la red (on-grid)'], ['aislada', '🔋 Aislado (off-grid)']].map(([k, l]) => `<button type="button" data-seg="tipo" data-val="${k}" class="${s.tipo === k ? 'on' : ''}">${l}</button>`).join('')}</div></label>
       ${aislada()
     ? `<p class="intro">Sistema fotovoltaico aislado de la red, con baterías. Con el consumo, la potencia que se usa a la vez y el lugar dimensiono los paneles para el mes de menos sol, el controlador de carga, el banco de baterías y el inversor aislado, con sus protecciones de CC y CA según la ITG RIC N°9.1/2021, y dibujo el diagrama unilineal.</p>
-      <div class="actions ej3"><button type="button" data-ej="aislada">Ejemplo parcela sin red</button></div>`
+      <div class="actions ej3">${botonEjemplo('aislada', 'Ejemplo parcela sin red', s._ej === 'aislada', 'data-ej="aislada"', true)}</div>`
     : `<p class="intro">Sistema fotovoltaico conectado a la red para autoconsumo (net billing). Con el consumo y el lugar dimensiono los paneles, armo los strings para el inversor y te doy los conductores y protecciones de CC y CA según la RGR N°02/2024, lo que pide la SEC para el TE4 y el diagrama unilineal.</p>
-      <div class="actions ej3"><button type="button" data-ej="casa">Ejemplo casa</button><button type="button" data-ej="comercio">Ejemplo comercio</button></div>`}
+      <div class="actions ej3">${[['casa', 'Ejemplo casa'], ['comercio', 'Ejemplo comercio']].map(([k, t]) => botonEjemplo(k, t, s._ej === k, `data-ej="${k}"`)).join('')}</div>`}
       <form class="calc wiz" autocomplete="off">
         <h3>1. Consumo y lugar</h3>
         <div class="g2">
@@ -214,7 +215,7 @@ export function vistaFV(app, state, save, setTitle) {
     form.addEventListener('input', (e) => {
       const t = e.target;
       if (t.type === 'checkbox' || t.tagName === 'SELECT' || !t.dataset.g) return;
-      s[t.dataset.g] = t.value; s._ej = null;
+      s[t.dataset.g] = t.value; s._ej = null; marcarEjemplo(app, null);
       // Si cambia un dato del modelo elegido, ya no es ese modelo: queda "escrito a mano"
       for (const tipo of ['panel', 'inversor']) {
         const k = CLAVE_MODELO[tipo];
@@ -228,10 +229,10 @@ export function vistaFV(app, state, save, setTitle) {
         const tipo = t.dataset.modelo;
         s[CLAVE_MODELO[tipo]] = t.value;
         if (t.value) MF.aplicarModelo(state, tipo, t.value, s);
-        s._ej = null; save(); keepScroll(render); return;
+        s._ej = null; marcarEjemplo(app, null); save(); keepScroll(render); return;
       }
       if (!t.dataset.g) return;
-      s[t.dataset.g] = t.type === 'checkbox' ? t.checked : t.value; s._ej = null; save();
+      s[t.dataset.g] = t.type === 'checkbox' ? t.checked : t.value; s._ej = null; marcarEjemplo(app, null); save();
       if (t.tagName === 'SELECT') keepScroll(render);
     });
     form.addEventListener('click', (e) => {
@@ -255,11 +256,11 @@ export function vistaFV(app, state, save, setTitle) {
       const modelo = MF.buscarModelo(state, 'inversor', s.modeloInv);
       if (antes !== s.sistema && modelo?.fase && modelo.fase !== s.sistema) Object.assign(s, { modeloInv: '', Pac: '', Iac: '', IscMppt: '' }, invTxt(s.sistema === 'tri'));
       else if (antes !== s.sistema && CAMPOS_INV.every((k) => num(s[k]) === num(tipicoAntes[k]))) Object.assign(s, invTxt(s.sistema === 'tri'));
-      s._ej = null; save(); keepScroll(render);
+      s._ej = null; marcarEjemplo(app, null); save(); keepScroll(render);
     });
     // Tipo de sistema (está fuera del formulario)
     app.querySelectorAll('button[data-seg="tipo"]').forEach((b) => {
-      b.onclick = () => { if (s.tipo === b.dataset.val) return; s.tipo = b.dataset.val; s._ej = null; save(); keepScroll(render); if (num(s.kWhMes)) recalc(false); };
+      b.onclick = () => { if (s.tipo === b.dataset.val) return; s.tipo = b.dataset.val; s._ej = null; marcarEjemplo(app, null); save(); keepScroll(render); if (num(s.kWhMes)) recalc(false); };
     });
     app.querySelectorAll('[data-ej]').forEach((b) => {
       b.onclick = () => { state.fv = structuredClone(EJEMPLOS[b.dataset.ej].datos); state.fv._ej = b.dataset.ej; save(); vistaFV(app, state, save, setTitle); setTimeout(() => document.getElementById('calcular')?.click(), 0); };
