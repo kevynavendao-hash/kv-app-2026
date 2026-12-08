@@ -7,6 +7,8 @@ import * as QH from './que-hacer.js';
 import { TIEMPOS_DESPEJE } from './seguridad.js';
 import { montarGuardarFicha } from './ficha-ui.js';
 import * as LL from './llevar.js';
+import * as RU from './memoria-ric-ui.js';
+import { ikTableros } from './memoria-ric.js';
 
 const fmt = (x, d = 2) => (x == null || Number.isNaN(x) || !Number.isFinite(x) ? '–' : Number(x).toLocaleString('es-CL', { maximumFractionDigits: d, minimumFractionDigits: 0 }));
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -16,7 +18,7 @@ const secTxt = (s) => (s == null ? '–' : `${fmt(s)} mm²`);
 
 const RHO = [['0.0225', '0,0225 Ω·mm²/m: cobre en servicio (IEC 60364-5-52)'], ['0.0221', '0,0221 a 90 °C (RV-K, XLPE)'], ['0.0206', '0,0206 a 70 °C (THHN, PVC)'], ['0.018', '0,018 en frío (da menos caída que la real)'], ['0.017241', '0,0172 a 20 °C (IACS)']];
 const FP_OBJ = [['0.93', '0,93 (mínimo exigido)'], ['0.95', '0,95'], ['0.97', '0,97']];
-const abiertos = new Set(['info', 'tab', 't-0', 'res']);
+const abiertos = new Set(['info', 'tipo', 'tab', 't-0', 'res']);
 
 export function vistaMemoria(host, state, save, setTitle) {
   setTitle('Memoria de cálculo');
@@ -39,7 +41,12 @@ export function vistaMemoria(host, state, save, setTitle) {
     const v = String(get(p) ?? '');
     return `<label><span>${label}</span><select data-p="${p}" ${extra}>${opciones.map(([k, l]) => `<option value="${esc(k)}"${v === String(k) ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`;
   };
+  const area = (label, p, ph = '') => `<label class="memo-area"><span>${label}</span><textarea data-p="${p}" rows="3"${ph ? ` placeholder="${esc(ph)}"` : ''}>${esc(get(p))}</textarea></label>`;
   const det = (id, titulo, cuerpo, cls = '') => `<details class="memo-sec ${cls}" data-s="${id}"${abiertos.has(id) ? ' open' : ''}><summary>${titulo}</summary>${cuerpo}</details>`;
+
+  const h = () => ({ m, inp, sel, det, area, esc, fmt, ok });
+  let mas500 = '';
+  const ids500 = () => (ultimo?.tab?.tableros || []).filter((t) => (t.alim.Id || 0) > 500).map((t) => t.id).join(',');
 
   function htmlTablero(t, i) {
     const p = `tableros.${i}`;
@@ -67,6 +74,7 @@ export function vistaMemoria(host, state, save, setTitle) {
       ${sel('Método de instalación (tabla 4.4)', `${p}.metodo`, metodos)}
       <div class="g2 g3c">${inp('Temp. (°C)', `${p}.temp`)}${inp('f. agrup. fa', `${p}.fa`)}${inp('f. terreno fs', `${p}.fs`)}</div>
       <div class="g2">${inp('Ic = factor × In', `${p}.kc`, { ph: '1,25' })}${inp('Disyuntor (A)', `${p}.Id`, { ph: 'automático' })}</div>
+      ${RU.camposTablero(h(), p, t, ultimo?.tab?.tableros.find((x) => x.id === t.id)?.alim.Id || 0)}
       <p class="tref">fa: RIC N°04, 6.2.4 y 6.2.5 (cables juntos en bandeja o ducto). fs: solo enterrados (resistividad térmica del suelo). Factor 1,25 para motores (RIC N°07); 1 si no hay motores. Deja el disyuntor vacío para elegirlo automáticamente.</p>
       ${t.nota ? `<p class="tref">ℹ️ ${esc(t.nota)}</p>` : ''}
       <h4>Circuitos</h4>
@@ -84,12 +92,16 @@ export function vistaMemoria(host, state, save, setTitle) {
     m().info ??= { proyecto: '', cliente: '', direccion: '', autor: '' };
     m().cc ??= M.memoriaVacia().cc; m().bandeja ??= M.memoriaVacia().bandeja; m().tierra ??= M.memoriaVacia().tierra;
     m().canalizaciones ??= [];
+    RU.completar(m()); m().tableros.forEach((t) => { t.barras ??= {}; });
+    ultimo ??= M.calcularMemoria(m()); mas500 = ids500();
     const cc = m().cc; const ti = m().tierra; const malla = (ti.electrodo || 'malla') === 'malla';
     app.innerHTML = `<div class="memo">
       <p class="intro">Memoria de cálculo de proyectos industriales, comerciales y de viviendas: cuadro de cargas, factor de potencia, alimentadores, caída de tensión, cortocircuito, canalizaciones y puesta a tierra. También puedes traer un proyecto desde Nueva instalación.</p>
       <div class="actions"><button type="button" id="mm-ej">Cargar ejemplo: taller</button><button type="button" id="mm-nuevo" class="ghost">Empezar de cero</button></div>
       <p class="note" id="mm-aviso">${m().origen === 'instalacion' ? '📥 Proyecto traído desde Nueva instalación. Si lo cambias allá, vuelve a tocar "Abrir en Memoria de cálculo".' : ''}</p>
-      ${det('info', 'Proyecto', `<div class="g2">${inp('Proyecto', 'info.proyecto', { txt: true })}${inp('Cliente', 'info.cliente', { txt: true })}${inp('Dirección', 'info.direccion', { txt: true })}${inp('Proyectista', 'info.autor', { txt: true })}</div>`)}
+      ${det('info', 'Proyecto', `<div class="g2">${inp('Proyecto', 'info.proyecto', { txt: true })}${inp('Propietario o cliente', 'info.cliente', { txt: true })}${inp('RUT del propietario', 'info.rutCliente', { txt: true })}${inp('Dirección', 'info.direccion', { txt: true })}${inp('Proyectista', 'info.autor', { txt: true })}${inp('Licencia SEC (clase)', 'info.licencia', { txt: true, ph: 'A, B, C o D' })}${inp('RUT del proyectista', 'info.rutAutor', { txt: true })}</div>`)}
+      ${RU.htmlTipo(h())}
+      ${RU.htmlDescripcion(h())}
       ${det('datos', '1. Datos generales', `<div class="g2">${inp('Tensión entre fases (V)', 'datos.V')}${inp('Tensión fase-neutro (V)', 'datos.Vf')}${inp('Frecuencia (Hz)', 'datos.f')}${sel('FP a lograr', 'datos.fpObj', FP_OBJ)}</div>
         <div class="g2">${sel('Resistividad del cobre para caída de tensión', 'datos.rho', RHO)}${inp('Reactancia de los cables x (mΩ/m)', 'datos.x', { ph: '0,08' })}</div>
         <p class="tref">La caída se calcula con ΔV = k · I · L · (ρ / S · cos φ + x · sen φ) (IEC 60364-5-52, anexo G), con el cos φ de cada circuito y de cada alimentador. ρ = 0,0225 es el cobre a su temperatura de servicio (1,25 veces el valor a 20 °C).</p>
@@ -109,6 +121,7 @@ export function vistaMemoria(host, state, save, setTitle) {
           <div class="g2 g3c">${inp('L (m)', `cc.tramos.${j}.L`)}${inp('S (mm²)', `cc.tramos.${j}.S`)}${inp('x (mΩ/m)', `cc.tramos.${j}.x`)}</div></div>`).join('')}
         <button type="button" class="add" data-add="cc.tramos">+ Tramo de cable</button>
         <div class="result memo-r" id="r-cc"></div>`)}
+      ${det('sel', 'Selectividad de protecciones', `<div class="result memo-r" id="r-sel"></div>${area('Nota (opcional)', 'selectividadNota', 'Selectividad entre la protección general y los circuitos, ajustes, tablas del fabricante')}`)}
       ${det('bd', '5. Canalizaciones y bandeja', `<h4>Canalizaciones</h4>
         ${(m().canalizaciones || []).map((c, j) => `<div class="item"><div class="rec-h"><input data-p="canalizaciones.${j}.nombre" value="${esc(c.nombre)}" placeholder="Tramo o circuito" autocomplete="off"><button type="button" class="del" data-del="canalizaciones.${j}" aria-label="Quitar">✕</button></div>
           <div class="g2">${inp('Conductores', `canalizaciones.${j}.conductor`, { txt: true })}${inp('Ducto o bandeja', `canalizaciones.${j}.ducto`, { txt: true })}${inp('Largo (m)', `canalizaciones.${j}.largo`)}${inp('Tipo', `canalizaciones.${j}.tipo`, { txt: true })}</div></div>`).join('')}
@@ -120,12 +133,15 @@ export function vistaMemoria(host, state, save, setTitle) {
           <div class="g2">${inp('Diámetro exterior (mm)', `bandeja.cables.${j}.D`)}${inp('Cantidad', `bandeja.cables.${j}.n`)}</div></div>`).join('')}
         <button type="button" class="add" data-add="bandeja.cables">+ Cable</button>
         <div class="result memo-r" id="r-bd"></div>`)}
+      ${RU.htmlDistancias(h())}
+      ${RU.htmlIluminacion(h())}
       ${det('ti', '6. Puesta a tierra', `${sel('Electrodo', 'tierra.electrodo', Object.entries(M.ELECTRODOS), 'data-re')}
         <label class="chk"><input type="checkbox" data-p="tierra.subestacion" ${ti.subestacion ? 'checked' : ''}> La instalación tiene subestación propia (exige 5 Ω, RIC N°06, 6.7.3)</label>
         <label class="chk"><input type="checkbox" data-p="tierra.cond62" ${ti.cond62 ? 'checked' : ''}> Esquema TN-S (neutralización) que cumple el punto 6.2 del RIC N°06: tierra de servicio hasta 80 Ω</label>
         <p class="min">6.2.1: hasta 10 kW, general omnipolar, alimentadores con diferencial de 300 mA y todos los circuitos con 30 mA. 6.2.2: disyuntor omnipolar y protección contra sobretensiones permanentes (UNE-EN 50550) y transitorias (IEC 61643-11) en todos los tableros.</p>
-        <h4>Mediciones Schlumberger${malla ? '' : ' (opcional)'}</h4>
-        ${(ti.med || []).map((f, j) => `<div class="memo-fila">${inp(j ? '' : 'n', `tierra.med.${j}.n`)}${inp(j ? '' : 'a (m)', `tierra.med.${j}.a`)}${inp(j ? '' : 'R (Ω)', `tierra.med.${j}.R`)}<button type="button" class="del" data-del="tierra.med.${j}" aria-label="Quitar">✕</button></div>`).join('')}
+        <h4>Medición de resistividad${malla ? '' : ' (opcional)'}</h4>
+        ${RU.camposMedicion(h())}
+        ${(ti.med || []).map((f, j) => `<div class="memo-fila">${ti.metodo === 'wenner' ? '' : inp(j ? '' : 'n', `tierra.med.${j}.n`)}${inp(j ? '' : 'a (m)', `tierra.med.${j}.a`)}${inp(j ? '' : 'R (Ω)', `tierra.med.${j}.R`)}<button type="button" class="del" data-del="tierra.med.${j}" aria-label="Quitar">✕</button></div>`).join('')}
         <button type="button" class="add" data-add="tierra.med">+ Medición</button>
         ${malla ? `<h4>Capas del terreno (de la curva patrón)</h4>
         <p class="tref">Espesor y resistividad de cada capa. La última es de espesor infinito; escribe ∞ si su resistividad es infinita. Puedes obtenerlas con <a href="#/sev">Sondeo eléctrico vertical (SEV)</a>, que ajusta las curvas y las trae aquí.</p>
@@ -142,7 +158,10 @@ export function vistaMemoria(host, state, save, setTitle) {
         <div class="g2">${inp('Resistividad del terreno ρ (Ω·m)', 'tierra.rhoManual', { ph: 'medida o tabla 6.2' })}${ti.electrodo === 'placa' ? inp('Perímetro de la placa (m)', 'tierra.Pe') : inp('Largo L (m)', 'tierra.Le')}
           ${sel('Tensión de seguridad VS', 'tierra.VS', [['50', '50 V (seco)'], ['24', '24 V (húmedo)']])}${inp('I0 de la protección (A)', 'tierra.I0', { ph: 'ej. 0,03' })}</div>
         <p class="tref">Usa la resistividad medida (Wenner o Schlumberger a una separación parecida al largo del electrodo) o un valor de la tabla 6.2. Con diferencial, I0 es su sensibilidad.</p>`}
+        ${RU.camposTierra(h())}
         <div class="result memo-r" id="r-ti"></div>`)}
+      ${RU.htmlEspeciales(h())}
+      ${RU.htmlEspecificaciones(h())}
       ${det('res', 'Resumen y PDF', `<div class="result memo-r" id="r-res"></div>
         <div id="mm-llevar"></div>
         <p class="aviso-ref">⚠️ Antes de generar el PDF, revisa los datos y resultados: la app puede tener errores y el documento lo firmas tú.</p>
@@ -186,6 +205,7 @@ export function vistaMemoria(host, state, save, setTitle) {
         <tr><td>Caída del alimentador</td><td>${fmt(a.pct, 2)} %</td></tr>
         <tr><td>Caída acumulada hasta el tablero</td><td>${fmt(t.pctAcum, 2)} % ${ok(t.cumple3, `≤ ${t.limAlim} %`, `> ${t.limAlim} %`)}</td></tr>
       </table>
+      ${RU.resTablero(ultimo, t, ikTableros(ultimo), fmt, ok)}
       ${avisos.map((x) => `<p class="warn-s">⚠️ ${x}</p>`).join('')}
       ${!t.cumple3 ? QH.caja({
     que: `la caída acumulada desde el empalme hasta este tablero es ${fmt(t.pctAcum, 2)} % y el máximo para alimentadores y subalimentadores es ${t.limAlim} %${t.limAlim === 2 ? ' (RIC N°14)' : ''}. ${t.pctAcum - a.pct >= t.limAlim - 1e-9 ? 'Los tramos de aguas arriba ya llegan al límite, así que este alimentador no lo puede arreglar solo.' : ''}`,
@@ -354,10 +374,7 @@ export function vistaMemoria(host, state, save, setTitle) {
   function htmlRes() {
     const { tab, cc, bd, ti } = ultimo;
     if (!tab.tableros.length) return '';
-    const ex = M.exigenciasRIC18({ kW: tab.Pinst / 1000, ...(m().exigencias || {}) });
-    const exHTML = ex.memoria
-      ? `<p class="warn-s">📋 Memoria explicativa obligatoria: ${ex.motivos.map((x) => `${x.texto[0].toLowerCase()}${x.texto.slice(1)} (${x.ref})`).join('; ')}. Incluye el informe de imágenes (6.4.1).${ex.adicionales ? ' Sobre 20 kW o en media tensión agrega estudio de selectividad (<a href="#/selectividad">Selectividad de protecciones</a>), cálculos de iluminación y diseño de la puesta a tierra con la medición de resistividad (6.2.3.2.8).' : ''}</p>`
-      : `<p class="note">📋 Con ${fmt(ex.kW, 1)} kW la memoria explicativa no es obligatoria, salvo edificios, locales de reunión de personas, ambientes explosivos o empalme en media tensión (RIC N°18, 6.2.1).</p>`;
+    const exHTML = RU.htmlContenido(m(), ultimo, fmt).split('<table')[0];
     return `${exHTML}<table class="grid memo-t"><tr><th>Tablero</th><th>Disyuntor</th><th>Sección</th><th>ΔV acum.</th></tr>
       ${tab.tableros.map((t) => `<tr><td>${'· '.repeat(t.nivel)}${esc(t.nombre)}</td><td>${t.alim.Id ?? '–'} A</td><td>${secTxt(t.alim.S)}</td><td>${fmt(t.pctAcum, 2)} %${t.cumple3 ? '' : ' ⚠️'}</td></tr>`).join('')}</table>
       <table class="kv">
@@ -380,7 +397,10 @@ export function vistaMemoria(host, state, save, setTitle) {
       if (el) el.innerHTML = htmlTabRes(t);
     });
     const put = (id, html) => { const el = app.querySelector(id); if (el) el.innerHTML = html; };
-    put('#r-fp', htmlFP()); put('#r-cc', htmlCC() + htmlArco()); put('#r-bd', htmlBD()); put('#r-ti', htmlTI()); put('#r-res', htmlRes()); put('#mm-llevar', htmlLlevar());
+    if (ids500() !== mas500) { render(); return; }
+    const ik = ikTableros(ultimo);
+    put('#r-ric', RU.htmlContenido(m(), ultimo, fmt)); put('#r-sel', RU.htmlSelectividad(ultimo, ik, fmt)); put('#r-il', RU.resIluminacion(m(), fmt, ok)); put('#r-cub', RU.resCubicacion(m(), ultimo, fmt));
+    put('#r-fp', htmlFP()); put('#r-cc', htmlCC() + htmlArco()); put('#r-bd', htmlBD()); put('#r-ti', htmlTI() + RU.resRPT(m(), fmt, ok)); put('#r-res', htmlRes()); put('#mm-llevar', htmlLlevar());
     // Nombres de tableros en títulos y listas
     m().tableros.forEach((t, i) => {
       const s = app.querySelector(`[data-tn="${i}"]`); if (s) s.textContent = t.nombre || 'Tablero';
@@ -397,6 +417,7 @@ export function vistaMemoria(host, state, save, setTitle) {
     'tierra.med': () => { const l = m().tierra.med; const a = l[l.length - 1]; return { id: nuevoId(), n: '', a: a?.a || '1', R: '' }; },
     'tierra.capas': () => ({ id: nuevoId(), E: '', rho: '' }),
     canalizaciones: () => ({ id: nuevoId(), nombre: '', conductor: '', ducto: '', largo: '', tipo: '' }),
+    ...RU.NUEVOS(nuevoId),
   };
 
   app.oninput = (e) => {
@@ -408,7 +429,7 @@ export function vistaMemoria(host, state, save, setTitle) {
   app.onchange = (e) => {
     const p = e.target.dataset?.p;
     if (!p) return;
-    if (e.target.type === 'checkbox') { set(p, e.target.checked); actualizar(); return; }
+    if (e.target.type === 'checkbox') { set(p, e.target.checked); if (e.target.hasAttribute('data-re')) render(); else actualizar(); return; }
     if (e.target.tagName !== 'SELECT') return;
     set(p, e.target.value);
     if (e.target.hasAttribute('data-re')) {

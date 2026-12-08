@@ -51,7 +51,21 @@ Para proyectos industriales y comerciales. Se arma por tableros (cada uno indica
 
 Para viviendas y locales, *Nueva instalación › Abrir en Memoria de cálculo* trae el proyecto: circuitos con su largo (del plano o el típico) y sección, factor de demanda de la tabla 3.1, protección general, alimentador, canalizaciones y una barra de tierra. Sin motores el alimentador usa Ic = In y no se considera banco de condensadores si el FP cumple 0,93. El cortocircuito se calcula desde la Ik del empalme que informa la distribuidora (monofásico con ida y vuelta), y la tierra con barra, placa o conductor horizontal (tabla 6.4) además de la malla.
 
-Trae un ejemplo con los datos de un taller metalmecánico y genera la memoria en PDF. Lógica en `memoria.js`, interfaz en `memoria-ui.js`, PDF en `pdf-memoria.js`.
+**Contenido según el tipo de instalación (RIC N°18, 6.2).** Se elige el tipo (vivienda, edificio o conjunto habitacional, comercio u oficinas, industria, local de reunión de personas, recinto asistencial o ambiente explosivo) y los sistemas que tiene (empalme en MT o subestación, emergencia, autogeneración en paralelo, fotovoltaica, carga de vehículos eléctricos). Con eso la app muestra la lista de lo que debe traer la memoria, marca lo que ya está y lo que falta, y el PDF agrega:
+
+- **Descripción de la obra** (6.2.2): finalidad, ubicación con coordenadas (6.3.5), funcionamiento y criterios de diseño con los pliegos que aplican.
+- **Sistema de alimentación** (6.2.3.1): distribuidora, empalme, potencia declarada, esquema de tierra y cortocircuito en el punto de suministro.
+- **Cortocircuito en cada tablero y poder de corte** (6.2.3.2.7): a la impedancia de entrada se suma la de cada alimentador (ρ = 0,018, Ik máxima); el poder de corte proyectado se compara con la Ik.
+- **Selectividad** entre la protección general de cada tablero y la del tablero que lo alimenta, hasta la Ik del tablero (6.2.3.2.8.1, sobre 20 kW o en MT).
+- **Esfuerzos en barras** de tableros sobre 500 A (RIC N°02, 6.2.8; IEC 60865-1 simplificado).
+- **Distancias de seguridad** (6.2.3.2.6) que aplican según el tipo: espacios de trabajo (RIC N°02, tabla 2.1), altura de mandos, gas, ductos subterráneos, cruces, escalerillas, baños, recinto de empalmes, zonas clasificadas y subestación (RIC N°13).
+- **Iluminación** por recinto con el método de los lúmenes y los niveles del RIC N°10 (6.2.3.2.8.2).
+- **Puesta a tierra completa** (6.2.3.2.8.3): fecha, método (Schlumberger o Wenner) e instrumento de la medición de resistividad, curva patrón, capas, resistividad equivalente, diseño, y la resistencia medida por caída de potencial con su curva y la meseta al 61,8 % (RIC N°06, anexo 6.3), más la descripción del sistema (6.2.4.3).
+- **Emergencia y sistemas especiales:** fuente, grupo de consumos, transferencia, grupo electrógeno con combustible para 120 min (RIC N°08), listado de circuitos con su emergencia en recintos asistenciales (RIC N°11, 3.4.5), protecciones de autogeneración (RIC N°09, 6.2), fotovoltaica, puntos de carga (RIC N°15, 12.5) y clasificación de áreas (RIC N°12).
+- **Especificaciones técnicas** (6.2.4): tableros, protecciones, poder de corte y alimentadores, otros componentes con su norma o certificado, recinto de empalmes y shaft en edificios (6.2.4.4), RIC N°14 y lista de láminas (6.3.8).
+- **Cubicación de materiales** (6.2.5) calculada desde la memoria más los ítems que se agreguen, la lista de verificación del contenido con los documentos que se adjuntan (planos, informe de verificación inicial e informe de imágenes) y la firma del proyectista.
+
+Trae un ejemplo con los datos de un taller metalmecánico y genera la memoria en PDF. Lógica en `memoria.js` y `memoria-ric.js`, interfaz en `memoria-ui.js` y `memoria-ric-ui.js`, PDF en `pdf-memoria.js` y `pdf-memoria-ric.js`.
 
 ## Esquemas de comandos de motores
 

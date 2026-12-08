@@ -1,7 +1,9 @@
 // PDF de la memoria de cálculo con jsPDF (vendor/jspdf.umd.min.js, licencia MIT).
 import { cargarJsPDF } from './pdf-cotizacion.js';
 import { METODOS } from './data.js';
-import { ELECTRODOS } from './memoria.js';
+import { ELECTRODOS, medicionesDe } from './memoria.js';
+import * as RIC from './pdf-memoria-ric.js';
+import { ikTableros } from './memoria-ric.js';
 import * as SEV from './sev.js';
 import { graficoSEV } from './pdf-sev.js';
 
@@ -27,7 +29,9 @@ export async function generarPDFMemoria(m, r) {
   const espacio = (h) => { if (y + h > H - 16) nueva(); };
   const texto = (s, x, yy, o) => doc.text(Array.isArray(s) ? s.map(t) : t(s), x, yy, o);
 
-  const h1 = (s) => { espacio(14); y += 3; doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(...AZUL); texto(s, M, y); y += 2; doc.setDrawColor(...AZUL); doc.setLineWidth(0.4); doc.line(M, y, W - M, y); y += 5; doc.setTextColor(30); };
+  let num = 0;
+  const h1n = (s) => { espacio(14); y += 3; doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(...AZUL); texto(s, M, y); y += 2; doc.setDrawColor(...AZUL); doc.setLineWidth(0.4); doc.line(M, y, W - M, y); y += 5; doc.setTextColor(30); };
+  const h1 = (s) => h1n(`${++num}. ${s.replace(/^\d+\.\s*/, '')}`);
   const h2 = (s) => { espacio(10); doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(30); texto(s, M, y); y += 5; };
   const p = (s, o = {}) => {
     doc.setFont('helvetica', o.bold ? 'bold' : o.mono ? 'courier' : 'normal'); doc.setFontSize(o.size || 9); doc.setTextColor(o.gris ? 100 : 30);
@@ -40,7 +44,12 @@ export async function generarPDFMemoria(m, r) {
     for (const [k, v] of filas) {
       espacio(5);
       doc.setFont('helvetica', 'normal'); doc.setTextColor(60); texto(k, M, y);
-      doc.setFont('helvetica', 'bold'); doc.setTextColor(30); texto(v, W - M, y, { align: 'right' });
+      const wk = doc.getTextWidth(t(k));
+      doc.setFont('helvetica', 'bold'); doc.setTextColor(30);
+      // Si nombre y valor no caben en una línea, el valor sigue debajo, alineado a la derecha
+      if (wk + doc.getTextWidth(t(v)) > ANCHO - 4) {
+        for (const l of doc.splitTextToSize(t(v), ANCHO * 0.75)) { y += 4.2; espacio(5); doc.text(l, W - M, y, { align: 'right' }); }
+      } else texto(v, W - M, y, { align: 'right' });
       doc.setDrawColor(...LINEA); doc.setLineWidth(0.1); doc.line(M, y + 1.5, W - M, y + 1.5);
       y += 5.2;
     }
@@ -86,22 +95,12 @@ export async function generarPDFMemoria(m, r) {
   doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.setTextColor(...AZUL);
   texto('MEMORIA DE CÁLCULO', M, y + 4); y += 11;
   doc.setFontSize(11); doc.setTextColor(30); texto(info.proyecto || 'Proyecto eléctrico', M, y); y += 7;
-  kv([
-    ...(info.cliente ? [['Cliente', info.cliente]] : []),
-    ...(info.direccion ? [['Dirección', info.direccion]] : []),
-    ...(info.autor ? [['Proyectista', info.autor]] : []),
-    ['Fecha', new Date().toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' })],
-  ]);
-
-  // ---------- 1. Datos ----------
-  h1('1. Datos generales');
-  kv([
-    ['Tensión entre fases / fase-neutro', `${fmt(d.V, 0)} V / ${fmt(d.Vf, 0)} V`],
-    ['Frecuencia', `${fmt(d.f, 0)} Hz`],
-    ['Factor de potencia a lograr', fmt(d.fpObj)],
-    ['Resistividad del cobre (caída de tensión)', `${fmt(d.rho, 4)} ohm·mm²/m`],
-    ['Reactancia de los cables', `${fmt(d.x, 3)} mohm/m`],
-  ]);
+  // Ayudantes para las secciones del RIC N°18 (pdf-memoria-ric.js)
+  const c = { doc, M, W, H, ANCHO, h1, h2, p, kv, tabla, fmt, espacio, texto, getY: () => y, setY: (v) => { y = v; } };
+  const ik = ikTableros(r);
+  RIC.portada(c, m);
+  RIC.descripcion(c, m, r);
+  RIC.suministro(c, m, r);
 
   // ---------- 2. Cuadro de cargas ----------
   h1('2. Cuadro de cargas');
@@ -183,6 +182,10 @@ export async function generarPDFMemoria(m, r) {
     tabla(['Punto', 'cal/cm2', 'Limite de arco', 'Ropa minima'], r.arco.map((q) => [q.nombre, fmt(q.E, 2), q.AFB >= 1000 ? `${fmt(q.AFB / 1000, 2)} m` : `${fmt(q.AFB, 0)} mm`, q.rating ? `${q.rating} cal/cm2` : q.nivel === 0 ? 'Sin arc rating' : 'Desenergizar']), [0.46, 0.14, 0.2, 0.2]);
   }
 
+  RIC.poderCorte(c, m, r, ik);
+  RIC.selectividad(c, m, r, ik);
+  RIC.barras(c, m, r, ik);
+
   // ---------- 6. Canalizaciones y bandeja ----------
   const canal = (m.canalizaciones || []).filter((x) => x.nombre || x.conductor || x.ducto);
   if (canal.length || r.bd) h1('6. Canalizaciones');
@@ -203,16 +206,23 @@ export async function generarPDFMemoria(m, r) {
     ]);
   }
 
+  RIC.distancias(c, m);
+  RIC.iluminacion(c, m);
+
   // ---------- 7. Puesta a tierra ----------
   const ti = r.ti;
   if (ti.med.length || ti.by || ti.R != null) {
     h1(ti.electrodo === 'malla' ? '7. Malla de puesta a tierra' : '7. Puesta a tierra');
     if (ti.med.length) {
-      h2('Mediciones Schlumberger: ρa = π · n · (n + 1) · a · R');
-      tabla(['n', 'L m', 'a m', 'R ohm', 'ρa ohm·m'], ti.med.map((x) => [fmt(x.n), fmt(x.L), fmt(x.a), fmt(x.R, 3), fmt(x.rho, 0)]), [0.2, 0.2, 0.2, 0.2, 0.2]);
+      const wenner = m.tierra?.metodo === 'wenner';
+      h2(wenner ? 'Mediciones de resistividad (Wenner): ρa = 2π · a · R' : 'Mediciones de resistividad (Schlumberger): ρa = π · n · (n + 1) · a · R');
+      RIC.registroResistividad(c, m);
+      if (wenner) tabla(['a m', 'R ohm', 'ρa ohm·m'], ti.med.map((x) => [fmt(x.a), fmt(x.R, 3), fmt(x.rho, 0)]), [0.34, 0.33, 0.33]);
+      else tabla(['n', 'L m', 'a m', 'R ohm', 'ρa ohm·m'], ti.med.map((x) => [fmt(x.n), fmt(x.L), fmt(x.a), fmt(x.R, 3), fmt(x.rho, 0)]), [0.2, 0.2, 0.2, 0.2, 0.2]);
       // Sondeo eléctrico vertical: curva bilogarítmica, modelo de capas y curva patrón que corresponde
-      const sev = SEV.sevDesdeMemoria(m.tierra);
+      const sev = SEV.sevDesdeMemoria({ ...m.tierra, med: medicionesDe(m.tierra) });
       if (sev.datos.length >= 2) {
+        espacio(150); // el gráfico usa la y de este momento: se deja el espacio antes del título
         h2('Curva de resistividad aparente (sondeo eléctrico vertical)');
         const Ls = sev.datos.map((d) => d.L); const a0 = Math.min(...Ls) / 1.5; const a1 = Math.max(...Ls) * 1.5;
         const ss = Array.from({ length: 70 }, (_, i) => a0 * (a1 / a0) ** (i / 69));
@@ -291,6 +301,17 @@ export async function generarPDFMemoria(m, r) {
       p('Es una estimación; la resistencia se debe medir al poner en servicio la instalación.', { gris: true, size: 8 });
     }
   }
+
+  if (ti.med.length || ti.by || ti.R != null) {
+    RIC.medicionRPT(c, m);
+    RIC.descripcionPT(c, m, r);
+  }
+
+  RIC.sistemasEspeciales(c, m, r);
+  RIC.especificaciones(c, m, r, ik);
+  RIC.cubicacion(c, m, r);
+  RIC.verificacion(c, m, r);
+  RIC.firma(c, m);
 
   // ---------- Pie de página ----------
   const paginas = doc.getNumberOfPages();
