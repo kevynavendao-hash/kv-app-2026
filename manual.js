@@ -15,7 +15,7 @@ const tip = (t) => `<p class="man-tip">💡 ${t}</p>`;
 export const GRUPOS_MANUAL = [
   { titulo: 'Para empezar', ids: ['primeros-pasos', 'novedades', 'ajustes', 'respaldo', 'suscripcion'] },
   { titulo: 'Paso a paso', ids: ['flujo-obra', 'pdf'] },
-  { titulo: 'Proyectar', ids: ['instalacion', 'plano', 'instalacion-fv', 'arbol-tableros', 'memoria'] },
+  { titulo: 'Proyectar', ids: ['paso-a-paso', 'instalacion', 'plano', 'instalacion-fv', 'arbol-tableros', 'memoria'] },
   { titulo: 'Calcular y consultar', ids: ['calculadoras', 'selectividad', 'sev', 'paso-contacto', 'grupo-electrogeno', 'iluminacion-emergencia', 'calidad', 'ric14', 'circuitos', 'historial', 'motores', 'automatizacion', 'normativa'] },
   { titulo: 'En terreno y ante la SEC', ids: ['terreno', 'seguridad', 'informes', 'iviv', 'tramites'] },
   { titulo: 'Mi negocio', ids: ['negocio', 'cotizaciones', 'bodega', 'compras', 'cobros', 'clientes', 'partidas'] },
@@ -45,10 +45,16 @@ export const MANUAL = [
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.52)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.53)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
-    <h3>Nuevo en la versión 1.52</h3>
+    <h3>Nuevo en la versión 1.53</h3>
     ${lista([
+      `<b>Proyecto paso a paso:</b> diseña la instalación en orden, desde el suministro hasta el PDF: suministro y cortocircuito de la distribuidora, cuadro de cargas, alimentadores y caída, factor de potencia, cortocircuito por tablero, protecciones y selectividad, puesta a tierra y el resto de la memoria. Cada paso usa lo calculado en los anteriores, muestra su unilineal, curvas o malla en 2D y 3D, y llena su sección de la memoria. Si cambias algo antes, los pasos siguientes quedan marcados 🔁 para revisar. Ver ${ver('paso-a-paso', 'Proyecto paso a paso')}.`,
+      `<b>Revisión de cada protección:</b> Ib ≤ In ≤ Iz con el cable, poder de corte frente a la Ik máxima de su barra y tiempo de apertura con la Ik mínima al final de cada alimentador y circuito (0,4 s o 5 s, IEC 60364-4-41). Ver ${ver('paso-a-paso', 'Proyecto paso a paso')}.`,
+      `<b>Usar con el proyecto:</b> Caída de tensión, Cortocircuito en un punto y Selectividad traen un tablero, un circuito o un par de tableros del proyecto, y desde Caída de tensión puedes agregar un circuito nuevo a un tablero (ampliaciones). Ver ${ver('paso-a-paso', 'Proyecto paso a paso')}.`,
+      `<b>Nuevo ejemplo completo:</b> un local comercial con empalme en baja tensión que pasa todos los pasos. Ver ${ver('paso-a-paso', 'Proyecto paso a paso')}.`,
+      `<b>Selectividad en la memoria con caja moldeada:</b> corregido el disparo magnético Im, que se tomaba como múltiplo de In y dejaba la curva muy a la derecha. Ver ${ver('memoria', 'Memoria de cálculo')}.`,
+      `<b>Simbología IEC en los esquemas de comandos:</b> los circuitos de fuerza y de mando se dibujan con los símbolos IEC 60617 y la numeración de bornes de cada polo y contacto, y las tablas de símbolos traen los de fuerza con su letra de identificación. Ver ${ver('motores', 'Motores y transformadores')}.`,
       `<b>Una sola malla de tierra por proyecto:</b> el largo, el ancho, la profundidad, la retícula, el conductor y las barras son los mismos en el SEV, en Tensiones de paso y contacto y en la memoria de cálculo. Si cambias una medida en cualquiera, las otras la toman y la ρ equivalente y la resistencia se recalculan. Los ejemplos usan su propia malla y no la cambian. Ver ${ver('paso-contacto', 'Tensiones de paso y contacto')}.`,
       `<b>¿La malla sirve?</b> Tensiones de paso y contacto dice de entrada si la malla cumple, con el contacto, el paso y la resistencia frente a sus límites, y el SEV muestra con qué malla calculó la ρ equivalente y su resistencia por Schwarz frente a 20 Ω y 5 Ω. Ver ${ver('sev', 'SEV')}.`,
     ])}
@@ -235,6 +241,36 @@ export const MANUAL = [
       `Para el informe de ensayos del punto 24 usa ${ver('informes', 'Informes de verificación')}.`,
     ])}
     ${ir('instalacion-fv', 'Abrir Nueva instalación FV')}`,
+  },
+  {
+    id: 'paso-a-paso', icon: '🪜', titulo: 'Proyecto paso a paso', rutas: ['paso-a-paso'],
+    html: `<p>Diseña la instalación en el orden en que se calcula, desde el primer dato hasta la memoria firmada. Es la misma memoria de la pantalla ${ver('memoria', 'Memoria de cálculo')}, mostrada de a un paso: lo que escribes en una se ve en la otra.</p>
+    ${pasos([
+      '<b>Proyecto y suministro:</b> tipo de instalación, descripción, distribuidora y empalme, tensiones y el <b>cortocircuito que informa la distribuidora</b> en el empalme (o la red de MT y el transformador propio).',
+      '<b>Cuadro de cargas:</b> tableros, desde dónde se alimenta cada uno, factor de demanda y circuitos. Sale la potencia y la corriente de cada tablero.',
+      '<b>Alimentadores, conductores y caída:</b> con esa corriente se elige el disyuntor y la sección (tabla 4.4 del RIC N°04 con sus factores) y se revisa la caída acumulada: 3 % hasta cada tablero y 5 % al final de cada circuito. Escribe el largo y la sección de cada circuito.',
+      '<b>Factor de potencia:</b> mínimo 0,93 y el banco de condensadores si hace falta.',
+      '<b>Cortocircuito:</b> IEC 60909 en la barra de cada tablero: Ik máxima (para el poder de corte) e Ik mínima fase-neutro (para que la protección abra a tiempo). Si falta, la app propone poner el alimentador del tablero general como tramo.',
+      '<b>Protecciones y selectividad:</b> por tablero y circuito revisa Ib ≤ In ≤ Iz, el poder de corte y el tiempo de apertura con la Ik mínima (0,4 s en circuitos finales hasta 32 A y 5 s en alimentadores, IEC 60364-4-41). Muestra las curvas tiempo-corriente de cada par de tableros.',
+      '<b>Puesta a tierra:</b> mediciones, capas del SEV, malla (con su vista en 2D y 3D), conductor, resistencia y paso y contacto. La malla es la misma del SEV y de Tensiones de paso y contacto.',
+      '<b>Resto de la memoria y PDF:</b> distancias, iluminación, emergencia, especificaciones, láminas, cubicación, resumen y PDF.',
+    ])}
+    <h3>Cómo se sabe si un paso está listo</h3>
+    ${lista([
+      '✅ guardado en la memoria y al día; 🟦 completo, falta tocar «Guardar en la memoria»; ⚠️ falta contenido que exige el RIC N°18; ❌ algo calculado no cumple (dice qué y dónde).',
+      '🔁 <b>Revisar:</b> guardaste el paso, pero después cambiaste un dato de un paso anterior y sus resultados cambiaron. Revísalo y vuelve a guardarlo.',
+      'Arriba de cada paso, «Datos que vienen de los pasos anteriores» muestra lo que usa: tensión, demanda e In, largo y sección de cada alimentador, Ik de cada barra.',
+    ])}
+    <h3>Ejemplos</h3>
+    <p><b>Ver con ejemplo: local comercial</b> carga un proyecto completo con empalme en baja tensión (Ik de 5 kA de la distribuidora) que pasa todos los pasos. <b>Ver con ejemplo: taller</b> carga la memoria del taller con transformador propio, que muestra observaciones reales (por ejemplo, una caja moldeada que no abre a tiempo y cómo ajustar su Im).</p>
+    <h3>Cálculos sueltos y ampliaciones</h3>
+    <p>Las calculadoras se siguen usando solas. En Caída de tensión, Cortocircuito en un punto y Selectividad aparece <b>📂 Usar con el proyecto</b>:</p>
+    ${lista([
+      '<b>📥 Traer:</b> llena la calculadora con un tablero, un circuito o un par de tableros del proyecto. En Cortocircuito usa las impedancias de la barra, así da la misma Ik máxima y mínima que el paso a paso.',
+      '<b>➕ Agregar al proyecto</b> (en Caída de tensión): agrega el circuito calculado a un tablero, con su potencia (V · I · FP), largo y sección, y abre el paso a paso para revisar el alimentador, el cortocircuito y las protecciones de aguas arriba.',
+    ])}
+    ${tip('Los resultados son referenciales: las curvas de las protecciones son las típicas de IEC 60898-1 e IEC 60947-2. Confírmalas con las del fabricante antes de firmar.')}
+    ${ir('paso-a-paso', 'Abrir Proyecto paso a paso')}`,
   },
   {
     id: 'memoria', icon: '📐', titulo: 'Memoria de cálculo', rutas: ['memoria'],

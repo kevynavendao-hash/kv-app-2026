@@ -85,7 +85,8 @@ export function calcsTerreno({ fmt, ok, ref }) {
         { id: 'origen', label: 'Dato de partida', type: 'seg', options: [['empalme', 'Ik del empalme (distribuidora)'], ['trafo', 'Transformador propio']], def: 'empalme' },
         { id: 'sistema', label: 'Sistema', type: 'seg', options: [['tri', 'Trifásico'], ['mono', 'Monofásico']], def: 'tri', show: (v) => v.origen !== 'trafo' },
         { id: 'U', label: 'Tensión (V)', hint: 'En blanco se usa la típica: trifásico 380 V entre fases, monofásico 220 V fase-neutro, transformador 400 V (vacío del secundario).' },
-        { id: 'Ik', label: 'Corriente de cortocircuito en el empalme (kA)', hint: 'La informa la distribuidora en la factibilidad. Si no la tienes, 5 kA es un valor habitual en zonas urbanas.', show: (v) => v.origen !== 'trafo' },
+        { id: 'Ik', label: 'Corriente de cortocircuito en el empalme (kA)', hint: 'La informa la distribuidora en la factibilidad. Si no la tienes, 5 kA es un valor habitual en zonas urbanas.', show: (v) => v.origen !== 'trafo' && !v.barra },
+        { id: 'barra', type: 'text', label: 'Barra de un tablero del proyecto: R; X; R bucle; X bucle (mΩ)', hint: 'Lo escribe «Traer del proyecto»: son las impedancias de la memoria en esa barra, para que la Ik máxima y la mínima den lo mismo que en el paso a paso. Bórralo para volver a usar la Ik del empalme.', show: (v) => !!v.barra },
         { id: 'S', label: 'Potencia del transformador (kVA)', type: 'combo', options: TR.POTENCIAS_TRAFO.map((x) => [String(x), `${x} kVA`]), show: (v) => v.origen === 'trafo' },
         { id: 'ucc', label: 'Tensión de cortocircuito ucc (%)', def: '4', hint: 'De la placa. Habitual 4 % hasta 630 kVA y 6 % sobre eso.', show: (v) => v.origen === 'trafo' },
         { id: 'Pcu', label: 'Pérdidas en el cobre Pcu (W), opcional', show: (v) => v.origen === 'trafo' },
@@ -105,9 +106,11 @@ export function calcsTerreno({ fmt, ok, ref }) {
       calc(v) {
         const tri = v.origen === 'trafo' || v.sistema !== 'mono';
         const U = v.U || CC.tensionTipica({ origen: v.origen, tri });
-        const src = CC.fuente({ modo: v.origen, tri, Ik: v.Ik, U, S: v.S, ucc: v.ucc, Pcu: v.Pcu });
+        const z = String(v.barra || '').split(';').map((x) => Number(x.trim().replace(',', '.')));
+        const deBarra = v.origen !== 'trafo' && z.length === 4 && z.every((x) => Number.isFinite(x) && x >= 0) && Math.hypot(z[0], z[1]) > 0;
+        const src = deBarra ? { R: z[0], X: z[1], tri, U, U0: tri ? U / Math.sqrt(3) : U } : CC.fuente({ modo: v.origen, tri, Ik: v.Ik, U, S: v.S, ucc: v.ucc, Pcu: v.Pcu });
         if (!src) return null;
-        const r = CC.cortocircuitoPunto({ src, alim: { L: v.L1, S: v.S1, material: v.mat1 }, circ: { L: v.L2, S: v.S2, material: 'cu' }, curva: v.curva, In: v.In, Icu: v.Icu });
+        const r = CC.cortocircuitoPunto({ src, srcMin: deBarra ? { R: z[2], X: z[3] } : null, alim: { L: v.L1, S: v.S1, material: v.mat1 }, circ: { L: v.L2, S: v.S2, material: 'cu' }, curva: v.curva, In: v.In, Icu: v.Icu });
         const sug = CC.PODER_RUPTURA.find((x) => x >= r.IkTab);
         return `<div class="big">${kA(r.IkTab)} en el tablero</div>
           ${v.U ? '' : `<p class="note">Tensión usada: ${fmt(U, 0)} V.</p>`}

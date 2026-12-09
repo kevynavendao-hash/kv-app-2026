@@ -184,6 +184,7 @@ export async function generarPDFMemoria(m, r) {
   }
 
   RIC.poderCorte(c, m, r, ik);
+  RIC.protecciones(c, m, r, ik);
   RIC.selectividad(c, m, r, ik);
   RIC.barras(c, m, r, ik);
 

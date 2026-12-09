@@ -9,7 +9,10 @@ import { montarGuardarFicha } from './ficha-ui.js';
 import * as LL from './llevar.js';
 import * as MC from './malla-comun.js';
 import * as RU from './memoria-ric-ui.js';
-import { ikTableros } from './memoria-ric.js';
+import { ikTableros, paraCurvas, selectividadTableros } from './memoria-ric.js';
+import * as PS from './pasos.js';
+import { unilinealArbol } from './unilineal-arbol.js';
+import { svgSelectividad } from './calcs-protecciones.js';
 import { botonEjemplo, marcarEjemplo } from './ejemplos-ui.js';
 import { montarVistaMalla, geometriaDesdeMemoria } from './malla-vista.js';
 
@@ -22,9 +25,15 @@ const secTxt = (s) => (s == null ? '–' : `${fmt(s)} mm²`);
 const RHO = [['0.0225', '0,0225 Ω·mm²/m: cobre en servicio (IEC 60364-5-52)'], ['0.0221', '0,0221 a 90 °C (RV-K, XLPE)'], ['0.0206', '0,0206 a 70 °C (THHN, PVC)'], ['0.018', '0,018 en frío (da menos caída que la real)'], ['0.017241', '0,0172 a 20 °C (IACS)']];
 const FP_OBJ = [['0.93', '0,93 (mínimo exigido)'], ['0.95', '0,95'], ['0.97', '0,97']];
 const abiertos = new Set(['info', 'tipo', 'tab', 't-0', 'res']);
+// Orden de las secciones en la memoria completa (el paso a paso las toma de a grupos, pasos.js)
+const ORDEN = ['info', 'tipo', 'desc', 'datos', 'tab', 'fp', 'cc', 'sel', 'bd', 'dist', 'ilum', 'ti', 'esp', 'et', 'res'];
+const ICONO_ESTADO = { ok: '✅', listo: '🟦', falta: '⚠️', nocumple: '❌', revisar: '🔁' };
+const TEXTO_ESTADO = { ok: 'Guardado en la memoria', listo: 'Completo, falta guardarlo', falta: 'Falta información', nocumple: 'Hay algo que no cumple', revisar: 'Cambió un paso anterior: revisa y vuelve a guardar' };
 
-export function vistaMemoria(host, state, save, setTitle) {
-  setTitle('Memoria de cálculo');
+// opciones.pasos: «Proyecto paso a paso», la misma memoria mostrada de a un paso (pasos.js)
+export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
+  const PASOS = !!opciones.pasos;
+  setTitle(PASOS ? 'Proyecto paso a paso' : 'Memoria de cálculo');
   // Contenedor propio: sus eventos se van con él al cambiar de pantalla
   const app = document.createElement('div');
   host.replaceChildren(app);
@@ -34,6 +43,9 @@ export function vistaMemoria(host, state, save, setTitle) {
   if (!m()._ej && (m().tierra?.electrodo || 'malla') === 'malla') MC.traerComun(state, 'memoria', m().tierra);
   let ultimo = null;
   let vistaMalla = null;
+  // Paso a la vista (solo en «Proyecto paso a paso») y qué parte de cada tablero muestra
+  const paso = () => PS.pasoPorId(state.pasoActual);
+  const parte = () => (PASOS ? paso().parte : undefined);
 
   const get = (p) => p.split('.').reduce((o, k) => (o == null ? o : o[k]), m());
   const set = (p, v) => {
@@ -49,7 +61,7 @@ export function vistaMemoria(host, state, save, setTitle) {
     return `<label><span>${label}</span><select data-p="${p}" ${extra}>${opciones.map(([k, l]) => `<option value="${esc(k)}"${v === String(k) ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`;
   };
   const area = (label, p, ph = '') => `<label class="memo-area"><span>${label}</span><textarea data-p="${p}" rows="3"${ph ? ` placeholder="${esc(ph)}"` : ''}>${esc(get(p))}</textarea></label>`;
-  const det = (id, titulo, cuerpo, cls = '') => `<details class="memo-sec ${cls}" data-s="${id}"${abiertos.has(id) ? ' open' : ''}><summary>${titulo}</summary>${cuerpo}</details>`;
+  const det = (id, titulo, cuerpo, cls = '') => `<details class="memo-sec ${cls}" data-s="${id}"${abiertos.has(id) || (PASOS && paso().secciones.includes(id)) ? ' open' : ''}><summary>${titulo}</summary>${cuerpo}</details>`;
 
   const h = () => ({ m, inp, sel, det, area, esc, fmt, ok });
   let mas500 = '';
@@ -59,20 +71,58 @@ export function vistaMemoria(host, state, save, setTitle) {
     const p = `tableros.${i}`;
     const otros = m().tableros.filter((o, j) => j !== i);
     const metodos = Object.keys(AMPACIDAD[t.tipo] || AMPACIDAD[90]).map((k) => [k, METODOS[k]]);
+    const pt = parte();
     const circs = (t.circuitos || []).map((c, j) => {
       const q = `${p}.circuitos.${j}`;
+      const nom = esc(c.nombre || 'Circuito');
+      const cant = M.n(c.cant, 1) > 1 ? `${M.n(c.cant, 1)} × ` : '';
+      if (pt === 'alim') {
+        return `<div class="item memo-c"><p class="pp-c">${cant}${nom}</p><div class="g2 g3c">${inp('L (m)', `${q}.L`, { ph: 'al punto más lejano' })}${inp('S (mm²)', `${q}.S`)}</div></div>`;
+      }
+      if (pt === 'prot') {
+        const rc = ultimo?.tab?.tableros.find((x) => x.id === t.id)?.circ[j];
+        const sug = rc ? PS.inSugerido(rc.I) : null;
+        return `<div class="item memo-c"><p class="pp-c">${cant}${nom}${rc ? ` <small>· Ib ${fmt(rc.I, 1)} A</small>` : ''}</p><div class="g2">${inp('Automático In (A)', `${q}.In`, { ph: sug ? `${sug} (sugerido)` : '' })}${sel('Curva', `${q}.curva`, [['C', 'C'], ['B', 'B'], ['D', 'D']])}</div></div>`;
+      }
       return `<div class="item memo-c">
         <div class="rec-h"><input data-p="${q}.nombre" value="${esc(c.nombre)}" placeholder="Circuito o equipo" autocomplete="off"><button type="button" class="del" data-del-c="${i}.${j}" aria-label="Quitar circuito">✕</button></div>
         <div class="g4 memo-g">
           ${inp('Circuitos', `${q}.cant`)}${inp('Centros', `${q}.centros`)}${inp('W c/u', `${q}.W`)}${inp('FP', `${q}.fp`)}
-          ${inp('η', `${q}.eta`)}${sel('Fases', `${q}.fases`, [['1', '1 F'], ['3', '3 F']])}${inp('L (m)', `${q}.L`, { ph: 'opc.' })}${inp('S (mm²)', `${q}.S`, { ph: 'opc.' })}
+          ${inp('η', `${q}.eta`)}${sel('Fases', `${q}.fases`, [['1', '1 F'], ['3', '3 F']])}${pt === 'cargas' ? '' : `${inp('L (m)', `${q}.L`, { ph: 'opc.' })}${inp('S (mm²)', `${q}.S`, { ph: 'opc.' })}`}
         </div></div>`;
     }).join('');
+    const desdeSel = `<label><span>Se alimenta desde</span><select data-p="${p}.desde" data-desde>
+          <option value="">Empalme (alimentador)</option>${otros.map((o) => `<option value="${esc(o.id)}"${t.desde === o.id ? ' selected' : ''}>${esc(o.nombre || 'Tablero')}</option>`).join('')}</select></label>`;
+    if (pt === 'cargas') {
+      const cuerpoC = `<div class="rec memo-tab">
+        <div class="rec-h"><input data-p="${p}.nombre" value="${esc(t.nombre)}" placeholder="Nombre del tablero" autocomplete="off"><button type="button" class="del" data-del-t="${i}" aria-label="Quitar tablero">✕</button></div>
+        <div class="g2">${desdeSel}${sel('Alimentador', `${p}.fases`, [['3', 'Trifásico'], ['1', 'Monofásico']])}${inp('Factor de demanda', `${p}.fd`)}</div>
+        <p class="tref">Factor de demanda según el tipo de consumo (RIC N°03). "Circuitos" = cuántos circuitos iguales. W c/u = potencia por centro (en motores, la del eje). η = rendimiento (1 si no es motor).</p>
+        <h4>Circuitos</h4>${circs}
+        <button type="button" class="add" data-add-c="${i}">+ Circuito</button>
+        <div class="result memo-r" id="rt-${i}"></div></div>`;
+      return det(`t-${i}`, `<span data-tn="${i}">${esc(t.nombre || 'Tablero')}</span>`, cuerpoC, 'memo-sub');
+    }
+    if (pt === 'alim' || pt === 'prot') {
+      const campos = pt === 'alim'
+        ? `<div class="g2">${inp('Largo alimentador (m)', `${p}.L`)}${sel('Cable', `${p}.tipo`, Object.entries(TIPOS_CABLE).map(([k, v]) => [k, v.split(' (')[0]]), 'data-re')}
+          ${sel('Secciones', `${p}.serie`, [['mm2', 'mm² (RV-K, RZ1-K)'], ['awg', 'AWG (THHN)']])}</div>
+          ${sel('Método de instalación (tabla 4.4)', `${p}.metodo`, metodos)}
+          <div class="g2 g3c">${inp('Temp. (°C)', `${p}.temp`)}${inp('f. agrup. fa', `${p}.fa`)}${inp('f. terreno fs', `${p}.fs`)}</div>
+          <div class="g2">${inp('Ic = factor × In', `${p}.kc`, { ph: '1,25' })}${inp('Disyuntor (A)', `${p}.Id`, { ph: 'automático' })}</div>
+          <p class="tref">fa: RIC N°04, 6.2.4 y 6.2.5 (cables juntos en bandeja o ducto). fs: solo enterrados. Factor 1,25 para motores (RIC N°07); 1 si no hay motores. L y S de cada circuito son para su caída de tensión y para la Ik mínima al final (paso 6).</p>
+          <h4>Circuitos: largo y sección</h4>${circs}`
+        : `<div class="g2">${inp('Disyuntor del alimentador (A)', `${p}.Id`, { ph: `${ultimo?.tab?.tableros.find((x) => x.id === t.id)?.alim.Id ?? ''} (paso 3)` })}</div>
+          ${RU.camposTablero(h(), p, t, ultimo?.tab?.tableros.find((x) => x.id === t.id)?.alim.Id || 0)}
+          <h4>Automáticos de los circuitos</h4>
+          <p class="tref">Si lo dejas vacío se usa el sugerido: el primero normalizado mayor o igual que la corriente del circuito (10 A como mínimo). Revisa que corresponda al uso (RIC N°10).</p>${circs}`;
+      const cuerpoA = `<div class="rec memo-tab">${campos}<div class="result memo-r" id="rt-${i}"></div></div>`;
+      return det(`t-${i}`, `<span data-tn="${i}">${esc(t.nombre || 'Tablero')}</span>`, cuerpoA, 'memo-sub');
+    }
     const cuerpo = `<div class="rec memo-tab">
       <div class="rec-h"><input data-p="${p}.nombre" value="${esc(t.nombre)}" placeholder="Nombre del tablero" autocomplete="off"><button type="button" class="del" data-del-t="${i}" aria-label="Quitar tablero">✕</button></div>
       <div class="g2">
-        <label><span>Se alimenta desde</span><select data-p="${p}.desde" data-desde>
-          <option value="">Empalme (alimentador)</option>${otros.map((o) => `<option value="${esc(o.id)}"${t.desde === o.id ? ' selected' : ''}>${esc(o.nombre || 'Tablero')}</option>`).join('')}</select></label>
+        ${desdeSel}
         ${sel('Alimentador', `${p}.fases`, [['3', 'Trifásico'], ['1', 'Monofásico']])}
         ${inp('Factor de demanda', `${p}.fd`)}${inp('Largo alimentador (m)', `${p}.L`)}
         ${sel('Cable', `${p}.tipo`, Object.entries(TIPOS_CABLE).map(([k, v]) => [k, v.split(' (')[0]]), 'data-re')}
@@ -102,34 +152,35 @@ export function vistaMemoria(host, state, save, setTitle) {
     RU.completar(m()); m().tableros.forEach((t) => { t.barras ??= {}; });
     ultimo ??= M.calcularMemoria(m()); mas500 = ids500();
     const cc = m().cc; const ti = m().tierra; const malla = (ti.electrodo || 'malla') === 'malla';
-    app.innerHTML = `<div class="memo">
-      <p class="intro">Memoria de cálculo de proyectos industriales, comerciales y de viviendas: cuadro de cargas, factor de potencia, alimentadores, caída de tensión, cortocircuito, canalizaciones y puesta a tierra. También puedes traer un proyecto desde Nueva instalación.</p>
-      <div class="actions">${botonEjemplo('taller', 'Cargar ejemplo: taller', !!m()._ej, 'id="mm-ej"', true, 'Ejemplo cargado: taller')}<button type="button" id="mm-nuevo" class="ghost">Empezar de cero</button></div>
-      <p class="note" id="mm-aviso">${m().origen === 'instalacion' ? '📥 Proyecto traído desde Nueva instalación. Si lo cambias allá, vuelve a tocar "Abrir en Memoria de cálculo".' : ''}</p>
-      ${det('info', 'Proyecto', `<div class="g2">${inp('Proyecto', 'info.proyecto', { txt: true })}${inp('Propietario o cliente', 'info.cliente', { txt: true })}${inp('RUT del propietario', 'info.rutCliente', { txt: true })}${inp('Dirección', 'info.direccion', { txt: true })}${inp('Proyectista', 'info.autor', { txt: true })}${inp('Licencia SEC (clase)', 'info.licencia', { txt: true, ph: 'A, B, C o D' })}${inp('RUT del proyectista', 'info.rutAutor', { txt: true })}</div>`)}
-      ${RU.htmlTipo(h())}
-      ${RU.htmlDescripcion(h())}
-      ${det('datos', '1. Datos generales', `<div class="g2">${inp('Tensión entre fases (V)', 'datos.V')}${inp('Tensión fase-neutro (V)', 'datos.Vf')}${inp('Frecuencia (Hz)', 'datos.f')}${sel('FP a lograr', 'datos.fpObj', FP_OBJ)}</div>
+    const sec = {};
+    sec['info'] = det('info', 'Proyecto', `<div class="g2">${inp('Proyecto', 'info.proyecto', { txt: true })}${inp('Propietario o cliente', 'info.cliente', { txt: true })}${inp('RUT del propietario', 'info.rutCliente', { txt: true })}${inp('Dirección', 'info.direccion', { txt: true })}${inp('Proyectista', 'info.autor', { txt: true })}${inp('Licencia SEC (clase)', 'info.licencia', { txt: true, ph: 'A, B, C o D' })}${inp('RUT del proyectista', 'info.rutAutor', { txt: true })}</div>`);
+    sec['tipo'] = RU.htmlTipo(h());
+    sec['desc'] = RU.htmlDescripcion(h());
+    sec['datos'] = det('datos', '1. Datos generales', `<div class="g2">${inp('Tensión entre fases (V)', 'datos.V')}${inp('Tensión fase-neutro (V)', 'datos.Vf')}${inp('Frecuencia (Hz)', 'datos.f')}${sel('FP a lograr', 'datos.fpObj', FP_OBJ)}</div>
         <div class="g2">${sel('Resistividad del cobre para caída de tensión', 'datos.rho', RHO)}${inp('Reactancia de los cables x (mΩ/m)', 'datos.x', { ph: '0,08' })}</div>
         <p class="tref">La caída se calcula con ΔV = k · I · L · (ρ / S · cos φ + x · sen φ) (IEC 60364-5-52, anexo G), con el cos φ de cada circuito y de cada alimentador. ρ = 0,0225 es el cobre a su temperatura de servicio (1,25 veces el valor a 20 °C).</p>
         <label class="chk"><input type="checkbox" data-p="datos.ric14" ${d.ric14 ? 'checked' : ''}> Edificio obligado por el RIC N°14 (caída máxima de 2 % en alimentadores y 3 % en cada ramal; revisa el resto en <a href="#/ric14">Eficiencia energética</a>)</label>
-        <label class="chk"><input type="checkbox" data-p="datos.banco" ${d.banco !== false ? 'checked' : ''}> Banco de condensadores en el tablero general (el alimentador desde el empalme se calcula con el FP corregido)</label>`)}
-      ${det('tab', '2. Cuadro de cargas y alimentadores', `${m().tableros.map(htmlTablero).join('')}<button type="button" class="add" id="mm-add-t">+ Tablero</button>`)}
-      ${det('fp', '3. Factor de potencia', '<div class="result memo-r" id="r-fp"></div>')}
-      ${det('cc', '4. Cortocircuito', `${sel('Datos de partida', 'cc.modo', [['transformador', 'Transformador propio (red MT y transformador)'], ['empalme', 'Ik en el empalme (la informa la distribuidora)']], 'data-re')}
+        <label class="chk"><input type="checkbox" data-p="datos.banco" ${d.banco !== false ? 'checked' : ''}> Banco de condensadores en el tablero general (el alimentador desde el empalme se calcula con el FP corregido)</label>`);
+    sec['tab'] = det('tab', PASOS ? `${paso().icon} ${paso().titulo}: tableros` : '2. Cuadro de cargas y alimentadores', `${m().tableros.map(htmlTablero).join('')}${!PASOS || parte() === 'cargas' ? '<button type="button" class="add" id="mm-add-t">+ Tablero</button>' : ''}`);
+    sec['fp'] = det('fp', '3. Factor de potencia', '<div class="result memo-r" id="r-fp"></div>');
+    const ccFuente = `${sel('Datos de partida', 'cc.modo', [['transformador', 'Transformador propio (red MT y transformador)'], ['empalme', 'Ik en el empalme (la informa la distribuidora)']], 'data-re')}
         ${cc.modo === 'empalme'
           ? `<div class="g2">${inp('Ik en el empalme (kA)', 'cc.IkEmp', { ph: 'ej. 5' })}${sel('Sistema', 'cc.fases', [['3', 'Trifásico'], ['1', 'Monofásico']])}</div>
             <p class="tref">Pide la Ik a la distribuidora. En monofásico se usa la tensión fase-neutro y los cables cuentan ida y vuelta.</p>`
-          : `<div class="g2">${inp('Tensión de la red MT (kV)', 'cc.Ured')}${inp('Ik de la red MT (kA)', 'cc.Ikred')}${inp('Transformador (kVA)', 'cc.Str')}${inp('Tensión de cortocircuito ucc (%)', 'cc.ucc')}${inp('Pérdidas en el cobre (W)', 'cc.Pcu')}${inp('Tensión secundaria (V)', 'cc.U2')}</div>`}
+          : `<div class="g2">${inp('Tensión de la red MT (kV)', 'cc.Ured')}${inp('Ik de la red MT (kA)', 'cc.Ikred')}${inp('Transformador (kVA)', 'cc.Str')}${inp('Tensión de cortocircuito ucc (%)', 'cc.ucc')}${inp('Pérdidas en el cobre (W)', 'cc.Pcu')}${inp('Tensión secundaria (V)', 'cc.U2')}</div>`}`;
+    sec['fuente'] = det('fuente', 'Cortocircuito que informa la distribuidora', `${ccFuente}
+        <p class="tref">Pide a la distribuidora la corriente de cortocircuito en el punto de empalme (aparece en la factibilidad de suministro). Con ella se calcula la Ik de cada tablero en el paso 5. Si el empalme es en media tensión con transformador propio, usa la Ik o la potencia de cortocircuito de la red MT que informa la compañía.</p>`);
+    sec['cc'] = det('cc', PASOS ? '💥 Cortocircuito' : '4. Cortocircuito', `${ccFuente}
         ${sel('Factor de tensión c', 'cc.c', [['1.05', '1,05 (Ik máxima, IEC 60909)'], ['1', '1,00']])}
         ${sel('Riesgo de arco: despeje de la protección de aguas arriba', 'cc.tArco', [['', 'No calcular'], ...TIEMPOS_DESPEJE.filter(([k]) => k !== 'otro')])}
         <h4>Cables ${cc.modo === 'empalme' ? 'desde el empalme' : 'desde el transformador'}</h4>
         ${(cc.tramos || []).map((t, j) => `<div class="item"><div class="rec-h"><input data-p="cc.tramos.${j}.nombre" value="${esc(t.nombre)}" placeholder="Tramo" autocomplete="off"><button type="button" class="del" data-del="cc.tramos.${j}" aria-label="Quitar">✕</button></div>
           <div class="g2 g3c">${inp('L (m)', `cc.tramos.${j}.L`)}${inp('S (mm²)', `cc.tramos.${j}.S`)}${inp('x (mΩ/m)', `cc.tramos.${j}.x`)}</div></div>`).join('')}
         <button type="button" class="add" data-add="cc.tramos">+ Tramo de cable</button>
-        <div class="result memo-r" id="r-cc"></div>`)}
-      ${det('sel', 'Selectividad de protecciones', `<div class="result memo-r" id="r-sel"></div>${area('Nota (opcional)', 'selectividadNota', 'Selectividad entre la protección general y los circuitos, ajustes, tablas del fabricante')}`)}
-      ${det('bd', '5. Canalizaciones y bandeja', `<h4>Canalizaciones</h4>
+        <div id="r-tramo"></div>
+        <div class="result memo-r" id="r-cc"></div>`);
+    sec['sel'] = det('sel', 'Selectividad de protecciones', `<div class="result memo-r" id="r-sel"></div>${area('Nota (opcional)', 'selectividadNota', 'Selectividad entre la protección general y los circuitos, ajustes, tablas del fabricante')}`);
+    sec['bd'] = det('bd', '5. Canalizaciones y bandeja', `<h4>Canalizaciones</h4>
         ${(m().canalizaciones || []).map((c, j) => `<div class="item"><div class="rec-h"><input data-p="canalizaciones.${j}.nombre" value="${esc(c.nombre)}" placeholder="Tramo o circuito" autocomplete="off"><button type="button" class="del" data-del="canalizaciones.${j}" aria-label="Quitar">✕</button></div>
           <div class="g2">${inp('Conductores', `canalizaciones.${j}.conductor`, { txt: true })}${inp('Ducto o bandeja', `canalizaciones.${j}.ducto`, { txt: true })}${inp('Largo (m)', `canalizaciones.${j}.largo`)}${inp('Tipo', `canalizaciones.${j}.tipo`, { txt: true })}</div></div>`).join('')}
         <button type="button" class="add" data-add="canalizaciones">+ Canalización</button>
@@ -139,10 +190,10 @@ export function vistaMemoria(host, state, save, setTitle) {
         ${(m().bandeja.cables || []).map((c, j) => `<div class="item"><div class="rec-h"><input data-p="bandeja.cables.${j}.nombre" value="${esc(c.nombre)}" placeholder="Cable" autocomplete="off"><button type="button" class="del" data-del="bandeja.cables.${j}" aria-label="Quitar">✕</button></div>
           <div class="g2">${inp('Diámetro exterior (mm)', `bandeja.cables.${j}.D`)}${inp('Cantidad', `bandeja.cables.${j}.n`)}</div></div>`).join('')}
         <button type="button" class="add" data-add="bandeja.cables">+ Cable</button>
-        <div class="result memo-r" id="r-bd"></div>`)}
-      ${RU.htmlDistancias(h())}
-      ${RU.htmlIluminacion(h())}
-      ${det('ti', '6. Puesta a tierra', `${sel('Electrodo', 'tierra.electrodo', Object.entries(M.ELECTRODOS), 'data-re')}
+        <div class="result memo-r" id="r-bd"></div>`);
+    sec['dist'] = RU.htmlDistancias(h());
+    sec['ilum'] = RU.htmlIluminacion(h());
+    sec['ti'] = det('ti', '6. Puesta a tierra', `${sel('Electrodo', 'tierra.electrodo', Object.entries(M.ELECTRODOS), 'data-re')}
         <label class="chk"><input type="checkbox" data-p="tierra.subestacion" ${ti.subestacion ? 'checked' : ''}> La instalación tiene subestación propia (exige 5 Ω, RIC N°06, 6.7.3)</label>
         <label class="chk"><input type="checkbox" data-p="tierra.cond62" ${ti.cond62 ? 'checked' : ''}> Esquema TN-S (neutralización) que cumple el punto 6.2 del RIC N°06: tierra de servicio hasta 80 Ω</label>
         <p class="min">6.2.1: hasta 10 kW, general omnipolar, alimentadores con diferencial de 300 mA y todos los circuitos con 30 mA. 6.2.2: disyuntor omnipolar y protección contra sobretensiones permanentes (UNE-EN 50550) y transitorias (IEC 61643-11) en todos los tableros.</p>
@@ -169,15 +220,20 @@ export function vistaMemoria(host, state, save, setTitle) {
           ${sel('Tensión de seguridad VS', 'tierra.VS', [['50', '50 V (seco)'], ['24', '24 V (húmedo)']])}${inp('I0 de la protección (A)', 'tierra.I0', { ph: 'ej. 0,03' })}</div>
         <p class="tref">Usa la resistividad medida (Wenner o Schlumberger a una separación parecida al largo del electrodo) o un valor de la tabla 6.2. Con diferencial, I0 es su sensibilidad.</p>`}
         ${RU.camposTierra(h())}
-        <div class="result memo-r" id="r-ti"></div>`)}
-      ${RU.htmlEspeciales(h())}
-      ${RU.htmlEspecificaciones(h())}
-      ${det('res', 'Resumen y PDF', `<div class="result memo-r" id="r-res"></div>
+        <div class="result memo-r" id="r-ti"></div>`);
+    sec['esp'] = RU.htmlEspeciales(h());
+    sec['et'] = RU.htmlEspecificaciones(h());
+    sec['res'] = det('res', 'Resumen y PDF', `<div class="result memo-r" id="r-res"></div>
         <div id="mm-llevar"></div>
         <p class="aviso-ref">⚠️ Antes de generar el PDF, revisa los datos y resultados: la app puede tener errores y el documento lo firmas tú.</p>
         <div class="actions"><button type="button" id="mm-pdf">Guardar PDF</button><button type="button" id="mm-share" class="ghost">Compartir</button></div>
         <p class="note" id="mm-msg"></p>
-        <div id="mm-ficha"></div>`)}
+        <div id="mm-ficha"></div>`);
+    const cabeza = `<p class="intro">Memoria de cálculo de proyectos industriales, comerciales y de viviendas: cuadro de cargas, factor de potencia, alimentadores, caída de tensión, cortocircuito, canalizaciones y puesta a tierra. También puedes traer un proyecto desde Nueva instalación.</p>
+      <div class="actions">${botonEjemplo('taller', 'Cargar ejemplo: taller', !!m()._ej, 'id="mm-ej"', true, 'Ejemplo cargado: taller')}<button type="button" id="mm-nuevo" class="ghost">Empezar de cero</button></div>
+      <p class="note" id="mm-aviso">${m().origen === 'instalacion' ? '📥 Proyecto traído desde Nueva instalación. Si lo cambias allá, vuelve a tocar "Abrir en Memoria de cálculo".' : ''}</p>`;
+    app.innerHTML = `<div class="memo${PASOS ? ' pp' : ''}">
+      ${PASOS ? htmlPasos(sec, cabeza) : cabeza + ORDEN.map((k) => sec[k] || '').join('')}
       <p class="disclaimer">Herramienta de apoyo. Revisa los valores contra el pliego vigente y los datos de placa de cada equipo.</p>
     </div>`;
     window.scrollTo(0, y);
@@ -193,11 +249,19 @@ export function vistaMemoria(host, state, save, setTitle) {
   // ---------- Resultados ----------
   function htmlTabRes(t) {
     const a = t.alim; const d = ultimo.tab.datos;
+    const pt = parte();
+    if (pt === 'prot') return htmlProtTablero(t);
     const filas = t.circ.map((c) => `<tr><td>${c.cant > 1 ? `${c.cant} × ` : ''}${esc(c.nombre || 'Circuito')}<br><small>${c.tri ? '3F' : '1F'} · FP ${fmt(c.fp)}${c.eta < 1 ? ` · η ${fmt(c.eta)}` : ''}</small></td>
       <td>${fmt(c.P / 1000, 2)}</td><td>${fmt(c.I, 2)}</td><td>${fmt(c.Q / 1000, 2)}</td><td>${c.pctTotal == null ? '–' : `${fmt(c.pctTotal, 2)}${c.cumpleCirc === false ? ' ⚠️' : ''}`}</td></tr>`).join('');
     const tabla = t.circ.length ? `<table class="grid memo-t"><tr><th>Circuito</th><th>P kW</th><th>I A</th><th>Q kvar</th><th>ΔV total %</th></tr>${filas}
       <tr class="tot"><td>Instalado</td><td>${fmt(t.Pinst / 1000, 2)}</td><td></td><td>${fmt(t.Qinst / 1000, 2)}</td><td></td></tr></table>
       <p class="tref">P es la potencia absorbida (W c/u × centros / η). I por circuito; los "n ×" se suman n veces al tablero. La caída usa la misma fórmula que la calculadora Caída de tensión: ΔV = k · I · L · (ρ / S · cos φ + x · sen φ), con k = √3 en trifásico y 2 en monofásico.</p>` : '<p class="placeholder">Agrega circuitos, o deja el tablero vacío si solo alimenta a otros.</p>';
+    if (pt === 'cargas') {
+      return `${tabla}<table class="kv"><tr><td>Potencia de demanda${t.hijos.length ? ' (incluye tableros que alimenta)' : ''}</td><td>${fmt(t.Pd / 1000, 2)} kW</td></tr>
+        <tr><td>FP del tablero</td><td>${fmt(a.fpReal, 3)}</td></tr>
+        <tr><td>In = P / (${a.U === d.V && t.tablero.fases !== '1' ? '√3 · ' : ''}${fmt(a.U, 0)} V · FP)</td><td>${fmt(a.In, 1)} A</td></tr></table>
+        <p class="tref">Pasa al paso 3: con esta corriente se elige el disyuntor y la sección del alimentador.</p>`;
+    }
     const avisos = [];
     if (!a.ftValido) avisos.push('Temperatura fuera de la tabla 4.7 (5 a 60 °C): se usó ft = 1.');
     if (a.Id == null && a.In > 0) avisos.push('La corriente supera el disyuntor más grande de la lista.');
@@ -227,6 +291,109 @@ export function vistaMemoria(host, state, save, setTitle) {
     ],
     ref: t.limAlim === 2 ? 'RIC N°03, punto 5.1.3, y RIC N°14, punto 5.1.' : 'RIC N°03, punto 5.1.3.',
   }) : ''}`;
+  }
+
+  // ---------- Paso 6: protecciones de cada tablero ----------
+  let protCache = null;
+  const prots = () => (protCache ??= PS.proteccionesTableros(m(), ultimo));
+  const tS = (t) => (t == null ? '–' : Number.isFinite(t) ? `${fmt(t, 2)} s` : '> 1 h');
+  function htmlProtTablero(t) {
+    const p = prots().find((x) => x.id === t.id);
+    if (!p) return '';
+    const TN = PS.esquemaTN(m());
+    const desc = p.tipo === 'mccb' ? `caja moldeada ${p.In ?? '–'} A (Im ${fmt(M.n(t.tablero.Im) || 10 * (p.In || 0), 0)} A)` : `${p.curva}${p.In ?? '–'}`;
+    const filas = p.circuitos.map((c) => `<tr><td>${c.cant > 1 ? `${c.cant} × ` : ''}${esc(c.nombre)}</td><td>${fmt(c.Ib, 1)}</td><td>${c.curva}${c.In ?? '–'}${c.sugerido ? '*' : ''}</td><td>${c.Iz == null ? '–' : fmt(c.Iz, 0)}${c.sobrecargaOk === false ? ' ❌' : ''}</td>
+      <td>${c.IkMin == null ? '–' : fmt(c.IkMin * 1000, 0)}</td><td>${c.t == null ? '–' : `${tS(c.t)}${c.corteOk === false ? ' ❌' : c.corteOk ? ' ✅' : ''}`}</td></tr>`).join('');
+    const ImMax = p.tipo === 'mccb' && p.corteOk === false && p.IkMin ? Math.floor((p.IkMin * 1000) / 1.2 / 10) * 10 : null;
+    return `<table class="kv">
+        <tr><td>Protección del alimentador</td><td>${desc}</td></tr>
+        <tr><td>Ib ≤ In ≤ Iz: ${fmt(p.Ib, 1)} ≤ ${p.In ?? '–'} ≤ ${fmt(p.Iz, 1)} A</td><td>${p.sobrecargaOk == null ? '–' : ok(p.sobrecargaOk)}</td></tr>
+        <tr><td>Ik máxima en la barra (paso 5)</td><td>${p.Ik == null ? '–' : `${fmt(p.Ik, 2)} kA · ip ${fmt(p.ip, 2)} kA`}</td></tr>
+        <tr><td>Poder de corte de sus protecciones</td><td>${p.pdc ? `${fmt(p.pdc, 1)} kA ${ok(p.pdcOk, `≥ ${fmt(p.Ik, 2)} kA`)}` : `mínimo ${p.pdcMin ?? '–'} kA`}</td></tr>
+        <tr><td>Ik mínima fase-neutro al llegar al tablero</td><td>${p.IkMin == null ? '–' : `${fmt(p.IkMin * 1000, 0)} A`}</td></tr>
+        <tr><td>Tiempo de apertura con esa corriente</td><td>${p.t == null ? '–' : `${tS(p.t)} ${TN ? ok(p.corteOk, `≤ ${fmt(p.tLim, 1)} s`, `> ${fmt(p.tLim, 1)} s`) : ''}`}${p.magnetico ? ' (magnético)' : ''}</td></tr>
+      </table>
+      ${ImMax ? QH.caja({ que: `con la falla mínima al llegar al ${esc(t.nombre)} (${fmt(p.IkMin * 1000, 0)} A) la caja moldeada no alcanza su disparo magnético y el térmico tarda ${tS(p.t)}.`, pasos: [`<b>Baja el disparo magnético Im a ${fmt(ImMax, 0)} A o menos</b> (con la tolerancia de +20 % todavía dispara con ${fmt(p.IkMin * 1000, 0)} A).`, 'O sube la sección del alimentador o acórtalo: sube la Ik mínima.', 'Revisa después la selectividad con la protección de aguas arriba.'], ref: 'IEC 60364-4-41, 411.3.2.3 (5 s en circuitos de distribución).' }) : ''}
+      ${filas ? `<table class="grid memo-t"><tr><th>Circuito</th><th>Ib A</th><th>Prot.</th><th>Iz A</th><th>Ik mín A</th><th>Abre en</th></tr>${filas}</table>
+      <p class="tref">* Automático sugerido (no escrito). Iz: tabla 4.4 del RIC N°04 con el método y la temperatura del tablero, sin factor de agrupamiento. Ik mínima al final del circuito con su largo y sección del paso 3 (sin largo, no se calcula). ${TN ? 'Esquema TN: el circuito debe abrir en 0,4 s hasta 32 A y en 5 s sobre 32 A (IEC 60364-4-41, tabla 41.1 y 411.3.2.3).' : 'Esquema TT: la protección contra contactos indirectos la dan los diferenciales; el tiempo queda como dato.'}</p>` : ''}`;
+  }
+
+  function htmlCurvas() {
+    const ik = ikTableros(ultimo);
+    const pares = selectividadTableros(ultimo, ik).filter((x) => x.A.In && x.B.In);
+    if (!pares.length) return '';
+    return `<h4>Curvas tiempo-corriente</h4>${pares.map((x) => `<p class="pp-c">${esc(x.arriba)} (arriba, naranjo) y ${esc(x.abajo)} (abajo, azul)${x.s ? ` · ${x.s.tipo === 'total' ? 'selectividad total' : x.s.tipo === 'parcial' ? `selectividad parcial hasta ${fmt(x.s.Is / 1000, 2)} kA` : 'sin selectividad'}` : ''}</p>
+      ${svgSelectividad({ A: paraCurvas(x.A), B: paraCurvas(x.B), Ik: (x.Ik || 0) * 1000, Is: x.s?.Is, fmt })}`).join('')}
+      <p class="tref">Curvas típicas de IEC 60898-1 e IEC 60947-2. Para la memoria definitiva confírmalas con las del fabricante.</p>`;
+  }
+
+  // Paso 5: lo que pasa al paso 6 (Ik máxima para el poder de corte, Ik mínima para el corte por falla)
+  function htmlIkTableros() {
+    const ps = prots().filter((p) => p.Ik != null);
+    if (!ps.length) return '';
+    return `<h4>Cortocircuito en cada tablero</h4><table class="grid memo-t"><tr><th>Tablero</th><th>Ik máx kA</th><th>ip kA</th><th>Poder de corte mín.</th><th>Ik mín A</th></tr>
+      ${ps.map((p) => `<tr><td>${'· '.repeat(p.nivel)}${esc(p.nombre)}</td><td>${fmt(p.Ik, 2)}</td><td>${fmt(p.ip, 2)}</td><td>${p.pdcMin ?? '–'} kA</td><td>${p.IkMin == null ? '–' : fmt(p.IkMin * 1000, 0)}</td></tr>`).join('')}</table>
+      <p class="tref">Ik máxima trifásica con c = 1,05 y conductor frío (para el poder de corte). Ik mínima fase-neutro con c = 0,95 y conductor caliente (ρ 0,0225), ida y vuelta, al llegar a cada tablero (para comprobar que su protección abre a tiempo). IEC 60909-0. Pasan al paso 6.</p>`;
+  }
+
+  // Unilineal con los números de la memoria (pasos 2, 3, 5 y 6)
+  function htmlUnilineal() {
+    if (!ultimo?.tab?.tableros.length) return '';
+    const u = PS.unilinealDesdeMemoria(m(), ultimo, prots());
+    return `<h4>Diagrama unilineal</h4><div class="unifilar-wrap">${unilinealArbol(u.d, u.r, { origen: 'la memoria de cálculo', escala: 1 })}</div>`;
+  }
+
+  function htmlTramoRaiz() {
+    const f = PS.tramoRaizFalta(m(), ultimo);
+    if (!f || !ultimo.cc) return '';
+    return `<p class="warn-s">⚠️ Los tramos de cable no incluyen el alimentador del tablero general (${fmt(f.L, 1)} m en ${fmt(f.S, 1)} mm², del paso 3). La memoria suma los alimentadores de los subtableros, pero el del tablero general va aquí.</p>
+      <div class="actions"><button type="button" class="ghost" id="pp-tramo">↳ Usar el alimentador del tablero general como tramo</button></div>`;
+  }
+
+  // ---------- Proyecto paso a paso ----------
+  function htmlPasos(sec, cabeza) {
+    const P = paso();
+    const idx = PS.PASOS.findIndex((x) => x.id === P.id);
+    const ant = PS.PASOS[idx - 1]; const sig = PS.PASOS[idx + 1];
+    return `<p class="intro">Diseña la instalación en orden, desde el primer cálculo hasta el último. Cada paso usa lo que calculaste en los anteriores y llena su sección de la memoria. Es la misma memoria de la pantalla <a href="#/memoria">Memoria de cálculo</a>: puedes ir y volver.</p>
+      <div class="actions">${botonEjemplo('taller', 'Ver con ejemplo: taller', !!m()._ej && m()._ejId !== 'local', 'id="mm-ej"', false, 'Ejemplo: taller')}${botonEjemplo('local', 'Ver con ejemplo: local comercial', m()._ejId === 'local', 'id="mm-ej-local"', false, 'Ejemplo: local comercial')}<button type="button" id="mm-nuevo" class="ghost">Empezar de cero</button></div>
+      <p class="note" id="mm-aviso"></p>
+      <ol class="pp-nav" id="pp-nav"></ol>
+      <section class="pp-paso">
+        <h3>${P.icon} Paso ${idx + 1} de ${PS.PASOS.length}: ${P.titulo}</h3>
+        <p class="tref">${P.que} <br>📘 ${P.ref}</p>
+        <div id="pp-entradas"></div>
+        <div id="pp-estado"></div>
+        ${P.secciones.map((k) => sec[k] || '').join('')}
+        <div id="pp-vista"></div>
+        <div class="actions pp-acc">
+          ${ant ? `<button type="button" class="ghost" data-paso="${ant.id}">← ${ant.corto}</button>` : ''}
+          <button type="button" id="pp-guardar">✓ Guardar en la memoria${sig ? ` y seguir: ${sig.corto} →` : ''}</button>
+        </div>
+        <p class="note" id="pp-msg"></p>
+      </section>`;
+  }
+
+  function actualizarPasos() {
+    const est = PS.estadoPasos(m(), ultimo);
+    const put = (id, html) => { const el = app.querySelector(id); if (el) el.innerHTML = html; };
+    const P = paso();
+    put('#pp-nav', est.map((e) => `<li><button type="button" data-paso="${e.id}" class="${e.id === P.id ? 'act' : ''} pp-${e.estado}" title="${TEXTO_ESTADO[e.estado]}"><span class="pp-n">${e.n}</span><span class="pp-t">${e.corto}</span><span class="pp-e">${ICONO_ESTADO[e.estado]}</span></button></li>`).join(''));
+    const e = est.find((x) => x.id === P.id);
+    const ent = PS.entradas(P.id, m(), ultimo);
+    put('#pp-entradas', ent.length ? `<details class="pp-ent"${ent.length <= 3 ? ' open' : ''}><summary>Datos que vienen de los pasos anteriores</summary><table class="kv">${ent.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table></details>` : '');
+    const lis = [
+      ...e.problemas.map((x) => `<li>❌ ${esc(x)}</li>`),
+      ...e.faltan.map((x) => `<li>⚠️ Falta: ${x.texto} <small>(${x.ref})</small></li>`),
+      ...e.avisos.map((x) => `<li>ℹ️ ${esc(x)}</li>`),
+    ];
+    put('#pp-estado', `<div class="pp-est pp-${e.estado}"><b>${ICONO_ESTADO[e.estado]} ${TEXTO_ESTADO[e.estado]}</b>${e.guardado ? ` <small>(guardado el ${new Date(e.guardado.fecha).toLocaleDateString('es-CL')})</small>` : ''}${lis.length ? `<ul>${lis.join('')}</ul>` : ''}</div>`);
+    const vista = [];
+    if (['cargas', 'conductores', 'cc', 'prot'].includes(P.id)) vista.push(htmlUnilineal());
+    if (P.id === 'prot') vista.push(htmlCurvas());
+    if (P.id === 'cc') vista.unshift(htmlIkTableros());
+    put('#pp-vista', vista.join(''));
+    return est;
   }
 
   function htmlFP() {
@@ -404,6 +571,7 @@ export function vistaMemoria(host, state, save, setTitle) {
 
   function actualizar() {
     ultimo = M.calcularMemoria(m());
+    protCache = null;
     ultimo.tab.tableros.forEach((t) => {
       const i = m().tableros.findIndex((x) => x.id === t.id);
       const el = app.querySelector(`#rt-${i}`);
@@ -413,7 +581,8 @@ export function vistaMemoria(host, state, save, setTitle) {
     if (ids500() !== mas500) { render(); return; }
     const ik = ikTableros(ultimo);
     put('#r-ric', RU.htmlContenido(m(), ultimo, fmt)); put('#r-sel', RU.htmlSelectividad(ultimo, ik, fmt)); put('#r-il', RU.resIluminacion(m(), fmt, ok)); put('#r-cub', RU.resCubicacion(m(), ultimo, fmt));
-    put('#r-fp', htmlFP()); put('#r-cc', htmlCC() + htmlArco()); put('#r-bd', htmlBD()); put('#r-ti', htmlTI() + RU.resRPT(m(), fmt, ok)); put('#r-res', htmlRes()); put('#mm-llevar', htmlLlevar());
+    put('#r-fp', htmlFP()); put('#r-cc', htmlCC() + htmlArco()); put('#r-bd', htmlBD()); put('#r-ti', htmlTI() + RU.resRPT(m(), fmt, ok)); put('#r-res', htmlRes()); put('#mm-llevar', htmlLlevar()); put('#r-tramo', htmlTramoRaiz());
+    if (PASOS) actualizarPasos();
     vistaMalla?.actualizar(geometriaDesdeMemoria(m().tierra));
     // Nombres de tableros en títulos y listas
     m().tableros.forEach((t, i) => {
@@ -467,12 +636,34 @@ export function vistaMemoria(host, state, save, setTitle) {
     if (b.id === 'mm-ej') {
       const vacia = m().tableros.every((t) => !(t.circuitos || []).length);
       if (!vacia && !confirmarEn(b, 'Esto reemplaza tus datos. Toca otra vez para confirmar.')) return;
-      state.memoria = M.ejemploTaller(); state.memoria._ej = true;
+      state.memoria = M.ejemploTaller(); state.memoria._ej = true; state.memoria._ejId = 'taller';
       state.memoria.info = { proyecto: 'Taller metalmecánico (ejemplo)', cliente: '', direccion: '', autor: '' };
       ['info', 'tab', 'res', 'fp', 'cc', 'ti'].forEach((s) => abiertos.add(s));
       render(); aviso('Ejemplo cargado con los datos de la memoria del taller, ya corregidos (P/η, Xtransfo; el tramo empalme a T.G. del cortocircuito usa los 120 mm² que resulta para el alimentador del T.G.; las capas del terreno salen del ajuste de sus mediciones en el módulo SEV). Las cantidades de cables en la bandeja son de ejemplo.');
       return;
     }
+    if (b.id === 'mm-ej-local') {
+      const vacia = m().tableros.every((t) => !(t.circuitos || []).length);
+      if (!vacia && !m()._ej && !confirmarEn(b, 'Esto reemplaza tus datos. Toca otra vez para confirmar.')) return;
+      const tt = M.ejemploTaller().tierra;
+      state.memoria = PS.ejemploLocal({ med: tt.med, capas: tt.capas, rpt: tt.rpt, rptC: tt.rptC, rptD: '8.5' });
+      state.memoria._ej = true; state.memoria._ejId = 'local';
+      render(); aviso('Ejemplo completo de un local comercial con empalme en baja tensión: la Ik de 5 kA es la que informaría la distribuidora. Recorre los pasos para ver cómo pasa cada dato. Las mediciones del terreno son las del ejemplo del taller.');
+      return;
+    }
+    if (b.dataset.paso) {
+      state.pasoActual = b.dataset.paso; save(); render(); app.scrollIntoView?.({ block: 'start' }); window.scrollTo(0, 0); return;
+    }
+    if (b.id === 'pp-guardar') {
+      const P = paso();
+      const e = PS.estadoPasos(m(), ultimo).find((x) => x.id === P.id);
+      PS.guardarPaso(m(), ultimo, P.id); save();
+      const i = PS.PASOS.findIndex((x) => x.id === P.id);
+      const sig = PS.PASOS[i + 1];
+      if (sig) { state.pasoActual = sig.id; render(); window.scrollTo(0, 0); aviso(`✓ Paso ${i + 1} guardado en la memoria${e.estado === 'nocumple' || e.estado === 'falta' ? ', pero quedó con observaciones: vuelve a revisarlo' : ''}.`); } else { actualizar(); const el = app.querySelector('#pp-msg'); if (el) el.textContent = '✓ Memoria completa guardada. Genera el PDF en el resumen.'; }
+      return;
+    }
+    if (b.id === 'pp-tramo') { PS.usarTramoRaiz(m(), ultimo); render(); return; }
     if (b.id === 'mm-nuevo') {
       if (!confirmarEn(b, 'Se borran todos los datos. Toca otra vez para confirmar.')) return;
       state.memoria = M.memoriaVacia(); render(); return;

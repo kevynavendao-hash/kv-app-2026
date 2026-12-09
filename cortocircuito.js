@@ -35,7 +35,9 @@ const cable = ({ L, S, material = 'cu' }, cual, ida) => {
 };
 
 // tramos: [alimentador hasta el tablero, circuito hasta el punto final]
-export function cortocircuitoPunto({ src, alim = {}, circ = {}, curva = 'C', In, Icu, c = 1.05, cmin = 0.95 }) {
+// srcMin (opcional): impedancia del bucle fase-neutro en el origen ya calculada con el conductor caliente (la de la
+// barra de un tablero del proyecto); si no se da, el bucle de la fuente es su impedancia por fase.
+export function cortocircuitoPunto({ src, srcMin = null, alim = {}, circ = {}, curva = 'C', In, Icu, c = 1.05, cmin = 0.95 }) {
   if (!src) return null;
   const tri = src.tri;
   // Máxima en el tablero: trifásica (o monofásica de bucle si el sistema es monofásico)
@@ -46,7 +48,8 @@ export function cortocircuitoPunto({ src, alim = {}, circ = {}, curva = 'C', In,
   // Mínima fase-neutro al final: la fuente aporta su impedancia de bucle (≈ Z por fase en un Dyn) y
   // los cables de ida y vuelta con el conductor caliente
   const a2 = cable(alim, 'min', 2); const c2 = cable(circ, 'min', 2);
-  const Rm = src.R + a2.R + c2.R; const Xm = src.X + a2.X + c2.X;
+  const b0 = srcMin || src;
+  const Rm = b0.R + a2.R + c2.R; const Xm = b0.X + a2.X + c2.X;
   const Zm = Math.hypot(Rm, Xm);
   const IkMin = (cmin * src.U0) / Zm; // kA
   const disparo = In > 0 && CURVAS[curva] ? CURVAS[curva].max * In : null; // A que aseguran el disparo magnético
@@ -54,7 +57,7 @@ export function cortocircuitoPunto({ src, alim = {}, circ = {}, curva = 'C', In,
     IkTab, Zt, IkMin, Zm, disparo,
     rupturaOk: Icu > 0 ? Icu >= IkTab : null,
     magneticoOk: disparo != null ? IkMin * 1000 >= disparo : null,
-    LmaxCirc: disparo != null && circ.S > 0 ? largoMaximo({ src, alim, circ, disparo, cmin }) : null,
+    LmaxCirc: disparo != null && circ.S > 0 ? largoMaximo({ src: { ...src, R: b0.R, X: b0.X }, alim, circ, disparo, cmin }) : null,
   };
 }
 

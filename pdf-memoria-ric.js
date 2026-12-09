@@ -1,6 +1,7 @@
 // Secciones de la memoria explicativa que pide el RIC N°18 (punto 6.2) según el tipo de instalación.
 // Las llama pdf-memoria.js con sus mismos ayudantes de dibujo (ctx).
 import * as R from './memoria-ric.js';
+import * as PS from './pasos.js';
 import { n, medicionesDe } from './memoria.js';
 import { TIPOS_CABLE } from './data.js';
 import { GRUPOS_RIC08 } from './grupo-electrogeno.js';
@@ -71,6 +72,27 @@ export function poderCorte(c, m, r, ik) {
   c.tabla(['Tablero', 'Z mohm', 'Ik kA', 'PdC mínimo kA', 'PdC proyectado kA', 'Verificación'],
     r.tab.tableros.map((t) => { const q = ik[t.id] || {}; return [t.nombre, c.fmt(q.Z, 2), c.fmt(q.Ik, 2), q.pdcMin != null ? c.fmt(q.pdcMin, 1) : '-', q.pdc ? c.fmt(q.pdc, 1) : '-', q.pdc ? si(q.cumplePdc) : 'Indicar']; }),
     [0.24, 0.13, 0.12, 0.16, 0.18, 0.17]);
+}
+
+// Verificación de las protecciones: sobrecarga, y corte por falla con la Ik mínima (Proyecto paso a paso, paso 6)
+export function protecciones(c, m, r, ik) {
+  if (!r.cc) return;
+  const ps = PS.proteccionesTableros(m, r, ik);
+  if (!ps.length) return;
+  const TN = PS.esquemaTN(m);
+  const t = (x) => (x == null ? '-' : Number.isFinite(x) ? `${c.fmt(x, 2)} s` : '> 1 h');
+  c.h2('Verificación de las protecciones');
+  c.p(`Sobrecarga: Ib ≤ In ≤ Iz (IEC 60364-4-43, 433.1). Corte por falla: con la Ik mínima fase-neutro al final del tramo protegido (c = 0,95, conductor caliente ρ = 0,0225 ohm·mm²/m, ida y vuelta; IEC 60909-0) la protección debe abrir en 5 s en alimentadores y en 0,4 s en circuitos finales hasta 32 A (IEC 60364-4-41, 411.3.2)${TN ? '' : '; en esquema TT la protección contra contactos indirectos la dan los diferenciales y el tiempo es informativo'}. Tiempos según las curvas típicas IEC 60898-1 e IEC 60947-2.`, { gris: true, size: 8 });
+  c.tabla(['Alimentador', 'Ib A', 'In A', 'Iz A', 'Ik mín A', 'Abre en', 'Verificación'],
+    ps.map((p) => [p.nombre, c.fmt(p.Ib, 1), p.In ?? '-', p.Iz != null ? c.fmt(p.Iz, 1) : '-', p.IkMin != null ? c.fmt(p.IkMin * 1000, 0) : '-', t(p.t),
+      [p.sobrecargaOk, p.corteOk].some((x) => x === false) ? 'No cumple' : p.sobrecargaOk == null ? '-' : 'Cumple']),
+    [0.2, 0.1, 0.1, 0.1, 0.14, 0.14, 0.22]);
+  const filas = ps.flatMap((p) => p.circuitos.filter((x) => x.In).map((x) => [`${p.nombre}: ${x.cant > 1 ? `${x.cant} × ` : ''}${x.nombre}`, c.fmt(x.Ib, 1), `${x.curva}${x.In}${x.sugerido ? '*' : ''}`, x.Iz != null ? c.fmt(x.Iz, 0) : '-', x.IkMin != null ? c.fmt(x.IkMin * 1000, 0) : '-', t(x.t),
+    [x.sobrecargaOk, x.corteOk].some((y) => y === false) ? 'No cumple' : 'Cumple']));
+  if (filas.length) {
+    c.tabla(['Circuito', 'Ib A', 'Prot.', 'Iz A', 'Ik mín A', 'Abre en', 'Verificación'], filas, [0.3, 0.09, 0.1, 0.09, 0.12, 0.12, 0.18]);
+    c.p('* Automático sugerido: el primero normalizado mayor o igual que la corriente del circuito. Iz de la tabla 4.4 del RIC N°04 con el método y la temperatura del tablero, sin factor de agrupamiento.', { gris: true, size: 8 });
+  }
 }
 
 // RIC N°18, 6.2.3.2.8.1
