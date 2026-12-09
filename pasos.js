@@ -362,7 +362,7 @@ export function unilinealDesdeMemoria(m, r, prot = proteccionesTableros(m, r)) {
       const pc = p.circuitos?.[j] || {};
       nodos.push({ id, padre: t.id, nombre: `${c.cant > 1 ? `${c.cant}× ` : ''}${c.nombre || 'Circuito'}`, tipo: 'circuito', fases: c.tri ? 'tri' : 'mono',
         L: c.L, S: c.Sc || 0, material: 'cu', kW: (c.P * c.cant) / 1000, In: pc.In, curva: pc.curva || 'C' });
-      res[id] = { total: c.pctTotal ?? 0, P: (c.P * c.cant) / 1000 };
+      res[id] = { total: c.pctTotal ?? null, P: (c.P * c.cant) / 1000 };
     });
   }
   return { d: { fuente, nodos }, r: { res } };

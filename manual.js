@@ -45,8 +45,12 @@ export const MANUAL = [
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.54.1)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.54.2)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
+    <h3>Corregido en la versión 1.54.2</h3>
+    ${lista([
+      `<b>Unilineal del proyecto más claro:</b> en ${ver('paso-a-paso', 'Proyecto paso a paso')} y ${ver('memoria', 'Memoria de cálculo')}, los circuitos que todavía no tienen sección ni largo dicen «sección por definir» (antes salía «0 mm² · 0 m» y una caída de 0 %), la protección de caja moldeada ya no dice «curva caja moldeada» y cada subtablero muestra su nombre completo (T.D.A.1, T.D.A.2…) en vez de «T.D.» repetido. El mismo arreglo vale para ${ver('arbol-tableros', 'Árbol de tableros')}.`,
+    ])}
     <h3>Corregido en la versión 1.54.1</h3>
     ${lista([
       `<b>La pantalla ya no salta al elegir:</b> en ${ver('paso-a-paso', 'Proyecto paso a paso')} la fila de pasos se queda donde la dejaste y el paso elegido queda a la vista, y al cambiar una opción de una lista (como el electrodo o la marca y modelo de una protección) la pantalla se queda en esa opción. También en ${ver('memoria', 'Memoria de cálculo')}.`,
