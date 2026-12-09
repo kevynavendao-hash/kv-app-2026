@@ -377,3 +377,67 @@ export function estimacionDesdeEstado(s, r) {
   const copia = structuredClone(s);
   return estimarRecorridos(prepararPlano(copia, r), r);
 }
+
+// ---------- Muros, tabiques, puertas y ventanas ----------
+export const MURO = 0.2; // muro exterior (m)
+export const TABIQUE = 0.1; // tabique entre recintos (m)
+export const ABERTURAS = { puerta: { nombre: 'Puerta', ancho: 0.8 }, ventana: { nombre: 'Ventana', ancho: 1.2 } };
+export const LADOS = { n: 'Arriba', s: 'Abajo', o: 'Izquierda', e: 'Derecha' };
+
+// Bordes de un recinto: [x1, y1, x2, y2, lado]
+const bordes = (sa) => [
+  [sa.x, sa.y, sa.x + sa.w, sa.y, 'n'], [sa.x, sa.y + sa.h, sa.x + sa.w, sa.y + sa.h, 's'],
+  [sa.x, sa.y, sa.x, sa.y + sa.h, 'o'], [sa.x + sa.w, sa.y, sa.x + sa.w, sa.y + sa.h, 'e'],
+];
+
+// Paredes del plano: cada borde de recinto es muro exterior, salvo el tramo que comparte con otro recinto
+// (tabique, una sola vez). Devuelve segmentos { x1, y1, x2, y2, esp, tipo }.
+export function muros(salas, tol = 0.06) {
+  const out = [];
+  const visto = new Set();
+  salas.forEach((sa, i) => {
+    for (const [x1, y1, x2, y2] of bordes(sa)) {
+      const horiz = Math.abs(y1 - y2) < 1e-9;
+      const a0 = horiz ? x1 : y1; const a1 = horiz ? x2 : y2; const c = horiz ? y1 : x1;
+      // Tramos compartidos con otros recintos sobre la misma línea
+      const comp = [];
+      salas.forEach((ot, j) => {
+        if (j === i) return;
+        for (const [u1, v1, u2, v2] of bordes(ot)) {
+          const h2 = Math.abs(v1 - v2) < 1e-9;
+          if (h2 !== horiz) continue;
+          const c2 = h2 ? v1 : u1;
+          if (Math.abs(c2 - c) > tol) continue;
+          const b0 = Math.max(a0, h2 ? u1 : v1); const b1 = Math.min(a1, h2 ? u2 : v2);
+          if (b1 - b0 > tol) comp.push([b0, b1, j]);
+        }
+      });
+      comp.sort((p, q) => p[0] - q[0]);
+      let pos = a0;
+      const seg = (s0, s1, esp, tipo) => out.push(horiz ? { x1: s0, y1: c, x2: s1, y2: c, esp, tipo } : { x1: c, y1: s0, x2: c, y2: s1, esp, tipo });
+      for (const [b0, b1, j] of comp) {
+        if (b0 > pos + 1e-9) seg(pos, b0, MURO, 'muro');
+        const clave = [Math.min(i, j), Math.max(i, j), horiz ? 'h' : 'v', Math.round(c * 100), Math.round(b0 * 100)].join('|');
+        if (!visto.has(clave)) { visto.add(clave); seg(b0, b1, TABIQUE, 'tabique'); }
+        pos = Math.max(pos, b1);
+      }
+      if (a1 > pos + 1e-9) seg(pos, a1, MURO, 'muro');
+    }
+  });
+  return out;
+}
+
+// Ubicación de una puerta o ventana en el plano: extremos del vano sobre el borde y hacia dónde abre
+export function vano(sa, ab) {
+  const ancho = Math.max(0.3, num(ab.ancho) ?? ABERTURAS[ab.tipo]?.ancho ?? 0.8);
+  const largo = ab.lado === 'n' || ab.lado === 's' ? sa.w : sa.h;
+  const a = clamp(num(ab.pos) ?? 0.5, 0, 1) * largo;
+  const ini = clamp(a - ancho / 2, 0, Math.max(0, largo - ancho));
+  const fin = Math.min(largo, ini + ancho);
+  switch (ab.lado) {
+    case 'n': return { x1: sa.x + ini, y1: sa.y, x2: sa.x + fin, y2: sa.y, dentro: [0, 1], ancho: fin - ini };
+    case 's': return { x1: sa.x + ini, y1: sa.y + sa.h, x2: sa.x + fin, y2: sa.y + sa.h, dentro: [0, -1], ancho: fin - ini };
+    case 'o': return { x1: sa.x, y1: sa.y + ini, x2: sa.x, y2: sa.y + fin, dentro: [1, 0], ancho: fin - ini };
+    default: return { x1: sa.x + sa.w, y1: sa.y + ini, x2: sa.x + sa.w, y2: sa.y + fin, dentro: [-1, 0], ancho: fin - ini };
+  }
+}

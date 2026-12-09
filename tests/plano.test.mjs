@@ -331,3 +331,18 @@ test('plano: ningún texto del plano usa un tamaño de letra menor a 1 (en Andro
   const chicos = [...src.matchAll(/font-size="(\.?[0-9.]+)"/g)].filter((m) => Number(m[1]) < 1 && !src.slice(Math.max(0, m.index - 200), m.index).includes('viewBox="-1 -1 2 2"'));
   assert.deepEqual(chicos.map((m) => m[0]), []);
 });
+
+test('muros: exterior de 20 cm y tabique de 10 cm entre recintos vecinos', async () => {
+  const { muros, vano, MURO, TABIQUE } = await import('../plano.js');
+  const salas = [{ x: 0, y: 0, w: 4, h: 3 }, { x: 4, y: 0, w: 3, h: 3 }];
+  const m = muros(salas);
+  const largo = (t) => m.filter((x) => x.tipo === t).reduce((a, x) => a + Math.hypot(x.x2 - x.x1, x.y2 - x.y1), 0);
+  assert.ok(Math.abs(largo('tabique') - 3) < 1e-9, 'el tabique compartido va una sola vez');
+  assert.ok(Math.abs(largo('muro') - (4 + 3 + 4 + 3 + 3 + 3)) < 1e-9);
+  assert.ok(m.every((x) => x.esp === (x.tipo === 'muro' ? MURO : TABIQUE)));
+  const v = vano(salas[0], { tipo: 'puerta', lado: 's', pos: 0.5, ancho: 0.8 });
+  assert.deepEqual([v.x1, v.y1, v.x2, v.y2], [1.6, 3, 2.4, 3]);
+  assert.deepEqual(v.dentro, [0, -1]);
+  const borde = vano(salas[0], { tipo: 'ventana', lado: 'e', pos: 1, ancho: 1.2 });
+  assert.ok(Math.abs(borde.y2 - 3) < 1e-9 && Math.abs(borde.y1 - 1.8) < 1e-9, 'no se sale del recinto');
+});

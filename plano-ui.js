@@ -1,6 +1,6 @@
 // Editor táctil del plano en "Nueva instalación": mover y redimensionar recintos, mover puntos y tablero,
 // y ver la estimación de canalización y cable por circuito.
-import { prepararPlano, estimarRecorridos, autoUbicar, repartir, dimensiones, absoluto, ALTO_DEFECTO, TIPOS_TRAMO } from './plano.js';
+import { prepararPlano, estimarRecorridos, autoUbicar, repartir, dimensiones, absoluto, ALTO_DEFECTO, TIPOS_TRAMO, muros, vano, ABERTURAS, LADOS, MURO } from './plano.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const num = (v) => { if (v == null || v === '') return null; const n = Number(String(v).trim().replace(',', '.')); return Number.isFinite(n) ? n : null; };
@@ -72,6 +72,7 @@ export function montarPlano(slot, ctx) {
     <div class="g2 plano-op">
       <label class="field"><span>Altura de cielo (m)</span><input id="plano-alto" inputmode="decimal" value="${esc(s.plano.alto ?? '')}" placeholder="${coma(ALTO_DEFECTO)}"></label>
       <label class="chk"><input type="checkbox" id="plano-rutas" ${s.plano.rutas ? 'checked' : ''}> Ver recorridos</label>
+      <label class="chk"><input type="checkbox" id="plano-muros" ${s.plano.muros !== false ? 'checked' : ''}> Muros, puertas y ventanas</label>
     </div>
     <div class="actions"><button type="button" class="ghost" id="plano-auto">Reordenar recintos</button><button type="button" class="ghost" id="plano-rep">Repartir puntos</button></div>
     <h4>Estimación por circuito</h4>
@@ -168,6 +169,32 @@ export function montarPlano(slot, ctx) {
         ${etiquetaSala(sa)}</g>`);
       if (modo === 'recintos') H.push(`<rect data-handle="${sa.i}" x="${sa.x + sa.w - 0.28}" y="${sa.y + sa.h - 0.28}" width=".42" height=".42" rx=".06" fill="#f2a900" stroke="#14202b" stroke-width=".03"/>`);
     }
+    // Muros (20 cm) y tabiques (10 cm), con las puertas y ventanas de cada recinto
+    if (s.plano.muros !== false) {
+      L.push('<g pointer-events="none">');
+      for (const m of muros(modelo.salas)) L.push(`<line x1="${m.x1}" y1="${m.y1}" x2="${m.x2}" y2="${m.y2}" stroke="#3d4650" stroke-width="${m.esp}" stroke-linecap="square"/>`);
+      const elegida = sel() != null ? salaDe(sel()) : null;
+      if (elegida) L.push(`<rect x="${elegida.x}" y="${elegida.y}" width="${elegida.w}" height="${elegida.h}" fill="none" stroke="#f2a900" stroke-width=".1"/>`);
+      for (const sa of modelo.salas) {
+        (s.recintos[sa.k]?.aberturas || []).forEach((ab) => {
+          const v = vano(sa, ab);
+          const fondo = RELLENO[sa.tipo] || '#f6f1fb';
+          L.push(`<line x1="${v.x1}" y1="${v.y1}" x2="${v.x2}" y2="${v.y2}" stroke="${fondo}" stroke-width="${MURO + 0.04}"/>`);
+          if (ab.tipo === 'ventana') {
+            const [dx, dy] = v.dentro; const o = 0.06;
+            for (const k of [-1, 0, 1]) L.push(`<line x1="${v.x1 + dx * o * k}" y1="${v.y1 + dy * o * k}" x2="${v.x2 + dx * o * k}" y2="${v.y2 + dy * o * k}" stroke="#3d4650" stroke-width=".02"/>`);
+          } else {
+            // Hoja abierta 90° hacia el interior y su arco de giro
+            const [dx, dy] = v.dentro; const r = v.ancho;
+            const px = v.x1 + dx * r; const py = v.y1 + dy * r;
+            const barrido = (dx === 0 ? dy > 0 : dx < 0) ? 1 : 0;
+            L.push(`<line x1="${v.x1}" y1="${v.y1}" x2="${px}" y2="${py}" stroke="#3d4650" stroke-width=".04"/>`);
+            L.push(`<path d="M${px} ${py} A${r} ${r} 0 0 ${barrido} ${v.x2} ${v.y2}" fill="none" stroke="#3d4650" stroke-width=".02" stroke-dasharray=".08 .05"/>`);
+          }
+        });
+      }
+      L.push('</g>');
+    }
     // Recorridos y símbolos no reciben toques: en "Mover recintos" el toque llega al recinto de abajo
     L.push('<g pointer-events="none">');
     // Circuito resaltado: el resto se ve tenue y en "Embutido / sobrepuesto" solo se tocan sus tramos
@@ -243,7 +270,25 @@ export function montarPlano(slot, ctx) {
     const rec = s.recintos[i]; const d = dimensiones(rec);
     box.innerHTML = `<div class="rec plano-ed"><div class="rec-h"><b>${esc(salaDe(i)?.nombre || rec.tipo)}</b><button type="button" class="del" id="plano-x" aria-label="Cerrar">✕</button></div>
       <div class="g3"><label><span>Ancho (m)</span><input id="pl-w" inputmode="decimal" value="${coma(d.w)}"></label><label><span>Largo (m)</span><input id="pl-h" inputmode="decimal" value="${coma(d.h)}"></label><label><span>Superficie</span><output>${fmt(d.w * d.h)} m²</output></label></div>
-      <div class="actions"><button type="button" class="ghost" id="pl-girar">↻ Girar</button><button type="button" class="ghost" id="pl-aplicar">Aplicar medidas</button></div></div>`;
+      <div class="actions"><button type="button" class="ghost" id="pl-girar">↻ Girar</button><button type="button" class="ghost" id="pl-aplicar">Aplicar medidas</button></div>
+      <h5 class="pl-ab-t">Puertas y ventanas</h5>
+      ${(rec.aberturas || []).map((ab, n) => `<div class="g4 pl-ab" data-ab="${n}">
+        <label><span>${ABERTURAS[ab.tipo]?.nombre || 'Puerta'}</span><select data-abk="lado">${Object.entries(LADOS).map(([k, t]) => `<option value="${k}"${ab.lado === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+        <label><span>Posición (%)</span><input data-abk="pos" inputmode="decimal" value="${Math.round((num(ab.pos) ?? 0.5) * 100)}"></label>
+        <label><span>Ancho (m)</span><input data-abk="ancho" inputmode="decimal" value="${coma(num(ab.ancho) ?? ABERTURAS[ab.tipo]?.ancho ?? 0.8)}"></label>
+        <button type="button" class="del" data-abdel="${n}" aria-label="Quitar">✕</button></div>`).join('')}
+      <div class="actions"><button type="button" class="ghost" data-abadd="puerta">＋ Puerta</button><button type="button" class="ghost" data-abadd="ventana">＋ Ventana</button></div></div>`;
+    const redib = () => { ctx.guardar(); dibujar(); };
+    box.querySelectorAll('[data-abadd]').forEach((b) => { b.onclick = () => { (rec.aberturas ??= []).push({ tipo: b.dataset.abadd, lado: b.dataset.abadd === 'puerta' ? 's' : 'n', pos: 0.5, ancho: ABERTURAS[b.dataset.abadd].ancho }); redib(); panelSeleccion(); }; });
+    box.querySelectorAll('[data-abdel]').forEach((b) => { b.onclick = () => { rec.aberturas.splice(Number(b.dataset.abdel), 1); redib(); panelSeleccion(); }; });
+    box.querySelectorAll('[data-ab] [data-abk]').forEach((inp) => {
+      inp.onchange = () => {
+        const ab = rec.aberturas[Number(inp.closest('[data-ab]').dataset.ab)]; const k = inp.dataset.abk;
+        if (k === 'lado') ab.lado = inp.value;
+        else if (k === 'pos') { const v = num(inp.value); if (v != null) ab.pos = clamp(v / 100, 0, 1); } else { const v = num(inp.value); if (v > 0) ab.ancho = v; }
+        redib();
+      };
+    });
     box.querySelector('#plano-x').onclick = () => { s.plano.sel = null; ctx.guardar(); dibujar(); panelSeleccion(); };
     box.querySelector('#pl-girar').onclick = () => { fijarMedidas(i, d.h, d.w); };
     box.querySelector('#pl-aplicar').onclick = () => {
@@ -544,6 +589,7 @@ export function montarPlano(slot, ctx) {
     dibujar(); panelSeleccion();
   });
   slot.querySelector('#plano-rutas').onchange = (ev) => { s.plano.rutas = ev.target.checked; ctx.guardar(); dibujar(); };
+  slot.querySelector('#plano-muros').onchange = (ev) => { s.plano.muros = ev.target.checked; ctx.guardar(); dibujar(); };
   slot.querySelector('#plano-usar').onchange = (ev) => { s.plano.usar = ev.target.checked; ctx.guardar(); };
   slot.querySelector('#plano-alto').onchange = (ev) => { const v = num(ev.target.value); s.plano.alto = v > 1.8 && v < 12 ? coma(v) : ''; ctx.guardar(); ctx.recalcular(); };
   slot.querySelector('#plano-auto').onclick = () => {
