@@ -45,8 +45,12 @@ export const MANUAL = [
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.54)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.54.1)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
+    <h3>Corregido en la versión 1.54.1</h3>
+    ${lista([
+      `<b>La pantalla ya no salta al elegir:</b> en ${ver('paso-a-paso', 'Proyecto paso a paso')} la fila de pasos se queda donde la dejaste y el paso elegido queda a la vista, y al cambiar una opción de una lista (como el electrodo o la marca y modelo de una protección) la pantalla se queda en esa opción. También en ${ver('memoria', 'Memoria de cálculo')}.`,
+    ])}
     <h3>Nuevo en la versión 1.54</h3>
     ${lista([
       `<b>Protecciones con marca y modelo:</b> en el paso 6 eliges la marca y el modelo de la protección general de cada tablero y de los automáticos de sus circuitos (Schneider Acti9 iC60, C120, NG125, ComPacT NSXm y NSX; Legrand TX3, DX3, DPX3, DRX y DMX3; BTicino BTDIN). El poder de corte sale del catálogo (Icn de IEC 60898-1 o Icu de IEC 60947-2) y la curva solo ofrece las que vienen. Ver ${ver('paso-a-paso', 'Proyecto paso a paso')}.`,

@@ -383,11 +383,34 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
       </section>`;
   }
 
+  let navX = 0; let centrarNav = true;
+  // Tras cambiar de paso, deja la franja de pasos donde estaba en la pantalla (o arriba, bajo la barra, si no se veía)
+  function irAPaso(id, top) {
+    state.pasoActual = id; save(); centrarNav = true; render();
+    const nav = app.querySelector('#pp-nav'); if (!nav) return;
+    const bar = document.querySelector('.bar')?.offsetHeight || 0;
+    const ahora = nav.getBoundingClientRect().top;
+    const meta = top != null && top >= bar && top < window.innerHeight - 80 ? top : bar + 6;
+    window.scrollTo(0, Math.max(0, window.scrollY + ahora - meta));
+  }
   function actualizarPasos() {
     const est = PS.estadoPasos(m(), ultimo);
     const put = (id, html) => { const el = app.querySelector(id); if (el) el.innerHTML = html; };
     const P = paso();
+    const nav = app.querySelector('#pp-nav');
+    // La franja de pasos se redibuja: conserva su desplazamiento horizontal y, al cambiar de paso, deja el paso elegido a la vista
+    const x0 = nav ? nav.scrollLeft || navX : 0;
     put('#pp-nav', est.map((e) => `<li><button type="button" data-paso="${e.id}" class="${e.id === P.id ? 'act' : ''} pp-${e.estado}" title="${TEXTO_ESTADO[e.estado]}"><span class="pp-n">${e.n}</span><span class="pp-t">${e.corto}</span><span class="pp-e">${ICONO_ESTADO[e.estado]}</span></button></li>`).join(''));
+    if (nav) {
+      nav.scrollLeft = x0;
+      const act = nav.querySelector('button.act');
+      if (centrarNav && act) {
+        const r = act.getBoundingClientRect(); const rn = nav.getBoundingClientRect();
+        if (r.left < rn.left || r.right > rn.right) nav.scrollLeft += r.left - rn.left - (rn.width - r.width) / 2;
+      }
+      navX = nav.scrollLeft; centrarNav = false;
+      nav.onscroll = () => { navX = nav.scrollLeft; };
+    }
     const e = est.find((x) => x.id === P.id);
     const ent = PS.entradas(P.id, m(), ultimo);
     put('#pp-entradas', ent.length ? `<details class="pp-ent"${ent.length <= 3 ? ' open' : ''}><summary>Datos que vienen de los pasos anteriores</summary><table class="kv">${ent.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table></details>` : '');
@@ -619,10 +642,17 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
     if (p.startsWith('tierra.') && MC.esDeMalla('memoria', p.slice(7)) && (m().tierra.electrodo || 'malla') === 'malla') MC.guardarComun(state, 'memoria', m().tierra);
     actualizar();
   };
+  // Redibuja dejando en el mismo lugar de la pantalla el control que se acaba de cambiar
+  const renderAnclado = (el) => {
+    const k = el.dataset.p; const t = el.getBoundingClientRect().top;
+    render();
+    const n = k && app.querySelector(`[data-p="${CSS.escape(k)}"]`);
+    if (n) window.scrollBy(0, n.getBoundingClientRect().top - t);
+  };
   app.onchange = (e) => {
     const p = e.target.dataset?.p;
     if (!p) return;
-    if (e.target.type === 'checkbox') { set(p, e.target.checked); if (e.target.hasAttribute('data-re')) render(); else actualizar(); return; }
+    if (e.target.type === 'checkbox') { set(p, e.target.checked); if (e.target.hasAttribute('data-re')) renderAnclado(e.target); else actualizar(); return; }
     if (e.target.tagName !== 'SELECT') return;
     set(p, e.target.value);
     if (e.target.hasAttribute('data-re')) {
@@ -632,7 +662,7 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
         // Al elegir marca y modelo, el poder de corte pasa a salir del catálogo (se borra el escrito a mano)
         if (/\.modelo(Circ)?$/.test(p) && e.target.value) t.pdc = '';
       }
-      render(); return;
+      renderAnclado(e.target); return;
     }
     actualizar();
   };
@@ -663,7 +693,7 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
       return;
     }
     if (b.dataset.paso) {
-      state.pasoActual = b.dataset.paso; save(); render(); app.scrollIntoView?.({ block: 'start' }); window.scrollTo(0, 0); return;
+      const nav = b.closest('#pp-nav'); irAPaso(b.dataset.paso, nav ? nav.getBoundingClientRect().top : null); return;
     }
     if (b.id === 'pp-guardar') {
       const P = paso();
@@ -671,7 +701,7 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
       PS.guardarPaso(m(), ultimo, P.id); save();
       const i = PS.PASOS.findIndex((x) => x.id === P.id);
       const sig = PS.PASOS[i + 1];
-      if (sig) { state.pasoActual = sig.id; render(); window.scrollTo(0, 0); aviso(`✓ Paso ${i + 1} guardado en la memoria${e.estado === 'nocumple' || e.estado === 'falta' ? ', pero quedó con observaciones: vuelve a revisarlo' : ''}.`); } else { actualizar(); const el = app.querySelector('#pp-msg'); if (el) el.textContent = '✓ Memoria completa guardada. Genera el PDF en el resumen.'; }
+      if (sig) { irAPaso(sig.id); aviso(`✓ Paso ${i + 1} guardado en la memoria${e.estado === 'nocumple' || e.estado === 'falta' ? ', pero quedó con observaciones: vuelve a revisarlo' : ''}.`); } else { actualizar(); const el = app.querySelector('#pp-msg'); if (el) el.textContent = '✓ Memoria completa guardada. Genera el PDF en el resumen.'; }
       return;
     }
     if (b.id === 'pp-tramo') { PS.usarTramoRaiz(m(), ultimo); render(); return; }
