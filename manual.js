@@ -45,8 +45,12 @@ export const MANUAL = [
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.54.3)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.54.4)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
+    <h3>Corregido en la versión 1.54.4</h3>
+    ${lista([
+      `<b>Ayuda al día:</b> ${ver('memoria', 'Memoria de cálculo')}, ${ver('paso-a-paso', 'Proyecto paso a paso')}, ${ver('arbol-tableros', 'Árbol de tableros')} y ${ver('pdf', 'Informes y PDF')} ahora explican el factor de potencia con su banco, el diagrama unilineal y cómo guardarlos como imagen.`,
+    ])}
     <h3>Nuevo en la versión 1.54.3</h3>
     ${lista([
       `<b>Banco de condensadores en el unilineal:</b> si la memoria lleva banco (Datos generales) y el factor de potencia no llega al objetivo, el diagrama unilineal lo dibuja como una salida del tablero general, con su automático tripolar curva D, su cable y los kvar. La protección y la desconexión son de 135 % de la corriente del banco como mínimo y el cable se elige con la tabla 4.4 para que la soporte (RIC N°07, 6.2.4 a 6.2.6). Se ve en ${ver('paso-a-paso', 'Proyecto paso a paso')} (pasos 2 a 6, con botón para guardar la imagen) y en el resumen de la ${ver('memoria', 'Memoria de cálculo')}.`,
@@ -189,13 +193,14 @@ export const MANUAL = [
     html: `<p>Estas pantallas generan un PDF listo para enviar o imprimir:</p>
     ${lista([
       `<b>Cotización:</b> ${ver('cotizaciones', 'Cotizaciones')} › abre una › <b>📄 Generar PDF</b>. Antes de crearlo la app te recuerda revisar cantidades, precios y datos del cliente. El PDF no lleva avisos internos porque es para el cliente.`,
-      `<b>Memoria de cálculo:</b> ${ver('memoria', 'Memoria de cálculo')} › <b>Guardar PDF</b>. Trae al final la lista de contenido que exige el RIC N°18 para ese tipo de instalación.`,
+      `<b>Memoria de cálculo:</b> ${ver('memoria', 'Memoria de cálculo')} › <b>Guardar PDF</b>. Si el proyecto lleva banco de condensadores, trae su tabla y su esquema junto al factor de potencia, y al final la lista de contenido que exige el RIC N°18 para ese tipo de instalación.`,
       `<b>Informe del sondeo eléctrico vertical:</b> ${ver('sev', 'SEV')} › <b>Guardar PDF</b>, con el gráfico bilogarítmico y la curva patrón.`,
       `<b>Permiso de trabajo energizado y registro de bloqueo:</b> ${ver('seguridad', 'Seguridad eléctrica')} › Permisos y bloqueos › abre uno › descarga el PDF con las firmas.`,
       `<b>Informe de diagnóstico</b> para el cliente: ${ver('terreno', 'Fallas domiciliarias')} › <b>📄 Informe para el cliente</b>.`,
       `<b>Informes de verificación</b> (inicial RIC N°19, puesta a tierra, FV, electromovilidad, catástrofe): ${ver('informes', 'Informes de verificación')} › abre uno › <b>📄 Descargar PDF</b>.`,
       `<b>Informe visual IVIV</b> para el TE4: ${ver('iviv', 'Informe visual IVIV')} › <b>📄 Descargar PDF</b>.`,
       '<b>Diagramas unilineales</b> de Nueva instalación y FV: <b>🖼 Guardar o compartir imagen</b> (PNG).',
+      `<b>Unilineal del proyecto y esquema del banco:</b> el unilineal de ${ver('paso-a-paso', 'Proyecto paso a paso')}, ${ver('memoria', 'Memoria de cálculo')} y ${ver('arbol-tableros', 'Árbol de tableros')}, y el esquema del banco de condensadores de ${ver('calidad', 'Compensación de reactivos')}: <b>🖼️ Guardar como imagen</b> (PNG).`,
     ])}
     <h3>¿Dónde queda el archivo?</h3>
     <p>En el teléfono, el PDF se guarda en <b>Documentos › Calculadoras RIC</b> y además puedes compartirlo con el menú de Android (WhatsApp, correo, Drive). En el computador se descarga como cualquier archivo.</p>
@@ -274,6 +279,8 @@ export const MANUAL = [
       '<b>Puesta a tierra:</b> mediciones, capas del SEV, malla (con su vista en 2D y 3D), conductor, resistencia y paso y contacto. La malla es la misma del SEV y de Tensiones de paso y contacto.',
       '<b>Resto de la memoria y PDF:</b> distancias, iluminación, emergencia, especificaciones, láminas, cubicación, resumen y PDF.',
     ])}
+    <h3>Diagrama unilineal</h3>
+    <p>Desde el paso 2 (cuadro de cargas) hasta el 6 (protecciones), debajo del paso se dibuja el unilineal de todos los tableros con sus alimentadores, protecciones y caídas, y el banco de condensadores como una salida del tablero general cuando hace falta. Se actualiza al cambiar los datos y se guarda con <b>🖼️ Guardar como imagen</b>. Los circuitos sin sección ni largo dicen «sección por definir».</p>
     <h3>Cómo se sabe si un paso está listo</h3>
     ${lista([
       '✅ guardado en la memoria y al día; 🟦 completo, falta tocar «Guardar en la memoria»; ⚠️ falta contenido que exige el RIC N°18; ❌ algo calculado no cumple (dice qué y dónde).',
@@ -308,6 +315,8 @@ export const MANUAL = [
     ${lista([
       '<b>Caída de tensión:</b> con la resistencia y la reactancia del cable y el cos φ de cada circuito y alimentador (IEC 60364-5-52, anexo G). Por defecto usa cobre a temperatura de servicio (0,0225 Ω·mm²/m) y 0,08 mΩ/m de reactancia; puedes cambiarlos en Datos generales.',
       '<b>Cortocircuito en cada tablero:</b> parte de la Ik del punto de suministro y suma la impedancia de cada alimentador. Compara cada Ik con el poder de corte que escribiste. Si eliges el tiempo de despeje, agrega la energía de arco y la ropa mínima por tablero.',
+      '<b>Factor de potencia y banco de condensadores:</b> compara el cos φ con el objetivo de Datos generales (0,95 por defecto; el mínimo es 0,93). Si queda bajo y está marcado el banco (viene marcado), calcula los kvar normalizados, los escalones, la protección y el cable al 135 % de su corriente (RIC N°07, 6.2) y dibuja su esquema, también en el PDF.',
+      '<b>Diagrama unilineal:</b> en el resumen se dibuja el unilineal de todos los tableros, con el banco como salida del tablero general cuando lo lleva. Se guarda con <b>🖼️ Guardar como imagen</b>.',
       '<b>Selectividad:</b> sobre 20 kW o con media tensión revisa la protección de cada tablero contra la del tablero que lo alimenta (RIC N°18, 6.2.3.2.8.1).',
       '<b>Esfuerzos en barras</b> para tableros de más de 500 A (RIC N°02, 6.2.8).',
       '<b>Puesta a tierra:</b> resistividad por Schlumberger o Wenner con el gráfico del sondeo (mediciones, modelo, capas y la curva patrón que corresponde), malla, resistencia medida por caída de potencial con su curva y la meseta al 61,8 % (RIC N°06, anexo 6.3), y paso y contacto si hay subestación propia.',
@@ -337,6 +346,7 @@ export const MANUAL = [
       'Arriba indica el empalme: trifásico o monofásico, la tensión y la corriente de cortocircuito que informa la distribuidora (o la potencia y Ucc si tienes transformador propio).',
       'Toca un tablero o circuito para editarlo: nombre, largo, sección, material y potencia. En un tablero usa <b>+ Circuito</b> o <b>+ Subtablero</b> para colgar más cosas de él.',
       'Cada fila muestra en verde o rojo la caída acumulada: 3 % como máximo hasta cada tablero y 5 % hasta el final de cada circuito (RIC N°03).',
+      'Más abajo se dibuja el diagrama unilineal con los alimentadores, las protecciones y los diferenciales. Guárdalo con <b>🖼️ Guardar como imagen</b>.',
     ])}
     ${tip('Si un circuito queda en rojo, mira el % de cada tramo del camino: muchas veces conviene subir la sección del alimentador, porque ayuda a todos los circuitos que cuelgan de él.')}
     ${ir('arbol-tableros', 'Abrir Árbol de tableros')}`,
