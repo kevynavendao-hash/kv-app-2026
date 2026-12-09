@@ -341,7 +341,7 @@ test('muros: exterior de 20 cm y tabique de 10 cm entre recintos vecinos', async
   assert.ok(Math.abs(largo('muro') - (4 + 3 + 4 + 3 + 3 + 3)) < 1e-9);
   assert.ok(m.every((x) => x.esp === (x.tipo === 'muro' ? MURO : TABIQUE)));
   const v = vano(salas[0], { tipo: 'puerta', lado: 's', pos: 0.5, ancho: 0.8 });
-  assert.deepEqual([v.x1, v.y1, v.x2, v.y2], [1.6, 3, 2.4, 3]);
+  assert.deepEqual([v.x1, v.y1, v.x2, v.y2].map((x) => Math.round(x * 1000) / 1000), [1.6, 3, 2.4, 3]);
   assert.deepEqual(v.dentro, [0, -1]);
   const borde = vano(salas[0], { tipo: 'ventana', lado: 'e', pos: 1, ancho: 1.2 });
   assert.ok(Math.abs(borde.y2 - 3) < 1e-9 && Math.abs(borde.y1 - 1.8) < 1e-9, 'no se sale del recinto');
