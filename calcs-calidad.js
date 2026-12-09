@@ -85,7 +85,7 @@ export function calcsCalidad({ fmt, ok, ref }) {
       fields: [
         { id: 'esquema', label: 'Esquema de tierra', type: 'seg', options: [['TN-S', 'TN-S'], ['TT', 'TT'], ['IT', 'IT']], def: 'TN-S' },
         { id: 'sistema', label: 'Sistema', type: 'seg', options: [['tri', 'Trifásico'], ['mono', 'Monofásico']], def: 'tri' },
-        { id: 'U0', label: 'Tensión fase-neutro U0 (V)', def: '220' },
+        { id: 'V', label: 'Tensión (V)', hint: 'Mono: fase-neutro (220). Tri: entre fases (380). El DPS se elige con la de fase-neutro U0, que en Chile es 220 V en ambos.', def: '380' },
         { id: 'pararrayos', label: 'El edificio tiene pararrayos', type: 'seg', options: [['no', 'No'], ['si', 'Sí']], def: 'no' },
         { id: 'aerea', label: 'Llega por línea aérea', type: 'seg', options: [['no', 'No (subterránea)'], ['si', 'Sí']], def: 'si' },
         { id: 'sensibles', label: 'Hay equipos sensibles (computadores, control, telecomunicaciones)', type: 'seg', options: [['no', 'No'], ['si', 'Sí']], def: 'si' },
@@ -93,16 +93,25 @@ export function calcsCalidad({ fmt, ok, ref }) {
         { id: 'ascensor', label: 'Hay ascensores', type: 'seg', options: [['no', 'No'], ['si', 'Sí']], def: 'no' },
         { id: 't80', label: 'Tierra de servicio entre 20 y 80 Ω (RIC N°06, 6.2.2)', type: 'seg', options: [['no', 'No'], ['si', 'Sí']], def: 'no' },
       ],
-      ejemplo: { esquema: 'TN-S', sistema: 'tri', U0: '220', pararrayos: 'no', aerea: 'si', sensibles: 'si', dEq: '15', ascensor: 'no', t80: 'no' },
+      ejemplo: { esquema: 'TN-S', sistema: 'tri', V: '380', pararrayos: 'no', aerea: 'si', sensibles: 'si', dEq: '15', ascensor: 'no', t80: 'no' },
       ejemploTxt: 'Oficina trifásica TN-S alimentada por línea aérea, con computadores a 15 m del tablero.',
+      // Hasta la 1.48.3 se pedía la tensión fase-neutro U0; ahora la del sistema (220 mono, 380 tri)
+      migrar(s) {
+        if (s.V !== undefined || s.U0 === undefined) return;
+        const u0 = Number(String(s.U0).replace(',', '.'));
+        s.V = s.sistema === 'mono' || !(u0 > 0) ? String(s.U0 || '220') : String(Math.round(u0 * Math.sqrt(3) / 5) * 5);
+        delete s.U0;
+      },
       calc(v) {
-        const r = Q.dps({ esquema: v.esquema, U0: v.U0 || 220, tri: v.sistema !== 'mono', pararrayos: v.pararrayos === 'si', aerea: v.aerea === 'si', sensibles: v.sensibles === 'si', dEquipos: v.dEq || 0, ascensor: v.ascensor === 'si', tierra80: v.t80 === 'si' });
+        const U0 = Q.tensionFaseNeutro(v.V, v.sistema !== 'mono', v.U0);
+        const r = Q.dps({ esquema: v.esquema, U0, tri: v.sistema !== 'mono', pararrayos: v.pararrayos === 'si', aerea: v.aerea === 'si', sensibles: v.sensibles === 'si', dEquipos: v.dEq || 0, ascensor: v.ascensor === 'si', tierra80: v.t80 === 'si' });
         const ex = { tierra80: 'la tierra de servicio sobre 20 Ω (hasta 80 Ω) exige protección contra sobretensiones transitorias (IEC 61643-11) y permanentes (UNE-EN 50550) en cada tablero (RIC N°06, 6.2.2)', ascensor: 'los circuitos de ascensores llevan protección contra sobretensiones transitorias y permanentes (RIC N°11, 8.3.12)', pararrayos: 'con pararrayos (RIC N°06, sección 13) el DPS de tipo 1 es obligatorio en el tablero general (IEC 60364-5-53)' };
         const out = [`<div class="big">${r.tipo}</div>${r.recom1 ? '<p class="formula">Con acometida aérea los rayos cercanos entran por la línea: un DPS tipo 1 + 2 en el tablero general protege mejor.</p>' : ''}`];
         if (r.exigido.length) out.push(`<p class="note"><b>Exigido:</b> ${r.exigido.map((k) => ex[k]).join('; ')}.</p>`);
         else out.push('<p class="note">El RIC no lo exige en este caso, pero IEC 60364-4-44 (443) lo pide cuando una sobretensión puede afectar servicios, equipos valiosos o actividades: es lo habitual en comercios, oficinas e industrias, y en zonas con tormentas eléctricas.</p>');
         out.push(`<h4>Tablero general</h4><table class="kv">
           ${r.Iimp ? fila(`Iimp por polo (10/350 µs)${r.recom1 ? ', si usas tipo 1' : ''}`, `≥ ${fmt(r.Iimp, 1)} kA${r.IimpNPE ? ` · N-PE ≥ ${r.IimpNPE} kA` : ''}`) : ''}
+          ${fila('Tensión fase-neutro U0', `${fmt(U0, 0)} V${v.sistema !== 'mono' ? ` (red de ${fmt(v.V || 380, 0)} V entre fases)` : ''}`)}
           ${fila('In por polo (8/20 µs)', `≥ ${r.In} kA${r.InNPE ? ` · N-PE ≥ ${r.InNPE} kA` : ''}`)}
           ${fila('Uc entre fase y tierra', `≥ ${fmt(r.UcLPE, 0)} V`)}
           ${r.ct2 ? fila('Uc entre fase y neutro', `≥ ${fmt(r.UcLN, 0)} V`) : ''}

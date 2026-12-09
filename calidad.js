@@ -106,6 +106,17 @@ export function neutroMinimoRIC({ noLineal = true, filtros = 'no' }) {
 // ---------- Sobretensiones (DPS) ----------
 // Tensión soportada a impulso por categoría (instalaciones de 220/380 V, IEC 60364-4-44, tabla 443.2)
 export const CATEGORIAS = { IV: 6, III: 4, II: 2.5, I: 1.5 };
+// Tensión fase-neutro U0 a partir de la tensión del sistema: en monofásico es la misma; en trifásico
+// es la de fase dividida por √3, con las nominales de la norma (380/220, 400/230, 415/240).
+// Si no hay tensión del sistema se usa la U0 guardada en versiones anteriores, o 220 V.
+const NOMINALES_U0 = { 380: 220, 400: 230, 415: 240, 440: 254, 480: 277 };
+export function tensionFaseNeutro(V, tri = true, U0prev) {
+  const x = Number(V);
+  if (!(x > 0)) return Number(U0prev) > 0 ? Number(U0prev) : 220;
+  if (!tri) return x;
+  return NOMINALES_U0[x] ?? x / Math.sqrt(3);
+}
+
 export function dps({ esquema = 'TN-S', U0 = 220, tri = true, pararrayos = false, aerea = false, sensibles = false, dEquipos = 0, ascensor = false, tierra80 = false } = {}) {
   // Con pararrayos el tipo 1 es obligatorio; con línea aérea se recomienda (IEC 60364-5-53, 534.4.1)
   const tipo1 = pararrayos;
