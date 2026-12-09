@@ -321,27 +321,34 @@ export function largoMalla({ A, B, s }) {
 }
 
 // Schwarz: R = ρ/(π·L)·(ln(2L/√(he·d)) + K1·L/√S − K2)
-export function schwarz({ rho, A, B, he, Sc, L }) {
+export function schwarz({ rho, A, B, he, Sc, L, nB = 0, Lr = 0, dB = 0 }) {
   const largo = Math.max(A, B); const corto = Math.min(A, B);
   const S = A * B;
   const d = Math.sqrt((4 * Sc) / Math.PI) / 1000;
   const rel = corto > 0 ? largo / corto : 1;
   const K1 = 1.43 - (2.3 * he) / Math.sqrt(S) - 0.044 * rel;
   const K2 = 5.5 - (8 * he) / Math.sqrt(S) + (0.15 - he / Math.sqrt(S)) * rel;
-  const R = (rho / (Math.PI * L)) * (Math.log((2 * L) / Math.sqrt(he * d)) + (K1 * L) / Math.sqrt(S) - K2);
-  return { d, K1, K2, S, R };
+  const R1 = (rho / (Math.PI * L)) * (Math.log((2 * L) / Math.sqrt(he * d)) + (K1 * L) / Math.sqrt(S) - K2);
+  if (!(nB > 0 && Lr > 0)) return { d, K1, K2, S, R: R1, R1 };
+  // Malla con barras verticales (Schwarz, IEEE Std 80-2013 ec. 53 a 56): R2 de las barras y Rm mutua.
+  // b es el radio de la barra (5/8" = 15,9 mm de diámetro por defecto).
+  const b = (dB > 0 ? dB : 0.0159) / 2;
+  const R2 = (rho / (2 * Math.PI * nB * Lr)) * (Math.log((4 * Lr) / b) - 1 + ((2 * K1 * Lr) / Math.sqrt(S)) * (Math.sqrt(nB) - 1) ** 2);
+  const Rm = (rho / (Math.PI * L)) * (Math.log((2 * L) / Lr) + (K1 * L) / Math.sqrt(S) - K2 + 1);
+  const R = (R1 * R2 - Rm ** 2) / (R1 + R2 - 2 * Rm);
+  return { d, K1, K2, S, R, R1, R2, Rm, nB, Lr, b };
 }
 
 // Malla que cumple Rmax: agranda A y B en la misma proporción (misma retícula, profundidad y conductor),
 // recalculando la ρ equivalente si viene de capas (Burgsdorf-Yakobs depende del área). Hasta 4 veces cada lado.
-export function mallaParaCumplir({ A, B, he = 0.6, s = 1, Sc = 25, rho = null, capas = [], Rmax }) {
+export function mallaParaCumplir({ A, B, he = 0.6, s = 1, Sc = 25, rho = null, capas = [], Rmax, nB = 0, Lr = 0 }) {
   if (!(A > 0 && B > 0 && Rmax > 0)) return null;
   for (let k = 1; k <= 4 + 1e-9; k += 0.05) {
     const a = Math.ceil(A * k * 10 - 1e-9) / 10; const b = Math.ceil(B * k * 10 - 1e-9) / 10;
     const r = rho > 0 ? rho : capas.length ? burgsdorfYakobs({ S: a * b, he, capas })?.rhoEq : null;
     if (!(r > 0)) return null;
     const L = largoMalla({ A: a, B: b, s });
-    const R = schwarz({ rho: r, A: a, B: b, he, Sc, L }).R;
+    const R = schwarz({ rho: r, A: a, B: b, he, Sc, L, nB, Lr }).R;
     if (R <= Rmax) return { A: a, B: b, L, R, rho: r };
   }
   return null;
@@ -377,7 +384,9 @@ export function tierra(t = {}, IkA = null) {
   const ond = malla && If ? onderdonk({ I: If, t: n(t.t, 0.5), union: t.union || 'exotermica' }) : null;
   const Sc = n(t.Sc) > 0 ? n(t.Sc) : ond?.Snorm ?? 25;
   const L = malla ? largoMalla({ A, B, s }) : n(t.Le);
-  const sw = malla && rho && L > 0 && he > 0 ? schwarz({ rho, A, B, he, Sc, L }) : null;
+  // Barras verticales en el perímetro de la malla (opcional)
+  const nB = malla ? Math.max(0, Math.round(n(t.nB))) : 0; const Lr = nB > 0 ? n(t.Lr, 3) : 0;
+  const sw = malla && rho && L > 0 && he > 0 ? schwarz({ rho, A, B, he, Sc, L, nB, Lr }) : null;
   const Rsimple = !malla && rho ? resistenciaElectrodoSimple({ tipo: electrodo, rho, L, P: n(t.Pe) }) : null;
   const R = sw ? sw.R : Rsimple;
   const VS = n(t.VS, 50); const I0 = n(t.I0);
@@ -391,9 +400,9 @@ export function tierra(t = {}, IkA = null) {
   // Tensiones de paso y contacto (RIC N°06, anexo 6.1): con subestación propia, malla y corriente de falla
   const pc = malla && t.subestacion && sw && IfEscrita && s > 0 ? pasoContacto({
     rho, rhoS: n(t.rhoS) > 0 ? n(t.rhoS) : null, hs: n(t.hs) > 0 ? n(t.hs) : null, ts: n(t.t, 0.5), peso: 50,
-    Lx: A, Ly: B, D: s, h: he, S: Sc, IG: If, Rg: sw.R,
+    Lx: A, Ly: B, D: s, h: he, S: Sc, IG: If, Rg: sw.R, nBarras: nB, Lr, perimetro: true,
   }) : null;
-  return { electrodo, med, by, rho, If, IfEscrita: IfEscrita != null, ond, Sc, L, sw, R, criterios, pc, faltaIfMT: !!(malla && t.subestacion && !IfEscrita) };
+  return { electrodo, med, by, rho, If, IfEscrita: IfEscrita != null, ond, Sc, L, nB, Lr, sw, R, criterios, pc, faltaIfMT: !!(malla && t.subestacion && !IfEscrita) };
 }
 
 // ---------- Ejemplo: taller metalmecánico ----------

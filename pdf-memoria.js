@@ -6,6 +6,7 @@ import * as RIC from './pdf-memoria-ric.js';
 import { ikTableros } from './memoria-ric.js';
 import * as SEV from './sev.js';
 import { graficoSEV } from './pdf-sev.js';
+import { geometriaDesdeMemoria, escenaPlanta, escena3D, dibujarPDF, textoResumen } from './malla-vista.js';
 
 // Las fuentes estándar del PDF solo tienen caracteres latinos (WinAnsi)
 const MAPA = { 'Ω': 'ohm', 'φ': 'phi', 'η': 'eta', 'ρ': 'rho', '≤': '<=', '≥': '>=', 'Σ': 'Suma', 'π': 'pi', 'ω': 'w', '∞': 'inf', '−': '-', '→': '->', 'Δ': 'D', '…': '...', '“': '"', '”': '"', '‘': "'", '’': "'" };
@@ -261,16 +262,34 @@ export async function generarPDFMemoria(m, r) {
         ['Conductor adoptado', `${fmt(ti.Sc, 1)} mm²`],
       ]);
     }
+    const geo = ti.electrodo === 'malla' ? geometriaDesdeMemoria(m.tierra) : null;
+    if (geo) {
+      h2('Vista de la malla');
+      const hF = 72; const wF = (ANCHO - 6) / 2;
+      espacio(hF + 14);
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.setTextColor(60);
+      texto('Vista superior', M, y); texto('Vista 3D', M + wF + 6, y); y += 2;
+      doc.setDrawColor(...LINEA); doc.setLineWidth(0.2); doc.rect(M, y, wF, hF); doc.rect(M + wF + 6, y, wF, hF);
+      dibujarPDF(doc, escenaPlanta(geo), M + 1, y + 1, wF - 2, hF - 2, t);
+      dibujarPDF(doc, escena3D(geo), M + wF + 7, y + 1, wF - 2, hF - 2, t);
+      y += hF + 4;
+      p(textoResumen(geo), { gris: true, size: 8 });
+    }
     if (ti.sw) {
       const s = ti.sw; const tt = m.tierra || {};
       h2('Resistencia de la malla (Schwarz)');
       kv([
-        ['Malla', `${tt.A} x ${tt.B} m, retícula ${tt.ret} m, profundidad ${tt.he} m`],
+        ['Malla', `${tt.A} x ${tt.B} m, retícula ${tt.ret} m, profundidad ${tt.he} m${s.R2 ? `, ${s.nB} barras de ${fmt(s.Lr, 2)} m` : ''}`],
         ['Largo total del conductor L', `${fmt(ti.L, 1)} m`],
         ['d = √(4 · Sc / π) / 1000', `${fmt(s.d, 5)} m`],
         ['K1 = 1,43 − 2,3 · he / √S − 0,044 · A / B', fmt(s.K1, 3)],
         ['K2 = 5,5 − 8 · he / √S + (0,15 − he / √S) · A / B', fmt(s.K2, 3)],
-        ['R = ρeq / (π · L) · (ln(2L / √(he · d)) + K1 · L / √S − K2)', `${fmt(s.R, 2)} ohm`],
+        [`${s.R2 ? 'R1' : 'R'} = ρeq / (π · L) · (ln(2L / √(he · d)) + K1 · L / √S − K2)`, `${fmt(s.R1, 2)} ohm`],
+        ...(s.R2 ? [
+          ['R2 = ρ / (2π · nB · Lr) · (ln(4Lr / b) − 1 + 2K1 · Lr / √S · (√nB − 1)²)', `${fmt(s.R2, 2)} ohm`],
+          ['Rm = ρ / (π · L) · (ln(2L / Lr) + K1 · L / √S − K2 + 1)', `${fmt(s.Rm, 2)} ohm`],
+          ['R = (R1 · R2 − Rm²) / (R1 + R2 − 2Rm)', `${fmt(s.R, 2)} ohm`],
+        ] : []),
       ]);
       kv(ti.criterios.map((c) => [c.texto, `${fmt(c.max, 1)} ohm: ${c.cumple ? 'cumple' : 'no cumple'}`]));
     }

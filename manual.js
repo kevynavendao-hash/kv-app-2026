@@ -45,10 +45,11 @@ export const MANUAL = [
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.48)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.49)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
     <h3>Para proyectar</h3>
     ${lista([
+      `<b>Vista de la malla de tierra:</b> en la memoria de cálculo y en Tensiones de paso y contacto, la malla se dibuja sola con sus datos: vista superior acotada y vista 3D que se gira con el dedo y se acerca, con las barras verticales si las lleva. La vista también sale en el PDF de la memoria, y las barras ahora bajan la resistencia calculada por Schwarz. Ver ${ver('memoria', 'Memoria de cálculo')}.`,
       `<b>Memoria de cálculo completa según el RIC N°18:</b> eliges el tipo de instalación y sus sistemas, y la app te dice qué contenido exige el pliego, con ✅ lo que está y ⚠️ lo que falta. Suma cortocircuito y poder de corte por tablero, selectividad, esfuerzos en barras, distancias de seguridad, iluminación, resistencia de tierra medida, emergencia, especificaciones, láminas, cubicación y firma. Ver ${ver('memoria', 'Memoria de cálculo')}.`,
       `<b>Caída de tensión con reactancia:</b> toda la app usa ahora ΔV con resistencia y reactancia del cable y el cos φ de cada carga (IEC 60364-5-52, anexo G), con el cobre a temperatura de servicio. Algunas secciones pueden salir un número más grandes que antes.`,
       `<b>Plano más legible:</b> los nombres, medidas y equipos ya no se ven encimados en Android. Ver ${ver('plano', 'Plano y recorridos')}.`,
