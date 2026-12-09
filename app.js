@@ -33,6 +33,7 @@ import { calcsTerreno, refsTerreno, subCalendario } from './calcs-terreno.js';
 import { calcsProtecciones } from './calcs-protecciones.js';
 import { calcsRespaldo } from './calcs-respaldo.js';
 import { calcsCalidad } from './calcs-calidad.js';
+import { calcsCctv } from './calcs-cctv.js';
 import { calcsAutomatizacion, refsAutomatizacion } from './automatizacion-ui.js';
 import { calcsFundamentos, refsFundamentos } from './fundamentos-ui.js';
 import { refsTableros } from './tableros-ui.js';
@@ -1346,6 +1347,7 @@ const CALCS = [
   ...calcsProtecciones({ fmt, ok, ref }),
   ...calcsRespaldo({ fmt, ok, ref }),
   ...calcsCalidad({ fmt, ok, ref }),
+  ...calcsCctv({ fmt, ok, ref }),
   ...calcsAutomatizacion({ fmt, ok, ref }),
   ...calcsFundamentos({ fmt, ok, ref }),
   ...calcsSeguridad({ fmt, ok, ref }),
@@ -1531,7 +1533,7 @@ const SECCIONES_INICIO = [
     { titulo: 'Tableros, calidad y eficiencia', ids: ['balance-fases', 'armonicos', 'compensacion', 'ric14'] },
     { titulo: 'Puesta a tierra · RIC N°06', ids: ['tierra', 'sev', 'paso-contacto'] },
     { titulo: 'Respaldo y emergencia · RIC N°08', ids: ['grupo-electrogeno', 'iluminacion-emergencia'] },
-    { titulo: 'Otras instalaciones', ids: ['iluminacion', 'ev-cargador', 'clima'] },
+    { titulo: 'Otras instalaciones', ids: ['iluminacion', 'ev-cargador', 'clima', 'cctv'] },
     { titulo: 'Solar y baterías · RGR N°02 y N°06', ids: ['fv-paneles', 'fv-angulo', 'fv-caida', 'fv-prot', 'fv-inversor', 'bess', 'bess-plomo'] },
     { titulo: 'Referencias rápidas', ids: ['ip', 'colores', 'awg', 'tuberias'] },
   ] },
