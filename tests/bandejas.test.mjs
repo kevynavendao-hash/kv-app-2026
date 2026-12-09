@@ -11,10 +11,10 @@ test('lee cables por sección y por diámetro', () => {
 
 test('bandeja: 40 % del área y bandeja sugerida', () => {
   const { cables } = BJ.leerCables('10x50');
-  const r = BJ.canalizacion({ tipo: 'bandeja', ancho: 100, alto: 50, cables });
+  const r = BJ.canalizacion({ tipo: 'bandeja', ancho: 50, alto: 50, cables });
   const area = 10 * Math.PI * 6.8 ** 2;
   assert.ok(Math.abs(r.area - area) < 1e-9);
-  assert.ok(Math.abs(r.pct - (area / 5000) * 100) < 1e-9);
+  assert.ok(Math.abs(r.pct - (area / 2500) * 100) < 1e-9);
   assert.equal(r.cumple, false);
   assert.ok(r.sugerida.ancho * r.sugerida.alto * 0.4 >= area);
 });
