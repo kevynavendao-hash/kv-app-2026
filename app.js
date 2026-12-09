@@ -1697,7 +1697,7 @@ function puenteHTML(calc, raw) {
   const msg = raw._puente?.error ? `<p class="warn-s">⚠️ ${escH(raw._puente.error)}</p>` : raw._puente?.ok ? `<p class="note">✓ Traído: ${escH(raw._puente.ok)}</p>` : '';
   const dest = PP.LLEVA.includes(calc.id) ? PP.tablerosDestino(state) : [];
   return `<details class="pp-puente"${raw._puente ? ' open' : ''}><summary>📂 Usar con ${nombre}</summary>
-    <label><span>Traer del proyecto</span><select id="pp-traer">${ops.map(([k, l]) => `<option value="${escH(k)}">${escH(l)}</option>`).join('')}</select></label>
+    <label><span>Traer del proyecto</span><select id="pp-traer">${ops.map(([k, l]) => `<option value="${escH(k)}"${raw._puenteSel === k ? ' selected' : ''}>${escH(l)}</option>`).join('')}</select></label>
     <div class="actions"><button type="button" class="ghost" id="pp-traer-b">📥 Traer</button></div>
     ${dest.length ? `<p class="tref">Ampliación: agrega este circuito a un tablero del proyecto con su potencia (V · I · FP), largo y sección. Después el paso a paso revisa el alimentador, el cortocircuito y las protecciones de aguas arriba.</p>
     <div class="g2"><label><span>Tablero</span><select id="pp-dest">${dest.map(([k, l]) => `<option value="${escH(k)}">${escH(l)}</option>`).join('')}</select></label><label><span>Nombre del circuito</span><input id="pp-nombre" placeholder="Ampliación" autocomplete="off"></label></div>
@@ -1765,7 +1765,8 @@ function view(calc) {
   form.addEventListener('click', (e) => {
     if (alAccion(e)) return;
     if (e.target.closest('#pp-traer-b')) {
-      const r = PP.traer(calc.id, state, $('#pp-traer', form)?.value);
+      raw._puenteSel = $('#pp-traer', form)?.value;
+      const r = PP.traer(calc.id, state, raw._puenteSel);
       if (r.error) raw._puente = { error: r.error };
       else { Object.assign(raw, r.valores); raw._ej = false; raw._puente = { ok: r.texto }; calc.ajustar?.(raw); }
       save(); rerender(calc); return;

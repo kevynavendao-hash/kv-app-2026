@@ -39,6 +39,11 @@ export function opcionesTraer(calcId, state) {
 
 // Valores para la calculadora. Devuelve { valores, texto } o { error }.
 export function traer(calcId, state, clave) {
+  const r = traerSinPulir(calcId, state, clave);
+  if (r.texto) r.texto = r.texto.replace(/\.\.(\s|$)/g, '.$1'); // nombres que terminan en punto (T.D.F.)
+  return r;
+}
+function traerSinPulir(calcId, state, clave) {
   const pr = proyecto(state); if (!pr) return { error: 'El proyecto no tiene cargas calculadas todavía.' };
   const ts = pr.r.tab.tableros; const d = pr.r.tab.datos;
   if (calcId === 'selectividad') {
