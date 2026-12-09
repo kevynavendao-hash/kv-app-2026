@@ -45,8 +45,16 @@ export const MANUAL = [
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.55.0)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.56.0)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
+    <h3>Nuevo en la versión 1.56.0: paso y contacto más exigente</h3>
+    ${lista([
+      `<b>Corriente por la malla con Sf y Df:</b> escribe la falla fase-tierra de la distribuidora, el factor de división Sf y la X/R (o el Df): la app calcula IG = Df · Sf · 3I0 (IEEE 80, ec. 63, 64 y 79). En blanco quedan en 1, del lado seguro. Ver ${ver('paso-contacto', 'Tensiones de paso y contacto')}.`,
+      '<b>Revisa el criterio:</b> la app avisa cuando usas 70 kg (y muestra cuánto baja la tolerable con 50 kg), que la gravilla solo cuenta si se mantiene (y la tolerable sin ella), cuando la corriente no tiene factor de división y cuando el terreno tiene capas muy distintas, para contrastar el diseño en un programa multicapa.',
+      '<b>Qué hacer para que cumpla, en orden:</b> primero confirmar IG y ts con la distribuidora (con cuánta corriente o tiempo cumpliría), después fijar el criterio (50 o 70 kg, gravilla) y recién ahí la retícula o las barras en el perímetro, con su resultado para 50 kg.',
+      'Sin capa superficial, la tolerable usa la ρ del suelo de la superficie (capa 1 del SEV) y no la ρ equivalente.',
+      `En la ${ver('memoria', 'memoria de cálculo')} y su PDF: Sf, X/R y Df en la puesta a tierra, IG con sus factores y la nota de criterio.`,
+    ])}
     <h3>Nuevo en la versión 1.55.0: tableros según el RIC N°02</h3>
     ${lista([
       `<b>Diferenciales que cumplen el 6.2.6:</b> todo diferencial queda protegido por una termomagnética: su In debe ser igual o mayor que la de la protección de arriba, o la suma de los automáticos que dependen de él no debe pasar su In. La app propone el diferencial más chico que cumple y marca con ❌ (y en rojo en el unilineal) el que no cumple, en ${ver('instalacion', 'Nueva instalación')}, ${ver('memoria', 'Memoria de cálculo')}, ${ver('paso-a-paso', 'Proyecto paso a paso')} y ${ver('arbol-tableros', 'Árbol de tableros')}.`,
@@ -466,15 +474,18 @@ export const MANUAL = [
     ${pasos([
       'Abre Calculadoras › Puesta a tierra › <b>Tensiones de paso y contacto</b>.',
       'Toca <b>🪨 Traer del SEV</b>: la app toma las capas de tu último sondeo y calcula la resistividad equivalente para la malla (Burgsdorf-Yakobs). La capa 1, la que queda bajo la gravilla, se usa para Cs. Si la memoria tiene una malla diseñada, también trae sus medidas, conductor, barras y corriente de falla. Cada dato traído muestra de dónde vino (↳) y lo puedes cambiar.',
-      'Completa la capa de gravilla si la hay, la duración de la falla y la corriente que se va por la malla (la falla fase-tierra en media tensión que informa la distribuidora).',
+      'Completa la capa de gravilla si la hay y la duración de la falla. Escribe la falla fase-tierra en media tensión que informa la distribuidora (3I0) y, si los tienes, el factor de división Sf y la X/R o el Df: la app calcula la corriente que de verdad entra a la malla, IG = Df · Sf · 3I0 (IEEE 80, ec. 63, 64 y 79). En blanco quedan en 1, del lado seguro.',
       'Escribe o ajusta las medidas de la malla: largo, ancho, retícula, profundidad, conductor y barras verticales. Si la ρ vino del SEV, se recalcula sola al cambiar el largo, el ancho o la profundidad.',
-      'La app compara la tensión de contacto (Em) y de paso (Es) de la malla con las tolerables para un cuerpo de 50 o 70 kg. Si no cumple, propone la retícula que cumple, gravilla y barras en el perímetro.',
+      'La app compara la tensión de contacto (Em) y de paso (Es) de la malla con las tolerables para un cuerpo de 50 o 70 kg. Usa 50 kg salvo que el mandante o el revisor acepten 70 kg: el RIC N°06 da las dos fórmulas e IEEE 80 toma 50 kg como el caso conservador.',
+      'Lee <b>⚖️ Revisa el criterio</b>: avisa si usaste 70 kg (y cuánto baja la tolerable con 50 kg), que la gravilla solo cuenta si se construye y se mantiene (y la tolerable sin ella), si la corriente no tiene factor de división y si el terreno tiene capas muy distintas.',
+      'Si no cumple, <b>Qué hacer para que cumpla</b> va en orden: 1) confirma IG y ts con la distribuidora (la app dice con cuánta corriente o tiempo cumpliría), 2) fija el criterio de 50 o 70 kg y la gravilla, 3) recién ahí la retícula o las barras en el perímetro (con el resultado para 50 kg si usaste 70), 4) con capas muy distintas, respalda el diseño en un programa multicapa.',
     ])}
     ${lista([
       'La malla es <b>una sola por proyecto</b>: sus medidas son las mismas en el SEV, aquí y en la memoria. Si cambias una en cualquier pantalla, las otras la toman. El ejemplo de IEEE 80 usa su propia malla; con Limpiar vuelves a la del proyecto.',
       'Sirve para diseñar la malla sin pasar por la memoria: entrega la resistencia por Schwarz (con Sverak para comparar) y la compara con 5 Ω (RIC N°06, 6.7.3). Con <b>📤 Llevar esta malla a la memoria de cálculo</b> la pasas a la memoria cuando la necesites.',
       'En la <b>memoria de cálculo</b>, al marcar subestación propia y escribir la corriente de falla, la sección de puesta a tierra calcula también paso y contacto y los agrega al PDF.',
-      'Con su ejemplo (el B.1 de IEEE 80) la malla de 70 × 70 m da 1.002 V de contacto contra 838 V tolerables: no cumple, y achicando la retícula sí.',
+      'Con su ejemplo (el B.1 de IEEE 80: 3.180 A con Sf 0,6, o sea IG 1.908 A) la malla de 70 × 70 m da 1.002 V de contacto contra 838 V tolerables: no cumple, y achicando la retícula sí. Esa corriente es del ejemplo: para diseñar usa la de la distribuidora.',
+      'Las fórmulas son las de IEEE 80 para suelo uniforme, retícula de 2,5 m o más, profundidad de 0,25 a 2,5 m y n hasta 25. Fuera de ese rango o con capas muy distintas el resultado es orientativo: el diseño final conviene contrastarlo en un programa de mallas multicapa (ETAP, CYMGrd, CDEGS u otro).',
     ])}
     ${ir('paso-contacto', 'Abrir Tensiones de paso y contacto')}`,
   },

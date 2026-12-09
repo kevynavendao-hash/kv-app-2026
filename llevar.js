@@ -100,6 +100,7 @@ export function pasoContactoDesdeSEV(state, actual = {}) {
       const om = 'De la memoria de cálculo.';
       if (num(t.If) > 0) pon('IG', coma(num(t.If) * 1000, 0), 'Corriente de falla de la memoria.');
       if (num(t.t) > 0) pon('ts', coma(num(t.t)), om);
+      for (const k of ['Sf', 'XR', 'Df']) if (num(t[k]) > 0) pon(k, coma(num(t[k])), om);
       if (num(t.rhoS) > 0) { pon('capa', 'si'); pon('rhoS', coma(num(t.rhoS)), om); if (num(t.hs) > 0) pon('hs', coma(num(t.hs)), om); }
     }
     pon('Rg', '');
@@ -150,6 +151,7 @@ export function mallaAMemoria(state, v, capas = null) {
   t.nB = v.nB > 0 ? String(Math.round(v.nB)) : ''; t.Lr = v.nB > 0 ? txt(v.Lr) || '3' : '';
   if (v.ts > 0) t.t = String(v.ts);
   if (v.IG > 0) { t.If = String(Number((v.IG / 1000).toPrecision(4))); t.subestacion = true; }
+  t.Sf = v.Sf > 0 ? String(v.Sf) : ''; t.XR = v.XR > 0 ? String(v.XR) : ''; t.Df = v.Df > 0 ? String(v.Df) : '';
   if (v.capa !== 'no' && v.rhoS > 0) { t.rhoS = String(v.rhoS); t.hs = txt(v.hs); } else { t.rhoS = ''; t.hs = ''; }
   const id = () => `pc${Math.random().toString(36).slice(2, 8)}`;
   if (capas?.length) {

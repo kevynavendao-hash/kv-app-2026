@@ -142,10 +142,13 @@ export function calcsProtecciones({ fmt, ok, ref }) {
         { id: 'capa', label: 'Capa superficial sobre la malla', type: 'seg', options: [['si', 'Gravilla o asfalto'], ['no', 'Sin capa']], def: 'si' },
         { id: 'rhoS', label: 'Resistividad de la capa ρs (Ω·m)', def: '3000', hint: 'Gravilla chancada húmeda: 3.000 a 5.000 Ω·m. Asfalto: sobre 10.000 Ω·m.', show: (v) => v.capa !== 'no' },
         { id: 'hs', label: 'Espesor de la capa hs (m)', def: '0,1', show: (v) => v.capa !== 'no' },
-        { id: 'rhoSuelo', label: 'ρ del suelo bajo la capa (Ω·m), opcional', hint: 'La capa 1 del SEV, la que queda justo bajo la gravilla: es la que pide Cs (IEEE 80, ec. 27). En blanco se usa ρ.', show: (v) => v.capa !== 'no' },
+        { id: 'rhoSuelo', label: 'ρ del suelo superficial, capa 1 del SEV (Ω·m), opcional', hint: 'Con gravilla es el suelo justo bajo ella, el que pide Cs (IEEE 80, ec. 27). Sin capa es la ρs sobre la que se para la persona. En blanco se usa ρ.' },
         { id: 'ts', label: 'Duración de la falla ts (s)', def: '0,5', hint: 'Tiempo de la protección de respaldo de media tensión (RIC N°06, anexo 6.1).' },
-        { id: 'peso', label: 'Cuerpo de', type: 'seg', options: [['50', '50 kg (más exigente)'], ['70', '70 kg']], def: '50' },
-        { id: 'IG', label: 'Corriente máxima por la malla IG (A)', hint: 'La falla fase-tierra en media tensión que informa la distribuidora. Si no conoces el factor de división, usa la corriente completa: queda del lado seguro.' },
+        { id: 'peso', label: 'Cuerpo de', type: 'seg', options: [['50', '50 kg (recomendado)'], ['70', '70 kg']], def: '50', hint: 'IEEE 80 toma 50 kg como el caso conservador. Usa 70 kg solo si el mandante o el revisor lo aceptan (recinto con acceso solo de personal adulto).' },
+        { id: 'IG', label: 'Corriente de falla fase-tierra 3I0 (A)', hint: 'La falla fase-tierra en media tensión que informa la distribuidora (certificado de cortocircuito), no la de un ejemplo. Si ya es la corriente que entra a la malla, deja Sf y Df en blanco.' },
+        { id: 'Sf', label: 'Factor de división Sf, opcional', hint: 'Parte de la falla que vuelve por el terreno y no por el neutro, las pantallas o las líneas (IEEE 80, ec. 63). En blanco se usa 1: lo seguro si no lo conoces.' },
+        { id: 'XR', label: 'Relación X/R en la falla, opcional', hint: 'Con ella se calcula el factor de decremento Df (IEEE 80, ec. 79) para la duración ts. Pídela a la distribuidora junto con la corriente.' },
+        { id: 'Df', label: 'Factor de decremento Df, opcional', hint: 'Si ya lo tienes (IEEE 80, tabla 10). En blanco se calcula con X/R; sin X/R se usa 1.' },
         { id: 'Lx', label: 'Largo de la malla (m)' },
         { id: 'Ly', label: 'Ancho de la malla (m)' },
         { id: 'D', label: 'Retícula D (m)', def: '3' },
@@ -156,8 +159,8 @@ export function calcsProtecciones({ fmt, ok, ref }) {
         { id: 'perim', label: 'Ubicación de las barras', type: 'seg', options: [['si', 'En el perímetro o esquinas'], ['no', 'Repartidas dentro']], def: 'si', show: (v) => v.nB > 0 },
         { id: 'Rg', label: 'Resistencia de la malla Rg (Ω), opcional', hint: 'Si ya la tienes de otro cálculo o medida. En blanco se calcula por Schwarz, igual que en la memoria.' },
       ],
-      ejemplo: { rho: '400', capa: 'si', rhoS: '2500', hs: '0,102', rhoSuelo: '', ts: '0,5', peso: '70', IG: '1908', Lx: '70', Ly: '70', D: '7', h: '0,5', S: '78,5', nB: '0', Rg: '', _origen: {}, _sev: null, _traer: null },
-      ejemploTxt: 'Ejemplo B.1 de IEEE 80: malla de 70 × 70 m con retícula de 7 m, 400 Ω·m, gravilla de 2.500 Ω·m y 1.908 A.',
+      ejemplo: { rho: '400', capa: 'si', rhoS: '2500', hs: '0,102', rhoSuelo: '', ts: '0,5', peso: '70', IG: '3180', Sf: '0,6', XR: '', Df: '', Lx: '70', Ly: '70', D: '7', h: '0,5', S: '78,5', nB: '0', Rg: '', _origen: {}, _sev: null, _traer: null },
+      ejemploTxt: 'Ejemplo B.1 de IEEE 80: malla de 70 × 70 m con retícula de 7 m, 400 Ω·m, gravilla de 2.500 Ω·m y falla de 3.180 A con Sf 0,6 (IG 1.908 A). Es un ejemplo: para diseñar usa la corriente de la distribuidora.',
       // Traer del SEV: ρ equivalente de las capas para esta malla, la capa 1 para Cs y, si la memoria tiene malla, sus datos
       arriba(raw, state) {
         const tr = raw._traer;
@@ -200,26 +203,27 @@ export function calcsProtecciones({ fmt, ok, ref }) {
           location.hash = '#/memoria';
         }
       },
-      calc(v) {
+      calc(v, raw = {}) {
         const conCapa = v.capa !== 'no';
+        // Corriente por la malla: IG = Df · Sf · 3I0 (IEEE 80, ec. 63, 64 y 79)
+        const Df = v.Df >= 1 ? v.Df : PC.decremento({ tf: v.ts, XR: v.XR });
+        const ci = PC.corrienteMalla({ If: v.IG, Sf: v.Sf, Df });
+        // Contraste entre capas: del SEV traído o, sin él, entre la capa superficial y la ρ equivalente
+        const capasN = (raw._sev?.capas || []).map((c) => Number(String(c.rho).replace(',', '.'))).filter((x) => x > 0 && Number.isFinite(x));
+        const capasTxt = capasN.length > 1 ? capasN.map((x, i) => `ρ${i + 1} = ${fmt(x, x < 100 ? 1 : 0)} Ω·m`).join(', ') : null;
+        const contraste = capasN.length > 1 ? Math.max(...capasN) / Math.min(...capasN) : v.rhoSuelo > 0 && v.rho > 0 ? Math.max(v.rhoSuelo, v.rho) / Math.min(v.rhoSuelo, v.rho) : 1;
         // Resistencia por Schwarz (el método de la memoria); Sverak queda para comparar
         const Lsch = largoMalla({ A: v.Lx, B: v.Ly, s: v.D });
         const sch = v.rho > 0 && v.S > 0 && v.h > 0 && Lsch > 0 ? schwarz({ rho: v.rho, A: v.Lx, B: v.Ly, he: v.h, Sc: v.S, L: Lsch, nB: Math.round(v.nB || 0), Lr: v.nB > 0 ? (v.Lr || 3) : 0 }) : null;
-        const p = { rho: v.rho, rhoS: conCapa ? v.rhoS : null, hs: conCapa ? v.hs : null, rhoCs: conCapa && v.rhoSuelo > 0 ? v.rhoSuelo : null, ts: v.ts, peso: Number(v.peso) || 50, Lx: v.Lx, Ly: v.Ly, D: v.D, h: v.h, S: v.S, nBarras: v.nB || 0, Lr: v.Lr || 0, perimetro: v.perim !== 'no', IG: v.IG, Rg: v.Rg > 0 ? v.Rg : sch?.R };
+        const p = { rho: v.rho, rhoS: conCapa ? v.rhoS : null, hs: conCapa ? v.hs : null, rhoCs: v.rhoSuelo > 0 ? v.rhoSuelo : null, ts: v.ts, peso: Number(v.peso) || 50, Lx: v.Lx, Ly: v.Ly, D: v.D, h: v.h, S: v.S, nBarras: v.nB || 0, Lr: v.Lr || 0, perimetro: v.perim !== 'no', IG: ci?.IG, Rg: v.Rg > 0 ? v.Rg : sch?.R };
         const r = PC.pasoContacto(p);
         if (!r) return null;
         const t = r.tol; const m = r.malla;
         const cumple = r.cumpleContacto && r.cumplePaso;
         const fila = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
-        const pasos = [];
-        if (!cumple) {
-          const red = PC.reticulaQueCumple(p);
-          if (red) pasos.push(`<b>Achica la retícula a ${fmt(red.D, 1)} m</b> (hoy ${fmt(v.D, 1)} m): la tensión de contacto baja a ${fmt(red.r.malla.Em, 0)} V.`);
-          if (!conCapa || (v.rhoS || 0) < 3000) pasos.push('<b>Pon una capa de gravilla chancada</b> de 10 a 15 cm sobre la malla (3.000 Ω·m o más): sube mucho las tensiones tolerables.');
-          if (!(v.nB > 0) || v.perim === 'no') pasos.push('<b>Agrega barras verticales en el perímetro</b>: llevan la corriente a capas profundas y bajan la tensión en las esquinas, donde es mayor.');
-          pasos.push('<b>Pide a la distribuidora el tiempo real de despeje</b> de la falla en media tensión: con menos tiempo suben las tensiones tolerables.');
-          pasos.push('Agranda la malla más allá de los equipos (1 m fuera del cierre) y une a ella el cierre metálico, para que nadie toque desde afuera.');
-        }
+        const ex = { sinSf: ci.sinSf, contraste, capasTxt };
+        const pasos = cumple ? [] : PC.planCumplimiento(p, r, ex);
+        const criterio = PC.avisosCriterio(p, r, ex);
         const qh = cumple ? '' : caja({
           que: `${!r.cumpleContacto ? `la tensión de contacto en la malla (${fmt(m.Em, 0)} V) pasa la tolerable de ${fmt(t.Vcontacto, 0)} V` : ''}${!r.cumpleContacto && !r.cumplePaso ? ' y ' : ''}${!r.cumplePaso ? `la tensión de paso (${fmt(m.Es, 0)} V) pasa la tolerable de ${fmt(t.Vpaso, 0)} V` : ''}. Una persona que toque una estructura durante la falla podría recibir una descarga peligrosa.`,
           pasos,
@@ -232,10 +236,18 @@ export function calcsProtecciones({ fmt, ok, ref }) {
             ${fila('Paso en la malla / tolerable', `${fmt(m.Es, 0)} V / ${fmt(t.Vpaso, 0)} V ${ok(r.cumplePaso)}`)}
             ${fila('Resistencia de la malla / máxima con transformador propio', `${fmt(r.Rg, 2)} Ω / 5 Ω ${ok(rgOk)}`)}
           </table>
+          ${criterio.length ? `<div class="warn-s"><b>⚖️ Revisa el criterio${cumple ? ' antes de dar la malla por buena' : ''}</b><ul>${criterio.map((x) => `<li>${x.txt}</li>`).join('')}</ul></div>` : ''}
           <div class="mv-host"></div>
+          <h4>Corriente por la malla (IEEE 80, cap. 15)</h4>
+          <table class="kv">
+            ${fila('Falla fase-tierra 3I0', `${fmt(ci.If, 0)} A`)}
+            ${fila(`Factor de división Sf${ci.sinSf ? ' (sin dato: se usa 1)' : ''}`, fmt(ci.Sf, 2))}
+            ${fila(`Factor de decremento Df${v.Df >= 1 ? ' (escrito)' : v.XR > 0 ? ` (X/R ${fmt(v.XR, 1)}, ts ${fmt(v.ts, 2)} s)` : ' (sin X/R: se usa 1)'}`, fmt(ci.Df, 3))}
+            ${fila('IG = Df · Sf · 3I0', `${fmt(ci.IG, 0)} A`)}
+          </table>
           <h4>Tolerables (cuerpo de ${v.peso || 50} kg)</h4>
           <table class="kv">
-            ${fila(`Cs = 1 − 0,09 · (1 − ${p.rhoCs ? 'ρ1' : 'ρ'} / ρs) / (2 · hs + 0,09)${p.rhoCs ? `, ρ1 = ${fmt(p.rhoCs, 0)} Ω·m` : ''}`, fmt(t.Cs, 3))}
+            ${conCapa ? fila(`Cs = 1 − 0,09 · (1 − ${p.rhoCs ? 'ρ1' : 'ρ'} / ρs) / (2 · hs + 0,09)${p.rhoCs ? `, ρ1 = ${fmt(p.rhoCs, 0)} Ω·m` : ''}`, fmt(t.Cs, 3)) : fila(`Sin capa: Cs = 1 y ρs = ${p.rhoCs ? 'ρ1 (suelo superficial)' : 'ρ'}`, `${fmt(t.rhoS, 0)} Ω·m`)}
             ${fila(`Contacto = (1000 + 1,5 · Cs · ρs) · ${fmt(t.k, 3)} / √ts`, `${fmt(t.Vcontacto, 0)} V`)}
             ${fila(`Paso = (1000 + 6 · Cs · ρs) · ${fmt(t.k, 3)} / √ts`, `${fmt(t.Vpaso, 0)} V`)}
           </table>
@@ -257,7 +269,7 @@ export function calcsProtecciones({ fmt, ok, ref }) {
           ${m.avisos.map((x) => `<p class="warn-s">⚠️ ${x}</p>`).join('')}
           ${qh}
           <div class="actions"><button type="button" class="ghost" data-accion="memoria">📤 Llevar esta malla a la memoria de cálculo</button></div>
-          <p class="note">Las fórmulas son las de IEEE Std 80-2013 para mallas rectangulares en terreno uniforme. Con capas muy distintas usa la ρ equivalente y, para el proyecto final, un programa de cálculo de mallas.</p>
+          <p class="note">Las fórmulas son las de IEEE Std 80-2013 (cap. 16) para mallas rectangulares en terreno uniforme, con retícula de 2,5 m o más, profundidad de 0,25 a 2,5 m y n hasta 25. Con capas muy distintas se usa la ρ equivalente y el diseño final conviene contrastarlo en un programa de mallas multicapa.</p>
           ${ref('RIC N°06, puntos 5.2 y 5.4 y anexo 6.1 (criterio de tensión de paso y contacto tolerables según IEEE Std 80). RIC N°13, 14.1.4 a 14.1.7.')}`;
       },
       despues(res, raw) {

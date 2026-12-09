@@ -337,7 +337,9 @@ export async function generarPDFMemoria(m, r) {
       const pc = ti.pc; const tt = m.tierra || {};
       h2('Tensiones de paso y contacto (IEEE Std 80, RIC N°06 anexo 6.1)');
       kv([
-        ['Corriente máxima por la malla IG', `${fmt(ti.If / 1000, 2)} kA`],
+        ['Falla fase-tierra If (distribuidora)', `${fmt(ti.If / 1000, 2)} kA`],
+        ['Factor de división Sf; factor de decremento Df', `${fmt(pc.ig.Sf, 2)}${pc.ig.sinSf ? ' (sin dato, lado seguro)' : ''}; ${fmt(pc.ig.Df, 3)}`],
+        ['Corriente por la malla IG = Df · Sf · If (IEEE 80, ec. 63 y 64)', `${fmt(pc.ig.IG / 1000, 2)} kA`],
         ['Duración de la falla ts', `${fmt(Number(String(tt.t ?? 0.5).replace(',', '.')) || 0.5, 2)} s`],
         ['Capa superficial', pc.tol.Cs < 1 ? `${tt.rhoS} ohm·m, ${tt.hs} m (Cs = ${fmt(pc.tol.Cs, 3)})` : 'sin capa (Cs = 1)'],
         ['Contacto tolerable, 50 kg: (1000 + 1,5 · Cs · ρs) · 0,116 / √ts', `${fmt(pc.tol.Vcontacto, 0)} V`],
@@ -347,6 +349,7 @@ export async function generarPDFMemoria(m, r) {
         ['Paso en la malla Es = ρ · Ks · Ki · IG / LS', `${fmt(pc.malla.Es, 0)} V: ${pc.cumplePaso ? 'cumple' : 'no cumple'}`],
         ['Elevación de potencial GPR = IG · R', `${fmt(pc.GPR, 0)} V`],
       ]);
+      p(`Criterio: cuerpo de 50 kg (caso conservador de IEEE 80).${pc.tol.Cs < 1 ? ' La capa superficial se considera solo si se construye y se mantiene limpia y drenada.' : ''} Fórmulas de IEEE Std 80-2013 para terreno uniforme con la resistividad equivalente${(tt.capas || []).length > 1 ? '; con capas de resistividad muy distinta el diseño final se debe contrastar con un programa de mallas multicapa' : ''}.`, { gris: true, size: 8 });
     }
     if (ti.electrodo !== 'malla' && ti.R != null) {
       const tt = m.tierra || {};
