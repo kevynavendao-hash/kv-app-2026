@@ -10,6 +10,7 @@ import * as LL from './llevar.js';
 import * as RU from './memoria-ric-ui.js';
 import { ikTableros } from './memoria-ric.js';
 import { botonEjemplo, marcarEjemplo } from './ejemplos-ui.js';
+import { montarVistaMalla, geometriaDesdeMemoria } from './malla-vista.js';
 
 const fmt = (x, d = 2) => (x == null || Number.isNaN(x) || !Number.isFinite(x) ? '–' : Number(x).toLocaleString('es-CL', { maximumFractionDigits: d, minimumFractionDigits: 0 }));
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -29,6 +30,7 @@ export function vistaMemoria(host, state, save, setTitle) {
   state.memoria ??= M.memoriaVacia();
   const m = () => state.memoria;
   let ultimo = null;
+  let vistaMalla = null;
 
   const get = (p) => p.split('.').reduce((o, k) => (o == null ? o : o[k]), m());
   const set = (p, v) => {
@@ -155,7 +157,10 @@ export function vistaMemoria(host, state, save, setTitle) {
           ${inp('Tiempo de falla (s)', 'tierra.t')}${inp('Corriente de falla (kA)', 'tierra.If', { ph: 'Ik calculada' })}
           ${inp('ρ equivalente manual (Ω·m)', 'tierra.rhoManual', { ph: 'opcional' })}${sel('Tensión de seguridad VS', 'tierra.VS', [['50', '50 V (seco)'], ['24', '24 V (húmedo)']])}
           ${inp('I0 de la protección (A)', 'tierra.I0', { ph: 'ej. 0,03' })}
-          ${ti.subestacion ? `${inp('Capa superficial ρs (Ω·m)', 'tierra.rhoS', { ph: 'gravilla: 3000' })}${inp('Espesor de la capa (m)', 'tierra.hs', { ph: '0,1' })}` : ''}</div>`
+          ${ti.subestacion ? `${inp('Capa superficial ρs (Ω·m)', 'tierra.rhoS', { ph: 'gravilla: 3000' })}${inp('Espesor de la capa (m)', 'tierra.hs', { ph: '0,1' })}` : ''}
+          ${inp('Barras verticales (cantidad)', 'tierra.nB', { ph: '0' })}${inp('Largo de cada barra (m)', 'tierra.Lr', { ph: '3' })}</div>
+        <p class="tref">Las barras van en el perímetro, primero en las esquinas, y se suman a la resistencia con Schwarz (IEEE Std 80, ec. 53 a 56). Barra de 5/8" (15,9 mm).</p>
+        <div id="mm-malla-vista"></div>`
         : `<h4>Electrodo</h4>
         <div class="g2">${inp('Resistividad del terreno ρ (Ω·m)', 'tierra.rhoManual', { ph: 'medida o tabla 6.2' })}${ti.electrodo === 'placa' ? inp('Perímetro de la placa (m)', 'tierra.Pe') : inp('Largo L (m)', 'tierra.Le')}
           ${sel('Tensión de seguridad VS', 'tierra.VS', [['50', '50 V (seco)'], ['24', '24 V (húmedo)']])}${inp('I0 de la protección (A)', 'tierra.I0', { ph: 'ej. 0,03' })}</div>
@@ -173,6 +178,7 @@ export function vistaMemoria(host, state, save, setTitle) {
       <p class="disclaimer">Herramienta de apoyo. Revisa los valores contra el pliego vigente y los datos de placa de cada equipo.</p>
     </div>`;
     window.scrollTo(0, y);
+    vistaMalla = malla ? montarVistaMalla(app.querySelector('#mm-malla-vista'), 'memoria') : null;
     montarGuardarFicha(app.querySelector('#mm-ficha'), {
       state, save, tipo: 'memoria', datos: () => m(), sugerido: () => m().info?.cliente,
       titulo: () => `Memoria${m().info?.proyecto ? `: ${m().info.proyecto}` : ' de cálculo'}`,
@@ -299,7 +305,7 @@ export function vistaMemoria(host, state, save, setTitle) {
     if (!malos.length) return '';
     const Rmax = Math.min(...malos.map((c) => c.max));
     const A = M.n(t.A); const B = M.n(t.B);
-    const g = M.mallaParaCumplir({ A, B, he: M.n(t.he, 0.6), s: M.n(t.ret, 1), Sc: r.Sc, rho: M.n(t.rhoManual), capas: t.capas || [], Rmax });
+    const g = M.mallaParaCumplir({ A, B, he: M.n(t.he, 0.6), s: M.n(t.ret, 1), Sc: r.Sc, rho: M.n(t.rhoManual), capas: t.capas || [], Rmax, nB: r.nB, Lr: r.Lr });
     const extra = [g ? `<b>Agranda la malla a ${fmt(g.A, 1)} × ${fmt(g.B, 1)} m</b> (hoy ${fmt(A, 1)} × ${fmt(B, 1)} m) con la misma retícula: queda en ${fmt(g.R, 2)} Ω${g.rho !== r.rho ? ` (ρeq ${fmt(g.rho, 1)} Ω·m para esa área)` : ''}. Es lo que más baja la resistencia.`
       : 'Ni agrandando cada lado 4 veces se llega al valor: combina la malla con barras verticales profundas o busca un terreno de menor resistividad.',
     'Agregar barras verticales en el perímetro de la malla, sobre todo si las capas profundas tienen menor resistividad, también la baja.',
@@ -339,7 +345,9 @@ export function vistaMemoria(host, state, save, setTitle) {
       partes.push(`<h4>Resistencia de la malla (Schwarz)</h4>
         <table class="kv"><tr><td>Largo total del conductor L</td><td>${fmt(r.L, 1)} m</td></tr><tr><td>d = √(4 · Sc / π) / 1000</td><td>${fmt(s.d, 5)} m</td></tr>
         <tr><td>K1 = 1,43 − 2,3 · he / √S − 0,044 · A / B</td><td>${fmt(s.K1, 3)}</td></tr><tr><td>K2 = 5,5 − 8 · he / √S + (0,15 − he / √S) · A / B</td><td>${fmt(s.K2, 3)}</td></tr></table>
-        <p class="formula">R = ρeq / (π · L) · (ln(2L / √(he · d)) + K1 · L / √S − K2)</p>
+        <p class="formula">${s.R2 ? 'R1' : 'R'} = ρeq / (π · L) · (ln(2L / √(he · d)) + K1 · L / √S − K2)</p>
+        ${s.R2 ? `<table class="kv"><tr><td>R1, solo la malla</td><td>${fmt(s.R1, 2)} Ω</td></tr><tr><td>R2, ${s.nB} barras de ${fmt(s.Lr, 2)} m</td><td>${fmt(s.R2, 2)} Ω</td></tr><tr><td>Rm, mutua malla-barras</td><td>${fmt(s.Rm, 2)} Ω</td></tr></table>
+        <p class="formula">R2 = ρ / (2π · nB · Lr) · (ln(4Lr / b) − 1 + 2K1 · Lr / √S · (√nB − 1)²)<br>Rm = ρ / (π · L) · (ln(2L / Lr) + K1 · L / √S − K2 + 1)<br>R = (R1 · R2 − Rm²) / (R1 + R2 − 2Rm)</p>` : ''}
         <div class="big">R = ${fmt(s.R, 2)} Ω</div>
         <table class="kv">${r.criterios.map((c) => `<tr><td>${c.texto}</td><td>${fmt(c.max, 1)} Ω ${ok(c.cumple)}</td></tr>`).join('')}</table>
         <p class="note">El límite de 5 Ω corresponde a la tierra de servicio cuando la instalación tiene subestación propia. Para la tierra de protección manda RTP ≤ VS / I0; con diferencial, I0 es su sensibilidad.</p>
@@ -403,6 +411,7 @@ export function vistaMemoria(host, state, save, setTitle) {
     const ik = ikTableros(ultimo);
     put('#r-ric', RU.htmlContenido(m(), ultimo, fmt)); put('#r-sel', RU.htmlSelectividad(ultimo, ik, fmt)); put('#r-il', RU.resIluminacion(m(), fmt, ok)); put('#r-cub', RU.resCubicacion(m(), ultimo, fmt));
     put('#r-fp', htmlFP()); put('#r-cc', htmlCC() + htmlArco()); put('#r-bd', htmlBD()); put('#r-ti', htmlTI() + RU.resRPT(m(), fmt, ok)); put('#r-res', htmlRes()); put('#mm-llevar', htmlLlevar());
+    vistaMalla?.actualizar(geometriaDesdeMemoria(m().tierra));
     // Nombres de tableros en títulos y listas
     m().tableros.forEach((t, i) => {
       const s = app.querySelector(`[data-tn="${i}"]`); if (s) s.textContent = t.nombre || 'Tablero';

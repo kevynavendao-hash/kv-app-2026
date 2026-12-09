@@ -5,6 +5,7 @@ import * as SL from './selectividad.js';
 import { PROTECCIONES } from './data.js';
 import { caja } from './que-hacer.js';
 import * as PC from './paso-contacto.js';
+import { montarVistaMalla, geometriaMalla } from './malla-vista.js';
 
 const TIPOS = [['mcb', 'Automático modular (IEC 60898)'], ['mccb', 'Caja moldeada termomagnética'], ['lsi', 'Interruptor con relé electrónico (LSI)']];
 const NOMBRE_TIPO = { mcb: 'automático', mccb: 'caja moldeada', lsi: 'relé electrónico' };
@@ -176,6 +177,7 @@ export function calcsProtecciones({ fmt, ok, ref }) {
           ref: 'RIC N°06, anexo 6.1, punto 4: en ninguna circunstancia se deben sobrepasar las tensiones de paso y de contacto tolerables.',
         });
         return `<div class="big">Contacto ${fmt(m.Em, 0)} V ${ok(cumple)}</div>
+          <div class="mv-host"></div>
           <h4>Tolerables (cuerpo de ${v.peso || 50} kg)</h4>
           <table class="kv">
             ${fila('Cs = 1 − 0,09 · (1 − ρ / ρs) / (2 · hs + 0,09)', fmt(t.Cs, 3))}
@@ -199,6 +201,12 @@ export function calcsProtecciones({ fmt, ok, ref }) {
           ${qh}
           <p class="note">Las fórmulas son las de IEEE Std 80-2013 para mallas rectangulares en terreno uniforme. Con capas muy distintas usa la ρ equivalente y, para el proyecto final, un programa de cálculo de mallas.</p>
           ${ref('RIC N°06, puntos 5.2 y 5.4 y anexo 6.1 (criterio de tensión de paso y contacto tolerables según IEEE Std 80). RIC N°13, 14.1.4 a 14.1.7.')}`;
+      },
+      despues(res, raw) {
+        const nB = Number(String(raw.nB ?? '0').replace(',', '.')) || 0;
+        montarVistaMalla(res.querySelector('.mv-host'), 'paso-contacto').actualizar(geometriaMalla({
+          A: raw.Lx, B: raw.Ly, s: raw.D || '3', he: raw.h || '0,6', nB, Lr: nB > 0 ? (raw.Lr || '3') : 0, perimetro: raw.perim !== 'no',
+        }));
       },
     },
   ];
