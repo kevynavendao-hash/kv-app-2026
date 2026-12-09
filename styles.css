@@ -323,7 +323,8 @@ details.metodo{margin:10px 0;font-size:14px}details.metodo p{margin:6px 0}
 .hero.cmd-hero{background:#1f4f8a}
 .cmd-svg{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;background:#fff;margin:4px 0 10px}
 .cmd-svg svg.esq{display:block;height:auto;max-width:none}
-@media (max-width:560px){.cmd-svg svg.esq{width:auto;min-width:100%}}
+.cmd-svg svg.esq.fza{width:100%}
+@media (max-width:560px){.cmd-svg svg.esq{width:auto;min-width:100%}.cmd-svg svg.esq.fza{width:100%;min-width:0}}
 .cmd-leyenda{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:13px;font-weight:600;margin:4px 0}
 .cmd-sw{display:inline-block;width:22px;height:8px;border-radius:3px;margin-right:4px;vertical-align:middle}
 .cmd-scroll{overflow-x:auto}

@@ -41,3 +41,24 @@ test('checklist: asimetría desde 5 HP y partida directa hasta 3 kW', () => {
   assert.equal(est(evaluarMotor({ PkW: 7.5, In: 15.5, ajuste: 15.5 }), 'ajuste'), 'cumple');
   assert.equal(est(evaluarMotor({ PkW: 0.37, In: 2, sistema: 'mono' }), 'aut'), 'recomendado');
 });
+test('fuerza con simbología IEC: bornes numerados, guardamotor en caja, motor con PE y puntos de unión', async () => {
+  const { svgSimboloFuerza, SIMBOLOS_FUERZA } = await import('../comandos-svg.js');
+  for (const t of ['dir3', 'inv', 'yd', 'dos']) {
+    const s = svgFuerza(t);
+    for (const n of ['>1<', '>2<', '>3<', '>4<', '>5<', '>6<', '>U1<', '>V1<', '>W1<', '>PE<', 'I&gt;']) assert.ok(s.includes(n), `${t}: falta ${n}`);
+    assert.ok(/<circle [^>]*r="2.8"/.test(s), `${t}: sin puntos de unión`);
+    // el ancho del dibujo alcanza para los rótulos de la derecha
+    const W = Number(s.match(/viewBox="0 0 (\d+)/)[1]);
+    for (const m of s.matchAll(/<text x="([\d.]+)"[^>]*font-size="9.5"[^>]*>([^<]*)</g)) assert.ok(Number(m[1]) + m[2].length * 9.5 * 0.5 <= W, `${t}: "${m[2]}" se corta`);
+  }
+  const yd = svgFuerza('yd');
+  for (const b of ['U2', 'V2', 'W2', '95-96']) assert.ok(yd.includes(`>${b}<`), `yd: falta ${b}`);
+  for (const [t] of SIMBOLOS_FUERZA) assert.match(svgSimboloFuerza(t), /^<svg[\s\S]*<\/svg>$/);
+});
+test('mando IEC: el rótulo de la última rama no se corta', () => {
+  for (const e of K.ESQUEMAS) {
+    const s = svgMando(e.mando);
+    const W = Number(s.match(/viewBox="0 0 (\d+)/)[1]);
+    for (const m of s.matchAll(/<text x="([\d.]+)"[^>]*font-size="9.5"[^>]*>([^<]*)</g)) assert.ok(Number(m[1]) + m[2].length * 9.5 * 0.5 <= W, `${e.id}: "${m[2]}" se corta`);
+  }
+});

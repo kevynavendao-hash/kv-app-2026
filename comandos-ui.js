@@ -1,6 +1,6 @@
 // Pantallas de "Esquemas de comandos": biblioteca de esquemas, checklist de protecciones, guía de fallas y tablas.
 import * as K from './comandos.js';
-import { svgFuerza, svgMando, svgSimbolo, svgPolo, COLOR } from './comandos-svg.js';
+import { svgFuerza, svgMando, svgSimbolo, svgSimboloFuerza, SIMBOLOS_FUERZA, COLOR } from './comandos-svg.js';
 import * as SIM from './simulador-mando.js';
 
 const fmt = (x, d = 2) => (x == null || !Number.isFinite(x) ? '–' : Number(x).toLocaleString('es-CL', { maximumFractionDigits: d }));
@@ -350,17 +350,17 @@ function tablas(app, setTitle) {
   };
   const cab = '<tr><th>kW / HP</th><th>In (A)</th><th>Guardamotor (A)</th><th>KM AC-3 (A)</th><th>Autom. (A)</th><th>mm²</th></tr>';
   const sim = [
-    [{ t: 'na', a: 'pulsador', tag: 'S1' }, 'Pulsador de partida (NA)', 'S'], [{ t: 'nc', a: 'pulsador', tag: 'S0' }, 'Pulsador de parada (NC)', 'S'],
-    [{ t: 'nc', a: 'emergencia', tag: 'S9' }, 'Parada de emergencia, hongo con enclavamiento', 'S'], [{ t: 'na', a: 'selector', tag: 'S5' }, 'Selector (mantiene la posición)', 'S'],
-    [{ t: 'na', a: 'aux', tag: 'KM1' }, 'Contacto auxiliar NA (13-14, 43-44)', 'KM'], [{ t: 'nc', a: 'aux', tag: 'KM1' }, 'Contacto auxiliar NC (21-22)', 'KM'],
-    [{ t: 'bobina', tag: 'KM1' }, 'Bobina de contactor o relé (A1-A2)', 'KM, KA'], [{ t: 'bobina', a: 'timer', tag: 'KT1' }, 'Bobina de temporizador a la conexión', 'KT'],
-    [{ t: 'na', a: 'timer', tag: 'KT1' }, 'NA temporizado a la conexión (17-18, 67-68)', 'KT'], [{ t: 'nc', a: 'timer', tag: 'KT1' }, 'NC temporizado a la conexión (55-56)', 'KT'],
-    [{ t: 'nc', a: 'termico', tag: 'F2' }, 'Contacto del relé térmico (95-96)', 'F'], [{ t: 'na', a: 'boya', tag: 'B1' }, 'Interruptor de nivel (boya)', 'B'],
-    [{ t: 'nc', a: 'presion', tag: 'B2' }, 'Presostato', 'B'], [{ t: 'na', a: 'temperatura', tag: 'B3' }, 'Termostato', 'B'],
-    [{ t: 'nc', a: 'final', tag: 'S3' }, 'Final de carrera', 'S, B'], [{ t: 'na', a: 'asimetria', tag: 'KF1' }, 'Relé de asimetría o de control de fases', 'KF'],
+    [{ t: 'na', a: 'pulsador', tag: 'S1', pins: '13-14' }, 'Pulsador de partida (NA)', 'S'], [{ t: 'nc', a: 'pulsador', tag: 'S0', pins: '11-12' }, 'Pulsador de parada (NC)', 'S'],
+    [{ t: 'nc', a: 'emergencia', tag: 'S9', pins: '11-12' }, 'Parada de emergencia, hongo con enclavamiento', 'S'], [{ t: 'na', a: 'selector', tag: 'S5', pins: '13-14' }, 'Selector (mantiene la posición)', 'S'],
+    [{ t: 'na', a: 'aux', tag: 'KM1', pins: '13-14' }, 'Contacto auxiliar NA (13-14, 43-44)', 'KM'], [{ t: 'nc', a: 'aux', tag: 'KM1', pins: '21-22' }, 'Contacto auxiliar NC (21-22)', 'KM'],
+    [{ t: 'bobina', tag: 'KM1' }, 'Bobina de contactor o relé (A1-A2)', 'KM, KA'], [{ t: 'bobina', a: 'timer', tag: 'KT1' }, 'Bobina de temporizador a la conexión (caja con X)', 'KT'],
+    [{ t: 'na', a: 'timer', tag: 'KT1', pins: '67-68' }, 'NA temporizado a la conexión (17-18, 67-68)', 'KT'], [{ t: 'nc', a: 'timer', tag: 'KT1', pins: '55-56' }, 'NC temporizado a la conexión (55-56)', 'KT'],
+    [{ t: 'nc', a: 'termico', tag: 'F2', pins: '95-96' }, 'Contacto NC del relé térmico (95-96), unido a su bimetal', 'F'], [{ t: 'na', a: 'termico', tag: 'F2', pins: '97-98' }, 'Contacto NA de señal del relé térmico (97-98)', 'F'],
+    [{ t: 'na', a: 'aux', tag: 'Q2', pins: '13-14' }, 'Auxiliar del guardamotor: cerrado mientras está conectado', 'Q'], [{ t: 'na', a: 'aux', tag: 'Q2', pins: '97-98' }, 'Contacto de señal de disparo del guardamotor (97-98)', 'Q'], [{ t: 'na', a: 'boya', tag: 'B1', pins: '13-14' }, 'Interruptor de nivel (boya)', 'B'],
+    [{ t: 'nc', a: 'presion', tag: 'B2', pins: '11-12' }, 'Presostato', 'B'], [{ t: 'na', a: 'temperatura', tag: 'B3', pins: '13-14' }, 'Termostato', 'B'],
+    [{ t: 'nc', a: 'final', tag: 'S3', pins: '11-12' }, 'Final de carrera', 'S, B'], [{ t: 'na', a: 'asimetria', tag: 'KF1', pins: '11-14' }, 'Relé de asimetría o de control de fases', 'KF'],
     [{ t: 'piloto', color: 'verde', tag: 'H1' }, 'Luz piloto', 'H'], [{ t: 'sirena', tag: 'H4' }, 'Sirena o bocina', 'H'],
   ];
-  const polos = [['automatico', 'Automático (polo)', 'Q'], ['guardamotor', 'Guardamotor (polo)', 'Q'], ['contactor', 'Contacto principal de contactor', 'KM'], ['termico', 'Relé térmico (elemento)', 'F']];
   app.innerHTML = `<section class="result"><h4>Motores trifásicos 380 V, partida directa</h4>
       <div class="cmd-scroll"><table class="grid">${cab}${K.TIPICOS_380.map(([k, h, i]) => fila(k, h, i, 'tri')).join('')}</table></div>
       <h4>Motores monofásicos 220 V</h4>
@@ -376,7 +376,8 @@ function tablas(app, setTitle) {
     <section class="result"><h4>Simbología de mando</h4>
       <div class="cmd-sim">${sim.map(([el, t, l]) => `<div>${svgSimbolo(el)}<span>${t}<small>Letra: ${l}</small></span></div>`).join('')}</div>
       <h4>Simbología de fuerza</h4>
-      <div class="cmd-sim">${polos.map(([p, t, l]) => `<div>${svgPolo(p)}<span>${t}<small>Letra: ${l}</small></span></div>`).join('')}</div>
+      <div class="cmd-sim">${SIMBOLOS_FUERZA.map(([p, t, l]) => `<div>${svgSimboloFuerza(p)}<span>${t}<small>Letra: ${l}</small></span></div>`).join('')}</div>
+      <p class="note">Cada polo lleva sus bornes: 1, 3, 5 (y N) entrada de la red, arriba; 2, 4, 6 (y N) salida hacia el motor, abajo. La línea de trazos es el enlace mecánico: todos los polos abren y cierran juntos. El punto negro marca dónde se unen dos conductores; donde se cruzan sin punto no hay conexión.</p>
       <p class="note">Símbolos según IEC 60617 en versión simplificada, que es la que usa el RIC N°18 para planos. Letras según IEC 81346. Más detalle de bornes y letras en <a href="#/motor-conexiones">Conexiones y planos de mando</a>.</p></section>
     <section class="result"><h4>Colores de pilotos y pulsadores (IEC 60204-1)</h4>
       <table class="grid"><tr><th>Color</th><th>Piloto</th><th>Pulsador</th></tr>
