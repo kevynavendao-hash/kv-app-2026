@@ -81,3 +81,23 @@ test('fvInstalacion: la inclinación y la orientación cambian la radiación y l
   assert.ok(sur.hsp < h.hsp && sur.dim.n > h.dim.n);
   assert.ok(FV.fvInstalacion({ ...base, ciudad: null, hsp: 5, incl: 30 }).faltan[0].includes('latitud'));
 });
+
+test('leerMensual: lee los 12 meses del Explorador Solar, diarios o mensuales', () => {
+  assert.equal(FV.leerMensual(''), null);
+  assert.ok(FV.leerMensual('5; 6; 7').error.includes('3 valores'));
+  const d = FV.leerMensual('7,9; 7,1; 5,8; 4,1; 2,8; 2,2; 2,5; 3,3; 4,6; 6,0; 7,3; 7,9');
+  assert.equal(d.unidad, 'dia');
+  assert.equal(d.mesMin, 'junio');
+  assert.equal(d.min, 2.2);
+  assert.ok(d.prom > 5 && d.prom < 5.4);
+  // Totales mensuales (kWh/m² mes) se pasan a diarios
+  const m = FV.leerMensual(d.dia.map((x, i) => (x * FV.DIAS_MES[i]).toFixed(2)).join(' '));
+  assert.equal(m.unidad, 'mes');
+  assert.ok(Math.abs(m.prom - d.prom) < 0.01);
+});
+
+test('fvInstalacion: la radiación sobre los paneles se usa directo, sin ciudad', () => {
+  const r = FV.fvInstalacion({ kWhMes: 600, ciudad: null, hspPlano: 5.5, incl: 30, sistema: 'mono', Ldc: 20, Lac: 15 });
+  assert.equal(r.faltan, undefined);
+  assert.equal(r.hsp, 5.5);
+});
