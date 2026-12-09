@@ -3,6 +3,15 @@
 // (RIC N°03: alimentadores hasta 3 %, punto final hasta 5 %) y el cortocircuito máximo. Funciones puras.
 import { caidaTension, SECCIONES_MM2, RHO_CAIDA_CU, RHO_CAIDA_AL } from './calc.js';
 import { fuente as fuenteCC, RHO, X_CABLE, PODER_RUPTURA } from './cortocircuito.js';
+import { CURVAS } from './data.js';
+
+// IEC 60909 en baja tensión: c máx 1,05 (corriente máxima, conductor a 20 °C) y c mín 0,95 (corriente mínima,
+// conductor caliente) para la falla fase-neutro al final de cada tramo.
+export const C_MAX = 1.05;
+export const PODER = PODER_RUPTURA;
+export const C_MIN = 0.95;
+// Factor de cresta κ de la corriente de choque ip = κ · √2 · Ik (IEC 60909-0, ec. 55)
+export const kappa = (R, X) => (X > 0 ? 1.02 + 0.98 * Math.exp((-3 * R) / X) : 1.02);
 
 const SQRT3 = Math.sqrt(3);
 export const LIMITE_ALIM = 3; // % acumulado hasta cada tablero
@@ -51,22 +60,39 @@ export function calcularArbol({ fuente = {}, nodos = [] }) {
     const limite = n.tipo === 'circuito' ? LIMITE_FINAL : LIMITE_ALIM;
     // Cortocircuito máximo al llegar a este punto: impedancia de fase acumulada (conductor frío)
     const Rc = L > 0 && sec > 0 ? (RHO[mat].max * L / sec) * 1000 : 0; const Xc = X_CABLE * L; // mΩ
-    const Z = { R: Zcc.R + Rc, X: Zcc.X + Xc, Rb: Zcc.Rb + 2 * Rc, Xb: Zcc.Xb + 2 * Xc };
-    let Ik = null;
+    // Bucle fase-neutro con el conductor caliente (corriente mínima al final del tramo)
+    const RcMin = L > 0 && sec > 0 ? (RHO[mat].min * L / sec) * 1000 : 0;
+    const Z = { R: Zcc.R + Rc, X: Zcc.X + Xc, Rb: Zcc.Rb + 2 * Rc, Xb: Zcc.Xb + 2 * Xc, Rm: Zcc.Rm + 2 * RcMin, Xm: Zcc.Xm + 2 * Xc };
+    let Ik = null; let ip = null; let IkMin = null;
     if (src) {
-      Ik = trifasico ? (1.05 * U) / (SQRT3 * Math.hypot(Z.R, Z.X)) : (1.05 * U0) / Math.hypot(Z.Rb, Z.Xb); // kA
+      const [R3, X3] = trifasico ? [Z.R, Z.X] : [Z.Rb, Z.Xb];
+      Ik = trifasico ? (C_MAX * U) / (SQRT3 * Math.hypot(R3, X3)) : (C_MAX * U0) / Math.hypot(R3, X3); // kA
+      ip = kappa(R3, X3) * Math.SQRT2 * Ik;
+      IkMin = (C_MIN * U0) / Math.hypot(Z.Rm, Z.Xm);
     }
+    // Protección al inicio del tramo (en la barra del padre): poder de corte y disparo magnético con la Ik mínima
+    const In = Number(n.In) > 0 ? Number(n.In) : null;
+    const curva = CURVAS[n.curva] ? n.curva : 'C';
+    const disparo = In ? CURVAS[curva].max * In : null; // A
+    const IkPadre = Zcc.Ik ?? null;
+    const icuProt = Number(n.icu) > 0 ? Number(n.icu) : null;
     res[n.id] = {
       id: n.id, prof, P, Q, S, fp, I, V, caida, total, acum, limite, ok: total <= limite + 1e-9, Ik, tri: trifasico, mat,
       icu: Ik != null ? PODER_RUPTURA.find((x) => x >= Ik) ?? null : null,
+      ip, IkMin, RX: src ? (trifasico ? Z.R / Z.X : Z.Rb / Z.Xb) : null,
+      prot: In ? { In, curva, disparo, magneticoOk: IkMin != null ? IkMin * 1000 >= disparo : null, icu: icuProt, IkPadre,
+        corteOk: icuProt != null && IkPadre != null ? icuProt >= IkPadre - 1e-9 : null, sobrecargaOk: I <= In + 1e-9 } : null,
     };
+    Z.Ik = Ik;
     for (const h of hijos(nodos, n.id)) recorrer(h, prof + 1, total, Z);
   }
-  const Z0 = src ? { R: src.R, X: src.X, Rb: src.R, Xb: src.X } : { R: 0, X: 0, Rb: 0, Xb: 0 };
+  const Z0 = src ? { R: src.R, X: src.X, Rb: src.R, Xb: src.X, Rm: src.R, Xm: src.X, Ik: null } : { R: 0, X: 0, Rb: 0, Xb: 0, Rm: 0, Xm: 0, Ik: null };
   for (const raiz of hijos(nodos, null)) recorrer(raiz, 0, 0, Z0);
   const lista = Object.values(res);
   const peor = lista.filter((r) => nodos.find((n) => n.id === r.id)?.tipo === 'circuito').sort((a, b) => b.total - a.total)[0] || null;
-  return { res, U, U0, src, peor, fallas: lista.filter((r) => !r.ok).map((r) => r.id) };
+  // Protecciones con problemas de cortocircuito (sin poder de corte suficiente o sin disparo magnético seguro)
+  const protMal = lista.filter((r) => r.prot && (r.prot.corteOk === false || r.prot.magneticoOk === false)).map((r) => r.id);
+  return { res, U, U0, src, peor, fallas: lista.filter((r) => !r.ok).map((r) => r.id), protMal };
 }
 
 // Orden de dibujo: cada nodo seguido de sus hijos

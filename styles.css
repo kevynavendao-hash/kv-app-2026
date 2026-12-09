@@ -554,3 +554,5 @@ body.sin-scroll{overflow:hidden}
 .sim-porton .pista{flex:1;height:14px;border-radius:7px;background:#e9edf1;overflow:hidden}
 .sim-porton .hoja{height:100%;background:#4dabf7;transition:width .1s linear}
 .sim-log{margin:0;padding-left:18px;font-size:13px}.sim-log span{display:inline-block;min-width:44px;opacity:.65}
+.lbl-t{font-size:12px;font-weight:700;color:var(--mute);margin:8px 0 2px}
+.tabla-scroll{overflow-x:auto}

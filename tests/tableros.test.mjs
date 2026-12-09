@@ -33,3 +33,18 @@ test('árbol de tableros: límites y edición', () => {
   assert.equal(T.nuevoId(d.nodos, 'c'), 'c5');
   assert.deepEqual(T.ordenArbol(d.nodos).map((n) => n.id), ['tg', 'c1', 'c2', 'st1', 'c3', 'c4']);
 });
+
+test('cortocircuito por barra IEC 60909: ip, Ik mínima y protecciones', () => {
+  const d = structuredClone(T.EJEMPLO_ARBOL);
+  Object.assign(d.nodos.find((n) => n.id === 'c1'), { In: 10, curva: 'C', icu: 6 });
+  Object.assign(d.nodos.find((n) => n.id === 'c4'), { In: 16, curva: 'D', icu: 10 });
+  const r = T.calcularArbol(d);
+  const tg = r.res.tg;
+  assert.ok(tg.ip > Math.SQRT2 * tg.Ik && tg.ip < 2 * Math.SQRT2 * tg.Ik, 'κ entre 1 y 2');
+  for (const x of Object.values(r.res)) assert.ok(x.IkMin < x.Ik, 'la mínima es menor que la máxima');
+  assert.equal(r.res.c1.prot.corteOk, false, '6 kA no corta 6,1 kA de la barra');
+  assert.equal(r.res.c1.prot.magneticoOk, true);
+  assert.equal(r.res.c4.prot.magneticoOk, false, 'curva D 16 A necesita 320 A');
+  assert.deepEqual(r.protMal.sort(), ['c1', 'c4']);
+  assert.equal(T.kappa(0, 1), 2);
+});
