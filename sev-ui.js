@@ -3,7 +3,8 @@
 // equivalente para la malla (Burgsdorf-Yakobs) y nota de interpretación hidrogeológica.
 import * as S from './sev.js';
 import { botonEjemplo } from './ejemplos-ui.js';
-import { memoriaVacia } from './memoria.js';
+import { memoriaVacia, schwarz, largoMalla } from './memoria.js';
+import * as MC from './malla-comun.js';
 import { esNativo, guardarArchivo, compartirArchivo } from './nativo.js';
 import { generarPDFSEV, nombreArchivoSEV } from './pdf-sev.js';
 import { montarGuardarFicha } from './ficha-ui.js';
@@ -112,6 +113,8 @@ export function vistaSEV(host, state, save, setTitle) {
   let afinado = null; // resultado de afinar desde las curvas patrón
   let ultimo = null; // datos del último cálculo, para el PDF
   st().info ??= nuevo().info;
+  // La malla es una sola por proyecto: la misma de Tensiones de paso y contacto y de la memoria
+  MC.traerComun(state, 'sev', st().malla);
   let msgMemo = '';
 
   const inp = (label, p, val, opts = {}) => `<label><span>${label}</span><input data-p="${p}" ${opts.txt ? '' : 'inputmode="decimal"'} value="${esc(val)}" autocomplete="off"${opts.ph ? ` placeholder="${esc(opts.ph)}"` : ''}></label>`;
@@ -211,8 +214,21 @@ export function vistaSEV(host, state, save, setTitle) {
           <div class="actions"><button type="button" data-act="afinar-patron">Afinar esta lectura (mínimos cuadrados)</button></div>` : ''}
         ${afinado ? `<p class="note">Afinado: ${afinado.capas.map((c, i) => `ρ${i + 1} = ${sig(c.rho)}${i < afinado.capas.length - 1 ? `, E${i + 1} = ${sig(c.h)} m` : ''}`).join('; ')} · error ${fmt(afinado.rms, 1)} %. Quedó como modelo elegido.</p>` : ''}` : ''}` : '';
 
-    // Malla
+    // Malla (la del proyecto: se comparte con paso y contacto y la memoria)
     const mm = s.malla;
+    const resumenMalla = (rho) => {
+      const mc = state.malla || {};
+      const A = num(mm.A); const B = num(mm.B); const he = num(mm.he); const ret = num(mc.ret); const Sc = num(mc.Sc);
+      const nB = Math.round(num(mc.nB) || 0); const Lr = nB > 0 ? (num(mc.Lr) || 3) : 0;
+      const L = largoMalla({ A, B, s: ret });
+      const sw = ret > 0 && Sc > 0 && L > 0 ? schwarz({ rho, A, B, he, Sc, L, nB, Lr }) : null;
+      return `<p class="note">📐 Calculada con la malla del proyecto: <b>${MC.textoMalla({ ...mc, A: mm.A, B: mm.B, he: mm.he })}</b>. Es la misma de <a href="#/paso-contacto">Tensiones de paso y contacto</a> y de la <a href="#/memoria">memoria de cálculo</a>: si cambias una medida aquí, cambia allá.</p>
+        ${sw ? `<table class="kv"><tr><td>Resistencia de la malla (Schwarz)</td><td>${fmt(sw.R, 2)} Ω</td></tr>
+          <tr><td>Tierra de servicio ≤ 20 Ω (RIC N°06, 6.1)</td><td>${sw.R <= 20 ? '✅ Cumple' : '❌ No cumple'}</td></tr>
+          <tr><td>Con transformador propio ≤ 5 Ω (RIC N°06, 6.7.3)</td><td>${sw.R <= 5 ? '✅ Cumple' : '❌ No cumple'}</td></tr></table>
+          <p class="tref">Con transformador propio revisa también las tensiones de paso y contacto en <a href="#/paso-contacto">Tensiones de paso y contacto</a>.</p>`
+          : '<p class="tref">Escribe la retícula y el conductor en <a href="#/paso-contacto">Tensiones de paso y contacto</a> o en la memoria para ver aquí la resistencia de la malla.</p>'}`;
+    };
     const eq = capas ? S.rhoEquivalente({ A: num(mm.A), B: num(mm.B), he: num(mm.he), capas }) : null;
     const malla = capas ? `<div class="actions"><button type="button" class="ghost" data-act="electrodos">Usar estas capas en Electrodos de tierra (barras, L, cruz, anillo)</button></div>
       <h4>Resistividad equivalente para la malla (Burgsdorf-Yakobs)</h4>
@@ -220,7 +236,7 @@ export function vistaSEV(host, state, save, setTitle) {
       ${eq ? `<table class="kv"><tr><td>Superficie S = A · B</td><td>${fmt(eq.S, 1)} m²</td></tr><tr><td>r = √(S / π)</td><td>${fmt(eq.r, 3)} m</td></tr><tr><td>r0 = √(r² − he²)</td><td>${fmt(eq.r0, 3)} m</td></tr><tr><td>q = √(2 · r · (r + he))</td><td>${fmt(eq.q, 3)} m</td></tr></table>
         <table class="grid memo-t"><tr><th>Capa</th><th>h m</th><th>V</th><th>F</th><th>ρ Ω·m</th></tr>${eq.filas.map((f, i) => `<tr><td>${i + 1}</td><td>${Number.isFinite(f.h) ? fmt(f.h, 3) : '∞'}</td><td>${fmt(f.V, 4)}</td><td>${fmt(f.F, 4)}</td><td>${sig(f.rho)}</td></tr>`).join('')}</table>
         <p class="formula">ρeq = Fn / Σ ((Fi − Fi−1) / ρi)</p>
-        ${eq.valido ? `<div class="big">ρeq = ${sig(eq.rhoEq)} Ω·m</div>` : `<p class="warn">La malla es muy chica para esa profundidad: su radio equivalente r = ${fmt(eq.r, 2)} m tiene que ser mayor que he = ${fmt(num(mm.he), 2)} m. Agranda la malla o entiérrala menos.</p>`}
+        ${eq.valido ? `<div class="big">ρeq = ${sig(eq.rhoEq)} Ω·m</div>${resumenMalla(eq.rhoEq)}` : `<p class="warn">La malla es muy chica para esa profundidad: su radio equivalente r = ${fmt(eq.r, 2)} m tiene que ser mayor que he = ${fmt(num(mm.he), 2)} m. Agranda la malla o entiérrala menos.</p>`}
         <div class="actions"><button type="button" data-act="memoria">Llevar capas y malla a la memoria de cálculo</button></div>${msgMemo ? `<p class="note">${msgMemo}</p>` : ''}
         <p class="note">En la memoria se calcula la resistencia de la malla (Schwarz), la sección del conductor (Onderdonk) y se compara con el valor exigido. El RIC N°06 no fija el método de la resistividad equivalente: Burgsdorf-Yakobs es el de uso habitual en Chile.</p>`
       : '<p class="placeholder">Ingresa las medidas de la malla.</p>'}` : '';
@@ -292,6 +308,7 @@ export function vistaSEV(host, state, save, setTitle) {
       afinado = null; guardar(); rr(); return;
     }
     set(p, t.value);
+    if (p.startsWith('malla.')) MC.guardarComun(state, 'sev', st().malla);
     if (p.startsWith('filas.')) st()._ej = null;
     if (p.startsWith('patron.k')) afinado = null;
     guardar(); rr();
@@ -325,8 +342,8 @@ export function vistaSEV(host, state, save, setTitle) {
     }
     const act = b.dataset.act;
     if (!act) return;
-    if (act === 'ej1' || act === 'ej2') { state.sev = act === 'ej1' ? ejemploSintetico() : ejemploMemoria(); state.sev._ej = act; afinado = null; msgMemo = ''; guardar(); render(); return; }
-    if (act === 'limpiar') { state.sev = nuevo(); afinado = null; msgMemo = ''; guardar(); render(); return; }
+    if (act === 'ej1' || act === 'ej2') { state.sev = act === 'ej1' ? ejemploSintetico() : ejemploMemoria(); state.sev._ej = act; MC.traerComun(state, 'sev', state.sev.malla); afinado = null; msgMemo = ''; guardar(); render(); return; }
+    if (act === 'limpiar') { state.sev = nuevo(); MC.traerComun(state, 'sev', state.sev.malla); afinado = null; msgMemo = ''; guardar(); render(); return; }
     if (act === 'fila+') { s._ej = null; s.filas.push({ L: '', l: s.filas[s.filas.length - 1]?.l || '', v: '' }); guardar(); rr(); return; }
     if (act === 'pegar') {
       const filas = pegarDatos(app.querySelector('#sev-pegar')?.value, s.arreglo);
@@ -393,6 +410,7 @@ export function vistaSEV(host, state, save, setTitle) {
       if (num(mm.A) > 0) t.A = String(num(mm.A));
       if (num(mm.B) > 0) t.B = String(num(mm.B));
       if (num(mm.he) > 0) t.he = String(num(mm.he));
+      MC.guardarComun(state, 'sev', mm);
       guardar();
       location.hash = '#/memoria';
     }

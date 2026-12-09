@@ -75,7 +75,7 @@ test('paso y contacto desde el SEV: ρ equivalente con las medidas de la malla d
   assert.equal(r.valores.rhoSuelo, '300');
   assert.match(r.origen.rho, /Burgsdorf-Yakobs/);
   // Con otras medidas escritas en la calculadora se usan esas
-  const r2 = LL.pasoContactoDesdeSEV(state, { Lx: '40', Ly: '30', h: '0,8' });
+  const r2 = LL.pasoContactoDesdeSEV({ sev: { manual: capas, malla: { A: '', B: '', he: '0.6' } } }, { Lx: '40', Ly: '30', h: '0,8' });
   const eq2 = rhoEquivalente({ A: 40, B: 30, he: 0.8, capas }).rhoEq;
   assert.equal(r2.valores.Lx, undefined);
   assert.ok(Math.abs(Number(r2.valores.rho.replace(',', '.')) - eq2) / eq2 < 0.01);
@@ -104,4 +104,42 @@ test('paso y contacto desde el SEV trae la malla de la memoria y la malla vuelve
   const t = state.memoria.tierra;
   assert.equal(t.A, '25'); assert.equal(t.ret, '3'); assert.equal(t.If, '1.5'); assert.equal(t.subestacion, true);
   assert.deepEqual(t.capas.map((c) => [c.E, c.rho]), [['3', '150'], ['', '40']]);
+});
+
+test('malla del proyecto: una sola para SEV, paso y contacto y memoria', async () => {
+  const MC = await import('../malla-comun.js');
+  const state = { memoria: memoriaVacia(), sev: { malla: { A: '20', B: '20', he: '0.6' } }, 'paso-contacto': { Lx: '70', Ly: '70', D: '7', h: '0,5', _ej: true } };
+  Object.assign(state.memoria.tierra, { electrodo: 'malla', A: '30', B: '20', he: '0.8', ret: '5', Sc: '67.4' });
+  // La primera vez se arma con la de la memoria
+  assert.deepEqual(MC.mallaComun(state), { A: '30', B: '20', he: '0.8', ret: '5', Sc: '67.4' });
+  // El SEV la toma
+  assert.deepEqual(MC.traerComun(state, 'sev', state.sev.malla), ['A', 'he']);
+  assert.deepEqual(state.sev.malla, { A: '30', B: '20', he: '0.8' });
+  // Paso y contacto la toma con coma
+  const pc = { Lx: '70', Ly: '70', D: '7', h: '0,5', S: '78,5' };
+  MC.traerComun(state, 'paso', pc);
+  assert.deepEqual(pc, { Lx: '30', Ly: '20', D: '5', h: '0,8', S: '67,4' });
+  // Un cambio en paso y contacto llega a la memoria y al SEV
+  pc.Lx = '35,5';
+  MC.guardarComun(state, 'paso', pc);
+  MC.traerComun(state, 'memoria', state.memoria.tierra); MC.traerComun(state, 'sev', state.sev.malla);
+  assert.equal(state.memoria.tierra.A, '35.5'); assert.equal(state.sev.malla.A, '35.5');
+  assert.match(MC.textoMalla(state.malla), /35,5 × 20 m a 0,8 m, retícula 5 m, 67,4 mm²/);
+  // Sin malla en ningún lado no se inventa una
+  assert.equal(MC.mallaComun({ sev: { malla: { A: '', B: '', he: '0.6' } } }), null);
+});
+
+test('paso y contacto: Traer del SEV usa la malla del proyecto y refresca las capas al abrir', () => {
+  const capas = [{ rho: 300, h: 2 }, { rho: 60, h: 10 }, { rho: 1200 }];
+  const state = { sev: { manual: capas, malla: { A: '20', B: '20', he: '0.6' } }, malla: { A: '40', B: '30', he: '0.8', ret: '4' } };
+  const r = LL.pasoContactoDesdeSEV(state, {});
+  assert.equal(r.valores.Lx, '40'); assert.equal(r.valores.D, '4');
+  const raw = { ...r.valores, _origen: r.origen, _sev: { capas: r.capas, fuente: r.fuente } };
+  state.sev.manual = [{ rho: 300, h: 2 }, { rho: 30 }];
+  assert.ok(LL.refrescarDesdeSEV(state, raw));
+  assert.equal(raw._sev.capas.length, 2);
+  assert.notEqual(raw.rho, r.valores.rho);
+  // Si la ρ se escribió a mano no se toca
+  delete raw._origen.rho; raw.rho = '99';
+  assert.equal(LL.refrescarDesdeSEV(state, raw), false); assert.equal(raw.rho, '99');
 });
