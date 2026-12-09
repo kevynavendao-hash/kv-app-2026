@@ -125,6 +125,29 @@ export function selectividad(c, m, r, ik) {
   if (m.selectividadNota) c.p(m.selectividadNota);
 }
 
+// RIC N°02: diferenciales de cada tablero (6.2.6) y lo que debe cumplir y llevar cada tablero
+const ESTADO02 = { ok: 'Cumple', no: 'No cumple', exige: 'Debe llevar', info: 'Dato' };
+export function tablerosRIC02(c, m, r, ik) {
+  const ps = PS.proteccionesTableros(m, r, ik);
+  if (!ps.length) return;
+  c.h1('Tableros eléctricos (RIC N°02)');
+  c.p('Diferenciales: la corriente nominal de cada protección diferencial debe ser igual o mayor que la de la protección termomagnética de aguas arriba, o la suma de las corrientes nominales de los automáticos que dependen de él no debe superarla (RIC N°02, 6.2.6); máximo 3 circuitos por diferencial (RIC N°10, 5.1.3.7). Del diferencial a sus automáticos, y de la general a varios diferenciales, con barra de distribución o peine (6.2.4).', { gris: true, size: 8 });
+  const inst = PS.ric02Instalacion(r);
+  if (inst.length) c.tabla(['Punto', 'Tablero general', 'Estado'], inst.map((x) => [x.ref, x.texto, ESTADO02[x.estado]]), [0.1, 0.72, 0.18], { izq: [1] });
+  for (const p of ps) {
+    c.h2(p.nombre);
+    if (p.difs?.length) {
+      c.tabla(['Diferencial', 'Circuitos', 'Suma In A', 'General A', 'In dif. A', '6.2.6'],
+        p.difs.map((g) => [`${g.nombre} · ${g.polos}P ${g.sens} mA`, g.keys.map((j) => `${p.circuitos[j]?.cant > 1 ? `${p.circuitos[j].cant} x ` : ''}${p.circuitos[j]?.nombre || ''}`).join(', '), c.fmt(g.suma, 0), g.InArriba ?? '-', g.In ?? '-', g.ok ? 'Cumple' : 'No cumple']),
+        [0.18, 0.4, 0.1, 0.1, 0.1, 0.12], { izq: [1] });
+    }
+    const orden = { no: 0, ok: 1, exige: 2, info: 3 };
+    const xs = [...(p.ric02 || [])].sort((a, b) => orden[a.estado] - orden[b.estado]);
+    if (xs.length) c.tabla(['Punto', 'Exigencia', 'Estado'], xs.map((x) => [x.ref, x.texto, ESTADO02[x.estado]]), [0.12, 0.7, 0.18], { size: 7, izq: [1] });
+  }
+  c.p('"Debe llevar": exigencia del pliego que se cumple al construir el tablero y se comprueba en terreno (anexo 2.3 del RIC N°02 sobre 100 A).', { gris: true, size: 8 });
+}
+
 // RIC N°02, 6.2.8
 export function barras(c, m, r, ik) {
   const b = R.barrasTableros(r, ik);

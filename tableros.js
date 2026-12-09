@@ -3,7 +3,8 @@
 // (RIC N°03: alimentadores hasta 3 %, punto final hasta 5 %) y el cortocircuito máximo. Funciones puras.
 import { caidaTension, SECCIONES_MM2, RHO_CAIDA_CU, RHO_CAIDA_AL } from './calc.js';
 import { fuente as fuenteCC, RHO, X_CABLE, PODER_RUPTURA } from './cortocircuito.js';
-import { CURVAS } from './data.js';
+import { CURVAS, PROTECCIONES } from './data.js';
+import { agruparDiferenciales, verificarTablero, verificarInstalacion } from './ric02.js';
 
 // IEC 60909 en baja tensión: c máx 1,05 (corriente máxima, conductor a 20 °C) y c mín 0,95 (corriente mínima,
 // conductor caliente) para la falla fase-neutro al final de cada tramo.
@@ -88,11 +89,34 @@ export function calcularArbol({ fuente = {}, nodos = [] }) {
   }
   const Z0 = src ? { R: src.R, X: src.X, Rb: src.R, Xb: src.X, Rm: src.R, Xm: src.X, Ik: null } : { R: 0, X: 0, Rb: 0, Xb: 0, Rm: 0, Xm: 0, Ik: null };
   for (const raiz of hijos(nodos, null)) recorrer(raiz, 0, 0, Z0);
+  // RIC N°02: diferenciales de cada tablero (6.2.6) y revisión de cada tablero y de la instalación
+  const ric02 = {};
+  for (const t of nodos.filter((x) => x.tipo === 'tablero' && res[x.id])) {
+    const hs = hijos(nodos, t.id);
+    let prev = null;
+    const circs = [];
+    for (const h of hs) {
+      if (h.tipo !== 'circuito') { prev = null; continue; }
+      const sens = Number(h.dif) > 0 ? Number(h.dif) : null;
+      const In = Number(h.In) > 0 ? Number(h.In) : (PROTECCIONES.find((x) => x >= Math.max(10, res[h.id]?.I || 0) - 1e-9) ?? null);
+      const grupo = sens ? (h.difCon && prev ? prev : h.id) : '';
+      circs.push({ key: h.id, In, n: 1, tri: res[h.id]?.tri, sens, grupo, difIn: h.difIn });
+      prev = sens ? grupo : null;
+    }
+    const difs = agruparDiferenciales(circs, { InArriba: Number(t.In) > 0 ? Number(t.In) : null });
+    difs.forEach((g, i) => { g.nombre = String(i + 1); for (const k of g.keys) res[k].uni = { difG: `${t.id}-${g.n}`, difIn: g.In, difOk: g.ok, difPolos: g.polos }; });
+    const nCirc = hs.filter((h) => h.tipo === 'circuito').length;
+    res[t.id].uni = { pilotos: nCirc > 3 || hs.some((h) => h.tipo === 'tablero'), instrumentos: Number(t.In) >= 100 };
+    ric02[t.id] = verificarTablero({ nombre: t.nombre, In: t.In, tri: res[t.id].tri, nCirc, hijos: hs.filter((h) => h.tipo === 'tablero').length,
+      circuitos: hs.filter((h) => h.tipo === 'circuito').map((h) => ({ nombre: h.nombre, tri: res[h.id]?.tri, n: 1 })), difs, S: t.S });
+  }
+  const ric02Inst = verificarInstalacion(nodos.filter((x) => x.tipo === 'tablero').map((t) => ({ id: t.id, nombre: t.nombre, desde: t.padre || '', L: t.L,
+    nCirc: hijos(nodos, t.id).filter((h) => h.tipo === 'circuito').length })));
   const lista = Object.values(res);
   const peor = lista.filter((r) => nodos.find((n) => n.id === r.id)?.tipo === 'circuito').sort((a, b) => b.total - a.total)[0] || null;
   // Protecciones con problemas de cortocircuito (sin poder de corte suficiente o sin disparo magnético seguro)
   const protMal = lista.filter((r) => r.prot && (r.prot.corteOk === false || r.prot.magneticoOk === false)).map((r) => r.id);
-  return { res, U, U0, src, peor, fallas: lista.filter((r) => !r.ok).map((r) => r.id), protMal };
+  return { res, U, U0, src, peor, fallas: lista.filter((r) => !r.ok).map((r) => r.id), protMal, ric02, ric02Inst };
 }
 
 // Orden de dibujo: cada nodo seguido de sus hijos

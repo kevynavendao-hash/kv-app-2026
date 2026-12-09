@@ -7,7 +7,7 @@ import { hijos } from './tableros.js';
 
 const COL = 78; // ancho de cada circuito
 const PAD = 18; // margen interior del tablero
-const H_TAB = 150; // alto del recuadro del tablero
+const H_TAB = 172; // alto del recuadro del tablero (luces piloto arriba, diferencial general opcional)
 const H_BAJADA = 84; // del borde inferior del tablero al subtablero de abajo
 const H_ROT = 54; // rótulos bajo los circuitos
 
@@ -35,7 +35,8 @@ function nombreTablero(n, prof) {
 export function unilinealArbol(d, r, opciones = {}) {
   const tinta = opciones.tinta || 'currentColor';
   const fondo = opciones.fondo || null;
-  const nodos = d.nodos || [];
+  // Lo que calculó el árbol o la memoria para el dibujo (diferenciales agrupados, luces piloto, instrumentos)
+  const nodos = (d.nodos || []).map((n) => (r.res?.[n.id]?.uni ? { ...n, ...r.res[n.id].uni } : n));
   const raices = hijos(nodos, null);
   const M = 14;
   const yDist = 24; const yLim = 44; const yEmp = 60; const yNodo = 200; const yTab0 = 260;
@@ -57,19 +58,39 @@ export function unilinealArbol(d, r, opciones = {}) {
     L.push(txt(x + 5, y + 21, String(n.nombre || '').slice(0, 30), 'font-size="7"'));
     if (res.Ik != null) L.push(txt(xr - 5, y + 11, `Icc barra ${n1(res.Ik, 2)} kA · ip ${n1(res.ip, 2)} kA`, 'font-size="7" text-anchor="end"'));
     L.push(txt(xr - 5, y + 21, `${n1(res.P ?? 0, 2)} kW · ${n1(res.I ?? 0, 1)} A · ΔV ${n1(res.total ?? 0, 2)} %`, 'font-size="7" text-anchor="end"'));
-    // Protección general del tablero (la de su alimentador, si se indicó, o una genérica)
-    const yG = y + 30;
+    // Luces piloto en cada fase desde la entrada del alimentador, con su protección de 10 A como máximo
+    // (RIC N°02, 6.2.14 y 6.2.15); con 100 A o más, instrumentos de tensión y corriente por fase (6.2.13).
+    const hsAll = hijos(nodos, n.id);
+    const nCircT = hsAll.filter((z) => z.tipo === 'circuito' && !z.banco).reduce((a, z) => a + (Number(z.cant) > 1 ? Number(z.cant) : 1), 0);
+    const pilotos = n.pilotos ?? (nCircT > 3 || hsAll.some((z) => z.tipo === 'tablero'));
+    const yP = y + 32;
+    if (pilotos) {
+      L.push(punto(xIn, yP));
+      L.push(`<line x1="${xIn}" y1="${yP}" x2="${xIn + 22}" y2="${yP}"/>`);
+      L.push(`<rect x="${xIn + 22}" y="${yP - 3}" width="11" height="6" fill="none"/><line x1="${xIn + 22}" y1="${yP}" x2="${xIn + 33}" y2="${yP}"/>`);
+      L.push(`<line x1="${xIn + 33}" y1="${yP}" x2="${xIn + 41}" y2="${yP}"/>`);
+      L.push(`<circle cx="${xIn + 46}" cy="${yP}" r="5" fill="none"/><line x1="${xIn + 42.5}" y1="${yP - 3.5}" x2="${xIn + 49.5}" y2="${yP + 3.5}"/><line x1="${xIn + 42.5}" y1="${yP + 3.5}" x2="${xIn + 49.5}" y2="${yP - 3.5}"/>`);
+      L.push(txt(xIn + 54, yP + 2.5, `${n.fases === 'tri' ? '3 pilotos' : 'Piloto'} ≤10 A${n.instrumentos || (Number(n.In) >= 100) ? ' · V y A' : ''}`, 'font-size="6.5"'));
+    }
+    // Protección general del tablero (la de su alimentador, si se indicó, o una genérica), de corte omnipolar
+    const yG = y + 46;
     L.push(`<line x1="${xIn}" y1="${y}" x2="${xIn}" y2="${yG}"/>`);
     L.push(automatico(xIn, yG));
     const polos = n.fases === 'tri' ? 4 : 2;
     L.push(txt(xIn + 14, yG + 10, n.In ? `${polos}×${n.In} A ${curvaTxt(n.curva)}` : `${polos}×… A general`, 'font-size="8" font-weight="700"'));
-    L.push(txt(xIn + 14, yG + 20, n.icu ? `${n1(n.icu, 1)} kA` : 'Icu … kA', 'font-size="7"'));
-    const yB = y + 74;
-    L.push(`<line x1="${xIn}" y1="${yG + 26}" x2="${xIn}" y2="${yB}"/>`);
+    L.push(txt(xIn + 14, yG + 20, n.icu ? `${n1(n.icu, 1)} kA · omnipolar` : 'Icu … kA · omnipolar', 'font-size="7"'));
+    const yB = y + 96;
+    // Diferencial general de 300 mA en tableros de distribución de los edificios del 6.6.4
+    if (n.difGeneral) {
+      L.push(`<line x1="${xIn}" y1="${yG + 26}" x2="${xIn}" y2="${yG + 27}"/>`);
+      L.push(diferencial(xIn, yG + 27));
+      L.push(txt(xIn + 12, yG + 41, `${n.difGeneral} mA general (6.6.4)`, 'font-size="6.5"'));
+      L.push(`<line x1="${xIn}" y1="${yG + 49}" x2="${xIn}" y2="${yB}"/>`);
+    } else L.push(`<line x1="${xIn}" y1="${yG + 26}" x2="${xIn}" y2="${yB}"/>`);
     // Barras: T.P. a la izquierda y N a la derecha
     L.push(`<line x1="${x + 6}" y1="${yB - 14}" x2="${x + 20}" y2="${yB - 14}" stroke-width="3"/>`);
     L.push(txt(x + 13, yB - 18, 'T.P.', 'font-size="6.5" text-anchor="middle"'));
-    const hs = hijos(nodos, n.id);
+    const hs = hsAll;
     let cx = x + PAD;
     const salidas = hs.map((h) => {
       const wH = h.tipo === 'tablero' ? ancho(nodos, h) : COL;
@@ -78,22 +99,64 @@ export function unilinealArbol(d, r, opciones = {}) {
       cx += wH + (h.tipo === 'tablero' ? 12 : 0);
       return s;
     });
+    // Diferenciales compartidos: circuitos seguidos con el mismo grupo (difG) cuelgan de un solo diferencial
+    // por una barra o peine (RIC N°02, 6.2.4.2)
+    const grupos = [];
+    for (const s of salidas) {
+      const h = s.h;
+      if (h.tipo !== 'circuito' || !h.dif) continue;
+      const ult = grupos[grupos.length - 1];
+      if (ult && h.difG && ult.key === h.difG && ult.fin === salidas.indexOf(s) - 1) { ult.ss.push(s); ult.fin += 1; continue; }
+      grupos.push({ key: h.difG || null, ss: [s], fin: salidas.indexOf(s) });
+    }
+    const grupoDe = new Map(grupos.flatMap((g) => g.ss.map((s) => [s, g])));
     const xb1 = Math.min(xIn, ...salidas.map((s) => s.xc)) - 6;
     const xb2 = Math.max(xIn, ...salidas.map((s) => s.xc)) + 6;
     L.push(`<line x1="${xb1}" y1="${yB}" x2="${xb2}" y2="${yB}" stroke-width="3.5"/>`);
     L.push(punto(xIn, yB));
     const yFin = y + H_TAB;
+    const ySubB = yB + 34; // barra o peine bajo un diferencial
+    const yAut = yB + 38; // automáticos de los circuitos
+    for (const g of grupos) {
+      const h0 = g.ss[0].h;
+      const xd = (g.ss[0].xc + g.ss[g.ss.length - 1].xc) / 2;
+      g.xd = xd;
+      L.push(punto(xd, yB));
+      L.push(`<line x1="${xd}" y1="${yB}" x2="${xd}" y2="${yB + 8}"/>`);
+      L.push(diferencial(xd, yB + 8));
+      const mal = h0.difOk === false;
+      const col = mal ? ' fill="#c62828"' : '';
+      L.push(txt(xd - 10, yB + 15, `${h0.difPolos || (g.ss.some((s) => s.h.fases === 'tri') ? 4 : 2)}×${h0.difIn ?? '…'} A`, `font-size="6.5" font-weight="700" text-anchor="end"${col}`));
+      L.push(txt(xd - 10, yB + 23, `${h0.dif} mA${mal ? ' ✗6.2.6' : ''}`, `font-size="6.5" text-anchor="end"${col}`));
+      L.push(`<line x1="${xd}" y1="${yB + 30}" x2="${xd}" y2="${ySubB}"/>`);
+      if (g.ss.length > 1) {
+        L.push(`<line x1="${g.ss[0].xc}" y1="${ySubB}" x2="${g.ss[g.ss.length - 1].xc}" y2="${ySubB}" stroke-width="2"/>`);
+        L.push(txt(g.ss[g.ss.length - 1].xc + 4, ySubB - 2, 'peine', 'font-size="6" opacity=".8"'));
+      }
+    }
     for (const s of salidas) {
       const h = s.h; const rh = r.res[h.id] || {};
-      L.push(punto(s.xc, yB));
-      let yy = yB + 8;
-      L.push(`<line x1="${s.xc}" y1="${yB}" x2="${s.xc}" y2="${yy}"/>`);
-      if (h.dif) {
-        L.push(diferencial(s.xc, yy));
-        L.push(txt(s.xc - 10, yy + 9, `${h.dif} mA`, 'font-size="6.5" text-anchor="end"'));
-        yy += 22;
-        L.push(`<line x1="${s.xc}" y1="${yy}" x2="${s.xc}" y2="${yy + 4}"/>`);
-        yy += 4;
+      const g = grupoDe.get(s);
+      let yy;
+      if (g) {
+        L.push(punto(s.xc, ySubB));
+        L.push(`<line x1="${s.xc}" y1="${ySubB}" x2="${s.xc}" y2="${yAut}"/>`);
+        yy = yAut;
+      } else if (h.tipo === 'circuito') {
+        L.push(punto(s.xc, yB));
+        L.push(`<line x1="${s.xc}" y1="${yB}" x2="${s.xc}" y2="${yAut}"/>`);
+        yy = yAut;
+      } else {
+        L.push(punto(s.xc, yB));
+        yy = yB + 8;
+        L.push(`<line x1="${s.xc}" y1="${yB}" x2="${s.xc}" y2="${yy}"/>`);
+        if (h.dif) {
+          L.push(diferencial(s.xc, yy));
+          L.push(txt(s.xc - 10, yy + 9, `${h.difIn ? `${h.difIn} A · ` : ''}${h.dif} mA`, 'font-size="6.5" text-anchor="end"'));
+          yy += 22;
+          L.push(`<line x1="${s.xc}" y1="${yy}" x2="${s.xc}" y2="${yy + 4}"/>`);
+          yy += 4;
+        }
       }
       if (h.tipo === 'circuito') {
         L.push(automatico(s.xc, yy));

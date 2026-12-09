@@ -576,3 +576,10 @@ body.sin-scroll{overflow:hidden}
 #pp-vista .sev-svg{width:100%;height:auto;margin-bottom:10px}
 .pp-acc button{padding:9px 12px;font-size:14px;flex:1 1 auto}
 .pp-puente{border:1px dashed var(--line);border-radius:10px;padding:6px 10px;margin:8px 0}.pp-puente summary{cursor:pointer;font-weight:600}
+/* Revisión del RIC N°02 por tablero */
+.ric02{margin:10px 0;border:1px solid var(--line,#d5dbe1);border-radius:10px;padding:6px 10px}
+.ric02 summary{cursor:pointer;font-weight:600}
+.ric02-no{color:#c62828}
+.ric02-l{margin:6px 0;padding-left:4px;list-style:none}
+.ric02-l li{margin:5px 0;line-height:1.35}
+.ric02-l li.ric02-no{color:#c62828}
