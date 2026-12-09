@@ -4,8 +4,9 @@
 // 6.2.8), iluminación (RIC N°18, 6.2.3.2.8), medición de la resistencia de puesta a tierra (RIC N°06, anexo 6.3),
 // distancias de seguridad (RIC N°18, 6.2.3.2.6) y cubicación de materiales (6.2.5).
 // Funciones puras, sin interfaz, para poder probarlas.
-import { n } from './memoria.js';
+import { n, DISYUNTORES } from './memoria.js';
 import { selectividad } from './selectividad.js';
+import * as F from './fabricantes.js';
 import { lumenes, recinto } from './iluminacion.js';
 import { grupoElectrogeno } from './grupo-electrogeno.js';
 
@@ -86,6 +87,46 @@ export function criteriosDiseno(m = {}, r = null) {
 // Al cortocircuito del final de los tramos (el tablero de entrada) se suma la impedancia de cada alimentador:
 // R = ρ · L / S con ρ = 0,018 (cobre frío: Ik máxima) y X = x · L. Monofásico: ida y vuelta.
 export const PODER_CORTE = [3, 4.5, 6, 10, 15, 20, 25, 36, 50, 65, 70, 85, 100, 150];
+
+// ---------- Protecciones con marca y modelo (fabricantes.js) ----------
+// T.modelo: protección general del tablero; T.modeloCirc: automáticos de sus circuitos. Sin modelo, todo sigue
+// como antes: tipo, curva, Im y poder de corte escritos a mano.
+// Protección general de un tablero, en el formato de las curvas (Im en A en la caja moldeada)
+export function protGeneral(T = {}, In) {
+  const mod = F.modelo(T.modelo);
+  const tipo = mod?.tipo || T.tipoProt || ((In || 0) > 125 ? 'mccb' : 'mcb');
+  if (tipo === 'mccb') return { tipo, In, Ir: In, Im: n(T.Im) > 0 ? n(T.Im) : (F.imDe(mod, In) ?? 10 * In), modelo: mod?.id };
+  const c = T.curva || 'C';
+  return { tipo, In, curva: mod && !mod.curvas.includes(c) ? mod.curvas[0] : c, modelo: mod?.id };
+}
+
+// Automático de un circuito: el escrito o el sugerido (primero normalizado ≥ Ib, 10 A como mínimo)
+export const inCircuito = (cm = {}, Ib = 0) => (n(cm.In) > 0 ? n(cm.In) : DISYUNTORES.find((x) => x >= Math.max(10, Ib) - 1e-9) ?? null);
+
+// Poder de corte de las protecciones de un tablero. Escrito a mano manda; si no, sale del catálogo: el menor
+// entre el de la general y el de los automáticos de los circuitos, estos reforzados por filiación con la
+// general cuando el fabricante lo publica. circ: circuitos calculados (corriente I) en el orden de T.circuitos.
+export function pdcTablero(T = {}, Id, circ = []) {
+  const man = n(T.pdc);
+  if (man > 0) return { pdc: man, origen: 'manual' };
+  const mg = F.modelo(T.modelo); const mc = F.modelo(T.modeloCirc);
+  if (!mg && !mc) return { pdc: null, origen: null };
+  const pg = mg && Id > 0 ? F.pdcDe(mg, Id) : null;
+  let pc = null; let pcf = null; let fil = null;
+  if (mc) {
+    const ins = (T.circuitos || []).map((cm, j) => inCircuito(cm, circ[j]?.I || 0)).filter((x) => x > 0);
+    for (const In of ins.length ? ins : [mc.In[mc.In.length - 1]]) {
+      const propio = F.pdcDe(mc, In);
+      const f = mg && Id > 0 ? F.filiacion({ modelo: mg.id, In: Id }, { modelo: mc.id, In }) : null;
+      const ef = Math.max(propio, f?.kA || 0);
+      pc = pc == null ? propio : Math.min(pc, propio);
+      if (pcf == null || ef < pcf) { pcf = ef; fil = f && f.kA > propio ? f : null; }
+    }
+    if (fil && pcf <= pc) fil = null;
+  }
+  const vals = [pg, pcf].filter((x) => x != null);
+  return { pdc: vals.length ? Math.min(...vals) : null, origen: 'catalogo', pdcGeneral: pg, pdcCirc: pc, pdcCircFil: fil ? pcf : null, fil };
+}
 export function ikTableros(r, { rho = 0.018 } = {}) {
   const cc = r?.cc; const tab = r?.tab;
   if (!cc || !tab) return {};
@@ -108,8 +149,9 @@ export function ikTableros(r, { rho = 0.018 } = {}) {
     const Z = Math.hypot(R, X);
     const Ik = Z > 0 ? (cc.c * U) / (k * Z) : null; // kA (Z en mΩ)
     const pdcMin = Ik != null ? PODER_CORTE.find((v) => v >= Ik - 1e-9) ?? null : null;
-    const pdc = n(t.tablero.pdc);
-    out[t.id] = { R, X, Z, Ik, pdcMin, pdc: pdc > 0 ? pdc : null, cumplePdc: pdc > 0 && Ik != null ? pdc >= Ik - 1e-9 : null };
+    const pd = pdcTablero(t.tablero, t.alim.Id, t.circ);
+    const pdc = pd.pdc;
+    out[t.id] = { R, X, Z, Ik, pdcMin, pdc: pdc > 0 ? pdc : null, pdcInfo: pd, cumplePdc: pdc > 0 && Ik != null ? pdc >= Ik - 1e-9 : null };
     return out[t.id];
   };
   // Para la entrada al tablero raíz, ya contados en los tramos del cortocircuito
@@ -129,17 +171,23 @@ export const paraCurvas = (p) => (p?.tipo === 'mccb' ? { ...p, Im: p.In > 0 ? p.
 export function selectividadTableros(r, ik = ikTableros(r)) {
   const tab = r?.tab; if (!tab) return [];
   const porId = new Map(tab.tableros.map((t) => [t.id, t]));
-  const prot = (t) => {
-    const In = t.alim.Id;
-    const tipo = t.tablero.tipoProt || (In > 125 ? 'mccb' : 'mcb');
-    return tipo === 'mccb' ? { tipo, In, Ir: In, Im: n(t.tablero.Im) > 0 ? n(t.tablero.Im) : 10 * In } : { tipo, In, curva: t.tablero.curva || 'C' };
-  };
+  const prot = (t) => protGeneral(t.tablero, t.alim.Id);
   return tab.tableros.filter((t) => t.desde && porId.get(t.desde)).map((t) => {
     const p = porId.get(t.desde);
     const Ik = ik[t.id]?.Ik;
-    const s = p.alim.Id && t.alim.Id ? selectividad({ A: paraCurvas(prot(p)), B: paraCurvas(prot(t)), Ik: Ik ? Ik * 1000 : 0 }) : null;
-    return { arriba: p.nombre, abajo: t.nombre, A: prot(p), B: prot(t), Ik, s };
+    const A = prot(p); const B = prot(t);
+    const curvas = p.alim.Id && t.alim.Id ? selectividad({ A: paraCurvas(A), B: paraCurvas(B), Ik: Ik ? Ik * 1000 : 0 }) : null;
+    return { arriba: p.nombre, abajo: t.nombre, A, B, Ik, ...conFabricante(curvas, A, B, Ik) };
   });
+}
+
+// Si las dos protecciones tienen modelo y el fabricante publica su tabla, la selectividad sale de la tabla
+// (s.fuente); si no, queda la de las curvas típicas (s.fuente vacío) y fab.motivo dice por qué.
+// curvas: resultado de selectividad() (Is en A). Devuelve { s, curvas, fab }.
+export function conFabricante(curvas, A, B, Ik) {
+  const fab = A?.In && B?.In ? F.selectividadFabricante(A, B, Ik || 0) : null;
+  if (!fab?.tipo || !curvas) return { s: curvas, curvas, fab };
+  return { s: { ...curvas, tipo: fab.tipo, Is: fab.Is ? fab.Is * 1000 : null, zona: null, fuente: fab.fuente, hastaPdc: !!fab.hastaPdc }, curvas, fab };
 }
 
 // ---------- Esfuerzos dinámicos en barras (RIC N°02, 6.2.8: tableros de más de 500 A) ----------

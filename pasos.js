@@ -6,9 +6,10 @@
 // "revisar" cuando cambia un paso anterior, la verificación de las protecciones (sobrecarga, poder de corte y
 // disparo magnético con la Ik mínima) y los datos para dibujar el unilineal desde la memoria. Funciones puras.
 import { n, DISYUNTORES, calcularMemoria } from './memoria.js';
-import { contenidoExigido, ikTableros, selectividadTableros, kappa, PODER_CORTE } from './memoria-ric.js';
+import { contenidoExigido, ikTableros, selectividadTableros, kappa, PODER_CORTE, protGeneral, conFabricante, paraCurvas } from './memoria-ric.js';
+import { tiempos, selectividad } from './selectividad.js';
+import * as F from './fabricantes.js';
 import { AMPACIDAD, SECCIONES, CURVAS, factorFt } from './data.js';
-import { tiempos } from './selectividad.js';
 
 const SQRT3 = Math.sqrt(3);
 // Resistividad del cobre: la memoria calcula la Ik máxima con el conductor frío (0,018) y la mínima se calcula
@@ -35,7 +36,7 @@ export const PASOS = [
     que: 'Con el dato de la distribuidora (paso 1) y los cables del paso 3 se calcula la Ik máxima en la barra de cada tablero y la Ik mínima al final de cada alimentador y circuito.' },
   { id: 'prot', titulo: 'Protecciones y selectividad', corto: 'Protecciones', icon: '🛡️',
     secciones: ['tab', 'sel'], parte: 'prot', ref: 'IEC 60364-4-43 (433.1 y 434.5); RIC N°18, 6.2.3.2.7 y 6.2.3.2.8.1',
-    que: 'Cada protección se revisa con lo calculado antes: Ib ≤ In ≤ Iz con la corriente y el cable, poder de corte ≥ Ik máxima de su barra, disparo magnético con la Ik mínima, y la selectividad entre tableros con sus curvas.' },
+    que: 'Cada protección se revisa con lo calculado antes: Ib ≤ In ≤ Iz con la corriente y el cable, poder de corte ≥ Ik máxima de su barra, disparo magnético con la Ik mínima, y la selectividad entre tableros. Si eliges marca y modelo, el poder de corte (con filiación) y la selectividad salen de las tablas del fabricante; si no, de las curvas típicas.' },
   { id: 'tierra', titulo: 'Puesta a tierra', corto: 'Tierra', icon: '⏚',
     secciones: ['ti'], ref: 'RIC N°06; RIC N°18, 6.2.3.2.8.3',
     que: 'Medición de resistividad, capas del terreno (del SEV), malla o electrodo, sección del conductor con la corriente de falla, resistencia y tensiones de paso y contacto. La malla es la misma del SEV y de paso y contacto.' },
@@ -151,12 +152,14 @@ export function proteccionesTableros(m, r, ik = ikTableros(r)) {
   const TN = esquemaTN(m);
   return tab.tableros.map((t) => {
     const a = t.alim; const T = t.tablero;
-    const tipo = T.tipoProt || ((a.Id || 0) > 125 ? 'mccb' : 'mcb');
-    const curva = T.curva || 'C';
-    const disparo = disparoMagnetico({ tipo, In: a.Id, curva, Im: n(T.Im) });
+    const pg = protGeneral(T, a.Id);
+    const tipo = pg.tipo; const curva = pg.curva || 'C';
+    const Im = tipo === 'mccb' ? pg.Im : 0;
+    const disparo = disparoMagnetico({ tipo, In: a.Id, curva, Im });
     const zt = z[t.id];
     const IkMin = zt ? ikMin(zt) : null;
-    const tDesp = IkMin != null ? tiempoDespeje({ tipo, In: a.Id, curva, Im: n(T.Im) }, IkMin * 1000) : null;
+    const tDesp = IkMin != null ? tiempoDespeje({ tipo, In: a.Id, curva, Im }, IkMin * 1000) : null;
+    const mg = F.modelo(T.modelo); const mc = F.modelo(T.modeloCirc);
     const tLim = tLimite(a.Id, true);
     const q = ik[t.id] || {};
     const fuente = porNombre.get(t.id) || {};
@@ -164,7 +167,7 @@ export function proteccionesTableros(m, r, ik = ikTableros(r)) {
       const cm = (fuente.circuitos || [])[j] || {};
       const InEsc = n(cm.In);
       const In = InEsc > 0 ? InEsc : inSugerido(c.I);
-      const curvaC = cm.curva || 'C';
+      const curvaC = mc && !mc.curvas.includes(cm.curva || 'C') ? mc.curvas[0] : (cm.curva || 'C');
       const Iz = c.Sc > 0 ? izCircuito(c.Sc, T) : null;
       const zc = zt && c.L > 0 && c.Sc > 0 ? bucle(zt, c.L, c.Sc, x) : null;
       const IkMinC = zc ? ikMin(zc) : null;
@@ -176,10 +179,20 @@ export function proteccionesTableros(m, r, ik = ikTableros(r)) {
         sobrecargaOk: In != null ? c.I <= In + 1e-9 && (Iz == null || In <= Iz + 1e-9) : null,
         IkMin: IkMinC, disparo: disp, magnetico: IkMinC != null && disp ? IkMinC * 1000 >= disp - 1e-9 : null,
         t: tC, tLim: tLimC, corteOk: tC != null && TN ? tC <= tLimC + 1e-9 : null,
+        fueraCatalogo: mc && In ? !F.tieneIn(mc, In) : false,
       };
     });
+    // Selectividad de la general con el automático mayor de sus circuitos, hasta la Ik de la barra
+    const mayor = circuitos.filter((c) => c.In).sort((x, y) => y.In - x.In)[0];
+    let selCirc = null;
+    if (mayor && a.Id && mayor.In < a.Id) {
+      const B = { tipo: 'mcb', In: mayor.In, curva: mayor.curva, modelo: mc?.id };
+      const IkA = q.Ik ? q.Ik * 1000 : 0;
+      selCirc = { circuito: mayor.nombre, A: pg, B, ...conFabricante(selectividad({ A: paraCurvas(pg), B, Ik: IkA }), pg, B, q.Ik) };
+    }
     return {
-      id: t.id, nombre: t.nombre, nivel: t.nivel, tipo, curva, Ib: a.In, In: a.Id, Iz: a.Iz,
+      id: t.id, nombre: t.nombre, nivel: t.nivel, tipo, curva, Im, Ib: a.In, In: a.Id, Iz: a.Iz,
+      modelo: mg, modeloCirc: mc, pdcInfo: q.pdcInfo || null, fueraCatalogo: mg && a.Id ? !F.tieneIn(mg, a.Id) : false, selCirc,
       sobrecargaOk: a.Id != null && a.Iz != null ? a.In <= a.Id + 1e-9 && a.Id <= a.Iz + 1e-9 : null,
       Ik: q.Ik ?? null, ip: q.Ik ? kappa(q.R, q.X) * Math.SQRT2 * q.Ik : null, pdc: q.pdc ?? null, pdcMin: q.pdcMin ?? null, pdcOk: q.cumplePdc ?? null,
       IkMin, disparo, magnetico: IkMin != null && disparo ? IkMin * 1000 >= disparo - 1e-9 : null,
@@ -274,7 +287,15 @@ export function estadoPasos(m, r) {
     const pp = padre && porId.get(padre);
     if (pp?.In && p.In && p.In >= pp.In) avisos.prot.push(`${p.nombre}: su protección (${p.In} A) no es menor que la del ${pp.nombre} (${pp.In} A), que lo alimenta.`);
   }
-  for (const s of selectividadTableros(r, ik)) if (s.s && s.s.tipo !== 'total') avisos.prot.push(`Selectividad ${s.s.tipo === 'parcial' ? 'parcial' : 'nula'} entre ${s.arriba} y ${s.abajo}.`);
+  const segun = (s) => (s.fuente ? ' según la tabla del fabricante' : '');
+  for (const s of selectividadTableros(r, ik)) if (s.s && s.s.tipo !== 'total') avisos.prot.push(`Selectividad ${s.s.tipo === 'parcial' ? 'parcial' : 'nula'} entre ${s.arriba} y ${s.abajo}${segun(s.s)}.`);
+  for (const p of prot) {
+    if (p.fueraCatalogo) avisos.prot.push(`${p.nombre}: el ${p.modelo.nombre} no viene en ${p.In} A en el catálogo (${p.modelo.In.join(', ')} A).`);
+    const fuera = p.circuitos.filter((c) => c.fueraCatalogo).map((c) => `${c.In} A`);
+    if (fuera.length) avisos.prot.push(`${p.nombre}: el ${p.modeloCirc.nombre} no viene en ${[...new Set(fuera)].join(', ')} en el catálogo.`);
+    const sc = p.selCirc;
+    if (sc?.s?.fuente && sc.s.tipo !== 'total') avisos.prot.push(`${p.nombre}: selectividad ${sc.s.tipo === 'parcial' ? 'parcial' : 'nula'} entre su general y el automático de ${sc.B.In} A (${sc.circuito})${segun(sc.s)}.`);
+  }
   for (const c of r?.ti?.criterios || []) if (!c.cumple) problemas.tierra.push(`Resistencia de ${fmt(r.ti.R)} Ω: ${c.texto} pide ${fmt(c.max, 1)} Ω como máximo.`);
   if (r?.ti?.pc && !(r.ti.pc.cumpleContacto && r.ti.pc.cumplePaso)) problemas.tierra.push('Las tensiones de paso o contacto de la malla superan lo tolerable.');
 
@@ -334,7 +355,7 @@ export function unilinealDesdeMemoria(m, r, prot = proteccionesTableros(m, r)) {
     const p = P.get(t.id) || {};
     const T = t.tablero;
     nodos.push({ id: t.id, padre: t.desde || null, nombre: t.nombre, tipo: 'tablero', fases: String(T.fases ?? '3') === '1' ? 'mono' : 'tri',
-      L: n(T.L), S: t.alim.S, material: 'cu', In: t.alim.Id, curva: p.tipo === 'mccb' ? 'caja moldeada' : (T.curva || 'C'), icu: n(T.pdc) || null });
+      L: n(T.L), S: t.alim.S, material: 'cu', In: t.alim.Id, curva: p.tipo === 'mccb' ? (p.modelo ? p.modelo.nombre.replace(/^ComPacT /, '') : 'caja moldeada') : (p.curva || T.curva || 'C'), icu: p.pdc ?? (n(T.pdc) || null) });
     res[t.id] = { P: t.Pd / 1000, I: t.alim.In, total: t.pctAcum, caida: t.alim.pct, Ik: p.Ik ?? null, ip: p.ip ?? null };
     t.circ.forEach((c, j) => {
       const id = `${t.id}~${j}`;

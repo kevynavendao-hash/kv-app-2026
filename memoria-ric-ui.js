@@ -2,6 +2,7 @@
 // tipo y sistemas, descripción de la obra, suministro, distancias, iluminación, emergencia y sistemas
 // especiales, especificaciones, láminas y cubicación. Las monta memoria-ui.js con sus ayudantes (h).
 import * as R from './memoria-ric.js';
+import * as F from './fabricantes.js';
 import { RECINTOS_LUX } from './iluminacion.js';
 import { GRUPOS_RIC08 } from './grupo-electrogeno.js';
 
@@ -42,13 +43,41 @@ export function htmlDescripcion(h) {
     ${h.area('Mediciones realizadas en terreno (opcional)', 'suministro.mediciones', 'Tensión, corriente o calidad de energía medidas, con fecha')}`);
 }
 
+// Selector de marca y modelo agrupado por marca. solo: 'mcb' para los automáticos de los circuitos.
+function selModelo(h, label, path, valor, solo) {
+  const grupos = Object.entries(F.MARCAS).map(([k, nom]) => {
+    const l = F.modelosDe(k).filter((x) => !solo || x.tipo === solo);
+    return l.length ? `<optgroup label="${nom}">${l.map((x) => `<option value="${x.id}"${valor === x.id ? ' selected' : ''}>${h.esc(x.nombre)}</option>`).join('')}</optgroup>` : '';
+  }).join('');
+  return `<label><span>${label}</span><select data-p="${path}" data-re><option value="">Sin marca (curvas típicas)</option>${grupos}</select></label>`;
+}
+
 // Campos de protección general, poder de corte y barras de un tablero
 export function camposTablero(h, p, t, Id) {
-  return `<div class="g2">${h.sel('Protección general', `${p}.tipoProt`, [['', 'Automática (modular hasta 125 A)'], ['mcb', 'Modular (IEC 60898)'], ['mccb', 'Caja moldeada (IEC 60947-2)']])}
-    ${t.tipoProt === 'mccb' || (!t.tipoProt && Id > 125) ? h.inp('Disparo magnético Im (A)', `${p}.Im`, { ph: '10 × In' }) : h.sel('Curva', `${p}.curva`, [['C', 'C'], ['B', 'B'], ['D', 'D']])}
-    ${h.inp('Poder de corte (kA)', `${p}.pdc`, { ph: 'del catálogo' })}</div>
+  const mg = F.modelo(t.modelo); const mc = F.modelo(t.modeloCirc);
+  const pdcCat = R.pdcTablero({ ...t, pdc: '' }, Id).pdc;
+  const curvas = (mod) => (mod ? mod.curvas : ['C', 'B', 'D']).map((c) => [c, c]);
+  const mccb = mg ? mg.tipo === 'mccb' : t.tipoProt === 'mccb' || (!t.tipoProt && Id > 125);
+  const imFijo = mg && F.imDe(mg, Id);
+  return `<div class="g2">${selModelo(h, 'Marca y modelo de la protección general', `${p}.modelo`, t.modelo || '')}
+    ${selModelo(h, 'Marca y modelo de los automáticos de los circuitos', `${p}.modeloCirc`, t.modeloCirc || '', 'mcb')}</div>
+    ${mg || mc ? `<p class="tref">🏷️ ${[mg ? `General: ${h.esc(F.nombreDe(mg))}, ${F.textoPdc(mg, Id)}` : '', mc ? `Circuitos: ${h.esc(F.nombreDe(mc))}, ${F.textoPdc(mc, 16)}` : ''].filter(Boolean).join('<br>')}<br><small>${h.esc((mg || mc).fuente)}. El poder de corte, las curvas y la selectividad salen del catálogo; si escribes un poder de corte, manda el tuyo.</small></p>` : ''}
+    <div class="g2">${mg ? '' : h.sel('Protección general', `${p}.tipoProt`, [['', 'Automática (modular hasta 125 A)'], ['mcb', 'Modular (IEC 60898)'], ['mccb', 'Caja moldeada (IEC 60947-2)']])}
+    ${mccb ? (imFijo ? '' : h.inp('Disparo magnético Im (A)', `${p}.Im`, { ph: '10 × In' })) : h.sel('Curva', `${p}.curva`, curvas(mg))}
+    ${h.inp('Poder de corte (kA)', `${p}.pdc`, { ph: pdcCat ? `${String(pdcCat).replace('.', ',')} (catálogo)` : 'del catálogo' })}</div>
+    ${imFijo ? `<p class="tref">Disparo magnético fijo del fabricante: ${imFijo} A.</p>` : ''}
     ${Id > 500 ? `<h4>Barras (RIC N°02, 6.2.8: más de 500 A)</h4><div class="g2 g3c">${h.inp('Ancho b (mm)', `${p}.barras.b`)}${h.inp('Espesor e (mm)', `${p}.barras.e`)}${h.inp('Pletinas por fase', `${p}.barras.n`, { ph: '1' })}
       ${h.inp('Separación entre fases a (mm)', `${p}.barras.a`)}${h.inp('Distancia entre soportes l (mm)', `${p}.barras.l`)}${h.inp('Rp0,2 (N/mm²)', `${p}.barras.Rp`, { ph: '200' })}</div>` : ''}`;
+}
+
+// Texto del origen del poder de corte de un tablero (resultado de pdcTablero)
+export function textoOrigenPdc(i, fmt) {
+  if (!i?.origen) return '';
+  if (i.origen === 'manual') return 'escrito a mano';
+  const partes = [];
+  if (i.pdcGeneral != null) partes.push(`general ${fmt(i.pdcGeneral, 1)} kA`);
+  if (i.pdcCirc != null) partes.push(`circuitos ${fmt(i.pdcCirc, 1)} kA${i.pdcCircFil ? `, ${fmt(i.pdcCircFil, 1)} kA con filiación` : ''}`);
+  return `del catálogo: ${partes.join(' · ')}`;
 }
 
 export function resTablero(r, t, ik, fmt, ok) {
@@ -57,6 +86,7 @@ export function resTablero(r, t, ik, fmt, ok) {
   const b = R.barrasTableros(r, ik).find((x) => x.nombre === t.nombre);
   return `<table class="kv"><tr><td>Ik en el tablero</td><td>${fmt(q.Ik, 2)} kA</td></tr>
     <tr><td>Poder de corte mínimo</td><td>${q.pdcMin ?? '–'} kA${q.pdc ? ` · proyectado ${fmt(q.pdc, 1)} kA ${ok(q.cumplePdc)}` : ''}</td></tr>
+    ${q.pdcInfo?.origen === 'catalogo' ? `<tr><td colspan="2"><small>Poder de corte ${textoOrigenPdc(q.pdcInfo, fmt)}${q.pdcInfo.fil ? ` (${q.pdcInfo.fil.fuente})` : ''}.</small></td></tr>` : ''}
     ${b?.res ? `<tr><td>Barras: σ = ${fmt(b.res.sigma, 0)} N/mm² (adm. ${fmt(b.res.adm, 0)})</td><td>${ok(b.res.cumple)}</td></tr><tr><td>Fuerza en cada soporte</td><td>${fmt(b.res.Fsoporte, 0)} N</td></tr>` : ''}</table>`;
 }
 
@@ -64,9 +94,13 @@ export function htmlSelectividad(r, ik, fmt) {
   const sel = R.selectividadTableros(r, ik);
   if (!sel.length) return '<p class="placeholder">Con un solo tablero no hay pares que comparar: describe la selectividad entre la general y los circuitos en la nota.</p>';
   const T = { total: '✅ Total', parcial: '⚠️ Parcial', nula: '❌ No hay' };
+  const fab = sel.filter((x) => x.s?.fuente);
+  const sinTabla = sel.filter((x) => !x.s?.fuente && x.fab?.motivo);
   return `<table class="grid memo-t"><tr><th>Arriba</th><th>Abajo</th><th>Ik kA</th><th>Selectividad</th></tr>
-    ${sel.map((x) => `<tr><td>${x.arriba} ${x.A.In} A</td><td>${x.abajo} ${x.B.In} A</td><td>${fmt(x.Ik, 2)}</td><td>${x.s ? T[x.s.tipo] : '–'}${x.s?.Is ? ` hasta ${fmt(x.s.Is / 1000, 2)} kA` : ''}</td></tr>`).join('')}</table>
-    <p class="tref">Curvas típicas; el detalle está en <a href="#/selectividad">Selectividad de protecciones</a>. Confírmala con las tablas del fabricante.</p>`;
+    ${sel.map((x) => `<tr><td>${x.arriba} ${x.A.In} A</td><td>${x.abajo} ${x.B.In} A</td><td>${fmt(x.Ik, 2)}</td><td>${x.s ? T[x.s.tipo] : '–'}${x.s?.Is ? ` hasta ${fmt(x.s.Is / 1000, 2)} kA` : ''}${x.s?.fuente ? ' 🏷️' : ''}</td></tr>`).join('')}</table>
+    ${fab.length ? `<p class="tref">🏷️ Según la tabla del fabricante: ${F.juntarFuentes(fab.map((x) => x.s.fuente))}.</p>` : ''}
+    ${sinTabla.length ? `<p class="tref">${sinTabla.map((x) => `${x.arriba} y ${x.abajo}: ${x.fab.motivo}`).join('<br>')} Se usan las curvas típicas.</p>` : ''}
+    <p class="tref">${fab.length === sel.length ? 'El' : 'Sin modelo o sin tabla del fabricante se comparan curvas típicas; el'} detalle está en <a href="#/selectividad">Selectividad de protecciones</a>.</p>`;
 }
 
 export function htmlDistancias(h) {

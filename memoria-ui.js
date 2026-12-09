@@ -9,6 +9,7 @@ import { montarGuardarFicha } from './ficha-ui.js';
 import * as LL from './llevar.js';
 import * as MC from './malla-comun.js';
 import * as RU from './memoria-ric-ui.js';
+import * as FB from './fabricantes.js';
 import { ikTableros, paraCurvas, selectividadTableros } from './memoria-ric.js';
 import * as PS from './pasos.js';
 import { unilinealArbol } from './unilineal-arbol.js';
@@ -82,7 +83,7 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
       if (pt === 'prot') {
         const rc = ultimo?.tab?.tableros.find((x) => x.id === t.id)?.circ[j];
         const sug = rc ? PS.inSugerido(rc.I) : null;
-        return `<div class="item memo-c"><p class="pp-c">${cant}${nom}${rc ? ` <small>· Ib ${fmt(rc.I, 1)} A</small>` : ''}</p><div class="g2">${inp('Automático In (A)', `${q}.In`, { ph: sug ? `${sug} (sugerido)` : '' })}${sel('Curva', `${q}.curva`, [['C', 'C'], ['B', 'B'], ['D', 'D']])}</div></div>`;
+        return `<div class="item memo-c"><p class="pp-c">${cant}${nom}${rc ? ` <small>· Ib ${fmt(rc.I, 1)} A</small>` : ''}</p><div class="g2">${inp('Automático In (A)', `${q}.In`, { ph: sug ? `${sug} (sugerido)` : '' })}${sel('Curva', `${q}.curva`, (FB.modelo(t.modeloCirc)?.curvas || ['C', 'B', 'D']).map((x) => [x, x]))}</div></div>`;
       }
       return `<div class="item memo-c">
         <div class="rec-h"><input data-p="${q}.nombre" value="${esc(c.nombre)}" placeholder="Circuito o equipo" autocomplete="off"><button type="button" class="del" data-del-c="${i}.${j}" aria-label="Quitar circuito">✕</button></div>
@@ -301,7 +302,10 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
     const p = prots().find((x) => x.id === t.id);
     if (!p) return '';
     const TN = PS.esquemaTN(m());
-    const desc = p.tipo === 'mccb' ? `caja moldeada ${p.In ?? '–'} A (Im ${fmt(M.n(t.tablero.Im) || 10 * (p.In || 0), 0)} A)` : `${p.curva}${p.In ?? '–'}`;
+    const desc = `${p.modelo ? `${esc(p.modelo.nombre)} ` : ''}${p.tipo === 'mccb' ? `${p.modelo ? '' : 'caja moldeada '}${p.In ?? '–'} A (Im ${fmt(p.Im, 0)} A)` : `${p.curva}${p.In ?? '–'}`}`;
+    const sc = p.selCirc;
+    const TS = { total: 'total', parcial: 'parcial', nula: 'no hay' };
+    const filaSel = sc?.s ? `<tr><td>Selectividad con el automático mayor (${esc(sc.circuito)}, ${sc.B.curva}${sc.B.In})</td><td>${TS[sc.s.tipo]}${sc.s.Is ? ` hasta ${sc.s.Is < 1000 ? `${fmt(sc.s.Is, 0)} A` : `${fmt(sc.s.Is / 1000, 2)} kA`}` : sc.s.tipo === 'total' && sc.s.hastaPdc ? ' (hasta el poder de corte)' : ''}${sc.s.fuente ? ' 🏷️' : ' (curvas típicas)'}</td></tr>` : '';
     const filas = p.circuitos.map((c) => `<tr><td>${c.cant > 1 ? `${c.cant} × ` : ''}${esc(c.nombre)}</td><td>${fmt(c.Ib, 1)}</td><td>${c.curva}${c.In ?? '–'}${c.sugerido ? '*' : ''}</td><td>${c.Iz == null ? '–' : fmt(c.Iz, 0)}${c.sobrecargaOk === false ? ' ❌' : ''}</td>
       <td>${c.IkMin == null ? '–' : fmt(c.IkMin * 1000, 0)}</td><td>${c.t == null ? '–' : `${tS(c.t)}${c.corteOk === false ? ' ❌' : c.corteOk ? ' ✅' : ''}`}</td></tr>`).join('');
     const ImMax = p.tipo === 'mccb' && p.corteOk === false && p.IkMin ? Math.floor((p.IkMin * 1000) / 1.2 / 10) * 10 : null;
@@ -309,10 +313,13 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
         <tr><td>Protección del alimentador</td><td>${desc}</td></tr>
         <tr><td>Ib ≤ In ≤ Iz: ${fmt(p.Ib, 1)} ≤ ${p.In ?? '–'} ≤ ${fmt(p.Iz, 1)} A</td><td>${p.sobrecargaOk == null ? '–' : ok(p.sobrecargaOk)}</td></tr>
         <tr><td>Ik máxima en la barra (paso 5)</td><td>${p.Ik == null ? '–' : `${fmt(p.Ik, 2)} kA · ip ${fmt(p.ip, 2)} kA`}</td></tr>
-        <tr><td>Poder de corte de sus protecciones</td><td>${p.pdc ? `${fmt(p.pdc, 1)} kA ${ok(p.pdcOk, `≥ ${fmt(p.Ik, 2)} kA`)}` : `mínimo ${p.pdcMin ?? '–'} kA`}</td></tr>
+        <tr><td>Poder de corte de sus protecciones${p.pdcInfo?.origen === 'catalogo' ? `<br><small>${RU.textoOrigenPdc(p.pdcInfo, fmt)}</small>` : ''}</td><td>${p.pdc ? `${fmt(p.pdc, 1)} kA ${ok(p.pdcOk, `≥ ${fmt(p.Ik, 2)} kA`)}` : `mínimo ${p.pdcMin ?? '–'} kA`}</td></tr>
+        ${filaSel}
         <tr><td>Ik mínima fase-neutro al llegar al tablero</td><td>${p.IkMin == null ? '–' : `${fmt(p.IkMin * 1000, 0)} A`}</td></tr>
         <tr><td>Tiempo de apertura con esa corriente</td><td>${p.t == null ? '–' : `${tS(p.t)} ${TN ? ok(p.corteOk, `≤ ${fmt(p.tLim, 1)} s`, `> ${fmt(p.tLim, 1)} s`) : ''}`}${p.magnetico ? ' (magnético)' : ''}</td></tr>
       </table>
+      ${p.pdcInfo?.fil ? `<p class="tref">🏷️ Filiación: con la general ${esc(p.modelo?.nombre || '')} de ${p.In} A, los ${esc(p.modeloCirc?.nombre || '')} cortan hasta ${fmt(p.pdcInfo.pdcCircFil, 1)} kA (${esc(p.pdcInfo.fil.fuente)}).</p>` : ''}
+      ${sc?.s?.fuente ? `<p class="tref">🏷️ ${esc(sc.s.fuente)}.</p>` : sc?.fab?.motivo && p.modelo && p.modeloCirc ? `<p class="tref">${esc(sc.fab.motivo)}</p>` : ''}
       ${ImMax ? QH.caja({ que: `con la falla mínima al llegar al ${esc(t.nombre)} (${fmt(p.IkMin * 1000, 0)} A) la caja moldeada no alcanza su disparo magnético y el térmico tarda ${tS(p.t)}.`, pasos: [`<b>Baja el disparo magnético Im a ${fmt(ImMax, 0)} A o menos</b> (con la tolerancia de +20 % todavía dispara con ${fmt(p.IkMin * 1000, 0)} A).`, 'O sube la sección del alimentador o acórtalo: sube la Ik mínima.', 'Revisa después la selectividad con la protección de aguas arriba.'], ref: 'IEC 60364-4-41, 411.3.2.3 (5 s en circuitos de distribución).' }) : ''}
       ${filas ? `<table class="grid memo-t"><tr><th>Circuito</th><th>Ib A</th><th>Prot.</th><th>Iz A</th><th>Ik mín A</th><th>Abre en</th></tr>${filas}</table>
       <p class="tref">* Automático sugerido (no escrito). Iz: tabla 4.4 del RIC N°04 con el método y la temperatura del tablero, sin factor de agrupamiento. Ik mínima al final del circuito con su largo y sección del paso 3 (sin largo, no se calcula). ${TN ? 'Esquema TN: el circuito debe abrir en 0,4 s hasta 32 A y en 5 s sobre 32 A (IEC 60364-4-41, tabla 41.1 y 411.3.2.3).' : 'Esquema TT: la protección contra contactos indirectos la dan los diferenciales; el tiempo queda como dato.'}</p>` : ''}`;
@@ -322,9 +329,11 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
     const ik = ikTableros(ultimo);
     const pares = selectividadTableros(ultimo, ik).filter((x) => x.A.In && x.B.In);
     if (!pares.length) return '';
-    return `<h4>Curvas tiempo-corriente</h4>${pares.map((x) => `<p class="pp-c">${esc(x.arriba)} (arriba, naranjo) y ${esc(x.abajo)} (abajo, azul)${x.s ? ` · ${x.s.tipo === 'total' ? 'selectividad total' : x.s.tipo === 'parcial' ? `selectividad parcial hasta ${fmt(x.s.Is / 1000, 2)} kA` : 'sin selectividad'}` : ''}</p>
+    const txtSel = (s) => (s.tipo === 'total' ? 'selectividad total' : s.tipo === 'parcial' ? `selectividad parcial hasta ${fmt(s.Is / 1000, 2)} kA` : 'sin selectividad');
+    const hayFab = pares.some((x) => x.s?.fuente);
+    return `<h4>Curvas tiempo-corriente</h4>${pares.map((x) => `<p class="pp-c">${esc(x.arriba)} (arriba, naranjo) y ${esc(x.abajo)} (abajo, azul)${x.s ? ` · ${txtSel(x.s)}${x.s.fuente ? ` según el fabricante 🏷️ (curvas típicas: ${txtSel(x.curvas)})` : ''}` : ''}</p>
       ${svgSelectividad({ A: paraCurvas(x.A), B: paraCurvas(x.B), Ik: (x.Ik || 0) * 1000, Is: x.s?.Is, fmt })}`).join('')}
-      <p class="tref">Curvas típicas de IEC 60898-1 e IEC 60947-2. Para la memoria definitiva confírmalas con las del fabricante.</p>`;
+      <p class="tref">Las bandas son las curvas típicas de IEC 60898-1 e IEC 60947-2.${hayFab ? ' 🏷️ Donde hay marca y modelo de la misma marca, el resultado sale de la tabla de selectividad del fabricante, que manda sobre las curvas.' : ' Elige marca y modelo en cada tablero para usar las tablas del fabricante.'}</p>`;
   }
 
   // Paso 5: lo que pasa al paso 6 (Ik máxima para el poder de corte, Ik mínima para el corte por falla)
@@ -620,6 +629,8 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
       if (p.startsWith('tableros.')) {
         const t = m().tableros[Number(p.split('.')[1])];
         if (!(t.metodo in (AMPACIDAD[t.tipo] || {}))) t.metodo = 'B1';
+        // Al elegir marca y modelo, el poder de corte pasa a salir del catálogo (se borra el escrito a mano)
+        if (/\.modelo(Circ)?$/.test(p) && e.target.value) t.pdc = '';
       }
       render(); return;
     }
