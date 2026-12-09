@@ -7,6 +7,7 @@ import * as QH from './que-hacer.js';
 import { TIEMPOS_DESPEJE } from './seguridad.js';
 import { montarGuardarFicha } from './ficha-ui.js';
 import * as LL from './llevar.js';
+import * as MC from './malla-comun.js';
 import * as RU from './memoria-ric-ui.js';
 import { ikTableros } from './memoria-ric.js';
 import { botonEjemplo, marcarEjemplo } from './ejemplos-ui.js';
@@ -29,6 +30,8 @@ export function vistaMemoria(host, state, save, setTitle) {
   host.replaceChildren(app);
   state.memoria ??= M.memoriaVacia();
   const m = () => state.memoria;
+  // La malla es una sola por proyecto (la misma del SEV y de paso y contacto); el ejemplo usa la suya
+  if (!m()._ej && (m().tierra?.electrodo || 'malla') === 'malla') MC.traerComun(state, 'memoria', m().tierra);
   let ultimo = null;
   let vistaMalla = null;
 
@@ -435,6 +438,7 @@ export function vistaMemoria(host, state, save, setTitle) {
     const p = e.target.dataset?.p;
     if (!p || e.target.tagName === 'SELECT' || e.target.type === 'checkbox') return;
     set(p, e.target.value);
+    if (p.startsWith('tierra.') && MC.esDeMalla('memoria', p.slice(7)) && (m().tierra.electrodo || 'malla') === 'malla') MC.guardarComun(state, 'memoria', m().tierra);
     actualizar();
   };
   app.onchange = (e) => {

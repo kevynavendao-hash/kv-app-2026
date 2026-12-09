@@ -31,6 +31,7 @@ import { rutaIVIV } from './iviv-ui.js';
 import { rutaFallasCasa } from './fallas-casa-ui.js';
 import { calcsTerreno, refsTerreno, subCalendario } from './calcs-terreno.js';
 import { calcsProtecciones } from './calcs-protecciones.js';
+import * as MC from './malla-comun.js';
 import { calcsRespaldo } from './calcs-respaldo.js';
 import { calcsCalidad } from './calcs-calidad.js';
 import { calcsCctv } from './calcs-cctv.js';
@@ -1691,6 +1692,9 @@ function view(calc) {
   $('#title').textContent = calc.titulo;
   $('#back').hidden = false;
   const raw = state[calc.id];
+  // La malla de tierra es una sola por proyecto: se trae la última medida escrita en cualquier pantalla (no sobre un ejemplo)
+  if (calc.mallaComun && !raw._ej) for (const campo of MC.traerComun(state, calc.mallaComun, raw)) calc.alEditar?.(campo, raw);
+  calc.alAbrir?.(raw, state);
   app.innerHTML = `<form class="calc" autocomplete="off">
       ${calc.nota ? `<p class="note">${calc.nota}</p>` : ''}
       ${calc.arriba ? calc.arriba(raw, state) : ''}
@@ -1709,6 +1713,7 @@ function view(calc) {
     // Si se cambia un dato que vino de un modelo, ya no es ese modelo: pasa a "escribir a mano"
     const f = calc.fields.find((x) => x.id === name);
     // Un dato que vino de otra pantalla (↳ origen) pasa a ser escrito a mano; la calculadora puede recalcular otros
+    if (calc.mallaComun && MC.esDeMalla(calc.mallaComun, name)) MC.guardarComun(state, calc.mallaComun, raw);
     const habiaOrigen = !!raw._origen?.[name];
     if (habiaOrigen) delete raw._origen[name];
     const otros = calc.alEditar?.(name, raw);
