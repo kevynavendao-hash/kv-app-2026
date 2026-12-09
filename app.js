@@ -1826,7 +1826,7 @@ function compute(calc) {
   const res = $('#res');
   let html = null;
   const v = values(calc);
-  try { html = calc.calc(v); } catch (err) { console.error(err); html = '<p class="warn">Revisa los datos ingresados.</p>'; }
+  try { html = calc.calc(v, state[calc.id] || {}); } catch (err) { console.error(err); html = '<p class="warn">Revisa los datos ingresados.</p>'; }
   const fSis = calc.fields.find((f) => f.id === 'sistema');
   const aviso = html && fSis && (!fSis.show || fSis.show(v)) ? C.avisoTension({ sistema: v.sistema, V: v.V ?? v.U }) : null;
   if (aviso) html = `<p class="warn">⚠️ ${aviso}</p>${html}`;

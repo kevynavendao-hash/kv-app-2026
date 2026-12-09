@@ -231,7 +231,8 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
           ${inp('Tiempo de falla (s)', 'tierra.t')}${inp('Corriente de falla (kA)', 'tierra.If', { ph: 'Ik calculada' })}
           ${inp('ρ equivalente manual (Ω·m)', 'tierra.rhoManual', { ph: 'opcional' })}${sel('Tensión de seguridad VS', 'tierra.VS', [['50', '50 V (seco)'], ['24', '24 V (húmedo)']])}
           ${inp('I0 de la protección (A)', 'tierra.I0', { ph: 'ej. 0,03' })}
-          ${ti.subestacion ? `${inp('Capa superficial ρs (Ω·m)', 'tierra.rhoS', { ph: 'gravilla: 3000' })}${inp('Espesor de la capa (m)', 'tierra.hs', { ph: '0,1' })}` : ''}
+          ${ti.subestacion ? `${inp('Capa superficial ρs (Ω·m)', 'tierra.rhoS', { ph: 'gravilla: 3000' })}${inp('Espesor de la capa (m)', 'tierra.hs', { ph: '0,1' })}
+          ${inp('Factor de división Sf', 'tierra.Sf', { ph: '1 (sin dato)' })}${inp('X/R en la falla', 'tierra.XR', { ph: 'para Df' })}${inp('Factor de decremento Df', 'tierra.Df', { ph: 'con X/R o 1' })}` : ''}
           ${inp('Barras verticales (cantidad)', 'tierra.nB', { ph: '0' })}${inp('Largo de cada barra (m)', 'tierra.Lr', { ph: '3' })}</div>
         <p class="tref">Las barras van en el perímetro, primero en las esquinas, y se suman a la resistencia con Schwarz (IEEE Std 80, ec. 53 a 56). Barra de 5/8" (15,9 mm).</p>
         <div id="mm-malla-vista"></div>`
@@ -612,11 +613,13 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
     if (r.pc) {
       const p = r.pc;
       partes.push(`<h4>Tensiones de paso y contacto (IEEE 80, RIC N°06 anexo 6.1)</h4>
-        <table class="kv"><tr><td>Corriente por la malla IG</td><td>${fmt(r.If / 1000, 2)} kA</td></tr><tr><td>Cs (capa superficial${M.n(t.rhoS) > 0 ? ` de ${fmt(M.n(t.rhoS), 0)} Ω·m` : ': sin capa'})</td><td>${fmt(p.tol.Cs, 3)}</td></tr>
+        <table class="kv"><tr><td>Corriente por la malla IG = Df · Sf · If</td><td>${fmt(p.ig.Df, 3)} · ${fmt(p.ig.Sf, 2)} · ${fmt(r.If / 1000, 2)} kA = ${fmt(p.ig.IG / 1000, 2)} kA</td></tr><tr><td>Cs (capa superficial${M.n(t.rhoS) > 0 ? ` de ${fmt(M.n(t.rhoS), 0)} Ω·m` : ': sin capa'})</td><td>${fmt(p.tol.Cs, 3)}</td></tr>
         <tr><td>Contacto en la malla Em</td><td>${fmt(p.malla.Em, 0)} V (máx. ${fmt(p.tol.Vcontacto, 0)} V) ${ok(p.cumpleContacto)}</td></tr>
         <tr><td>Paso en la malla Es</td><td>${fmt(p.malla.Es, 0)} V (máx. ${fmt(p.tol.Vpaso, 0)} V) ${ok(p.cumplePaso)}</td></tr>
         <tr><td>GPR = IG · R</td><td>${fmt(p.GPR, 0)} V</td></tr></table>
-        <p class="note">Cuerpo de 50 kg, falla de ${fmt(M.n(t.t, 0.5), 2)} s. ${p.cumpleContacto && p.cumplePaso ? '' : 'No cumple: '}Revisa el detalle y las soluciones en <a href="#/paso-contacto">Tensiones de paso y contacto</a>.</p>`);
+        <p class="note">Cuerpo de 50 kg (el caso conservador de IEEE 80), falla de ${fmt(M.n(t.t, 0.5), 2)} s. ${p.cumpleContacto && p.cumplePaso ? '' : 'No cumple: '}Revisa el detalle y las soluciones en <a href="#/paso-contacto">Tensiones de paso y contacto</a>.</p>
+        ${p.ig.sinSf ? '<p class="tref">Sin factor de división Sf se usa la falla completa: queda del lado seguro, pero pide a la distribuidora la falla fase-tierra, su X/R y el tiempo de despeje.</p>' : ''}
+        ${M.n(t.rhoS) > 0 ? '<p class="tref">La capa superficial solo cuenta si se construye y se mantiene (gravilla limpia y drenada): déjalo indicado en el plan de mantenimiento.</p>' : ''}`);
     } else if (r.faltaIfMT && r.sw) {
       partes.push(`<h4>Tensiones de paso y contacto (IEEE 80, RIC N°06 anexo 6.1)</h4>
         <p class="warn-s">⚠️ Para calcularlas falta la corriente de falla fase-tierra en media tensión que entra a la malla (la informa la distribuidora). Escríbela en «Corriente de falla»: la Ik3 de baja tensión no sirve para esto, porque esa corriente vuelve por los conductores y no por el terreno.</p>`);
