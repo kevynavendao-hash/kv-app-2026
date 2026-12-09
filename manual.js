@@ -45,8 +45,13 @@ export const MANUAL = [
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.53)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.54)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
+    <h3>Nuevo en la versión 1.54</h3>
+    ${lista([
+      `<b>Protecciones con marca y modelo:</b> en el paso 6 eliges la marca y el modelo de la protección general de cada tablero y de los automáticos de sus circuitos (Schneider Acti9 iC60, C120, NG125, ComPacT NSXm y NSX; Legrand TX3, DX3, DPX3, DRX y DMX3; BTicino BTDIN). El poder de corte sale del catálogo (Icn de IEC 60898-1 o Icu de IEC 60947-2) y la curva solo ofrece las que vienen. Ver ${ver('paso-a-paso', 'Proyecto paso a paso')}.`,
+      `<b>Selectividad y filiación del fabricante:</b> con dos protecciones de la misma marca, la selectividad sale de la tabla del fabricante (guía de selectividad y filiación de Schneider de 2026 y tabla DMX3 de Legrand) con su página. Si el poder de corte de los automáticos no alcanza, la app revisa la filiación con la general. Si la combinación no está en la tabla, usa las curvas típicas y lo avisa. También en el PDF de la memoria. Ver ${ver('paso-a-paso', 'Proyecto paso a paso')}.`,
+    ])}
     <h3>Nuevo en la versión 1.53</h3>
     ${lista([
       `<b>Proyecto paso a paso:</b> diseña la instalación en orden, desde el suministro hasta el PDF: suministro y cortocircuito de la distribuidora, cuadro de cargas, alimentadores y caída, factor de potencia, cortocircuito por tablero, protecciones y selectividad, puesta a tierra y el resto de la memoria. Cada paso usa lo calculado en los anteriores, muestra su unilineal, curvas o malla en 2D y 3D, y llena su sección de la memoria. Si cambias algo antes, los pasos siguientes quedan marcados 🔁 para revisar. Ver ${ver('paso-a-paso', 'Proyecto paso a paso')}.`,

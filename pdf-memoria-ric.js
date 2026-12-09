@@ -2,6 +2,7 @@
 // Las llama pdf-memoria.js con sus mismos ayudantes de dibujo (ctx).
 import * as R from './memoria-ric.js';
 import * as PS from './pasos.js';
+import * as FB from './fabricantes.js';
 import { n, medicionesDe } from './memoria.js';
 import { TIPOS_CABLE } from './data.js';
 import { GRUPOS_RIC08 } from './grupo-electrogeno.js';
@@ -69,6 +70,15 @@ export function poderCorte(c, m, r, ik) {
   if (!r.cc) return;
   c.h2('Cortocircuito en cada tablero y poder de corte de las protecciones');
   c.p('Ik en cada tablero: a la impedancia del punto de entrada se suma la de cada alimentador, R = ρ · L / S con ρ = 0,018 ohm·mm²/m (cobre frío, Ik máxima) y X = x · L. El poder de corte de cada protección debe ser igual o mayor a la Ik del punto donde se instala (IEC 60364-4-43, 434.5).', { gris: true, size: 8 });
+  const conModelo = r.tab.tableros.filter((t) => FB.modelo(t.tablero.modelo) || FB.modelo(t.tablero.modeloCirc));
+  if (conModelo.length) {
+    c.p('Protecciones especificadas (marca y modelo, poder de corte de catálogo):', { size: 8 });
+    for (const t of conModelo) {
+      const mg = FB.modelo(t.tablero.modelo); const mc = FB.modelo(t.tablero.modeloCirc); const q = ik[t.id] || {};
+      c.p(`${t.nombre}: ${[mg ? `general ${FB.nombreDe(mg)} ${t.alim.Id ?? ''} A (${FB.textoPdc(mg, t.alim.Id)})` : '', mc ? `circuitos ${FB.nombreDe(mc)} (${FB.textoPdc(mc, 16)})` : ''].filter(Boolean).join('; ')}${q.pdcInfo?.fil ? `. Filiación con la general: ${c.fmt(q.pdcInfo.pdcCircFil, 1)} kA (${q.pdcInfo.fil.fuente})` : ''}.`, { size: 8 });
+    }
+    c.p(`Fuentes: ${[...new Set(conModelo.flatMap((t) => [FB.modelo(t.tablero.modelo), FB.modelo(t.tablero.modeloCirc)]).filter(Boolean).map((x) => x.fuente))].join('; ')}.`, { gris: true, size: 8 });
+  }
   c.tabla(['Tablero', 'Z mohm', 'Ik kA', 'PdC mínimo kA', 'PdC proyectado kA', 'Verificación'],
     r.tab.tableros.map((t) => { const q = ik[t.id] || {}; return [t.nombre, c.fmt(q.Z, 2), c.fmt(q.Ik, 2), q.pdcMin != null ? c.fmt(q.pdcMin, 1) : '-', q.pdc ? c.fmt(q.pdc, 1) : '-', q.pdc ? si(q.cumplePdc) : 'Indicar']; }),
     [0.24, 0.13, 0.12, 0.16, 0.18, 0.17]);
@@ -102,11 +112,13 @@ export function selectividad(c, m, r, ik) {
   c.h1('Coordinación y selectividad de protecciones');
   if (sel.length) {
     c.p('Se comparan las curvas tiempo-corriente de la protección general de cada tablero con la del tablero que lo alimenta, hasta la Ik calculada en el tablero de aguas abajo: hay selectividad si el tiempo mínimo de disparo de la de arriba es mayor que el tiempo máximo de despeje de la de abajo. Modulares IEC 60898-1 (curvas B, C, D) y caja moldeada IEC 60947-2; se confirma con las tablas del fabricante.', { gris: true, size: 8 });
-    const desc = (p) => (p.tipo === 'mcb' ? `${p.In} A curva ${p.curva}` : p.tipo === 'mccb' ? `${p.In} A caja moldeada (Im ${c.fmt(p.Im, 0)} A)` : `${p.In} A`);
+    const desc = (p) => `${p.modelo ? `${FB.modelo(p.modelo).nombre} ` : ''}${p.tipo === 'mcb' ? `${p.In} A curva ${p.curva}` : p.tipo === 'mccb' ? `${p.In} A${p.modelo ? '' : ' caja moldeada'} (Im ${c.fmt(p.Im, 0)} A)` : `${p.In} A`}`;
     const TIPO = { total: 'Total', parcial: 'Parcial', nula: 'No hay' };
     c.tabla(['Aguas arriba', 'Aguas abajo', 'Ik kA', 'Selectividad', 'Límite'],
-      sel.map((x) => [`${x.arriba}: ${desc(x.A)}`, `${x.abajo}: ${desc(x.B)}`, c.fmt(x.Ik, 2), x.s ? TIPO[x.s.tipo] : '-', x.s?.Is ? `${c.fmt(x.s.Is / 1000, 2)} kA` : x.s?.tipo === 'total' ? 'hasta Ik' : '-']),
+      sel.map((x) => [`${x.arriba}: ${desc(x.A)}`, `${x.abajo}: ${desc(x.B)}`, c.fmt(x.Ik, 2), x.s ? `${TIPO[x.s.tipo]}${x.s.fuente ? ' (fabricante)' : ''}` : '-', x.s?.Is ? `${c.fmt(x.s.Is / 1000, 2)} kA` : x.s?.tipo === 'total' ? (x.s.hastaPdc ? 'hasta el PdC' : 'hasta Ik') : '-']),
       [0.3, 0.3, 0.1, 0.14, 0.16]);
+    const fab = sel.filter((x) => x.s?.fuente).map((x) => x.s.fuente);
+    if (fab.length) c.p(`(fabricante): límite de selectividad tomado de la tabla del fabricante: ${FB.juntarFuentes(fab)}. En los demás pares, comparación de curvas típicas.`, { gris: true, size: 8 });
     const malos = sel.filter((x) => x.s && x.s.tipo !== 'total');
     if (malos.length) c.p(`Revisar: ${malos.map((x) => `${x.arriba} - ${x.abajo}`).join('; ')}. Subir la protección de aguas arriba, usar curva D o caja moldeada con disparo regulable, o confirmar con las tablas de selectividad del fabricante.`, { size: 8 });
   }
