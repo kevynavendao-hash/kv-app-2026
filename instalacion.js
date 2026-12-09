@@ -3,6 +3,7 @@
 import { PROTECCIONES } from './data.js';
 import { demandaAlumbrado, dimensionarConductor, seccionPorCorriente, caidaTension, corrienteDesdePotencia, dimensionarDucto, RHO_CAIDA_CU, X_CAIDA, capacidadCorregida, SECCIONES_MM2 } from './calc.js';
 import { circuitoBanco } from './factor-potencia.js';
+import { DIFS_IN, verificarDiferencial, verificarTablero, verificarInstalacion } from './ric02.js';
 
 export const TIPOS_INSTALACION = {
   vivienda: { nombre: 'Casa habitación o departamento', demanda: 'casa', reunion: false },
@@ -489,7 +490,7 @@ export function calcularInstalacion(p) {
 
   // Diferenciales: máximo 3 circuitos por diferencial (RIC N°10, 5.1.3.7)
   // En trifásico se agrupan por fase, para que cada diferencial bipolar quede en una sola fase.
-  const DIFS = [25, 40, 63, 80, 100];
+  const DIFS = DIFS_IN;
   const diferenciales = [];
   const pendientes = tri ? ['L1', 'L2', 'L3'].flatMap((f) => circuitos.filter((c) => c.fase === f)).concat(circuitos.filter((c) => !c.fase)) : [...circuitos];
   // Si un diferencial agrupa varios circuitos, no puede cubrir el 100 % de la instalación (5.1.3.7):
@@ -505,8 +506,11 @@ export function calcularInstalacion(p) {
     let grupo = pendientes.splice(0, n);
     const req = (g) => Math.min(g.reduce((a, c) => a + c.In, 0), InGeneral ?? Infinity);
     while (grupo.length > 1 && !DIFS.find((d) => d >= req(grupo))) pendientes.unshift(grupo.pop());
-    const In = DIFS.find((d) => d >= req(grupo)) ?? 100;
-    diferenciales.push({ In, sens: 30, polos: tri && (grupo.some((c) => c.trifasico) || new Set(grupo.map((c) => c.fase)).size > 1) ? 4 : 2, fase: tri ? fase : undefined, circuitos: grupo });
+    // RIC N°02, 6.2.6: In del diferencial ≥ general de arriba, o ≥ suma de los automáticos que dependen de él
+    const In = DIFS.find((d) => d >= req(grupo)) ?? null;
+    const v = verificarDiferencial({ In, InArriba: InGeneral, InAbajo: grupo.map((c) => c.In) });
+    diferenciales.push({ In, sens: 30, polos: tri && (grupo.some((c) => c.trifasico) || new Set(grupo.map((c) => c.fase)).size > 1) ? 4 : 2, fase: tri ? fase : undefined, circuitos: grupo,
+      ok: In == null ? false : v.ok, suma: v.suma, porArriba: v.porArriba, porSuma: v.porSuma, InArriba: InGeneral ?? null });
   }
   // Numeración en el orden del tablero (los editados a mano conservan el orden que les dio la persona)
   if (!manual) {
@@ -539,9 +543,18 @@ export function calcularInstalacion(p) {
   avisos.push('El tablero no puede ir en dormitorios, baños, lavaderos, closets no destinados a uso eléctrico ni lugares de difícil acceso (RIC N°10, 5.1.3.2).');
   if (recintos.some((r) => r.tipo === 'aula')) avisos.push('Recinto educacional: cada circuito de enchufes lleva su propio diferencial, los de iluminación también van con diferencial, y los enchufes son de alvéolos protegidos (RIC N°11, 4.3.5). En salas de párvulos, mínimo 2 enchufes triples a 1,5 m de altura (4.3.3 y 4.3.4).');
 
+  // Revisión del RIC N°02 (tablero único que sale del empalme)
+  const difsR = diferenciales.map((d, i) => ({ nombre: String(i + 1), In: d.In, sens: d.sens, polos: d.polos, nCirc: d.circuitos.length, suma: d.suma, InArriba: d.InArriba, porArriba: d.porArriba, ok: d.ok, masDe3: d.circuitos.length > 3 }));
+  const ric02 = [
+    ...verificarInstalacion([{ id: 'td', nombre: 'T.D.A.', desde: '', nCirc: circuitos.length, L: p.largoAlimentador }]),
+    ...verificarTablero({ nombre: 'T.D.A.', In: InGeneral, tri, nCirc: circuitos.length + (banco ? 1 : 0), domiciliario: p.tipo === 'vivienda',
+      circuitos: circuitos.map((c) => ({ nombre: c.nombre || c.tipo, tri: c.trifasico, n: 1 })), difs: difsR, reserva: true, S: alimentador?.Smm }),
+  ];
+  for (const d of difsR) if (d.In == null) avisos.push(`Diferencial ${d.nombre}: ningún diferencial normal cumple el RIC N°02, 6.2.6 con sus circuitos; divide la carga en más circuitos.`);
+
   return {
     tipoInfo, Pluz, Penchufes, Pequipos, Ptotal, demanda: dem, kWdem, Idem, Idis, InGeneral, Vsis,
-    alimentador, circuitos, fases: circuitos.fases, diferenciales, cargas, manual, avisosCirc, minCirc, banco,
+    alimentador, circuitos, fases: circuitos.fases, diferenciales, cargas, manual, avisosCirc, minCirc, banco, ric02,
     tablero: { modulos, modulosConReserva, gabinete, general: { In: InGeneral, polos: tri ? 4 : 2 } },
     recintos: detalleRecintos, faltantes, avisos, materiales: materiales(p),
   };

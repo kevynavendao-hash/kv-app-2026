@@ -4,6 +4,7 @@ import { SECCIONES_MM2 } from './calc.js';
 import { caja } from './que-hacer.js';
 import { unilinealArbol } from './unilineal-arbol.js';
 import { exportarSvgPng } from './exportar-svg.js';
+import { htmlVerificacion } from './ric02.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (x, d = 2) => (Number.isFinite(x) ? Number(x).toLocaleString('es-CL', { maximumFractionDigits: d }) : '–');
@@ -43,7 +44,11 @@ export function refsTableros({ st, save, ref }) {
         <div class="g3">${campo('In', 'In (A)', sel.In)}
           <label class="lbl">Curva<select data-campo="curva">${['B', 'C', 'D', 'K'].map((c) => `<option${(sel.curva || 'C') === c ? ' selected' : ''}>${c}</option>`).join('')}</select></label>
           ${campo('icu', 'Poder de corte (kA)', sel.icu)}</div>
-        <label class="lbl">Diferencial<select data-campo="dif">${[['', 'Sin diferencial'], ['30', '30 mA'], ['300', '300 mA']].map(([k, t]) => `<option value="${k}"${String(sel.dif ?? '') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+        <div class="g2"><label class="lbl">Diferencial<select data-campo="dif">${[['', 'Sin diferencial'], ['30', '30 mA'], ['300', '300 mA']].map(([k, t]) => `<option value="${k}"${String(sel.dif ?? '') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+          ${sel.dif ? campo('difIn', 'In del diferencial (A)', sel.difIn, `placeholder="${r.res[sel.id]?.uni?.difIn ?? ''} (RIC N°02)"`) : ''}</div>
+        ${sel.dif && sel.tipo === 'circuito' && (() => { const hs = T.hijos(d.nodos, sel.padre); const i = hs.indexOf(sel); return i > 0 && hs[i - 1].tipo === 'circuito' && hs[i - 1].dif; })()
+    ? `<label class="chk"><input type="checkbox" data-chk="difCon"${sel.difCon ? ' checked' : ''}> Comparte el diferencial del circuito anterior (máximo 3 circuitos por diferencial)</label>` : ''}
+        ${sel.dif && r.res[sel.id]?.uni?.difOk === false ? '<p class="warn-s">❌ El diferencial no cumple el RIC N°02, 6.2.6: su In debe ser igual o mayor que la protección de arriba, o que la suma de los automáticos que dependen de él.</p>' : ''}
         ${sel.tipo === 'circuito' ? `<div class="g2">${campo('kW', 'Potencia (kW)', sel.kW)}${campo('fp', 'Factor de potencia', sel.fp)}</div>`
           : campo('fd', 'Factor de demanda del tablero (0 a 1)', sel.fd, 'placeholder="1"')}
         <div class="seg arm-bot">${sel.tipo === 'tablero' ? '<button type="button" data-agregar="circuito">＋ Circuito</button><button type="button" data-agregar="tablero">＋ Subtablero</button>' : ''}
@@ -73,6 +78,9 @@ export function refsTableros({ st, save, ref }) {
       if (p.corteOk === false) m.push(`usa una protección de ${fmt(T.PODER.find((k) => k >= p.IkPadre) ?? 50, 1)} kA o más`);
       if (p.magneticoOk === false) m.push(`sube la sección, acorta el tramo o usa curva ${p.curva === 'D' ? 'C' : 'B'} (necesita ${fmt(p.disparo / 1000, 2)} kA y llegan ${fmt(r.res[id].IkMin, 3)} kA)`);
       return `<b>${esc(n.nombre)}</b>: ${m.join('; ')}.`; })], ref: 'RIC N°05 y RIC N°10, 5.2; IEC 60909-0.' }) : ''}` : ''}
+        <h4>Tableros según el RIC N°02</h4>
+        ${htmlVerificacion(r.ric02Inst, esc, { titulo: 'Tablero general' })}
+        ${orden.filter((n) => n.tipo === 'tablero').map((n) => htmlVerificacion(r.ric02[n.id] || [], esc, { titulo: n.nombre || 'Tablero' })).join('')}
         <h4>Diagrama unilineal</h4>
         <p class="note">Se arma solo con el árbol: cada cambio de sección, largo, protección o diferencial se ve aquí al instante.</p>
         <div class="unifilar-wrap">${unilinealArbol(d, r)}</div>
@@ -126,6 +134,7 @@ export function refsTableros({ st, save, ref }) {
       });
       el.addEventListener('change', (e) => {
         const t = e.target;
+        if (t.dataset.chk && sel()) { sel()[t.dataset.chk] = t.checked; return guardar(); }
         if (t.dataset.fuente) { const val = num(t.value) ?? t.value; if (d.fuente[t.dataset.fuente] === val) return; d.fuente[t.dataset.fuente] = val; return guardar(); }
         if (t.dataset.campo && sel()) { const k = t.dataset.campo; const val = k === 'nombre' || k === 'curva' ? t.value : num(t.value);
           if (sel()[k] === val) return; // el blur del campo al redibujar dispara otro change con el mismo valor

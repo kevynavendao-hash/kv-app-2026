@@ -1,6 +1,7 @@
 // Interfaz del asistente "Nueva instalación"
 import { TIPOS_INSTALACION, RECINTOS, CANALIZACIONES, minimosRecinto, calcularInstalacion, manualDesdeAutomaticos, moverCarga, textoParte } from './instalacion.js';
 import { diagramaUnilineal } from './unilineal.js';
+import { htmlVerificacion } from './ric02.js';
 import { montarPlano } from './plano-ui.js';
 import { estimacionDesdeEstado } from './plano.js';
 import { memoriaDesdeInstalacion, exigenciasRIC18 } from './memoria.js';
@@ -492,14 +493,15 @@ function resultado(r, p, ej) {
     <h3>Tablero de ejemplo</h3>
     <ul class="tab">
       <li><b>Protección general</b>: termomagnético ${r.tablero.general.polos}P ${r.InGeneral ?? '–'} A curva ${curvaGeneral}, corte omnipolar.</li>
-      ${r.diferenciales.map((d, i) => `<li><b>Diferencial ${i + 1}</b>${d.fase ? ` (${d.fase})` : ''}: ${d.polos}P ${d.In} A, 30 mA
+      ${r.diferenciales.map((d, i) => `<li><b>Diferencial ${i + 1}</b>${d.fase ? ` (${d.fase})` : ''}: ${d.polos}P ${d.In ?? '–'} A, 30 mA ${d.ok ? `✅ ${d.porArriba ? `≥ general ${d.InArriba} A` : `≥ suma ${d.suma} A`}` : '❌ no cumple el RIC N°02, 6.2.6'}
         <ul>${d.circuitos.map((c) => `<li>${c.id}: termomagnético ${c.polos || 1}P ${c.In} A curva ${c.curva} → ${c.nombre ? `${esc(c.nombre)} (${c.tipo.toLowerCase()})` : c.tipo.toLowerCase()}, ${sec(c.S)}</li>`).join('')}</ul></li>`).join('')}
       <li>Barra de neutro y barra de tierra de protección. En esquema TN-S (neutralización) se unen solo en este tablero, antes de los diferenciales; aguas abajo el neutro y la tierra no se vuelven a tocar.</li>
       <li><b>Gabinete</b>: ${r.tablero.modulos} módulos usados + 25% de reserva = ${r.tablero.modulosConReserva} → gabinete de ${r.tablero.gabinete} módulos.</li>
     </ul>
     <p class="note">Máximo 3 circuitos por diferencial, sin que uno solo cubra toda la instalación, y el diferencial debe ser mayor o igual a la protección de arriba o a la suma de los automáticos que alimenta. La curva de la general se define con el estudio de selectividad (RIC N°10 indica D o K como referencia).</p>
     <p class="note">Tierra de servicio: máximo 20 Ω. Con TN-S se acepta hasta 80 Ω si la instalación es de 10 kW o menos, la general corta fase y neutro, el alimentador tiene un diferencial de 300 mA (selectivo, tipo S) y todos los circuitos tienen 30 mA (RIC N°06, 6.2.1).</p>
-    <p class="ref">📘 RIC N°10, 5.1.3.5 a 5.1.3.7, 5.1.4.2 y 5.2 f. RIC N°05, 6.4.3. RIC N°06, 6.1 y 6.2. RIC N°02, 6.1.16.3 (reserva de 25%).</p>
+    ${htmlVerificacion(r.ric02 || [], esc)}
+    <p class="ref">📘 RIC N°10, 5.1.3.5 a 5.1.3.7, 5.1.4.2 y 5.2 f. RIC N°05, 6.4.3. RIC N°06, 6.1 y 6.2. RIC N°02, 6.1.16.3 (reserva de 25%) y 6.2.6 (diferencial protegido por la termomagnética).</p>
   </div>
 
   <div class="result">

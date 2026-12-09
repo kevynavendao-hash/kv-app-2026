@@ -7,7 +7,9 @@ import { ikTableros } from './memoria-ric.js';
 import * as SEV from './sev.js';
 import { graficoSEV } from './pdf-sev.js';
 import { geometriaDesdeMemoria, escenaPlanta, escena3D, dibujarPDF, textoResumen } from './malla-vista.js';
-import { bancoMemoria } from './pasos.js';
+import { bancoMemoria, unilinealDesdeMemoria } from './pasos.js';
+import { unilinealArbol } from './unilineal-arbol.js';
+import { svgADataUrl } from './exportar-svg.js';
 import { figuraBanco, pdfBanco } from './banco-esquema.js';
 
 // Las fuentes estándar del PDF solo tienen caracteres latinos (WinAnsi)
@@ -61,7 +63,7 @@ export async function generarPDFMemoria(m, r) {
   // Tabla con encabezado repetido en cada página. anchos en fracciones del ancho útil.
   const tabla = (cab, filas, anchos, o = {}) => {
     const ws = anchos.map((a) => a * ANCHO);
-    const alinear = (i) => (i === 0 ? 'left' : 'right');
+    const alinear = (i) => (i === 0 || o.izq?.includes(i) ? 'left' : 'right');
     const fila = (celdas, estilo) => {
       doc.setFontSize(o.size || 8);
       doc.setFont('helvetica', estilo === 'cab' || estilo === 'tot' ? 'bold' : 'normal');
@@ -207,6 +209,23 @@ export async function generarPDFMemoria(m, r) {
   RIC.protecciones(c, m, r, ik);
   RIC.selectividad(c, m, r, ik);
   RIC.barras(c, m, r, ik);
+  RIC.tablerosRIC02(c, m, r, ik);
+
+  // ---------- Diagrama unilineal (el mismo de la pantalla, con diferenciales, peines y luces piloto) ----------
+  try {
+    const u = unilinealDesdeMemoria(m, r);
+    const img = await svgADataUrl(unilinealArbol(u.d, u.r, { origen: 'la memoria de cálculo', tinta: '#14202b', fondo: '#ffffff', escala: 1 }));
+    if (img) {
+      let w = ANCHO; let h = (img.h / img.w) * w;
+      const maxH = H - 16 - M - 14;
+      if (h > maxH) { h = maxH; w = (img.w / img.h) * h; }
+      espacio(h + 14); // el título va en la misma página que el dibujo
+      h1('Diagrama unilineal');
+      doc.addImage(img.url, 'PNG', M, y, w, h);
+      y += h + 3;
+      p('Diagrama referencial generado desde esta memoria. Completar marcas, tipo de diferencial y valores medidos (RIC N°18, 6.3.15).', { gris: true, size: 8 });
+    }
+  } catch (e) { console.error(e); }
 
   // ---------- 6. Canalizaciones y bandeja ----------
   const canal = (m.canalizaciones || []).filter((x) => x.nombre || x.conductor || x.ducto);

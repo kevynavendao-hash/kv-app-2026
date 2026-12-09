@@ -29,3 +29,18 @@ export async function exportarSvgPng(svg, nombre, titulo, msgEl) {
     msg(`Imagen descargada: ${nombre}`);
   } catch (err) { console.error(err); msg('No se pudo generar la imagen.'); }
 }
+
+// SVG a PNG (data URL) para ponerlo en un PDF. Solo en el navegador; fuera de él devuelve null.
+export async function svgADataUrl(svg, k = 2.5) {
+  if (typeof document === 'undefined' || typeof Image === 'undefined') return null;
+  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  try {
+    const img = new Image();
+    await new Promise((ok, err) => { img.onload = ok; img.onerror = err; img.src = url; });
+    const cv = document.createElement('canvas');
+    cv.width = img.width * k; cv.height = img.height * k;
+    const g = cv.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, cv.width, cv.height);
+    g.drawImage(img, 0, 0, cv.width, cv.height);
+    return { url: cv.toDataURL('image/png'), w: img.width, h: img.height };
+  } finally { URL.revokeObjectURL(url); }
+}

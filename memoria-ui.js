@@ -16,6 +16,7 @@ import { unilinealArbol } from './unilineal-arbol.js';
 import { exportarSvgPng } from './exportar-svg.js';
 import { svgBanco } from './banco-esquema.js';
 import { svgSelectividad } from './calcs-protecciones.js';
+import { htmlVerificacion } from './ric02.js';
 import { botonEjemplo, marcarEjemplo } from './ejemplos-ui.js';
 import { montarVistaMalla, geometriaDesdeMemoria } from './malla-vista.js';
 
@@ -70,6 +71,19 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
   let mas500 = '';
   const ids500 = () => (ultimo?.tab?.tableros || []).filter((t) => (t.alim.Id || 0) > 500).map((t) => t.id).join(',');
 
+  const DIF_OPC = [['', 'Automático'], ['30', '30 mA'], ['300', '300 mA'], ['no', 'Sin diferencial']];
+  // RIC N°02 de un tablero: sus diferenciales (6.2.6) y la lista de lo que cumple, no cumple y debe llevar
+  function htmlRic02Tablero(id) {
+    const p = prots().find((x) => x.id === id);
+    if (!p) return '';
+    const difs = p.difs || [];
+    const tabla = difs.length ? `<table class="grid memo-t"><tr><th>Diferencial</th><th>Circuitos</th><th>Σ In aut. A</th><th>General A</th><th>In dif. A</th><th>6.2.6</th></tr>
+      ${difs.map((g) => `<tr><td>${g.nombre}${g.manual ? '' : '*'} · ${g.polos}P ${g.sens} mA</td><td>${g.keys.map((j) => esc(p.circuitos[j]?.nombre || '')).join(', ')}${g.masDe3 ? ' ⚠️' : ''}</td><td>${fmt(g.suma, 0)}</td><td>${g.InArriba ?? '–'}</td><td>${g.In ?? '–'}${g.escrito ? '' : '*'}</td><td>${g.ok ? '✅' : '❌'}</td></tr>`).join('')}</table>
+      <p class="tref">* Propuesto por la app. Cumple si la In del diferencial es igual o mayor que la general de arriba, o que la suma de los automáticos que dependen de él (RIC N°02, 6.2.6). Máximo 3 circuitos por diferencial (RIC N°10, 5.1.3.7). El diferencial, el grupo y su In se cambian en cada circuito.</p>` : '';
+    return `<h4>Diferenciales y RIC N°02</h4>${tabla}${htmlVerificacion(p.ric02, esc, { titulo: `Revisión del RIC N°02: ${p.nombre}` })}`;
+  }
+  const htmlRic02Inst = () => htmlVerificacion(PS.ric02Instalacion(ultimo), esc, { titulo: 'RIC N°02: tablero general (6.5.1 y 6.5.2)' });
+
   function htmlTablero(t, i) {
     const p = `tableros.${i}`;
     const otros = m().tableros.filter((o, j) => j !== i);
@@ -85,13 +99,15 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
       if (pt === 'prot') {
         const rc = ultimo?.tab?.tableros.find((x) => x.id === t.id)?.circ[j];
         const sug = rc ? PS.inSugerido(rc.I) : null;
-        return `<div class="item memo-c"><p class="pp-c">${cant}${nom}${rc ? ` <small>· Ib ${fmt(rc.I, 1)} A</small>` : ''}</p><div class="g2">${inp('Automático In (A)', `${q}.In`, { ph: sug ? `${sug} (sugerido)` : '' })}${sel('Curva', `${q}.curva`, (FB.modelo(t.modeloCirc)?.curvas || ['C', 'B', 'D']).map((x) => [x, x]))}</div></div>`;
+        const pd = prots().find((x) => x.id === t.id)?.circuitos[j]?.dif;
+        return `<div class="item memo-c"><p class="pp-c">${cant}${nom}${rc ? ` <small>· Ib ${fmt(rc.I, 1)} A</small>` : ''}</p><div class="g2">${inp('Automático In (A)', `${q}.In`, { ph: sug ? `${sug} (sugerido)` : '' })}${sel('Curva', `${q}.curva`, (FB.modelo(t.modeloCirc)?.curvas || ['C', 'B', 'D']).map((x) => [x, x]))}</div>
+          <div class="g2 g3c">${sel('Diferencial', `${q}.dif`, DIF_OPC)}${inp('Grupo dif.', `${q}.difG`, { ph: pd ? `${pd.nombre} (auto)` : '–' })}${inp('In dif. (A)', `${q}.difIn`, { ph: pd?.In ? `${pd.In} (6.2.6)` : '' })}</div></div>`;
       }
       return `<div class="item memo-c">
         <div class="rec-h"><input data-p="${q}.nombre" value="${esc(c.nombre)}" placeholder="Circuito o equipo" autocomplete="off"><button type="button" class="del" data-del-c="${i}.${j}" aria-label="Quitar circuito">✕</button></div>
         <div class="g4 memo-g">
           ${inp('Circuitos', `${q}.cant`)}${inp('Centros', `${q}.centros`)}${inp('W c/u', `${q}.W`)}${inp('FP', `${q}.fp`)}
-          ${inp('η', `${q}.eta`)}${sel('Fases', `${q}.fases`, [['1', '1 F'], ['3', '3 F']])}${pt === 'cargas' ? '' : `${inp('L (m)', `${q}.L`, { ph: 'opc.' })}${inp('S (mm²)', `${q}.S`, { ph: 'opc.' })}`}
+          ${inp('η', `${q}.eta`)}${sel('Fases', `${q}.fases`, [['1', '1 F'], ['3', '3 F']])}${pt === 'cargas' ? '' : `${inp('L (m)', `${q}.L`, { ph: 'opc.' })}${inp('S (mm²)', `${q}.S`, { ph: 'opc.' })}${sel('Diferencial', `${q}.dif`, DIF_OPC)}${inp('Grupo dif.', `${q}.difG`, { ph: 'auto' })}`}
         </div></div>`;
     }).join('');
     const desdeSel = `<label><span>Se alimenta desde</span><select data-p="${p}.desde" data-desde>
@@ -163,6 +179,7 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
         <div class="g2">${sel('Resistividad del cobre para caída de tensión', 'datos.rho', RHO)}${inp('Reactancia de los cables x (mΩ/m)', 'datos.x', { ph: '0,08' })}</div>
         <p class="tref">La caída se calcula con ΔV = k · I · L · (ρ / S · cos φ + x · sen φ) (IEC 60364-5-52, anexo G), con el cos φ de cada circuito y de cada alimentador. ρ = 0,0225 es el cobre a su temperatura de servicio (1,25 veces el valor a 20 °C).</p>
         <label class="chk"><input type="checkbox" data-p="datos.ric14" ${d.ric14 ? 'checked' : ''}> Edificio obligado por el RIC N°14 (caída máxima de 2 % en alimentadores y 3 % en cada ramal; revisa el resto en <a href="#/ric14">Eficiencia energética</a>)</label>
+        <label class="chk"><input type="checkbox" data-p="datos.ric02especial" ${d.ric02especial ? 'checked' : ''}> Aeropuerto, hotel de más de 300 habitaciones, espectáculos para más de 1.000 personas, centro comercial de más de 2.000 m², edificio de oficinas de gran altura o ambiente explosivo: diferencial general de 300 mA en cada tablero de distribución (RIC N°02, 6.6.4)</label>
         <label class="chk"><input type="checkbox" data-p="datos.banco" ${d.banco !== false ? 'checked' : ''}> Banco de condensadores en el tablero general (el alimentador desde el empalme se calcula con el FP corregido)</label>`);
     sec['tab'] = det('tab', PASOS ? `${paso().icon} ${paso().titulo}: tableros` : '2. Cuadro de cargas y alimentadores', `${m().tableros.map(htmlTablero).join('')}${!PASOS || parte() === 'cargas' ? '<button type="button" class="add" id="mm-add-t">+ Tablero</button>' : ''}`);
     sec['fp'] = det('fp', '3. Factor de potencia', '<div class="result memo-r" id="r-fp"></div>');
@@ -285,6 +302,7 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
       </table>
       ${RU.resTablero(ultimo, t, ikTableros(ultimo), fmt, ok)}
       ${avisos.map((x) => `<p class="warn-s">⚠️ ${x}</p>`).join('')}
+      ${pt === 'alim' ? '' : htmlRic02Tablero(t.id)}
       ${!t.cumple3 ? QH.caja({
     que: `la caída acumulada desde el empalme hasta este tablero es ${fmt(t.pctAcum, 2)} % y el máximo para alimentadores y subalimentadores es ${t.limAlim} %${t.limAlim === 2 ? ' (RIC N°14)' : ''}. ${t.pctAcum - a.pct >= t.limAlim - 1e-9 ? 'Los tramos de aguas arriba ya llegan al límite, así que este alimentador no lo puede arreglar solo.' : ''}`,
     pasos: [
@@ -324,7 +342,8 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
       ${sc?.s?.fuente ? `<p class="tref">🏷️ ${esc(sc.s.fuente)}.</p>` : sc?.fab?.motivo && p.modelo && p.modeloCirc ? `<p class="tref">${esc(sc.fab.motivo)}</p>` : ''}
       ${ImMax ? QH.caja({ que: `con la falla mínima al llegar al ${esc(t.nombre)} (${fmt(p.IkMin * 1000, 0)} A) la caja moldeada no alcanza su disparo magnético y el térmico tarda ${tS(p.t)}.`, pasos: [`<b>Baja el disparo magnético Im a ${fmt(ImMax, 0)} A o menos</b> (con la tolerancia de +20 % todavía dispara con ${fmt(p.IkMin * 1000, 0)} A).`, 'O sube la sección del alimentador o acórtalo: sube la Ik mínima.', 'Revisa después la selectividad con la protección de aguas arriba.'], ref: 'IEC 60364-4-41, 411.3.2.3 (5 s en circuitos de distribución).' }) : ''}
       ${filas ? `<table class="grid memo-t"><tr><th>Circuito</th><th>Ib A</th><th>Prot.</th><th>Iz A</th><th>Ik mín A</th><th>Abre en</th></tr>${filas}</table>
-      <p class="tref">* Automático sugerido (no escrito). Iz: tabla 4.4 del RIC N°04 con el método y la temperatura del tablero, sin factor de agrupamiento. Ik mínima al final del circuito con su largo y sección del paso 3 (sin largo, no se calcula). ${TN ? 'Esquema TN: el circuito debe abrir en 0,4 s hasta 32 A y en 5 s sobre 32 A (IEC 60364-4-41, tabla 41.1 y 411.3.2.3).' : 'Esquema TT: la protección contra contactos indirectos la dan los diferenciales; el tiempo queda como dato.'}</p>` : ''}`;
+      <p class="tref">* Automático sugerido (no escrito). Iz: tabla 4.4 del RIC N°04 con el método y la temperatura del tablero, sin factor de agrupamiento. Ik mínima al final del circuito con su largo y sección del paso 3 (sin largo, no se calcula). ${TN ? 'Esquema TN: el circuito debe abrir en 0,4 s hasta 32 A y en 5 s sobre 32 A (IEC 60364-4-41, tabla 41.1 y 411.3.2.3).' : 'Esquema TT: la protección contra contactos indirectos la dan los diferenciales; el tiempo queda como dato.'}</p>` : ''}
+      ${htmlRic02Tablero(t.id)}`;
   }
 
   function htmlCurvas() {
@@ -425,7 +444,7 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
     put('#pp-estado', `<div class="pp-est pp-${e.estado}"><b>${ICONO_ESTADO[e.estado]} ${TEXTO_ESTADO[e.estado]}</b>${e.guardado ? ` <small>(guardado el ${new Date(e.guardado.fecha).toLocaleDateString('es-CL')})</small>` : ''}${lis.length ? `<ul>${lis.join('')}</ul>` : ''}</div>`);
     const vista = [];
     if (['cargas', 'conductores', 'fp', 'cc', 'prot'].includes(P.id)) vista.push(htmlUnilineal());
-    if (P.id === 'prot') vista.push(htmlCurvas());
+    if (P.id === 'prot') vista.push(htmlRic02Inst(), htmlCurvas());
     if (P.id === 'cc') vista.unshift(htmlIkTableros());
     put('#pp-vista', vista.join(''));
     return est;
@@ -635,7 +654,7 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
     if (ids500() !== mas500) { render(); return; }
     const ik = ikTableros(ultimo);
     put('#r-ric', RU.htmlContenido(m(), ultimo, fmt)); put('#r-sel', RU.htmlSelectividad(ultimo, ik, fmt)); put('#r-il', RU.resIluminacion(m(), fmt, ok)); put('#r-cub', RU.resCubicacion(m(), ultimo, fmt));
-    put('#r-fp', htmlFP()); put('#r-cc', htmlCC() + htmlArco()); put('#r-bd', htmlBD()); put('#r-ti', htmlTI() + RU.resRPT(m(), fmt, ok)); put('#r-res', htmlRes() + (opciones?.pasos ? '' : htmlUnilineal())); put('#mm-llevar', htmlLlevar()); put('#r-tramo', htmlTramoRaiz());
+    put('#r-fp', htmlFP()); put('#r-cc', htmlCC() + htmlArco()); put('#r-bd', htmlBD()); put('#r-ti', htmlTI() + RU.resRPT(m(), fmt, ok)); put('#r-res', htmlRes() + (opciones?.pasos ? '' : htmlRic02Inst() + htmlUnilineal())); put('#mm-llevar', htmlLlevar()); put('#r-tramo', htmlTramoRaiz());
     if (PASOS) actualizarPasos();
     vistaMalla?.actualizar(geometriaDesdeMemoria(m().tierra));
     // Nombres de tableros en títulos y listas

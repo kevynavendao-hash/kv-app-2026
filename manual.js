@@ -45,8 +45,16 @@ export const MANUAL = [
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.54.4)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.55.0)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
+    <h3>Nuevo en la versión 1.55.0: tableros según el RIC N°02</h3>
+    ${lista([
+      `<b>Diferenciales que cumplen el 6.2.6:</b> todo diferencial queda protegido por una termomagnética: su In debe ser igual o mayor que la de la protección de arriba, o la suma de los automáticos que dependen de él no debe pasar su In. La app propone el diferencial más chico que cumple y marca con ❌ (y en rojo en el unilineal) el que no cumple, en ${ver('instalacion', 'Nueva instalación')}, ${ver('memoria', 'Memoria de cálculo')}, ${ver('paso-a-paso', 'Proyecto paso a paso')} y ${ver('arbol-tableros', 'Árbol de tableros')}.`,
+      `<b>Diferenciales en la memoria:</b> cada circuito elige su diferencial (automático, 30 mA, 300 mA o sin diferencial), su grupo y su In. Los monofásicos llevan 30 mA de forma automática, de a 3 circuitos como máximo (RIC N°10, 5.1.3.7). Ver ${ver('memoria', 'Memoria de cálculo')}.`,
+      `<b>Revisión del RIC N°02 por tablero:</b> lista de lo que cumple, lo que no cumple y lo que el tablero debe llevar, con el punto del pliego. Incluye 25 circuitos por general, general omnipolar, general por servicio, luces piloto con 10 A, instrumentos desde 100 A, regletas y bandejas desde 8 circuitos, reserva de 25 %, barras de la tabla 2.3, pruebas del anexo 2.3, placa, y tablero general con más de un tablero de distribución o a más de 30 m. Ver ${ver('arbol-tableros', 'Árbol de tableros')}.`,
+      `<b>Unilineal más completo:</b> los circuitos que comparten diferencial cuelgan de él con su peine (6.2.4), y cada tablero lleva sus luces piloto con protección de 10 A, los instrumentos V y A desde 100 A y el diferencial general de 300 mA del 6.6.4 cuando corresponde.`,
+      `<b>PDF de la memoria:</b> trae la sección «Tableros eléctricos (RIC N°02)», con los diferenciales de cada tablero y su revisión, y el diagrama unilineal. Ver ${ver('pdf', 'Informes y PDF')}.`,
+    ])}
     <h3>Corregido en la versión 1.54.4</h3>
     ${lista([
       `<b>Ayuda al día:</b> ${ver('memoria', 'Memoria de cálculo')}, ${ver('paso-a-paso', 'Proyecto paso a paso')}, ${ver('arbol-tableros', 'Árbol de tableros')} y ${ver('pdf', 'Informes y PDF')} ahora explican el factor de potencia con su banco, el diagrama unilineal y cómo guardarlos como imagen.`,
@@ -193,7 +201,7 @@ export const MANUAL = [
     html: `<p>Estas pantallas generan un PDF listo para enviar o imprimir:</p>
     ${lista([
       `<b>Cotización:</b> ${ver('cotizaciones', 'Cotizaciones')} › abre una › <b>📄 Generar PDF</b>. Antes de crearlo la app te recuerda revisar cantidades, precios y datos del cliente. El PDF no lleva avisos internos porque es para el cliente.`,
-      `<b>Memoria de cálculo:</b> ${ver('memoria', 'Memoria de cálculo')} › <b>Guardar PDF</b>. Si el proyecto lleva banco de condensadores, trae su tabla y su esquema junto al factor de potencia, y al final la lista de contenido que exige el RIC N°18 para ese tipo de instalación.`,
+      `<b>Memoria de cálculo:</b> ${ver('memoria', 'Memoria de cálculo')} › <b>Guardar PDF</b>. Si el proyecto lleva banco de condensadores, trae su tabla y su esquema junto al factor de potencia. Trae también la sección «Tableros eléctricos (RIC N°02)», con los diferenciales de cada tablero y su revisión, el diagrama unilineal, y al final la lista de contenido que exige el RIC N°18 para ese tipo de instalación.`,
       `<b>Informe del sondeo eléctrico vertical:</b> ${ver('sev', 'SEV')} › <b>Guardar PDF</b>, con el gráfico bilogarítmico y la curva patrón.`,
       `<b>Permiso de trabajo energizado y registro de bloqueo:</b> ${ver('seguridad', 'Seguridad eléctrica')} › Permisos y bloqueos › abre uno › descarga el PDF con las firmas.`,
       `<b>Informe de diagnóstico</b> para el cliente: ${ver('terreno', 'Fallas domiciliarias')} › <b>📄 Informe para el cliente</b>.`,
@@ -223,6 +231,8 @@ export const MANUAL = [
       'Mínimos por recinto del RIC N°10 y la demanda (RIC N°03).',
       'Circuitos propuestos con automático (polos, corriente y curva), diferencial, conductor, ducto y caída de tensión.',
       'Tablero de ejemplo con reserva del 25 %, alimentador, diagrama unilineal y lista de materiales.',
+      '<b>Diferenciales según el RIC N°02, 6.2.6:</b> cada uno con su In igual o mayor que la general, o que la suma de los automáticos que protege, con ✅ o ❌. En el unilineal los circuitos de un mismo diferencial cuelgan de su peine, y el tablero lleva luces piloto con protección de 10 A (salvo una vivienda de hasta 3 circuitos).',
+      '<b>Revisión del RIC N°02</b> bajo el tablero de ejemplo: lo que cumple, lo que no y lo que el tablero debe llevar (placa, luces piloto, regletas, tablero general si el alimentador pasa de 30 m, etc.).',
       'Datos que faltan y supuestos que tomó la app.',
     ])}
     <h3>Ajustar los circuitos</h3>
@@ -275,7 +285,7 @@ export const MANUAL = [
       '<b>Alimentadores, conductores y caída:</b> con esa corriente se elige el disyuntor y la sección (tabla 4.4 del RIC N°04 con sus factores) y se revisa la caída acumulada: 3 % hasta cada tablero y 5 % al final de cada circuito. Escribe el largo y la sección de cada circuito.',
       '<b>Factor de potencia:</b> mínimo 0,93 y el banco de condensadores si hace falta, con su protección, su cable al 135 % (RIC N°07, 6.2), su esquema y su salida en el unilineal del tablero general.',
       '<b>Cortocircuito:</b> IEC 60909 en la barra de cada tablero: Ik máxima (para el poder de corte) e Ik mínima fase-neutro (para que la protección abra a tiempo). Si falta, la app propone poner el alimentador del tablero general como tramo.',
-      '<b>Protecciones y selectividad:</b> por tablero y circuito revisa Ib ≤ In ≤ Iz, el poder de corte y el tiempo de apertura con la Ik mínima (0,4 s en circuitos finales hasta 32 A y 5 s en alimentadores, IEC 60364-4-41). Muestra las curvas tiempo-corriente de cada par de tableros.',
+      '<b>Protecciones y selectividad:</b> por tablero y circuito revisa Ib ≤ In ≤ Iz, el poder de corte y el tiempo de apertura con la Ik mínima (0,4 s en circuitos finales hasta 32 A y 5 s en alimentadores, IEC 60364-4-41). En cada circuito eliges también su diferencial, su grupo y su In: la app revisa el RIC N°02, 6.2.6 y muestra la revisión del RIC N°02 de cada tablero y la del tablero general. Muestra las curvas tiempo-corriente de cada par de tableros.',
       '<b>Puesta a tierra:</b> mediciones, capas del SEV, malla (con su vista en 2D y 3D), conductor, resistencia y paso y contacto. La malla es la misma del SEV y de Tensiones de paso y contacto.',
       '<b>Resto de la memoria y PDF:</b> distancias, iluminación, emergencia, especificaciones, láminas, cubicación, resumen y PDF.',
     ])}
@@ -316,7 +326,9 @@ export const MANUAL = [
       '<b>Caída de tensión:</b> con la resistencia y la reactancia del cable y el cos φ de cada circuito y alimentador (IEC 60364-5-52, anexo G). Por defecto usa cobre a temperatura de servicio (0,0225 Ω·mm²/m) y 0,08 mΩ/m de reactancia; puedes cambiarlos en Datos generales.',
       '<b>Cortocircuito en cada tablero:</b> parte de la Ik del punto de suministro y suma la impedancia de cada alimentador. Compara cada Ik con el poder de corte que escribiste. Si eliges el tiempo de despeje, agrega la energía de arco y la ropa mínima por tablero.',
       '<b>Factor de potencia y banco de condensadores:</b> compara el cos φ con el objetivo de Datos generales (0,95 por defecto; el mínimo es 0,93). Si queda bajo y está marcado el banco (viene marcado), calcula los kvar normalizados, los escalones, la protección y el cable al 135 % de su corriente (RIC N°07, 6.2) y dibuja su esquema, también en el PDF.',
-      '<b>Diagrama unilineal:</b> en el resumen se dibuja el unilineal de todos los tableros, con el banco como salida del tablero general cuando lo lleva. Se guarda con <b>🖼️ Guardar como imagen</b>.',
+      '<b>Diagrama unilineal:</b> en el resumen se dibuja el unilineal de todos los tableros, con sus diferenciales y peines, las luces piloto, y el banco como salida del tablero general cuando lo lleva. Se guarda con <b>🖼️ Guardar como imagen</b> y también va en el PDF.',
+      '<b>Diferenciales (RIC N°02, 6.2.6):</b> en cada circuito eliges Diferencial (Automático pone 30 mA a los monofásicos y nada a los trifásicos; también 30 mA, 300 mA o Sin diferencial) y Grupo dif. (mismo número = mismo diferencial). La In la propone la app: el diferencial más chico que es igual o mayor que la general del tablero o que la suma de sus automáticos. Si escribes una In menor, queda ❌ y en rojo en el unilineal.',
+      '<b>Revisión del RIC N°02</b> bajo cada tablero (lo que cumple, no cumple y debe llevar) y del tablero general (6.5.1 y 6.5.2). En Datos generales marca el edificio del punto 6.6.4 (aeropuerto, hotel grande, espectáculos, centro comercial, gran altura o ambiente explosivo) para agregar el diferencial general de 300 mA en cada tablero de distribución.',
       '<b>Selectividad:</b> sobre 20 kW o con media tensión revisa la protección de cada tablero contra la del tablero que lo alimenta (RIC N°18, 6.2.3.2.8.1).',
       '<b>Esfuerzos en barras</b> para tableros de más de 500 A (RIC N°02, 6.2.8).',
       '<b>Puesta a tierra:</b> resistividad por Schlumberger o Wenner con el gráfico del sondeo (mediciones, modelo, capas y la curva patrón que corresponde), malla, resistencia medida por caída de potencial con su curva y la meseta al 61,8 % (RIC N°06, anexo 6.3), y paso y contacto si hay subestación propia.',
@@ -346,7 +358,9 @@ export const MANUAL = [
       'Arriba indica el empalme: trifásico o monofásico, la tensión y la corriente de cortocircuito que informa la distribuidora (o la potencia y Ucc si tienes transformador propio).',
       'Toca un tablero o circuito para editarlo: nombre, largo, sección, material y potencia. En un tablero usa <b>+ Circuito</b> o <b>+ Subtablero</b> para colgar más cosas de él.',
       'Cada fila muestra en verde o rojo la caída acumulada: 3 % como máximo hasta cada tablero y 5 % hasta el final de cada circuito (RIC N°03).',
-      'Más abajo se dibuja el diagrama unilineal con los alimentadores, las protecciones y los diferenciales. Guárdalo con <b>🖼️ Guardar como imagen</b>.',
+      'En cada circuito o tablero puedes poner un diferencial (30 o 300 mA) y su In. Marca <b>Comparte el diferencial del circuito anterior</b> para que varios circuitos cuelguen de uno (máximo 3). Si no escribes la In, la app pone la más chica que cumple el RIC N°02, 6.2.6; si escribes una menor, aparece ❌.',
+      'En <b>Tableros según el RIC N°02</b> cada tablero tiene su lista de lo que cumple, lo que no y lo que debe llevar.',
+      'Más abajo se dibuja el diagrama unilineal con los alimentadores, las protecciones, los diferenciales con su peine y las luces piloto. Guárdalo con <b>🖼️ Guardar como imagen</b>.',
     ])}
     ${tip('Si un circuito queda en rojo, mira el % de cada tramo del camino: muchas veces conviene subir la sección del alimentador, porque ayuda a todos los circuitos que cuelgan de él.')}
     ${ir('arbol-tableros', 'Abrir Árbol de tableros')}`,

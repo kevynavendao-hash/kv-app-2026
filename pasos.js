@@ -11,6 +11,7 @@ import { contenidoExigido, ikTableros, selectividadTableros, kappa, PODER_CORTE,
 import { tiempos, selectividad } from './selectividad.js';
 import * as F from './fabricantes.js';
 import { AMPACIDAD, SECCIONES, CURVAS, factorFt } from './data.js';
+import { agruparDiferenciales, verificarTablero, verificarInstalacion } from './ric02.js';
 
 const SQRT3 = Math.sqrt(3);
 // Resistividad del cobre: la memoria calcula la Ik máxima con el conductor frío (0,018) y la mínima se calcula
@@ -183,6 +184,19 @@ export function proteccionesTableros(m, r, ik = ikTableros(r)) {
         fueraCatalogo: mc && In ? !F.tieneIn(mc, In) : false,
       };
     });
+    // Diferenciales (RIC N°02, 6.2.6; RIC N°10, 5.1.3.5 a 5.1.3.7). Cada circuito elige: automático (30 mA en
+    // monofásicos, sin diferencial en trifásicos), 30 mA, 300 mA o sin diferencial; con el mismo número de grupo
+    // comparten diferencial. La In del diferencial es la escrita o la normal más chica que cumple el 6.2.6.
+    const difs = agruparDiferenciales(t.circ.map((c, j) => {
+      const cm = (fuente.circuitos || [])[j] || {};
+      const sens = cm.dif === 'no' ? null : n(cm.dif) > 0 ? n(cm.dif) : c.tri ? null : 30;
+      return { key: j, In: circuitos[j].In, n: c.cant || 1, tri: c.tri, sens, grupo: String(cm.difG ?? '').trim(), difIn: n(cm.difIn) };
+    }), { InArriba: a.Id });
+    difs.forEach((g) => { for (const j of g.keys) circuitos[j].dif = { n: g.n, nombre: g.nombre, In: g.In, sens: g.sens, ok: g.ok, polos: g.polos }; });
+    const ric02 = verificarTablero({
+      nombre: t.nombre, In: a.Id, tri: String(T.fases ?? '3') !== '1', nCirc: t.circ.reduce((s, c) => s + (c.cant || 1), 0), domiciliario: m.tipo === 'vivienda',
+      hijos: (t.hijos || []).length, circuitos: t.circ.map((c) => ({ nombre: c.nombre, tri: c.tri, n: c.cant || 1 })), difs, especial: !!m.datos?.ric02especial, S: a.S,
+    });
     // Selectividad de la general con el automático mayor de sus circuitos, hasta la Ik de la barra
     const mayor = circuitos.filter((c) => c.In).sort((x, y) => y.In - x.In)[0];
     let selCirc = null;
@@ -198,9 +212,14 @@ export function proteccionesTableros(m, r, ik = ikTableros(r)) {
       Ik: q.Ik ?? null, ip: q.Ik ? kappa(q.R, q.X) * Math.SQRT2 * q.Ik : null, pdc: q.pdc ?? null, pdcMin: q.pdcMin ?? null, pdcOk: q.cumplePdc ?? null,
       IkMin, disparo, magnetico: IkMin != null && disparo ? IkMin * 1000 >= disparo - 1e-9 : null,
       t: tDesp, tLim, corteOk: tDesp != null && TN ? tDesp <= tLim + 1e-9 : null,
-      circuitos,
+      circuitos, difs, ric02,
     };
   });
+}
+
+// RIC N°02, 6.5.1 y 6.5.2: tablero general según cuántos tableros de distribución hay y a qué distancia están
+export function ric02Instalacion(r) {
+  return verificarInstalacion((r?.tab?.tableros || []).map((t) => ({ id: t.id, nombre: t.nombre, desde: t.desde || '', L: n(t.tablero.L), nCirc: t.circ.reduce((s, c) => s + (c.cant || 1), 0) })));
 }
 
 // El tramo del cortocircuito que llega al tablero raíz debe ser su alimentador (la memoria no lo suma dos veces).
@@ -239,7 +258,7 @@ export function huella(id, m, r, extra = {}) {
     case 'conductores': h = ts.map((t) => [t.id, t.alim.Id, t.alim.S, red(t.pctAcum), t.circ.map((c) => red(c.pctTotal))]); break;
     case 'fp': h = [red(tab?.fp?.fp), red(tab?.fp?.Qc)]; break;
     case 'cc': { const ik = extra.ik || ikTableros(r); h = ts.map((t) => [t.id, red(ik[t.id]?.Ik)]); break; }
-    case 'prot': h = (extra.prot || proteccionesTableros(m, r)).map((p) => [p.id, p.In, p.sobrecargaOk, p.pdcOk, p.corteOk, p.circuitos.map((c) => [c.In, c.sobrecargaOk, c.corteOk])]); break;
+    case 'prot': h = (extra.prot || proteccionesTableros(m, r)).map((p) => [p.id, p.In, p.sobrecargaOk, p.pdcOk, p.corteOk, p.circuitos.map((c) => [c.In, c.sobrecargaOk, c.corteOk]), (p.difs || []).map((g) => [g.In, g.ok, g.nCirc])]); break;
     case 'tierra': h = [red(r?.ti?.R), red(r?.ti?.rho), r?.ti?.criterios?.map((c) => c.cumple), red(r?.ti?.pc?.malla?.Em)]; break;
     default: h = [];
   }
@@ -374,15 +393,18 @@ export function unilinealDesdeMemoria(m, r, prot = proteccionesTableros(m, r)) {
   for (const t of tab?.tableros || []) {
     const p = P.get(t.id) || {};
     const T = t.tablero;
+    const nC = t.circ.reduce((s, c) => s + (c.cant || 1), 0);
     nodos.push({ id: t.id, padre: t.desde || null, nombre: t.nombre, tipo: 'tablero', fases: String(T.fases ?? '3') === '1' ? 'mono' : 'tri',
+      pilotos: !(m.tipo === 'vivienda' && nC <= 3 && !(t.hijos || []).length), instrumentos: (t.alim.Id || 0) >= 100, difGeneral: m.datos?.ric02especial && t.circ.length ? 300 : null,
       L: n(T.L), S: t.alim.S, material: 'cu', In: t.alim.Id, curva: p.tipo === 'mccb' ? (p.modelo ? p.modelo.nombre.replace(/^ComPacT /, '') : 'caja moldeada') : (p.curva || T.curva || 'C'), icu: p.pdc ?? (n(T.pdc) || null) });
     res[t.id] = { P: t.Pd / 1000, I: t.alim.In, total: t.pctAcum, caida: t.alim.pct, Ik: p.Ik ?? null, ip: p.ip ?? null };
     t.circ.forEach((c, j) => {
       const id = `${t.id}~${j}`;
       const pc = p.circuitos?.[j] || {};
+      const df = pc.dif;
       nodos.push({ id, padre: t.id, nombre: `${c.cant > 1 ? `${c.cant}× ` : ''}${c.nombre || 'Circuito'}`, tipo: 'circuito', fases: c.tri ? 'tri' : 'mono',
-        L: c.L, S: c.Sc || 0, material: 'cu', kW: (c.P * c.cant) / 1000, In: pc.In, curva: pc.curva || 'C' });
-      res[id] = { total: c.pctTotal ?? null, P: (c.P * c.cant) / 1000 };
+        L: c.L, S: c.Sc || 0, material: 'cu', kW: (c.P * c.cant) / 1000, In: pc.In, curva: pc.curva || 'C', cant: c.cant, dif: df?.sens || null });
+      res[id] = { total: c.pctTotal ?? null, P: (c.P * c.cant) / 1000, uni: df ? { difG: `${t.id}-${df.n}`, difIn: df.In, difOk: df.ok, difPolos: df.polos } : undefined };
     });
   }
   // Banco de condensadores: una salida más del tablero general, sin número de circuito

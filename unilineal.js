@@ -62,7 +62,7 @@ export function diagramaUnilineal(r, p = {}, opciones = {}) {
   const tabR = W - M;
 
   // Alturas
-  const yDist = 24; const yLim = 44; const yEmp = 60; const yNodo = 200; const yTab = 300;
+  const yDist = 24; const yLim = 44; const yEmp = 60; const yNodo = 200; const yTab = 288;
   const yGen = 330; const yBarra = 386; const yDif = 404; const ySub = 446; const yAut = 460; const yTP = 512; const yTabFin = 526;
   const yCirc = 560; const H = 652;
 
@@ -122,6 +122,17 @@ export function diagramaUnilineal(r, p = {}, opciones = {}) {
   L.push(txt(tabL + 5, yTab + 21, 'Tablero de distribución', 'font-size="7"'));
   L.push(txt(tabR - 5, yTab + 11, `Gabinete ${r.tablero?.gabinete ?? '…'} módulos`, 'font-size="7.5" text-anchor="end"'));
   L.push(txt(tabR - 5, yTab + 21, `(${r.tablero?.modulos ?? '…'} usados + 25 % reserva)`, 'font-size="7" text-anchor="end"'));
+  // Luces piloto en cada fase desde la entrada del alimentador, con protección de 10 A como máximo
+  // (RIC N°02, 6.2.14 y 6.2.15; no las necesita un tablero domiciliario de hasta 3 circuitos)
+  if (!(p.tipo === 'vivienda' && r.circuitos.length <= 3)) {
+    const yP = yTab + 27; const xp = xMain;
+    L.push(punto(xp, yP));
+    L.push(`<line x1="${xp}" y1="${yP}" x2="${xp + 24}" y2="${yP}"/>`);
+    L.push(`<rect x="${xp + 24}" y="${yP - 3}" width="12" height="6" fill="none"/><line x1="${xp + 24}" y1="${yP}" x2="${xp + 36}" y2="${yP}"/>`);
+    L.push(`<line x1="${xp + 36}" y1="${yP}" x2="${xp + 44}" y2="${yP}"/>`);
+    L.push(`<circle cx="${xp + 50}" cy="${yP}" r="6" fill="none"/><line x1="${xp + 45.8}" y1="${yP - 4.2}" x2="${xp + 54.2}" y2="${yP + 4.2}"/><line x1="${xp + 45.8}" y1="${yP + 4.2}" x2="${xp + 54.2}" y2="${yP - 4.2}"/>`);
+    L.push(txt(xp + 60, yP + 3, `${tri ? '3 luces piloto' : 'Luz piloto'} ≤10 A${(r.InGeneral ?? 0) >= 100 ? ' · V y A' : ''}`, 'font-size="7"'));
+  }
   // Protección general
   L.push(automatico(xMain, yGen));
   L.push(`<line x1="${xMain}" y1="${yGen + 26}" x2="${xMain}" y2="${yBarra}"/>`);
@@ -150,13 +161,18 @@ export function diagramaUnilineal(r, p = {}, opciones = {}) {
   gx.forEach(({ g, xs, xc }) => {
     L.push(punto(xc, yBarra));
     L.push(`<line x1="${xc}" y1="${yBarra}" x2="${xc}" y2="${yDif}"/>`);
-    if (g.In) {
+    if (g.circuitos?.length && (g.In || g.ok === false)) {
+      // RIC N°02, 6.2.6: si no cumple, el diferencial queda marcado en rojo
+      const col = g.ok === false ? ' fill="#c62828"' : '';
       L.push(diferencial(xc, yDif));
-      L.push(txt(xc + 12, yDif + 8, `${g.polos}×${g.In} A`, 'font-size="8" font-weight="700"'));
+      L.push(txt(xc + 12, yDif + 8, `${g.polos}×${g.In ?? '…'} A${g.ok === false ? ' ✗ 6.2.6' : ''}`, `font-size="8" font-weight="700"${col}`));
       L.push(txt(xc + 12, yDif + 18, `${g.sens ?? 30} mA · tipo …${g.fase ? ` · ${g.fase}` : ''}`, 'font-size="7.5"'));
     }
     L.push(`<line x1="${xc}" y1="${yDif + 22}" x2="${xc}" y2="${ySub}"/>`);
-    if (xs.length > 1) L.push(`<line x1="${xs[0]}" y1="${ySub}" x2="${xs[xs.length - 1]}" y2="${ySub}" stroke-width="2"/>`);
+    if (xs.length > 1) {
+      L.push(`<line x1="${xs[0]}" y1="${ySub}" x2="${xs[xs.length - 1]}" y2="${ySub}" stroke-width="2"/>`);
+      L.push(txt(xs[xs.length - 1] + 4, ySub - 3, 'peine', 'font-size="6.5" opacity=".8"'));
+    }
     g.circuitos.forEach((c) => {
       const cx = pos.get(c);
       L.push(punto(cx, ySub));
