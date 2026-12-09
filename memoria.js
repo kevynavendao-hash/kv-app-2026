@@ -398,8 +398,10 @@ export function tierra(t = {}, IkA = null) {
     ...(I0 > 0 ? [{ id: 'proteccion', texto: `Tierra de protección RTP ≤ ${VS} V / ${String(I0).replace('.', ',')} A (RIC N°06, 7.3)`, max: VS / I0 }] : []),
   ].map((c) => ({ ...c, cumple: R <= c.max })) : [];
   // Tensiones de paso y contacto (RIC N°06, anexo 6.1): con subestación propia, malla y corriente de falla
+  // Cs usa la resistividad del suelo bajo la gravilla: la capa 1 cuando hay capas (IEEE 80, ec. 27)
+  const rho1 = !(n(t.rhoManual) > 0) && (t.capas || []).length > 1 ? n(t.capas[0].rho, 0) : 0;
   const pc = malla && t.subestacion && sw && IfEscrita && s > 0 ? pasoContacto({
-    rho, rhoS: n(t.rhoS) > 0 ? n(t.rhoS) : null, hs: n(t.hs) > 0 ? n(t.hs) : null, ts: n(t.t, 0.5), peso: 50,
+    rho, rhoCs: rho1 > 0 && Number.isFinite(rho1) ? rho1 : null, rhoS: n(t.rhoS) > 0 ? n(t.rhoS) : null, hs: n(t.hs) > 0 ? n(t.hs) : null, ts: n(t.t, 0.5), peso: 50,
     Lx: A, Ly: B, D: s, h: he, S: Sc, IG: If, Rg: sw.R, nBarras: nB, Lr, perimetro: true,
   }) : null;
   return { electrodo, med, by, rho, If, IfEscrita: IfEscrita != null, ond, Sc, L, nB, Lr, sw, R, criterios, pc, faltaIfMT: !!(malla && t.subestacion && !IfEscrita) };

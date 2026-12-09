@@ -45,8 +45,13 @@ export const MANUAL = [
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.50)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.51)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
+    <h3>Nuevo en la versión 1.51</h3>
+    ${lista([
+      `<b>Traer del SEV en Tensiones de paso y contacto:</b> el botón 🪨 llena la ρ equivalente (Burgsdorf-Yakobs) con las capas del último sondeo y las medidas de la malla, y la recalcula si cambias el largo, el ancho o la profundidad. La capa 1 entra en Cs. Si la memoria tiene una malla, trae también sus medidas, conductor, barras y corriente. Cada dato traído muestra de dónde vino y se puede cambiar. Ver ${ver('paso-contacto', 'Tensiones de paso y contacto')}.`,
+      `<b>Diseña la malla sin la memoria:</b> Tensiones de paso y contacto calcula ahora la resistencia por Schwarz (como la memoria, con Sverak para comparar), la compara con 5 Ω y con 📤 lleva la malla a la memoria cuando la quieras ahí. Ver ${ver('paso-contacto', 'Tensiones de paso y contacto')}.`,
+    ])}
     <h3>Nuevo en la versión 1.50</h3>
     ${lista([
       `<b>Simulador de circuitos de mando:</b> en cada esquema de Automatización › Circuitos de mando, pulsa los botones, mueve los selectores y provoca fallas (térmico, falta de fase, emergencia). Los contactos cambian de estado, los conductores con tensión se pintan y el motor arranca, invierte o pasa de estrella a triángulo. Ver ${ver('automatizacion', 'Automatización')}.`,
@@ -376,11 +381,13 @@ export const MANUAL = [
     html: `<p>En toda instalación con transformador de media tensión la malla de tierra debe asegurar que una persona que camina o toca una estructura durante una falla no reciba una tensión peligrosa (RIC N°06, anexo 6.1). La app lo calcula con IEEE Std 80.</p>
     ${pasos([
       'Abre Calculadoras › Puesta a tierra › <b>Tensiones de paso y contacto</b>.',
-      'Escribe la resistividad equivalente del terreno (sácala de Sondeo eléctrico vertical o de la memoria), la capa de gravilla si la hay, la duración de la falla y la corriente que se va por la malla (la falla fase-tierra en media tensión que informa la distribuidora).',
-      'Escribe las medidas de la malla: largo, ancho, retícula, profundidad, conductor y barras verticales.',
+      'Toca <b>🪨 Traer del SEV</b>: la app toma las capas de tu último sondeo y calcula la resistividad equivalente para la malla (Burgsdorf-Yakobs). La capa 1, la que queda bajo la gravilla, se usa para Cs. Si la memoria tiene una malla diseñada, también trae sus medidas, conductor, barras y corriente de falla. Cada dato traído muestra de dónde vino (↳) y lo puedes cambiar.',
+      'Completa la capa de gravilla si la hay, la duración de la falla y la corriente que se va por la malla (la falla fase-tierra en media tensión que informa la distribuidora).',
+      'Escribe o ajusta las medidas de la malla: largo, ancho, retícula, profundidad, conductor y barras verticales. Si la ρ vino del SEV, se recalcula sola al cambiar el largo, el ancho o la profundidad.',
       'La app compara la tensión de contacto (Em) y de paso (Es) de la malla con las tolerables para un cuerpo de 50 o 70 kg. Si no cumple, propone la retícula que cumple, gravilla y barras en el perímetro.',
     ])}
     ${lista([
+      'Sirve para diseñar la malla sin pasar por la memoria: entrega la resistencia por Schwarz (con Sverak para comparar) y la compara con 5 Ω (RIC N°06, 6.7.3). Con <b>📤 Llevar esta malla a la memoria de cálculo</b> la pasas a la memoria cuando la necesites.',
       'En la <b>memoria de cálculo</b>, al marcar subestación propia y escribir la corriente de falla, la sección de puesta a tierra calcula también paso y contacto y los agrega al PDF.',
       'Con su ejemplo (el B.1 de IEEE 80) la malla de 70 × 70 m da 1.002 V de contacto contra 838 V tolerables: no cumple, y achicando la retícula sí.',
     ])}
