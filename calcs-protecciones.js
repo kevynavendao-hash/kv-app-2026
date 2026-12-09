@@ -8,6 +8,7 @@ import * as PC from './paso-contacto.js';
 import { montarVistaMalla, geometriaMalla } from './malla-vista.js';
 import { schwarz, largoMalla } from './memoria.js';
 import * as LL from './llevar.js';
+import * as MC from './malla-comun.js';
 
 const TIPOS = [['mcb', 'Automático modular (IEC 60898)'], ['mccb', 'Caja moldeada termomagnética'], ['lsi', 'Interruptor con relé electrónico (LSI)']];
 const NOMBRE_TIPO = { mcb: 'automático', mccb: 'caja moldeada', lsi: 'relé electrónico' };
@@ -158,12 +159,17 @@ export function calcsProtecciones({ fmt, ok, ref }) {
       ejemplo: { rho: '400', capa: 'si', rhoS: '2500', hs: '0,102', rhoSuelo: '', ts: '0,5', peso: '70', IG: '1908', Lx: '70', Ly: '70', D: '7', h: '0,5', S: '78,5', nB: '0', Rg: '', _origen: {}, _sev: null, _traer: null },
       ejemploTxt: 'Ejemplo B.1 de IEEE 80: malla de 70 × 70 m con retícula de 7 m, 400 Ω·m, gravilla de 2.500 Ω·m y 1.908 A.',
       // Traer del SEV: ρ equivalente de las capas para esta malla, la capa 1 para Cs y, si la memoria tiene malla, sus datos
-      arriba(raw) {
+      arriba(raw, state) {
         const tr = raw._traer;
         const msg = tr?.error ? `<p class="warn-s">⚠️ ${tr.error} <a href="#/sev">Abrir SEV</a></p>`
           : tr?.ok ? `<p class="note">✓ ${tr.ok}${(tr.avisos || []).map((x) => `<br>⚠️ ${x}`).join('')} Los datos traídos llevan ↳ y puedes cambiarlos.</p>` : '';
-        return `<div class="actions"><button type="button" class="ghost" data-accion="sev">🪨 Traer del SEV</button></div>${msg}`;
+        const mc = MC.textoMalla(state.malla);
+        const malla = raw._ej ? `<p class="note">📐 El ejemplo usa su propia malla y no cambia la del proyecto${mc ? ` (${mc})` : ''}. Si cambias una medida, esta pasa a ser la malla del proyecto; con Limpiar vuelves a la del proyecto.</p>`
+          : `<p class="note">📐 ${mc ? `Malla del proyecto: <b>${mc}</b>. ` : ''}Es la misma en el <a href="#/sev">SEV</a> y la <a href="#/memoria">memoria de cálculo</a>: si cambias una medida aquí, cambia allá, y la ρ equivalente y la Rg se recalculan.</p>`;
+        return `<div class="actions"><button type="button" class="ghost" data-accion="sev">🪨 Traer del SEV</button></div>${msg}${malla}`;
       },
+      mallaComun: 'paso',
+      alAbrir(raw, st) { LL.refrescarDesdeSEV(st, raw); },
       alEditar(name, raw) {
         if (!['Lx', 'Ly', 'h'].includes(name) || !raw._sev?.capas?.length) return false;
         if (!raw._origen?.rho && !raw._sev.pendiente) return false; // la ρ ya se escribió a mano
@@ -181,13 +187,15 @@ export function calcsProtecciones({ fmt, ok, ref }) {
             raw._origen = r.origen; raw._ej = false;
             raw._sev = { capas: r.capas, fuente: r.fuente, pendiente: !r.valores.rho };
             const n = r.capas.length;
-            raw._traer = { ok: `Se trajeron ${n} capa${n > 1 ? 's' : ''} ${r.fuente}${r.mallaMemo ? ' y la malla de la memoria de cálculo' : ''}.`, avisos: r.avisos };
+            raw._traer = { ok: `Se trajeron ${n} capa${n > 1 ? 's' : ''} ${r.fuente}${r.mallaMemo ? ' y la malla del proyecto' : ''}.`, avisos: r.avisos };
+            MC.guardarComun(state, 'paso', raw);
           }
           save(); rerender(); return;
         }
         if (que === 'memoria') {
           if (boton.dataset.conf !== '1') { boton.dataset.conf = '1'; boton.textContent = 'Toca otra vez: reemplaza la malla de la memoria de cálculo'; return; }
           LL.mallaAMemoria(state, v, raw._origen?.rho && raw._sev?.capas?.length ? raw._sev.capas : null);
+          MC.guardarComun(state, 'paso', raw);
           save();
           location.hash = '#/memoria';
         }
@@ -217,7 +225,13 @@ export function calcsProtecciones({ fmt, ok, ref }) {
           pasos,
           ref: 'RIC N°06, anexo 6.1, punto 4: en ninguna circunstancia se deben sobrepasar las tensiones de paso y de contacto tolerables.',
         });
-        return `<div class="big">Contacto ${fmt(m.Em, 0)} V ${ok(cumple)}</div>
+        const rgOk = r.Rg <= 5;
+        return `<div class="big">${cumple && rgOk ? 'La malla cumple' : 'La malla no cumple'} ${ok(cumple && rgOk)}</div>
+          <table class="kv">
+            ${fila('Contacto en la malla / tolerable', `${fmt(m.Em, 0)} V / ${fmt(t.Vcontacto, 0)} V ${ok(r.cumpleContacto)}`)}
+            ${fila('Paso en la malla / tolerable', `${fmt(m.Es, 0)} V / ${fmt(t.Vpaso, 0)} V ${ok(r.cumplePaso)}`)}
+            ${fila('Resistencia de la malla / máxima con transformador propio', `${fmt(r.Rg, 2)} Ω / 5 Ω ${ok(rgOk)}`)}
+          </table>
           <div class="mv-host"></div>
           <h4>Tolerables (cuerpo de ${v.peso || 50} kg)</h4>
           <table class="kv">

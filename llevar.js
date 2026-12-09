@@ -2,6 +2,7 @@
 // (memoria de cálculo → balance de fases, grupo electrógeno y RIC N°14; SEV y memoria ↔ paso y contacto). Funciones puras.
 import { capasElegidas, rhoEquivalente, sevDesdeMemoria } from './sev.js';
 import { tierra as tierraMemoria, memoriaVacia } from './memoria.js';
+import { traerComun, mallaComun } from './malla-comun.js';
 
 const coma = (x, d = 2) => String(Math.round(x * 10 ** d) / 10 ** d).replace('.', ',');
 
@@ -72,26 +73,35 @@ export function rhoParaMalla(capas, { Lx, Ly, h }, fuente = 'del SEV') {
 // tiene una malla diseñada, también sus medidas, conductor, barras, corriente y capa superficial.
 // actual: lo que ya está escrito en la calculadora. Devuelve { valores, origen, capas, avisos } o { error }.
 export function pasoContactoDesdeSEV(state, actual = {}) {
-  const t = state?.memoria?.tierra;
+  const t0 = state?.memoria?.tierra;
   let capas = capasElegidas(state?.sev); let fuente = 'del SEV';
-  if (!capas?.length && t?.capas?.length) { const m = sevDesdeMemoria(t); if (m.capas?.length) { capas = m.capas; fuente = 'de las capas de la memoria'; } }
+  if (!capas?.length && t0?.capas?.length) { const m = sevDesdeMemoria(t0); if (m.capas?.length) { capas = m.capas; fuente = 'de las capas de la memoria'; } }
   if (!capas?.length) return { error: 'Aún no hay un sondeo con capas. Ingresa al menos 4 lecturas en Sondeo eléctrico vertical (SEV) y vuelve a tocar el botón.' };
   const valores = {}; const origen = {}; const avisos = [];
   const pon = (k, v, o) => { valores[k] = v; if (o) origen[k] = o; };
 
-  const mallaMemo = !!(t && (t.electrodo || 'malla') === 'malla' && num(t.A) > 0 && num(t.B) > 0);
+  // La malla del proyecto (la misma del SEV y la memoria) sobre los datos de la memoria
+  const enMemoria = !!(t0 && (t0.electrodo || 'malla') === 'malla');
+  const t = { ...(enMemoria ? t0 : {}) };
+  mallaComun(state);
+  traerComun(state, 'memoria', t);
+  const mallaMemo = num(t.A) > 0 && num(t.B) > 0;
   if (mallaMemo) {
-    const o = 'De la malla de la memoria de cálculo.';
+    const o = 'Malla del proyecto (la misma del SEV y la memoria).';
     pon('Lx', coma(num(t.A)), o); pon('Ly', coma(num(t.B)), o); pon('h', coma(num(t.he) > 0 ? num(t.he) : 0.6), o);
     if (num(t.ret) > 0) pon('D', coma(num(t.ret)), o);
     const nB = Math.max(0, Math.round(num(t.nB) || 0));
-    pon('nB', String(nB), nB > 0 ? o : null);
+    if (t.nB !== undefined) pon('nB', String(nB), nB > 0 ? o : null);
     if (nB > 0) { pon('Lr', coma(num(t.Lr) > 0 ? num(t.Lr) : 3), o); pon('perim', 'si'); }
     const r = tierraMemoria(t);
-    if (num(t.Sc) > 0 || r.ond) pon('S', coma(r.Sc), num(t.Sc) > 0 ? o : 'Conductor de la memoria (Onderdonk).');
-    if (num(t.If) > 0) pon('IG', coma(num(t.If) * 1000, 0), 'Corriente de falla de la memoria.');
-    if (num(t.t) > 0) pon('ts', coma(num(t.t)), o);
-    if (num(t.rhoS) > 0) { pon('capa', 'si'); pon('rhoS', coma(num(t.rhoS)), o); if (num(t.hs) > 0) pon('hs', coma(num(t.hs)), o); }
+    if (num(t.Sc) > 0) pon('S', coma(num(t.Sc)), o);
+    else if (enMemoria && r.ond) pon('S', coma(r.Sc), 'Conductor de la memoria (Onderdonk).');
+    if (enMemoria) {
+      const om = 'De la memoria de cálculo.';
+      if (num(t.If) > 0) pon('IG', coma(num(t.If) * 1000, 0), 'Corriente de falla de la memoria.');
+      if (num(t.t) > 0) pon('ts', coma(num(t.t)), om);
+      if (num(t.rhoS) > 0) { pon('capa', 'si'); pon('rhoS', coma(num(t.rhoS)), om); if (num(t.hs) > 0) pon('hs', coma(num(t.hs)), om); }
+    }
     pon('Rg', '');
   }
   // Medidas para la ρ equivalente: las de la memoria, las ya escritas aquí o las del SEV
@@ -102,13 +112,31 @@ export function pasoContactoDesdeSEV(state, actual = {}) {
     dims = { Lx: coma(num(ms.A)), Ly: coma(num(ms.B)), h: coma(num(ms.he) > 0 ? num(ms.he) : 0.6) };
     pon('Lx', dims.Lx, o); pon('Ly', dims.Ly, o); pon('h', dims.h, o);
   }
-  const guardadas = capas.map((c, i) => ({ rho: capaTxt(c), ...(i < capas.length - 1 ? { h: c.h } : {}) }));
+  const guardadas = capasGuardables(capas);
   const eq = rhoParaMalla(guardadas, dims, fuente);
   if (eq.rho) pon('rho', eq.rho, eq.origen); else { pon('rho', ''); avisos.push(eq.aviso); }
   // Suelo bajo la gravilla: la capa 1 (entra en Cs). Con una sola capa el terreno es uniforme.
   if (capas.length > 1 && Number.isFinite(capas[0].rho)) pon('rhoSuelo', sig(capas[0].rho), `Capa 1 ${fuente} (${sig(capas[0].h)} m de espesor): el suelo bajo la gravilla, que entra en Cs.`);
   else pon('rhoSuelo', '');
   return { valores, origen, capas: guardadas, fuente, mallaMemo, avisos };
+}
+
+// Capas listas para guardar (∞ como texto, que JSON no guarda Infinity)
+export const capasGuardables = (capas) => capas.map((c, i) => ({ rho: capaTxt(c), ...(i < capas.length - 1 ? { h: c.h } : {}) }));
+
+// Al abrir paso y contacto: si su ρ vino del SEV, toma las capas que hoy están elegidas en el SEV y recalcula ρ.
+// Devuelve true si cambió algo.
+export function refrescarDesdeSEV(state, raw) {
+  if (!raw?._sev || !raw._origen?.rho || raw._sev.fuente !== 'del SEV') return false;
+  const capas = capasElegidas(state?.sev);
+  if (!capas?.length) return false;
+  const nuevas = capasGuardables(capas);
+  const r = rhoParaMalla(nuevas, raw, 'del SEV');
+  const antes = JSON.stringify([raw._sev.capas, raw.rho]);
+  raw._sev.capas = nuevas;
+  if (r?.rho) { raw.rho = r.rho; raw._origen.rho = r.origen; }
+  if (capas.length > 1 && Number.isFinite(capas[0].rho) && raw._origen?.rhoSuelo) raw.rhoSuelo = sig(capas[0].rho);
+  return JSON.stringify([raw._sev.capas, raw.rho]) !== antes;
 }
 
 // Lleva la malla de «Tensiones de paso y contacto» a la memoria de cálculo (reemplaza su malla).

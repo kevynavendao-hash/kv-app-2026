@@ -45,8 +45,13 @@ export const MANUAL = [
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.51)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.52)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
+    <h3>Nuevo en la versión 1.52</h3>
+    ${lista([
+      `<b>Una sola malla de tierra por proyecto:</b> el largo, el ancho, la profundidad, la retícula, el conductor y las barras son los mismos en el SEV, en Tensiones de paso y contacto y en la memoria de cálculo. Si cambias una medida en cualquiera, las otras la toman y la ρ equivalente y la resistencia se recalculan. Los ejemplos usan su propia malla y no la cambian. Ver ${ver('paso-contacto', 'Tensiones de paso y contacto')}.`,
+      `<b>¿La malla sirve?</b> Tensiones de paso y contacto dice de entrada si la malla cumple, con el contacto, el paso y la resistencia frente a sus límites, y el SEV muestra con qué malla calculó la ρ equivalente y su resistencia por Schwarz frente a 20 Ω y 5 Ω. Ver ${ver('sev', 'SEV')}.`,
+    ])}
     <h3>Nuevo en la versión 1.51</h3>
     ${lista([
       `<b>Traer del SEV en Tensiones de paso y contacto:</b> el botón 🪨 llena la ρ equivalente (Burgsdorf-Yakobs) con las capas del último sondeo y las medidas de la malla, y la recalcula si cambias el largo, el ancho o la profundidad. La capa 1 entra en Cs. Si la memoria tiene una malla, trae también sus medidas, conductor, barras y corriente. Cada dato traído muestra de dónde vino y se puede cambiar. Ver ${ver('paso-contacto', 'Tensiones de paso y contacto')}.`,
@@ -387,6 +392,7 @@ export const MANUAL = [
       'La app compara la tensión de contacto (Em) y de paso (Es) de la malla con las tolerables para un cuerpo de 50 o 70 kg. Si no cumple, propone la retícula que cumple, gravilla y barras en el perímetro.',
     ])}
     ${lista([
+      'La malla es <b>una sola por proyecto</b>: sus medidas son las mismas en el SEV, aquí y en la memoria. Si cambias una en cualquier pantalla, las otras la toman. El ejemplo de IEEE 80 usa su propia malla; con Limpiar vuelves a la del proyecto.',
       'Sirve para diseñar la malla sin pasar por la memoria: entrega la resistencia por Schwarz (con Sverak para comparar) y la compara con 5 Ω (RIC N°06, 6.7.3). Con <b>📤 Llevar esta malla a la memoria de cálculo</b> la pasas a la memoria cuando la necesites.',
       'En la <b>memoria de cálculo</b>, al marcar subestación propia y escribir la corriente de falla, la sección de puesta a tierra calcula también paso y contacto y los agrega al PDF.',
       'Con su ejemplo (el B.1 de IEEE 80) la malla de 70 × 70 m da 1.002 V de contacto contra 838 V tolerables: no cumple, y achicando la retícula sí.',
