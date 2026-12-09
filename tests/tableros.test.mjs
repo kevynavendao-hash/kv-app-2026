@@ -48,3 +48,15 @@ test('cortocircuito por barra IEC 60909: ip, Ik mínima y protecciones', () => {
   assert.deepEqual(r.protMal.sort(), ['c1', 'c4']);
   assert.equal(T.kappa(0, 1), 2);
 });
+
+test('unilineal desde el árbol: un recuadro por tablero y un círculo por circuito', async () => {
+  const { unilinealArbol } = await import('../unilineal-arbol.js');
+  const d = structuredClone(T.EJEMPLO_ARBOL);
+  d.nodos.find((n) => n.id === 'c1').dif = 30;
+  const svg = unilinealArbol(d, T.calcularArbol(d));
+  assert.match(svg, /^<svg/);
+  assert.equal((svg.match(/stroke-dasharray="12 3 2 3"/g) || []).length, 2);
+  assert.equal((svg.match(/r="11" fill="none"/g) || []).length, 4);
+  assert.match(svg, /30 mA/);
+  assert.ok(!/undefined|NaN/.test(svg));
+});

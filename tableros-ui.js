@@ -2,6 +2,8 @@
 import * as T from './tableros.js';
 import { SECCIONES_MM2 } from './calc.js';
 import { caja } from './que-hacer.js';
+import { unilinealArbol } from './unilineal-arbol.js';
+import { exportarSvgPng } from './exportar-svg.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (x, d = 2) => (Number.isFinite(x) ? Number(x).toLocaleString('es-CL', { maximumFractionDigits: d }) : '–');
@@ -41,6 +43,7 @@ export function refsTableros({ st, save, ref }) {
         <div class="g3">${campo('In', 'In (A)', sel.In)}
           <label class="lbl">Curva<select data-campo="curva">${['B', 'C', 'D', 'K'].map((c) => `<option${(sel.curva || 'C') === c ? ' selected' : ''}>${c}</option>`).join('')}</select></label>
           ${campo('icu', 'Poder de corte (kA)', sel.icu)}</div>
+        <label class="lbl">Diferencial<select data-campo="dif">${[['', 'Sin diferencial'], ['30', '30 mA'], ['300', '300 mA']].map(([k, t]) => `<option value="${k}"${String(sel.dif ?? '') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
         ${sel.tipo === 'circuito' ? `<div class="g2">${campo('kW', 'Potencia (kW)', sel.kW)}${campo('fp', 'Factor de potencia', sel.fp)}</div>`
           : campo('fd', 'Factor de demanda del tablero (0 a 1)', sel.fd, 'placeholder="1"')}
         <div class="seg arm-bot">${sel.tipo === 'tablero' ? '<button type="button" data-agregar="circuito">＋ Circuito</button><button type="button" data-agregar="tablero">＋ Subtablero</button>' : ''}
@@ -70,6 +73,10 @@ export function refsTableros({ st, save, ref }) {
       if (p.corteOk === false) m.push(`usa una protección de ${fmt(T.PODER.find((k) => k >= p.IkPadre) ?? 50, 1)} kA o más`);
       if (p.magneticoOk === false) m.push(`sube la sección, acorta el tramo o usa curva ${p.curva === 'D' ? 'C' : 'B'} (necesita ${fmt(p.disparo / 1000, 2)} kA y llegan ${fmt(r.res[id].IkMin, 3)} kA)`);
       return `<b>${esc(n.nombre)}</b>: ${m.join('; ')}.`; })], ref: 'RIC N°05 y RIC N°10, 5.2; IEC 60909-0.' }) : ''}` : ''}
+        <h4>Diagrama unilineal</h4>
+        <p class="note">Se arma solo con el árbol: cada cambio de sección, largo, protección o diferencial se ve aquí al instante.</p>
+        <div class="unifilar-wrap">${unilinealArbol(d, r)}</div>
+        <div class="actions"><button type="button" data-exportar-unilineal>🖼️ Guardar como imagen</button></div><p class="note" id="arbol-uni-msg"></p>
         <h4>Resumen</h4>
         <table class="kv">${peor ? `<tr><td>Punto más desfavorable</td><td>${esc(peor.nombre)}: ${fmt(r.peor.total, 2)} %</td></tr>` : ''}
           <tr><td>Límites (RIC N°03)</td><td>3 % hasta cada tablero · 5 % hasta el final de cada circuito</td></tr>
@@ -95,6 +102,7 @@ export function refsTableros({ st, save, ref }) {
       el.addEventListener('click', (e) => {
         const b = e.target.closest('button'); if (!b) return;
         if (b.dataset.nodo) { d.sel = b.dataset.nodo; return guardar(); }
+        if ('exportarUnilineal' in b.dataset) { exportarSvgPng(unilinealArbol(d, T.calcularArbol(d), { tinta: '#14202b', fondo: '#ffffff', escala: 1 }), 'unilineal-tableros.png', 'Diagrama unilineal', el.querySelector('#arbol-uni-msg')); return; }
         if (b.dataset.fuenteModo) { d.fuente.modo = b.dataset.fuenteModo; return guardar(); }
         if (b.dataset.fuenteTri) { d.fuente.tri = b.dataset.fuenteTri === '1'; if (!d.fuente.tri) { d.fuente.U = 220; d.nodos.forEach((n) => { n.fases = 'mono'; }); } else if (Number(d.fuente.U) === 220) d.fuente.U = 380; return guardar(); }
         if (b.dataset.fases && sel()) { sel().fases = d.fuente.tri === false ? 'mono' : b.dataset.fases; return guardar(); }
