@@ -156,6 +156,21 @@ test('unilineal desde la memoria: mismos números que las tablas', () => {
   assert.equal(u.d.fuente.Ik, 5);
 });
 
+test('unilineal del taller: sin «0 mm² · 0 m» ni «curva caja moldeada», y cada subtablero con su nombre', async () => {
+  const { unilinealArbol } = await import('../unilineal-arbol.js');
+  const m = M.ejemploTaller();
+  const r = M.calcularMemoria(m);
+  const u = P.unilinealDesdeMemoria(m, r);
+  const svg = unilinealArbol(u.d, u.r, { origen: 'la memoria de cálculo', escala: 1 });
+  assert.ok(!/×0 mm²|· 0 m\b/.test(svg), 'circuito sin sección dibujado como 0 mm²');
+  assert.ok(!/curva caja moldeada/.test(svg));
+  assert.ok(/sección por definir/.test(svg));
+  for (const nom of ['T.D.A.1', 'T.D.A.2', 'T.D.A.3', 'T.D.F.']) assert.ok(svg.includes(`>${nom}<`), `falta el rótulo ${nom}`);
+  // Circuitos sin largo: no se inventa una caída de 0 %
+  const sinLargo = u.d.nodos.find((x) => x.tipo === 'circuito' && !(x.L > 0));
+  assert.equal(u.r.res[sinLargo.id].total, null);
+});
+
 test('puente: traer un circuito a Caída de tensión y agregar una ampliación al proyecto', () => {
   const state = { memoria: P.ejemploLocal(tierraTaller()) };
   const ops = PP.opcionesTraer('caida', state);

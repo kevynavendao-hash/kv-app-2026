@@ -11,6 +11,8 @@ const H_TAB = 150; // alto del recuadro del tablero
 const H_BAJADA = 84; // del borde inferior del tablero al subtablero de abajo
 const H_ROT = 54; // rótulos bajo los circuitos
 
+// «curva C» en automáticos modulares; en caja moldeada va el tipo o el modelo, sin «curva»
+const curvaTxt = (c) => (!c || /^[BCDKZ]$/.test(c) ? `curva ${c || 'C'}` : c);
 const fasesTxt = (n) => (n.fases === 'tri' ? 3 : 1);
 const nCond = (n) => (n.fases === 'tri' ? 5 : 3); // fases + N + T
 
@@ -24,8 +26,10 @@ function ancho(nodos, n) {
 
 function nombreTablero(n, prof) {
   if (prof === 0) return 'T.G.';
-  const m = String(n.nombre || '').match(/\b(T\.?[A-Z]{1,3}\.?\d*)/);
-  return m ? m[1] : `S.T.${prof}`;
+  const nom = String(n.nombre || '');
+  // «T.D.A.1» o «T.D.F.» completos; si no, la sigla corta («TDA 2» → «TDA»)
+  const m = nom.match(/\bT(?:\.[A-Z0-9]{1,3})+\.?/) || nom.match(/\b(T\.?[A-Z]{1,3}\.?\d*)/);
+  return m ? m[0] : `S.T.${prof}`;
 }
 
 export function unilinealArbol(d, r, opciones = {}) {
@@ -58,7 +62,7 @@ export function unilinealArbol(d, r, opciones = {}) {
     L.push(`<line x1="${xIn}" y1="${y}" x2="${xIn}" y2="${yG}"/>`);
     L.push(automatico(xIn, yG));
     const polos = n.fases === 'tri' ? 4 : 2;
-    L.push(txt(xIn + 14, yG + 10, n.In ? `${polos}×${n.In} A curva ${n.curva || 'C'}` : `${polos}×… A general`, 'font-size="8" font-weight="700"'));
+    L.push(txt(xIn + 14, yG + 10, n.In ? `${polos}×${n.In} A ${curvaTxt(n.curva)}` : `${polos}×… A general`, 'font-size="8" font-weight="700"'));
     L.push(txt(xIn + 14, yG + 20, n.icu ? `${n1(n.icu, 1)} kA` : 'Icu … kA', 'font-size="7"'));
     const yB = y + 74;
     L.push(`<line x1="${xIn}" y1="${yG + 26}" x2="${xIn}" y2="${yB}"/>`);
@@ -94,14 +98,14 @@ export function unilinealArbol(d, r, opciones = {}) {
       if (h.tipo === 'circuito') {
         L.push(automatico(s.xc, yy));
         L.push(txt(s.xc + 13, yy + 10, `${fasesTxt(h)}×${h.In ?? '…'} A`, 'font-size="7.5" font-weight="700"'));
-        L.push(txt(s.xc + 13, yy + 19, `curva ${h.curva || 'C'}`, 'font-size="7"'));
+        L.push(txt(s.xc + 13, yy + 19, curvaTxt(h.curva), 'font-size="7"'));
         L.push(`<line x1="${s.xc}" y1="${yy + 26}" x2="${s.xc}" y2="${yFin + 18}"/>`);
         L.push(marcas(s.xc, yFin + 4, nCond(h)));
         L.push(`<circle cx="${s.xc}" cy="${yFin + 29}" r="11" fill="none"/>`);
         L.push(txt(s.xc, yFin + 33, String(hs.filter((z) => z.tipo === 'circuito').indexOf(h) + 1), 'font-size="9.5" font-weight="700" text-anchor="middle"'));
         L.push(txt(s.xc, yFin + 52, String(h.nombre || 'Circuito').slice(0, 14), 'font-size="7.5" font-weight="700" text-anchor="middle"'));
-        L.push(txt(s.xc, yFin + 62, `${nCond(h)}×${mm(h.S)} · ${n1(h.L, 0)} m`, 'font-size="7" text-anchor="middle"'));
-        L.push(txt(s.xc, yFin + 71, `${n1(h.kW ?? 0, 2)} kW · ΔV ${n1(rh.total ?? 0, 2)} %`, 'font-size="7" text-anchor="middle"'));
+        L.push(txt(s.xc, yFin + 62, h.S > 0 ? `${nCond(h)}×${mm(h.S)}${h.L > 0 ? ` · ${n1(h.L, 0)} m` : ''}` : 'sección por definir', 'font-size="7" text-anchor="middle"'));
+        L.push(txt(s.xc, yFin + 71, `${n1(h.kW ?? 0, 2)} kW${rh.total != null ? ` · ΔV ${n1(rh.total, 2)} %` : ''}`, 'font-size="7" text-anchor="middle"'));
         H = Math.max(H, yFin + H_ROT + 26);
       } else {
         // Salida a subtablero: protección del alimentador y bajada al tablero de abajo
