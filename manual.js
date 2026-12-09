@@ -45,8 +45,14 @@ export const MANUAL = [
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.54.2)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.54.3)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
+    <h3>Nuevo en la versión 1.54.3</h3>
+    ${lista([
+      `<b>Banco de condensadores en el unilineal:</b> si la memoria lleva banco (Datos generales) y el factor de potencia no llega al objetivo, el diagrama unilineal lo dibuja como una salida del tablero general, con su automático tripolar curva D, su cable y los kvar. La protección y la desconexión son de 135 % de la corriente del banco como mínimo y el cable se elige con la tabla 4.4 para que la soporte (RIC N°07, 6.2.4 a 6.2.6). Se ve en ${ver('paso-a-paso', 'Proyecto paso a paso')} (pasos 2 a 6, con botón para guardar la imagen) y en el resumen de la ${ver('memoria', 'Memoria de cálculo')}.`,
+      `<b>Esquema del banco:</b> protección y desconexión general (Q0), cable, y por cada escalón su automático, su contactor para condensadores y el condensador con resistencias de descarga y carcasa a tierra; en un banco automático, el regulador de factor de potencia con su TC. Sale en ${ver('calidad', 'Compensación de reactivos')} (con botón para guardar la imagen), en el paso 4 del proyecto y en el PDF de la memoria, junto al factor de potencia.`,
+      `<b>Banco en Nueva instalación:</b> en empalmes trifásicos hay un campo opcional con los kvar del banco: se dibuja en el tablero con su protección y su cable, sin diferencial, y suma 3 módulos al gabinete. Ver ${ver('instalacion', 'Nueva instalación')}.`,
+    ])}
     <h3>Corregido en la versión 1.54.2</h3>
     ${lista([
       `<b>Unilineal del proyecto más claro:</b> en ${ver('paso-a-paso', 'Proyecto paso a paso')} y ${ver('memoria', 'Memoria de cálculo')}, los circuitos que todavía no tienen sección ni largo dicen «sección por definir» (antes salía «0 mm² · 0 m» y una caída de 0 %), la protección de caja moldeada ya no dice «curva caja moldeada» y cada subtablero muestra su nombre completo (T.D.A.1, T.D.A.2…) en vez de «T.D.» repetido. El mismo arreglo vale para ${ver('arbol-tableros', 'Árbol de tableros')}.`,
@@ -204,7 +210,7 @@ export const MANUAL = [
       '<b>1. Tipo de instalación:</b> elige el tipo de consumidor, el empalme y la canalización (embutida, a la vista, intemperie o subterránea).',
       '<b>2. Alimentador y distancias:</b> largo desde el empalme al tablero y otros datos que pida.',
       '<b>3. Recintos:</b> toca <b>+ Agregar recinto</b> por cada pieza (dormitorio, cocina, baño…), con sus centros y enchufes. Si pones ancho y largo, la superficie se calcula sola y luego puedes dibujar el plano.',
-      '<b>4. Equipos:</b> con <b>+ Agregar equipo</b> suma horno, calefont, aire acondicionado, bombas, etc.',
+      '<b>4. Equipos:</b> con <b>+ Agregar equipo</b> suma horno, calefont, aire acondicionado, bombas, etc. En trifásico, si el proyecto lleva banco de condensadores, escribe sus kvar (calcúlalos en Compensación de reactivos): se dibuja en el tablero con su automático y su cable al 135 % (RIC N°07, 6.2).',
       'Toca <b>Calcular proyecto</b>.',
     ])}
     <h3>Qué obtienes</h3>
@@ -262,7 +268,7 @@ export const MANUAL = [
       '<b>Proyecto y suministro:</b> tipo de instalación, descripción, distribuidora y empalme, tensiones y el <b>cortocircuito que informa la distribuidora</b> en el empalme (o la red de MT y el transformador propio).',
       '<b>Cuadro de cargas:</b> tableros, desde dónde se alimenta cada uno, factor de demanda y circuitos. Sale la potencia y la corriente de cada tablero.',
       '<b>Alimentadores, conductores y caída:</b> con esa corriente se elige el disyuntor y la sección (tabla 4.4 del RIC N°04 con sus factores) y se revisa la caída acumulada: 3 % hasta cada tablero y 5 % al final de cada circuito. Escribe el largo y la sección de cada circuito.',
-      '<b>Factor de potencia:</b> mínimo 0,93 y el banco de condensadores si hace falta.',
+      '<b>Factor de potencia:</b> mínimo 0,93 y el banco de condensadores si hace falta, con su protección, su cable al 135 % (RIC N°07, 6.2), su esquema y su salida en el unilineal del tablero general.',
       '<b>Cortocircuito:</b> IEC 60909 en la barra de cada tablero: Ik máxima (para el poder de corte) e Ik mínima fase-neutro (para que la protección abra a tiempo). Si falta, la app propone poner el alimentador del tablero general como tramo.',
       '<b>Protecciones y selectividad:</b> por tablero y circuito revisa Ib ≤ In ≤ Iz, el poder de corte y el tiempo de apertura con la Ik mínima (0,4 s en circuitos finales hasta 32 A y 5 s en alimentadores, IEC 60364-4-41). Muestra las curvas tiempo-corriente de cada par de tableros.',
       '<b>Puesta a tierra:</b> mediciones, capas del SEV, malla (con su vista en 2D y 3D), conductor, resistencia y paso y contacto. La malla es la misma del SEV y de Tensiones de paso y contacto.',
@@ -389,7 +395,7 @@ export const MANUAL = [
     ${pasos([
       '<b>Balance de fases:</b> escribe los circuitos monofásicos con su potencia separados por punto y coma, por ejemplo «Cocina 3500 R; Enchufes 1,5 kW S; Termo 12 A T». La letra final es la fase actual (opcional). La app propone la repartición entre R, S y T con menos desequilibrio, dice qué circuitos cambiar y calcula la corriente del neutro (RIC N°10, 5.1.1.5).',
       '<b>Armónicos y neutro:</b> con la corriente de fase y el porcentaje de tercer armónico calcula la corriente del neutro (IN = 3 · h3 · Ib), por qué corriente se elige el cable (IEC 60364-5-52, anexo E) y el neutro mínimo del RIC N°03 (6.4).',
-      '<b>Compensación de reactivos:</b> con los kWh y kvarh de la boleta (o los kW y el cos φ medidos) calcula el cos φ medio, el recargo (1 % por cada 0,01 bajo 0,93), cuánto se paga al año y el banco de condensadores normalizado, con sus escalones si conviene automático y la corriente de sus conductores (135 %, RIC N°07).',
+      '<b>Compensación de reactivos:</b> con los kWh y kvarh de la boleta (o los kW y el cos φ medidos) calcula el cos φ medio, el recargo (1 % por cada 0,01 bajo 0,93), cuánto se paga al año y el banco de condensadores normalizado, con sus escalones si conviene automático y la corriente de sus conductores (135 %, RIC N°07). Dibuja el esquema del banco de compensación: protección y desconexión general, y por escalón su automático, contactor y condensador, con el regulador de FP; se puede guardar como imagen.',
       '<b>Protección contra sobretensiones (DPS):</b> con el esquema de tierra, si hay pararrayos o línea aérea y equipos sensibles, da el tipo de DPS, Iimp, In, Uc, Up, la conexión y la sección de los cables, y avisa cuando el RIC lo exige (RIC N°06, 6.2.2; RIC N°11, 8.3.12).',
     ])}
     ${lista([

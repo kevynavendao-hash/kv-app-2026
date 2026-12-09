@@ -5,7 +5,8 @@
 // de la memoria. Aquí está lo que no estaba en memoria.js ni en memoria-ric.js: el estado de cada paso, la marca de
 // "revisar" cuando cambia un paso anterior, la verificación de las protecciones (sobrecarga, poder de corte y
 // disparo magnético con la Ik mínima) y los datos para dibujar el unilineal desde la memoria. Funciones puras.
-import { n, DISYUNTORES, calcularMemoria } from './memoria.js';
+import { n, DISYUNTORES, calcularMemoria, SERIE_MM2, SERIE_AWG } from './memoria.js';
+import { compensacion, circuitoBanco } from './factor-potencia.js';
 import { contenidoExigido, ikTableros, selectividadTableros, kappa, PODER_CORTE, protGeneral, conFabricante, paraCurvas } from './memoria-ric.js';
 import { tiempos, selectividad } from './selectividad.js';
 import * as F from './fabricantes.js';
@@ -340,6 +341,25 @@ export function entradas(id, m, r) {
   }
 }
 
+// ---------- Banco de condensadores en el tablero general ----------
+// Si la memoria lleva banco (Datos generales) y hace falta compensar: banco normalizado y escalones (como la
+// calculadora Compensación de reactivos), su corriente nominal, y el circuito que lo alimenta desde el T.G.:
+// conductores y medio de desconexión de 135 % de la corriente nominal como mínimo (RIC N°07, 6.2.4 y 6.2.6) y
+// protección de sobrecorriente en cada fase, tan baja como sea posible (6.2.5): el disyuntor normalizado siguiente
+// a 1,35 · In, curva D por la corriente de conexión. El cable se elige con la tabla 4.4 del RIC N°04 con el método
+// y la temperatura del T.G., para que su capacidad cubra la protección.
+export function bancoMemoria(r) {
+  const tab = r?.tab; const d = tab?.datos;
+  if (!tab || !d?.banco || !(tab.P > 0) || !(tab.fp?.Qc > 0)) return null;
+  const raiz = tab.tableros.find((t) => t.raiz);
+  if (!raiz) return null;
+  const c = compensacion({ P: tab.P / 1000, fp: tab.fp.fp, fpObj: d.fpObj, V: d.V, f: d.f });
+  if (!c || !(c.banco > 0)) return null;
+  const T = raiz.tablero;
+  const k = circuitoBanco({ kvar: c.banco, V: d.V, protecciones: DISYUNTORES, secciones: (T.serie || 'mm2') === 'awg' ? SERIE_AWG : SERIE_MM2, iz: (S) => izCircuito(S, T) });
+  return { ...k, tablero: raiz.id, Qc: tab.fp.Qc / 1000, fpFinal: c.fpFinal, automatico: c.automatico, escalones: c.escalones };
+}
+
 // ---------- Unilineal desde la memoria ----------
 // Arma los nodos y los resultados con el formato de unilineal-arbol.js, pero con los números de la memoria (no
 // recalcula nada): así el diagrama muestra lo mismo que las tablas.
@@ -364,6 +384,14 @@ export function unilinealDesdeMemoria(m, r, prot = proteccionesTableros(m, r)) {
         L: c.L, S: c.Sc || 0, material: 'cu', kW: (c.P * c.cant) / 1000, In: pc.In, curva: pc.curva || 'C' });
       res[id] = { total: c.pctTotal ?? null, P: (c.P * c.cant) / 1000 };
     });
+  }
+  // Banco de condensadores: una salida más del tablero general, sin número de circuito
+  const b = bancoMemoria(r);
+  if (b) {
+    const id = `${b.tablero}~banco`;
+    nodos.push({ id, padre: b.tablero, nombre: 'Banco de condensadores', tipo: 'circuito', fases: 'tri', L: 0, S: b.S || 0, material: 'cu', In: b.prot, curva: b.curva,
+      banco: { kvar: b.kvar, Qc: b.Qc, pasos: b.automatico && b.escalones ? b.escalones.pasos : null } });
+    res[id] = { total: null, P: 0 };
   }
   return { d: { fuente, nodos }, r: { res } };
 }

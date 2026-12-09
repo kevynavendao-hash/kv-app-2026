@@ -1,7 +1,8 @@
 // Asistente "Nueva instalación": reglas y cálculo de un proyecto preliminar.
 // Fuentes: RIC N°02, N°03, N°04, N°05, N°10 y N°11. Resultado orientativo, no reemplaza el proyecto.
 import { PROTECCIONES } from './data.js';
-import { demandaAlumbrado, dimensionarConductor, seccionPorCorriente, caidaTension, corrienteDesdePotencia, dimensionarDucto, RHO_CAIDA_CU, X_CAIDA } from './calc.js';
+import { demandaAlumbrado, dimensionarConductor, seccionPorCorriente, caidaTension, corrienteDesdePotencia, dimensionarDucto, RHO_CAIDA_CU, X_CAIDA, capacidadCorregida, SECCIONES_MM2 } from './calc.js';
+import { circuitoBanco } from './factor-potencia.js';
 
 export const TIPOS_INSTALACION = {
   vivienda: { nombre: 'Casa habitación o departamento', demanda: 'casa', reunion: false },
@@ -516,9 +517,19 @@ export function calcularInstalacion(p) {
   // Diferencial que protege a cada circuito
   diferenciales.forEach((d, i) => { for (const c of d.circuitos) c.dif = { n: i + 1, In: d.In, sens: d.sens, polos: d.polos, con: d.circuitos.filter((x) => x !== c).map((x) => x.id) }; });
 
+  // Banco de condensadores (opcional, trifásico): sale de la barra con su propio automático tripolar, sin
+  // diferencial, con conductores y protección según el RIC N°07, 6.2.4 a 6.2.6 (los kvar los da Compensación de reactivos)
+  let banco = null;
+  if (tri && p.bancoKvar > 0) {
+    const metodo = METODO_CANAL[canalPrincipal]; const temp = metodo === 'D1' ? 20 : p.temp || 30;
+    banco = circuitoBanco({ kvar: p.bancoKvar, V: V_TRI, protecciones: PROTECCIONES, secciones: SECCIONES_MM2, iz: (S) => capacidadCorregida({ S, tipo: 90, metodo, temp, nConductores: 3 })?.Ic ?? null });
+    if (banco) avisos.push(`Banco de condensadores de ${banco.kvar} kvar: automático tripolar de ${banco.prot ?? '…'} A curva D y conductores de ${banco.S ?? '…'} mm² (135 % de ${Math.round(banco.In * 10) / 10} A, RIC N°07, 6.2.4 a 6.2.6), resistencias de descarga y carcasa a tierra.`);
+    if (banco?.prot && InGeneral && banco.prot >= InGeneral) avisos.push(`La protección del banco (${banco.prot} A) no es menor que la general (${InGeneral} A): revisa los kvar del banco, que deben salir de Compensación de reactivos con la demanda real.`);
+  } else if (!tri && p.bancoKvar > 0) avisos.push('El banco de condensadores se dibuja solo en empalmes trifásicos.');
+
   // Tablero: módulos DIN, 25% de reserva (RIC N°02, 6.1.16.3)
   const modGeneral = tri ? 4 : 2;
-  const modulos = modGeneral + diferenciales.reduce((a, d) => a + d.polos, 0) + circuitos.length;
+  const modulos = modGeneral + diferenciales.reduce((a, d) => a + d.polos, 0) + circuitos.length + (banco ? 3 : 0);
   const modulosConReserva = Math.ceil(modulos * 1.25);
   const GABINETES = [4, 8, 12, 18, 24, 36, 48, 54, 72, 96];
   const gabinete = GABINETES.find((g) => g >= modulosConReserva) ?? modulosConReserva;
@@ -530,7 +541,7 @@ export function calcularInstalacion(p) {
 
   return {
     tipoInfo, Pluz, Penchufes, Pequipos, Ptotal, demanda: dem, kWdem, Idem, Idis, InGeneral, Vsis,
-    alimentador, circuitos, fases: circuitos.fases, diferenciales, cargas, manual, avisosCirc, minCirc,
+    alimentador, circuitos, fases: circuitos.fases, diferenciales, cargas, manual, avisosCirc, minCirc, banco,
     tablero: { modulos, modulosConReserva, gabinete, general: { In: InGeneral, polos: tri ? 4 : 2 } },
     recintos: detalleRecintos, faltantes, avisos, materiales: materiales(p),
   };

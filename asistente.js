@@ -73,6 +73,7 @@ export function paramsDesdeEstado(s) {
     costero: s.costero, edificio: !!s.edificio, explosivo: !!s.explosivo, mt: !!s.mt, largoAlimentador: num(s.largoAlimentador), largoCircuito: num(s.largoCircuito), temp: num(s.temp) || 30,
     recintos: (s.recintos || []).map((r) => ({ id: r.id, tipo: r.tipo, nombre: r.nombre, area: num(r.area) ?? superficie(r), centros: num(r.centros), wCentro: num(r.wCentro), enchufes: num(r.enchufes), wEnchufe: num(r.wEnchufe) })),
     equipos: (s.equipos || []).map((e) => ({ id: e.id, nombre: e.nombre, W: num(e.W), motor: !!e.motor })),
+    bancoKvar: num(s.bancoKvar),
     circuitosManual: Array.isArray(s.circuitos) ? { lista: s.circuitos, libres: s.circLibres || {} } : null,
   };
 }
@@ -147,6 +148,8 @@ export function vistaAsistente(app, state, save, setTitle) {
         <p class="note">Horno, cocina eléctrica, calefón, termo, aire acondicionado, bombas, etc. Desde 1.500 W llevan circuito exclusivo.</p>
         ${eqHTML}
         <button type="button" class="add" data-add="eq">+ Agregar equipo</button>
+        ${s.sistema === 'tri' ? `<label class="field"><span>Banco de condensadores (kvar), si el proyecto lleva</span><input data-g="bancoKvar" inputmode="decimal" value="${esc(s.bancoKvar ?? '')}" placeholder="sin banco">
+          <small>Para corregir el factor de potencia bajo 0,93. Calcula los kvar en <a href="#/compensacion">Compensación de reactivos</a>; aquí se dibuja en el tablero con su protección y su cable (RIC N°07, 6.2).</small></label>` : ''}
         <div class="actions"><button type="button" id="calcular">Calcular proyecto</button><button type="button" id="limpiar" class="ghost">Empezar de nuevo</button></div>
       </form>
       <section id="wres"></section>`;
