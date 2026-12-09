@@ -34,6 +34,7 @@ import { calcsProtecciones } from './calcs-protecciones.js';
 import { calcsRespaldo } from './calcs-respaldo.js';
 import { calcsCalidad } from './calcs-calidad.js';
 import { calcsCctv } from './calcs-cctv.js';
+import { calcsElectrodos } from './calcs-electrodos.js';
 import { calcsAutomatizacion, refsAutomatizacion } from './automatizacion-ui.js';
 import { calcsFundamentos, refsFundamentos } from './fundamentos-ui.js';
 import { refsTableros } from './tableros-ui.js';
@@ -1348,6 +1349,7 @@ const CALCS = [
   ...calcsRespaldo({ fmt, ok, ref }),
   ...calcsCalidad({ fmt, ok, ref }),
   ...calcsCctv({ fmt, ok, ref }),
+  ...calcsElectrodos({ fmt, ok, ref }),
   ...calcsAutomatizacion({ fmt, ok, ref }),
   ...calcsFundamentos({ fmt, ok, ref }),
   ...calcsSeguridad({ fmt, ok, ref }),
@@ -1531,7 +1533,7 @@ const SECCIONES_INICIO = [
     { titulo: 'Conductores y ductos', ids: ['demanda', 'conductor', 'cableprot', 'caida', 'ducto'] },
     { titulo: 'Protecciones', ids: ['proteccion', 'cortocircuito', 'selectividad', 'tt', 'dps', 'aislamiento'] },
     { titulo: 'Tableros, calidad y eficiencia', ids: ['balance-fases', 'armonicos', 'compensacion', 'ric14'] },
-    { titulo: 'Puesta a tierra · RIC N°06', ids: ['tierra', 'sev', 'paso-contacto'] },
+    { titulo: 'Puesta a tierra · RIC N°06', ids: ['tierra', 'electrodos', 'sev', 'paso-contacto'] },
     { titulo: 'Respaldo y emergencia · RIC N°08', ids: ['grupo-electrogeno', 'iluminacion-emergencia'] },
     { titulo: 'Otras instalaciones', ids: ['iluminacion', 'ev-cargador', 'clima', 'cctv'] },
     { titulo: 'Solar y baterías · RGR N°02 y N°06', ids: ['fv-paneles', 'fv-angulo', 'fv-caida', 'fv-prot', 'fv-inversor', 'bess', 'bess-plomo'] },
