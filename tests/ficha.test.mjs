@@ -78,3 +78,19 @@ test('informesDe: por id o por nombre si el informe no quedó enlazado', () => {
   ];
   assert.deepEqual(F.informesDe(k, xs).map((x) => x.id), ['b', 'a']);
 });
+
+test('compartir un proyecto: exportar, leer e importar en otra ficha', () => {
+  const st = {};
+  const { item } = F.guardarEnArchivo(st, { clienteId: 'c1', tipo: 'calculo', calc: 'cctv', icon: '📹', titulo: 'Cámaras bodega Ñuñoa', datos: { n: '8' } });
+  const p = F.exportarProyecto(item, { nombre: 'Juan', direccion: 'Calle 1', rut: '1-9' });
+  assert.equal(p.obra.nombre, 'Juan'); assert.equal(p.obra.rut, undefined);
+  assert.equal(F.nombreProyecto(item), 'camaras-bodega-nunoa.ric.json');
+  const q = F.leerProyecto(JSON.stringify(p));
+  const otro = {};
+  const r = F.importarProyecto(otro, q, 'z9');
+  assert.equal(r.item.clienteId, 'z9'); assert.equal(r.item.calc, 'cctv'); assert.deepEqual(r.item.datos, { n: '8' });
+  assert.ok(F.importarProyecto(otro, q, 'z9').repetido);
+  assert.throws(() => F.leerProyecto('nada'), /no se pudo leer/);
+  assert.throws(() => F.leerProyecto(JSON.stringify({ formato: 'calculadoras-ric-respaldo' })), /Respaldo de datos/);
+  assert.throws(() => F.leerProyecto(JSON.stringify({ ...p, tipo: 'x' })), /no es un proyecto/);
+});

@@ -5,6 +5,7 @@ import { PLANES, FRECUENCIAS } from './mantenimiento.js';
 import { memoriaVacia } from './memoria.js';
 import { TIPOS_INFORME } from './verificacion.js';
 import { diagnosticoVacio } from './fallas-casa.js';
+import { esNativo, compartirArchivo } from './nativo.js';
 
 const KEY_COT = 'ric-cotiz-v1';
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -80,6 +81,7 @@ export function montarSeccionesFicha(div, { k, state, save, guardar }) {
   k.mantenciones ??= [];
   let form = null; // borrador de la mantención que se está registrando
   let confirmar = ''; // id que espera el segundo toque
+  let aviso = ''; // resultado de compartir o recibir un proyecto
   const archivo = () => (state ? F.archivoDe(state, k.id) : []);
 
   const chipProx = (p) => `<span class="est ${p.estado === 'vencida' ? 'est-rechazada' : p.estado === 'pronto' ? 'est-enviada' : ''}">${esc(p.nombre)}: ${p.estado === 'vencida' ? `vencida hace ${-p.dias} día${p.dias === -1 ? '' : 's'}` : p.dias === 0 ? 'hoy' : `${fechaLarga(p.proxima)}${p.estado === 'pronto' ? ` (en ${p.dias} día${p.dias === 1 ? '' : 's'})` : ''}`}</span>`;
@@ -134,6 +136,7 @@ export function montarSeccionesFicha(div, { k, state, save, guardar }) {
       return `<article class="hist">
         <button type="button" class="hist-b" data-abrir="${x.id}"><span class="ic">${x.icon || T.icon}</span>
           <span class="hist-t"><b>${esc(x.titulo)}</b>${x.resumen ? `<span class="hist-r">${esc(x.resumen)}</span>` : ''}<small>${confirmar === x.id ? `Lo que tienes abierto en ${T.donde} no está guardado en ninguna ficha. Toca de nuevo para reemplazarlo.` : `${T.nombre} · ${fechaLarga(x.fecha)}`}</small></span></button>
+        <button type="button" class="del comp" data-acomp="${x.id}" aria-label="Compartir con otro instalador" title="Compartir">📤</button>
         <button type="button" class="del" data-aquitar="${x.id}" aria-label="Quitar de la ficha">${confirmar === `q${x.id}` ? '¿Quitar?' : '✕'}</button></article>`;
     }).join('');
   };
@@ -152,6 +155,8 @@ export function montarSeccionesFicha(div, { k, state, save, guardar }) {
     div.innerHTML = `<h3>🔧 Mantenciones</h3><section>${mantHTML()}</section>
       <p class="min">Registro de las mantenciones y mediciones de la instalación, para compararlas en el tiempo (RIC N°17, 6.1.3; RIC N°06, 12.3; RIC N°08, 6.9 y 6.10).</p>
       <h3>📁 Memorias, sondeos y cálculos</h3><section>${archivoHTML()}</section>
+      <div class="actions"><label class="btn ghost file-btn">📥 Recibir un proyecto<input type="file" id="fproyecto" accept=".json,application/json" hidden></label></div>
+      <p class="min" id="fproy-msg">${esc(aviso)}</p><p class="min">📤 envía una copia a otro instalador (WhatsApp, correo, Drive). Quien la recibe la abre con <b>📥 Recibir un proyecto</b> en la ficha de su cliente.</p>
       <h3>📋 Informes</h3><section>${informesHTML()}</section>`;
   };
 
@@ -160,7 +165,17 @@ export function montarSeccionesFicha(div, { k, state, save, guardar }) {
     form.hechas = [...div.querySelectorAll('[data-t]')].filter((el) => el.checked).map((el) => Number(el.dataset.t));
   };
 
-  div.onchange = (e) => {
+  div.onchange = async (e) => {
+    if (e.target.id === 'fproyecto') {
+      const f = e.target.files?.[0]; if (!f) return;
+      try {
+        const p = F.leerProyecto(await f.text());
+        const r = F.importarProyecto(state, p, k.id);
+        aviso = r.repetido ? `«${p.titulo}» ya estaba en esta ficha.` : `✅ «${p.titulo}» quedó en esta ficha${p.obra?.nombre ? ` (lo envió con el nombre ${p.obra.nombre})` : ''}. Tócalo para abrirlo.`;
+        if (!r.repetido) save();
+      } catch (err) { aviso = err.message; }
+      pintar(); return;
+    }
     if (!form) return;
     if (e.target.dataset.m === 'plan') { leerForm(); form.hechas = []; form.meses = F.MESES_PLAN[form.plan]; pintar(); }
   };
@@ -182,6 +197,18 @@ export function montarSeccionesFicha(div, { k, state, save, guardar }) {
       const id = `q${b.dataset.aquitar}`;
       if (confirmar !== id) { esperar(id); return; }
       F.quitarDelArchivo(state, b.dataset.aquitar); save(); confirmar = ''; pintar(); return;
+    }
+    if (b.dataset.acomp) {
+      const x = archivo().find((y) => y.id === b.dataset.acomp); if (!x) return;
+      const nombre = F.nombreProyecto(x);
+      const blob = new Blob([JSON.stringify(F.exportarProyecto(x, k))], { type: 'application/json' });
+      if (esNativo()) { compartirArchivo(blob, nombre, x.titulo).catch(() => { aviso = 'No se pudo compartir.'; pintar(); }); return; }
+      const file = typeof File === 'function' ? new File([blob], nombre, { type: 'application/json' }) : null;
+      if (file && navigator.canShare?.({ files: [file] })) { navigator.share({ files: [file], title: x.titulo }).catch(() => {}); return; }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      aviso = `Descargado: ${nombre}. Envíalo por correo o WhatsApp.`; pintar(); return;
     }
     if (b.dataset.abrir) {
       const x = archivo().find((y) => y.id === b.dataset.abrir); if (!x) return;
