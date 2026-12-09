@@ -1498,7 +1498,7 @@ const PANTALLAS = [
   { id: 'instalacion', icon: '🏗️', titulo: 'Nueva instalación', sub: 'Circuitos, protecciones, tablero, conductores y materiales' },
   { id: 'instalacion-fv', icon: '☀️', titulo: 'Nueva instalación FV', sub: 'Paneles, strings, inversor y TE4 · RGR N°02' },
   { id: 'memoria', icon: '📐', titulo: 'Memoria de cálculo', sub: 'Cuadro de cargas, alimentadores y cortocircuito, con PDF' },
-  { id: 'comandos', icon: '🎛️', titulo: 'Esquemas de comandos', sub: '15 circuitos de fuerza y mando, lógica y fallas' },
+  { id: 'comandos', icon: '🎛️', titulo: 'Esquemas de comandos', sub: '15 circuitos de fuerza y mando con simulador, lógica y fallas' },
   { id: 'fallas-casa', icon: '🩺', titulo: 'Fallas domiciliarias', sub: 'Síntoma, causas, cómo medir y solución' },
   { id: 'verificacion', icon: '📋', titulo: 'Informes de verificación', sub: 'Pruebas inicial, tierra, FV, electromovilidad y catástrofe, con PDF' },
   { id: 'sev', icon: '🪨', titulo: 'Sondeo eléctrico vertical (SEV)', sub: 'Capas del terreno, curvas patrón y ρ para la malla' },

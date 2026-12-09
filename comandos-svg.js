@@ -15,7 +15,10 @@ const txt = (x, y, t, { size = 11, anchor = 'start', weight = 400, fill = '#1420
   `<text x="${x}" y="${y}" font-size="${size}" text-anchor="${anchor}" font-weight="${weight}" fill="${fill}"${italic ? ' font-style="italic"' : ''}>${esc(t)}</text>`;
 const ln = (x1, y1, x2, y2, { c = COLOR.mando, w = 1.6, dash = '' } = {}) =>
   `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}"${dash ? ` stroke-dasharray="${dash}"` : ''} stroke-linecap="round"/>`;
-const punto = (x, y) => `<circle cx="${x}" cy="${y}" r="2.8" fill="${COLOR.mando}"/>`;
+// Simulador: color de los tramos con tensión (fase de mando) y relleno de las cargas energizadas
+export const VIVO = '#e8590c';
+const vivo = (on) => (on ? { c: VIVO, w: 2.8 } : {});
+const punto = (x, y, on = false) => `<circle cx="${x}" cy="${y}" r="${on ? 3.4 : 2.8}" fill="${on ? VIVO : COLOR.mando}"/>`;
 
 // Conductor con su color RIC. El neutro blanco y la tierra verde/amarilla llevan borde para verse en fondo claro.
 function cable(fase, x1, y1, x2, y2, w = 2.6) {
@@ -58,73 +61,98 @@ function glifoAccion(a, x, y) {
   }
 }
 
-function contacto(x, y, el) {
+function contacto(x, y, el, vv) {
   // x: eje de la rama, y: inicio de la celda. Contacto entre y+16 y y+50.
+  // vv (solo en el simulador): { vin, vout, cerrado, act } dibuja el estado real y la tensión.
   const cy = y + RH / 2;
   const top = cy - 11;
   const bot = cy + 11;
-  let s = ln(x, y, x, top) + ln(x, bot, x, y + RH);
-  if (el.t === 'nc') {
-    s += ln(x, top, x - 10, top) + ln(x, bot, x - 13, top - 4, { w: 1.8 });
+  let s = ln(x, y, x, top, vivo(vv?.vin)) + ln(x, bot, x, y + RH, vivo(vv?.vout));
+  if (!vv) {
+    if (el.t === 'nc') s += ln(x, top, x - 10, top) + ln(x, bot, x - 13, top - 4, { w: 1.8 });
+    else s += ln(x, bot, x - 11, top - 2, { w: 1.8 });
   } else {
-    s += ln(x, bot, x - 11, top - 2, { w: 1.8 });
+    const pal = { w: 2.2, ...(vv.cerrado && vv.vin ? { c: VIVO } : {}) };
+    if (el.t === 'nc') s += ln(x, top, x - 10, top, vivo(vv.vin)) + (vv.cerrado ? ln(x, bot, x - 13, top - 4, pal) : ln(x, bot, x - 15, top + 7, pal));
+    else s += vv.cerrado ? ln(x, bot, x - 1, top - 1, pal) : ln(x, bot, x - 11, top - 2, pal);
   }
   if (el.a && el.a !== 'aux') {
-    s += ln(x - 6, cy, x - 24, cy, { dash: '3 3', w: 1.2 });
+    s += ln(x - 6, cy, x - 24, cy, { dash: '3 3', w: 1.2, ...(vv?.act ? { c: VIVO } : {}) });
     s += glifoAccion(el.a, x - 24, cy);
   }
-  return s + rotulos(x, y, el);
+  const g = rotulos(x, y, el, vv?.act);
+  if (!vv) return s + g;
+  // Los pulsadores, la emergencia y los sensores se pueden tocar en el dibujo
+  const tocable = ['pulsador', 'emergencia', 'boya', 'presion', 'temperatura', 'flujo', 'final', 'selector'].includes(el.a);
+  return tocable ? `<g class="sim-toca" data-tag="${esc(el.tag)}" data-a="${el.a}"><rect x="${x - 40}" y="${y + 4}" width="${CW - 6}" height="${RH - 8}" fill="transparent"/>${s}${g}</g>` : s + g;
 }
 
-function rotulos(x, y, el) {
+function rotulos(x, y, el, act = false) {
   const cy = y + RH / 2;
   let s = '';
   if (el.pins) {
     const [p1, p2] = String(el.pins).split('-');
     s += txt(x + 5, y + 18, p1, { size: 9, fill: '#5b6875' }) + txt(x + 5, y + RH - 10, p2 ?? '', { size: 9, fill: '#5b6875' });
   }
-  if (el.tag) s += txt(x + 21, cy - 1, el.tag, { size: 12, weight: 700 });
+  if (el.tag) s += txt(x + 21, cy - 1, el.tag, { size: 12, weight: 700, ...(act ? { fill: VIVO } : {}) });
   if (el.txt) s += txt(x + 21, cy + 12, el.txt, { size: 9.5, fill: '#5b6875' });
   return s;
 }
 
-function bobina(x, y, el) {
+function bobina(x, y, el, vv) {
   const cy = y + RH / 2;
-  let s = ln(x, y, x, cy - 10) + ln(x, cy + 10, x, y + RH);
-  s += `<rect x="${x - 14}" y="${cy - 10}" width="28" height="20" fill="#fff" stroke="${COLOR.mando}" stroke-width="1.8"/>`;
-  if (el.a === 'timer') s += `<rect x="${x - 26}" y="${cy - 10}" width="12" height="20" fill="#fff" stroke="${COLOR.mando}" stroke-width="1.5"/><path d="M${x - 26} ${cy + 10} L${x - 14} ${cy - 10}" stroke="${COLOR.mando}" stroke-width="1.2"/>`;
-  return s + rotulos(x + 6, y, { ...el, pins: el.pins ?? 'A1-A2' });
+  const on = !!vv?.on;
+  const borde = on ? VIVO : COLOR.mando;
+  let s = ln(x, y, x, cy - 10, vivo(vv?.vin)) + ln(x, cy + 10, x, y + RH);
+  s += `<rect x="${x - 14}" y="${cy - 10}" width="28" height="20" fill="${on ? '#ffd8a8' : '#fff'}" stroke="${borde}" stroke-width="${on ? 2.4 : 1.8}"/>`;
+  if (el.a === 'timer') {
+    // En el simulador la caja del temporizador se va llenando mientras cuenta
+    const f = vv?.avance ?? 0;
+    s += `<rect x="${x - 26}" y="${cy - 10}" width="12" height="20" fill="#fff" stroke="${borde}" stroke-width="1.5"/>`;
+    if (f > 0) s += `<rect x="${x - 26}" y="${cy + 10 - 20 * f}" width="12" height="${20 * f}" fill="${f >= 1 ? VIVO : '#ffc078'}"/>`;
+    s += `<path d="M${x - 26} ${cy + 10} L${x - 14} ${cy - 10}" stroke="${COLOR.mando}" stroke-width="1.2"/>`;
+  }
+  return s + rotulos(x + 6, y, { ...el, pins: el.pins ?? 'A1-A2' }, on);
 }
 
-function piloto(x, y, el) {
+function piloto(x, y, el, vv) {
   const cy = y + RH / 2;
-  const fill = { verde: '#9be0a8', rojo: '#f4a3a3', ambar: '#ffd27a', blanco: '#ffffff' }[el.color] || '#fff';
-  return ln(x, y, x, cy - 10) + ln(x, cy + 10, x, y + RH)
+  const encendido = { verde: '#2fbf4a', rojo: '#e03131', ambar: '#ffb300', blanco: '#fff8d6' }[el.color] || '#fff';
+  const fill = vv ? (vv.on ? encendido : '#e9edf1') : ({ verde: '#9be0a8', rojo: '#f4a3a3', ambar: '#ffd27a', blanco: '#ffffff' }[el.color] || '#fff');
+  const halo = vv?.on ? `<circle cx="${x}" cy="${cy}" r="16" fill="${encendido}" opacity=".35"/>` : '';
+  return ln(x, y, x, cy - 10, vivo(vv?.vin)) + ln(x, cy + 10, x, y + RH) + halo
     + `<circle cx="${x}" cy="${cy}" r="10" fill="${fill}" stroke="${COLOR.mando}" stroke-width="1.6"/>`
     + `<path d="M${x - 7} ${cy - 7} L${x + 7} ${cy + 7} M${x + 7} ${cy - 7} L${x - 7} ${cy + 7}" stroke="${COLOR.mando}" stroke-width="1.3"/>`
-    + rotulos(x + 4, y, { ...el, pins: el.pins ?? 'X1-X2' });
+    + rotulos(x + 4, y, { ...el, pins: el.pins ?? 'X1-X2' }, vv?.on);
 }
 
-function sirena(x, y, el) {
+function sirena(x, y, el, vv) {
   const cy = y + RH / 2;
-  return ln(x, y, x, cy - 10) + ln(x, cy + 10, x, y + RH)
-    + `<path d="M${x - 9} ${cy - 10} H${x + 9} L${x + 14} ${cy + 10} H${x - 14} Z" fill="#fff" stroke="${COLOR.mando}" stroke-width="1.6"/>`
-    + rotulos(x + 6, y, el);
+  return ln(x, y, x, cy - 10, vivo(vv?.vin)) + ln(x, cy + 10, x, y + RH)
+    + `<path d="M${x - 9} ${cy - 10} H${x + 9} L${x + 14} ${cy + 10} H${x - 14} Z" fill="${vv?.on ? '#ffb300' : '#fff'}" stroke="${vv?.on ? VIVO : COLOR.mando}" stroke-width="1.6"/>`
+    + (vv?.on ? `<path d="M${x + 18} ${cy - 8} q6 8 0 16 M${x + 23} ${cy - 12} q9 12 0 24" stroke="${VIVO}" stroke-width="1.6" fill="none"/>` : '')
+    + rotulos(x + 6, y, el, vv?.on);
 }
 
-function elemento(x, y, el) {
-  if (el.t === 'bobina') return bobina(x, y, el);
-  if (el.t === 'piloto') return piloto(x, y, el);
-  if (el.t === 'sirena') return sirena(x, y, el);
-  return contacto(x, y, el);
+// sim: { cerrado(el), actuado(el), on(tag), avance(tag) } solo en el simulador; d: tensión del elemento
+function elemento(x, y, el, sim, d) {
+  const vv = sim ? { vin: d?.vin, vout: d?.vout } : null;
+  if (vv && (el.t === 'bobina' || el.t === 'piloto' || el.t === 'sirena')) { vv.on = sim.on(el.tag); vv.avance = sim.avance?.(el.tag); }
+  else if (vv) { vv.cerrado = sim.cerrado(el); vv.act = sim.actuado(el); }
+  if (el.t === 'bobina') return bobina(x, y, el, vv);
+  if (el.t === 'piloto') return piloto(x, y, el, vv);
+  if (el.t === 'sirena') return sirena(x, y, el, vv);
+  return contacto(x, y, el, vv);
 }
 
 // Dibuja una serie de elementos desde (x0, y) ocupando columnas desde x0. Devuelve svg y la y final.
-function serie(items, x0, y, yFin, alFinal) {
+// sim y det (tensión de cada elemento, de simulador-mando.js) solo en el simulador.
+function serie(items, x0, y, yFin, alFinal, sim, det) {
   let s = '';
   const x = x0 + CW / 2 - 18;
   items.forEach((it, i) => {
     const ultimo = i === items.length - 1;
+    const d = det?.det[i];
     if (it.par) {
       const ramas = it.par.map(medida);
       const h = Math.max(...ramas.map((r) => r.h));
@@ -133,25 +161,27 @@ function serie(items, x0, y, yFin, alFinal) {
       it.par.forEach((rama, j) => {
         const ex = xr + CW / 2 - 18;
         ejes.push(ex);
-        const r = serie(rama, xr, y, yFin, alFinal && ultimo);
+        const dr = d?.ramas?.[j];
+        const r = serie(rama, xr, y, yFin, alFinal && ultimo, sim, dr);
         s += r.svg;
         // completa la rama corta hasta el fin del paralelo (o hasta el neutro si es lo último)
         const hasta = alFinal && ultimo ? yFin : y + h * RH;
-        if (r.y < hasta) s += ln(ex, r.y, ex, hasta);
+        if (r.y < hasta) s += ln(ex, r.y, ex, hasta, vivo(!(alFinal && ultimo) && dr?.v.at(-1)));
         xr += ramas[j].w * CW;
       });
-      s += ln(ejes[0], y, ejes.at(-1), y) + ejes.slice(1).map((e) => punto(e, y)).join('') + punto(ejes[0], y);
-      if (!(alFinal && ultimo)) s += ln(ejes[0], y + h * RH, ejes.at(-1), y + h * RH) + punto(ejes[0], y + h * RH);
+      s += ln(ejes[0], y, ejes.at(-1), y, vivo(d?.vin)) + ejes.slice(1).map((e) => punto(e, y, d?.vin)).join('') + punto(ejes[0], y, d?.vin);
+      if (!(alFinal && ultimo)) s += ln(ejes[0], y + h * RH, ejes.at(-1), y + h * RH, vivo(d?.vout)) + punto(ejes[0], y + h * RH, d?.vout);
       y += h * RH;
     } else {
-      s += elemento(x, y, it);
+      s += elemento(x, y, it, sim, d);
       y += RH;
     }
   });
   return { svg: s, y };
 }
 
-export function svgMando(circuito, { titulo = 'Circuito de mando', tension = '220 V 50 Hz' } = {}) {
+// sim (opcional): dibuja el estado del simulador. { luz, ramas: tensión por rama, cerrado, actuado, on, avance }
+export function svgMando(circuito, { titulo = 'Circuito de mando', tension = '220 V 50 Hz', sim = null } = {}) {
   const tam = circuito.map(medida);
   const W = Math.max(2, tam.reduce((a, b) => a + b.w, 0)) * CW + 40;
   const filas = Math.max(...tam.map((t) => t.h));
@@ -161,14 +191,14 @@ export function svgMando(circuito, { titulo = 'Circuito de mando', tension = '22
   let s = '';
   let x0 = 30;
   circuito.forEach((rama, i) => {
-    const r = serie(rama, x0, yTop, yBot, true);
+    const r = serie(rama, x0, yTop, yBot, true, sim, sim?.ramas?.[i]);
     const ex = x0 + CW / 2 - 18;
     s += r.svg;
     if (r.y < yBot) s += ln(ex, r.y, ex, yBot);
-    s += punto(ex, yTop) + punto(ex, yBot);
+    s += punto(ex, yTop, sim?.luz) + punto(ex, yBot);
     x0 += tam[i].w * CW;
   });
-  const rail = (y, f) => cable(f, 12, y, W - 12, y, 3);
+  const rail = (y, f) => (sim && f === 'L1' && !sim.luz ? ln(12, y, W - 12, y, { c: '#b9c2ca', w: 3 }) : cable(f, 12, y, W - 12, y, 3));
   return `<svg class="esq" viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="${esc(titulo)}" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, sans-serif">
     <rect width="${W}" height="${H}" fill="#fff"/>
     ${txt(12, 18, titulo, { size: 13, weight: 700 })}${txt(W - 12, 18, `L1 – N · ${tension} · desde F0`, { size: 10.5, anchor: 'end', fill: '#5b6875' })}

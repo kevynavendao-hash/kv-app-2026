@@ -1,6 +1,7 @@
 // Pantallas de "Esquemas de comandos": biblioteca de esquemas, checklist de protecciones, guía de fallas y tablas.
 import * as K from './comandos.js';
 import { svgFuerza, svgMando, svgSimbolo, svgPolo, COLOR } from './comandos-svg.js';
+import * as SIM from './simulador-mando.js';
 
 const fmt = (x, d = 2) => (x == null || !Number.isFinite(x) ? '–' : Number(x).toLocaleString('es-CL', { maximumFractionDigits: d }));
 const num = (s) => { const n = parseFloat(String(s ?? '').replace(',', '.')); return Number.isFinite(n) ? n : null; };
@@ -65,7 +66,9 @@ function ficha(app, e, setTitle) {
       <h4>Fuerza</h4><div class="cmd-svg">${fuerza}</div>
       <h4>Mando</h4><div class="cmd-svg">${mando}</div>
       <p class="note">Desliza el dibujo hacia el lado si no cabe en la pantalla. NA = normalmente abierto, NC = normalmente cerrado. Los números junto a cada contacto son sus bornes.</p>
+      <p><a class="btn" href="#sim" data-ir-sim>▶ Probarlo en el simulador</a></p>
     </section>
+    ${htmlSimulador(e)}
     <section class="result"><h4>Cómo funciona</h4><ol>${e.logica.map((p) => `<li>${p}</li>`).join('')}</ol></section>
     <section class="result"><h4>Dimensionar para tu motor</h4>
       <div class="seg" id="dim-u">${['kW', 'HP', 'A'].map((u) => `<button type="button" data-u="${u}" class="${v.unidad === u ? 'on' : ''}">${u === 'A' ? 'Corriente de placa' : u}</button>`).join('')}</div>
@@ -121,6 +124,111 @@ function ficha(app, e, setTitle) {
   app.querySelector('#dim-p').addEventListener('input', (ev) => { v.p = ev.target.value; calcular(); });
   app.querySelector('#dim-v')?.addEventListener('input', (ev) => { v.V = ev.target.value; calcular(); });
   calcular();
+  app.querySelector('[data-ir-sim]')?.addEventListener('click', (ev) => { ev.preventDefault(); app.querySelector('#sim')?.scrollIntoView({ behavior: 'smooth' }); });
+  iniciarSimulador(app.querySelector('#sim'), e);
+}
+
+// ---------- Simulador ----------
+const NOMBRE_SENSOR = { boya: 'Boya', presion: 'Presostato', temperatura: 'Termostato', flujo: 'Flujostato', final: 'Final de carrera' };
+
+function htmlSimulador(e) {
+  const c = SIM.controles(e);
+  const b = (attrs, html, cls = '') => `<button type="button" class="sim-b ${cls}" ${attrs}>${html}</button>`;
+  const grupo = (titulo, items) => (items.length ? `<div class="sim-g"><h5>${titulo}</h5><div class="sim-fila">${items.join('')}</div></div>` : '');
+  const puls = c.pulsadores.map((p) => b(`data-puls="${p.tag}"`, `<b>${p.tag}</b><small>${esc(p.txt)}</small>`, p.parada ? 'rojo' : 'verde'));
+  const emer = c.emergencias.map((p) => b(`data-emer="${p.tag}"`, `<b>${p.tag}</b><small>${esc(p.txt)}</small>`, 'emer'));
+  const sel = c.selectores.map((x) => `<div class="sim-sel"><b>${x.tag}</b><div class="seg" data-sel="${x.tag}">${x.pos.map((n, i) => `<button type="button" data-pos="${i}">${esc(n)}</button>`).join('')}</div></div>`);
+  const sen = c.sensores.map((x) => b(`data-sen="${x.tag}"`, `<b>${x.tag}</b><small>${NOMBRE_SENSOR[x.a] || ''}: ${esc(x.txt)}</small><i></i>`, 'sensor'));
+  const fallas = [
+    ...c.protecciones.map((x) => b(`data-disp="${x.tag}"`, `<b>${x.tag}</b><small>${x.tipo === 'termico' ? 'Relé térmico' : 'Guardamotor'}</small><i></i>`, 'falla')),
+    ...(c.red ? [b('data-red', '<b>KF1</b><small>Falta de fase</small><i></i>', 'falla')] : []),
+    ...(c.nivel ? [b('data-agua', '<b>Pozo</b><small>Sin agua</small><i></i>', 'falla')] : []),
+  ];
+  return `<section class="result sim" id="sim">
+    <h4>▶ Simulador del mando</h4>
+    <p class="note">Toca los pulsadores (abajo o en el mismo dibujo) y mira por dónde llega la tensión: lo que está en <b class="sim-vivo">naranjo</b> tiene 220 V. Las bobinas energizadas se pintan y los contactos se dibujan como están en ese momento. Los temporizadores duran ${SIM.T_TIMER} s.</p>
+    <div class="sim-mot" id="sim-mot"></div>
+    ${c.porton ? '<div class="sim-porton"><span>S4 cerrado</span><div class="pista"><div class="hoja" id="sim-hoja"></div></div><span>S3 abierto</span></div>' : ''}
+    <div class="cmd-svg sim-svg" id="sim-svg"></div>
+    <div class="sim-ctl">
+      ${grupo('Pulsadores (mantén apretado)', puls)}
+      ${grupo('Emergencia', emer)}
+      ${grupo('Selector', sel)}
+      ${grupo('Sensores', sen)}
+      ${grupo('Provocar una falla', fallas)}
+      <div class="sim-g"><h5>Red</h5><div class="sim-fila">${b('data-luz', '<b>Luz</b><small>Cortar la luz</small><i></i>', 'falla')}${b('data-reini', '<b>↺</b><small>Empezar de nuevo</small>')}</div></div>
+    </div>
+    <h5>Lo que pasó</h5><ol class="sim-log" id="sim-log"></ol>
+  </section>`;
+}
+
+function iniciarSimulador(sec, e) {
+  if (!sec) return;
+  let s = SIM.nuevoEstado(e);
+  let reloj = null;
+  let apretado = null;
+  const c = SIM.controles(e);
+  const pintar = () => {
+    const sim = {
+      luz: s.luz, ramas: s.ramas,
+      cerrado: (el) => SIM.cerrado(el, s), actuado: (el) => (el.a === 'aux' && /^Q/.test(el.tag) ? !!s.disparados[el.tag] : SIM.actuado(el, s)),
+      on: (tag) => s.cargas.has(tag),
+      avance: (tag) => (s.bobinas[tag] && s.desde[tag] != null ? Math.min(1, (s.t - s.desde[tag]) / SIM.T_TIMER) : 0),
+    };
+    sec.querySelector('#sim-svg').innerHTML = svgMando(e.mando, { titulo: 'Simulador', sim });
+    sec.querySelector('#sim-mot').innerHTML = SIM.motores(e, s).map((m) => `<div class="sim-motor ${m.estado}"><span class="rotor${m.sentido < 0 ? ' izq' : ''}">M</span><div><b>${m.tag}</b><small>${esc(m.txt)}</small></div></div>`).join('')
+      + (s.oscila ? '<div class="sim-motor corto"><span class="rotor">!</span><div><b>Vibra</b><small>El circuito no se estabiliza</small></div></div>' : '');
+    const hoja = sec.querySelector('#sim-hoja');
+    if (hoja) hoja.style.width = `${Math.round(s.pos * 100)}%`;
+    sec.querySelectorAll('[data-puls]').forEach((x) => x.classList.toggle('on', !!s.pulsados[x.dataset.puls]));
+    sec.querySelectorAll('[data-emer]').forEach((x) => x.classList.toggle('on', !!s.enclavados[x.dataset.emer]));
+    sec.querySelectorAll('[data-sel]').forEach((x) => x.querySelectorAll('[data-pos]').forEach((bt) => bt.classList.toggle('on', Number(bt.dataset.pos) === (s.selector[x.dataset.sel] ?? 0))));
+    sec.querySelectorAll('[data-sen]').forEach((x) => x.classList.toggle('on', !!s.sensores[x.dataset.sen]));
+    sec.querySelectorAll('[data-disp]').forEach((x) => x.classList.toggle('on', !!s.disparados[x.dataset.disp]));
+    sec.querySelector('[data-red]')?.classList.toggle('on', s.fallaRed);
+    sec.querySelector('[data-agua]')?.classList.toggle('on', !s.agua);
+    sec.querySelector('[data-luz]')?.classList.toggle('on', !s.luz);
+    sec.querySelector('#sim-log').innerHTML = s.eventos.map((x) => `<li>${x.t > 0 ? `<span>${fmt(x.t, 1)} s</span> ` : ''}${esc(x.txt)}</li>`).join('') || '<li class="min">Toca un pulsador para empezar.</li>';
+    if (!reloj && SIM.enMovimiento(e, s)) {
+      reloj = setInterval(() => {
+        if (!document.body.contains(sec)) { clearInterval(reloj); reloj = null; return; }
+        SIM.avanzar(e, s, 0.1);
+        if (!SIM.enMovimiento(e, s)) { clearInterval(reloj); reloj = null; }
+        pintar();
+      }, 100);
+    }
+  };
+  const accion = (a) => { SIM.accionar(e, s, a); pintar(); };
+  const soltar = () => { if (apretado) { const t = apretado; apretado = null; accion({ tipo: 'pulsar', tag: t, valor: false }); } };
+  const apretar = (tag) => { soltar(); apretado = tag; accion({ tipo: 'pulsar', tag, valor: true }); };
+  const ctrl = new AbortController();
+  window.addEventListener('pointerup', soltar, { signal: ctrl.signal });
+  window.addEventListener('pointercancel', soltar, { signal: ctrl.signal });
+  window.addEventListener('hashchange', () => { ctrl.abort(); if (reloj) clearInterval(reloj); reloj = null; }, { signal: ctrl.signal });
+  sec.addEventListener('pointerdown', (ev) => {
+    const p = ev.target.closest('[data-puls]');
+    const t = ev.target.closest('.sim-toca');
+    if (p) { ev.preventDefault(); apretar(p.dataset.puls); return; }
+    if (!t) return;
+    const tag = t.dataset.tag;
+    if (t.dataset.a === 'pulsador') { ev.preventDefault(); apretar(tag); } else if (t.dataset.a === 'emergencia') accion({ tipo: 'emergencia', tag });
+    else if (t.dataset.a === 'selector') { const x = c.selectores.find((y) => y.tag === tag); accion({ tipo: 'selector', tag, valor: ((s.selector[tag] ?? 0) + 1) % x.pos.length }); } else if (t.dataset.a !== 'final' || !c.porton) accion({ tipo: 'sensor', tag });
+  });
+  // Con teclado (Enter o espacio) el pulsador da un pulso corto
+  sec.addEventListener('click', (ev) => {
+    const g = (sel) => ev.target.closest(sel);
+    if (g('[data-puls]') && ev.detail === 0) { const tag = g('[data-puls]').dataset.puls; apretar(tag); setTimeout(soltar, 300); return; }
+    if (g('[data-emer]')) accion({ tipo: 'emergencia', tag: g('[data-emer]').dataset.emer });
+    else if (g('[data-sel] [data-pos]')) accion({ tipo: 'selector', tag: g('[data-sel]').dataset.sel, valor: Number(g('[data-pos]').dataset.pos) });
+    else if (g('[data-sen]')) accion({ tipo: 'sensor', tag: g('[data-sen]').dataset.sen });
+    else if (g('[data-disp]')) accion({ tipo: 'disparo', tag: g('[data-disp]').dataset.disp });
+    else if (g('[data-red]')) accion({ tipo: 'red' });
+    else if (g('[data-agua]')) accion({ tipo: 'agua' });
+    else if (g('[data-luz]')) accion({ tipo: 'luz' });
+    else if (g('[data-reini]')) { s = SIM.nuevoEstado(e); pintar(); }
+  });
+  sec.addEventListener('contextmenu', (ev) => { if (ev.target.closest('[data-puls], .sim-toca')) ev.preventDefault(); });
+  pintar();
 }
 
 // ---------- Checklist de protecciones ----------
