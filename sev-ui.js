@@ -227,7 +227,8 @@ export function vistaSEV(host, state, save, setTitle) {
     // Malla
     const mm = s.malla;
     const eq = capas ? S.rhoEquivalente({ A: num(mm.A), B: num(mm.B), he: num(mm.he), capas }) : null;
-    const malla = capas ? `<h4>Resistividad equivalente para la malla (Burgsdorf-Yakobs)</h4>
+    const malla = capas ? `<div class="actions"><button type="button" class="ghost" data-act="electrodos">Usar estas capas en Electrodos de tierra (barras, L, cruz, anillo)</button></div>
+      <h4>Resistividad equivalente para la malla (Burgsdorf-Yakobs)</h4>
       <div class="g2">${inp('Largo A (m)', 'malla.A', mm.A)}${inp('Ancho B (m)', 'malla.B', mm.B)}${inp('Profundidad he (m)', 'malla.he', mm.he)}</div>
       ${eq ? `<table class="kv"><tr><td>Superficie S = A · B</td><td>${fmt(eq.S, 1)} m²</td></tr><tr><td>r = √(S / π)</td><td>${fmt(eq.r, 3)} m</td></tr><tr><td>r0 = √(r² − he²)</td><td>${fmt(eq.r0, 3)} m</td></tr><tr><td>q = √(2 · r · (r + he))</td><td>${fmt(eq.q, 3)} m</td></tr></table>
         <table class="grid memo-t"><tr><th>Capa</th><th>h m</th><th>V</th><th>F</th><th>ρ Ω·m</th></tr>${eq.filas.map((f, i) => `<tr><td>${i + 1}</td><td>${Number.isFinite(f.h) ? fmt(f.h, 3) : '∞'}</td><td>${fmt(f.V, 4)}</td><td>${fmt(f.F, 4)}</td><td>${sig(f.rho)}</td></tr>`).join('')}</table>
@@ -376,6 +377,17 @@ export function vistaSEV(host, state, save, setTitle) {
       guardar(); rr(); return;
     }
     if (act === 'pdf' || act === 'pdf-share') { accionPDF(act === 'pdf-share' ? 'compartir' : 'guardar'); return; }
+    if (act === 'electrodos') {
+      const cmp = comparar(leerFilas(s));
+      const capas = s.manual?.length ? s.manual : cmp.find((r) => r.n === Number(s.n))?.capas;
+      if (!capas) return;
+      const txt = capas.map((c, i) => `${Number.isFinite(c.rho) ? Number(c.rho.toPrecision(4)) : '∞'}${i < capas.length - 1 ? ` ${Number(c.h.toPrecision(3))}` : ''}`).join('; ');
+      state.electrodos = { ...(state.electrodos || {}), suelo: 'capas', capas: txt };
+      delete state.electrodos._ej;
+      guardar();
+      location.hash = '#/electrodos';
+      return;
+    }
     if (act === 'memoria') {
       if (b.dataset.conf !== '1') { b.dataset.conf = '1'; b.textContent = 'Toca otra vez: reemplaza las capas, mediciones y medidas de la malla de la memoria'; return; }
       const datos = leerFilas(s); const cmp = comparar(datos);

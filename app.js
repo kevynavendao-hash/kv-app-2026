@@ -33,6 +33,9 @@ import { calcsTerreno, refsTerreno, subCalendario } from './calcs-terreno.js';
 import { calcsProtecciones } from './calcs-protecciones.js';
 import { calcsRespaldo } from './calcs-respaldo.js';
 import { calcsCalidad } from './calcs-calidad.js';
+import { calcsCctv } from './calcs-cctv.js';
+import { calcsElectrodos } from './calcs-electrodos.js';
+import { calcsBandejas } from './calcs-bandejas.js';
 import { calcsAutomatizacion, refsAutomatizacion } from './automatizacion-ui.js';
 import { calcsFundamentos, refsFundamentos } from './fundamentos-ui.js';
 import { refsTableros } from './tableros-ui.js';
@@ -1346,6 +1349,9 @@ const CALCS = [
   ...calcsProtecciones({ fmt, ok, ref }),
   ...calcsRespaldo({ fmt, ok, ref }),
   ...calcsCalidad({ fmt, ok, ref }),
+  ...calcsCctv({ fmt, ok, ref }),
+  ...calcsElectrodos({ fmt, ok, ref }),
+  ...calcsBandejas({ fmt, ok, ref }),
   ...calcsAutomatizacion({ fmt, ok, ref }),
   ...calcsFundamentos({ fmt, ok, ref }),
   ...calcsSeguridad({ fmt, ok, ref }),
@@ -1498,7 +1504,7 @@ const PANTALLAS = [
   { id: 'instalacion', icon: '🏗️', titulo: 'Nueva instalación', sub: 'Circuitos, protecciones, tablero, conductores y materiales' },
   { id: 'instalacion-fv', icon: '☀️', titulo: 'Nueva instalación FV', sub: 'Paneles, strings, inversor y TE4 · RGR N°02' },
   { id: 'memoria', icon: '📐', titulo: 'Memoria de cálculo', sub: 'Cuadro de cargas, alimentadores y cortocircuito, con PDF' },
-  { id: 'comandos', icon: '🎛️', titulo: 'Esquemas de comandos', sub: '15 circuitos de fuerza y mando, lógica y fallas' },
+  { id: 'comandos', icon: '🎛️', titulo: 'Esquemas de comandos', sub: '15 circuitos de fuerza y mando con simulador, lógica y fallas' },
   { id: 'fallas-casa', icon: '🩺', titulo: 'Fallas domiciliarias', sub: 'Síntoma, causas, cómo medir y solución' },
   { id: 'verificacion', icon: '📋', titulo: 'Informes de verificación', sub: 'Pruebas inicial, tierra, FV, electromovilidad y catástrofe, con PDF' },
   { id: 'sev', icon: '🪨', titulo: 'Sondeo eléctrico vertical (SEV)', sub: 'Capas del terreno, curvas patrón y ρ para la malla' },
@@ -1526,12 +1532,12 @@ const SECCIONES_INICIO = [
   { id: 'proyectar', titulo: '🏗️ Proyectar', ids: ['instalacion', 'instalacion-fv', 'arbol-tableros', 'memoria'] },
   { id: 'calculadoras', titulo: '🧮 Calculadoras', grupos: [
     { titulo: 'Básicos', ids: ['basicos', 'ohm'] },
-    { titulo: 'Conductores y ductos', ids: ['demanda', 'conductor', 'cableprot', 'caida', 'ducto'] },
+    { titulo: 'Conductores y ductos', ids: ['demanda', 'conductor', 'cableprot', 'caida', 'ducto', 'bandeja'] },
     { titulo: 'Protecciones', ids: ['proteccion', 'cortocircuito', 'selectividad', 'tt', 'dps', 'aislamiento'] },
     { titulo: 'Tableros, calidad y eficiencia', ids: ['balance-fases', 'armonicos', 'compensacion', 'ric14'] },
-    { titulo: 'Puesta a tierra · RIC N°06', ids: ['tierra', 'sev', 'paso-contacto'] },
+    { titulo: 'Puesta a tierra · RIC N°06', ids: ['tierra', 'electrodos', 'sev', 'paso-contacto'] },
     { titulo: 'Respaldo y emergencia · RIC N°08', ids: ['grupo-electrogeno', 'iluminacion-emergencia'] },
-    { titulo: 'Otras instalaciones', ids: ['iluminacion', 'ev-cargador', 'clima'] },
+    { titulo: 'Otras instalaciones', ids: ['iluminacion', 'ev-cargador', 'clima', 'cctv'] },
     { titulo: 'Solar y baterías · RGR N°02 y N°06', ids: ['fv-paneles', 'fv-angulo', 'fv-caida', 'fv-prot', 'fv-inversor', 'bess', 'bess-plomo'] },
     { titulo: 'Referencias rápidas', ids: ['ip', 'colores', 'awg', 'tuberias'] },
   ] },

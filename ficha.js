@@ -78,6 +78,37 @@ export function abrirCopia(item) {
   return { clave: T.clave, valor: copia(item.datos), ruta: T.ruta };
 }
 
+// ---------- Compartir un proyecto con otro instalador ----------
+// Un archivo .json con una sola copia de la ficha (memoria, SEV, informe o cálculo), sin los demás datos del cliente
+export const FORMATO_PROYECTO = 'calculadoras-ric-proyecto';
+
+export function exportarProyecto(item, cliente = null, fecha = new Date()) {
+  const { tipo, calc = null, icon = null, titulo, resumen = '', datos } = item;
+  return { formato: FORMATO_PROYECTO, version: 1, fecha: fecha.toISOString(), tipo, calc, icon, titulo, resumen, datos: copia(datos),
+    obra: cliente ? { nombre: String(cliente.nombre || ''), direccion: String(cliente.direccion || '') } : null };
+}
+
+export function nombreProyecto(item) {
+  const base = String(item.titulo || 'proyecto').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50) || 'proyecto';
+  return `${base}.ric.json`;
+}
+
+// Valida el archivo recibido; lanza un error con un mensaje para la persona
+export function leerProyecto(texto) {
+  let p;
+  try { p = JSON.parse(texto); } catch { throw new Error('El archivo no es un proyecto de Calculadoras RIC (no se pudo leer).'); }
+  if (p?.formato === 'calculadoras-ric-respaldo') throw new Error('Ese archivo es un respaldo completo: se restaura en Más › Respaldo de datos.');
+  if (!p || p.formato !== FORMATO_PROYECTO || !TIPOS_ARCHIVO[p.tipo] || p.datos == null) throw new Error('El archivo no es un proyecto de Calculadoras RIC.');
+  if (p.tipo === 'calculo' && !p.calc) throw new Error('Al proyecto le falta la calculadora de origen.');
+  return p;
+}
+
+// Lo guarda en la ficha del cliente, como cualquier otra copia
+export function importarProyecto(state, p, clienteId, ahora = new Date()) {
+  return guardarEnArchivo(state, { clienteId, tipo: p.tipo, calc: p.calc || null, icon: p.icon || null, titulo: p.titulo, resumen: p.resumen, datos: p.datos }, ahora);
+}
+
 // ---------- Mantenciones ----------
 export function nuevaMantencion(p = {}, ahora = new Date()) {
   const fecha = p.fecha || fechaISO(ahora);

@@ -45,8 +45,20 @@ export const MANUAL = [
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.49)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.50)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
+    <h3>Nuevo en la versión 1.50</h3>
+    ${lista([
+      `<b>Simulador de circuitos de mando:</b> en cada esquema de Automatización › Circuitos de mando, pulsa los botones, mueve los selectores y provoca fallas (térmico, falta de fase, emergencia). Los contactos cambian de estado, los conductores con tensión se pintan y el motor arranca, invierte o pasa de estrella a triángulo. Ver ${ver('automatizacion', 'Automatización')}.`,
+      `<b>Calculadora de CCTV:</b> almacenamiento del grabador según cámaras, resolución, compresión, cuadros por segundo y días de grabación, más el consumo y la fuente PoE. Ver ${ver('calculadoras', 'Calculadoras')}.`,
+      `<b>Electrodos de tierra:</b> varias barras en paralelo, en L, en anillo o conductor enterrado, sobre suelo uniforme o sobre las capas del SEV (botón nuevo en el SEV). Ver ${ver('calculadoras', 'Calculadoras')}.`,
+      `<b>Bandejas y escalerillas:</b> ocupación de la bandeja (40 %) o la escalerilla (dos capas) con sus conductores, según el RIC N°04. Ver ${ver('calculadoras', 'Calculadoras')}.`,
+      `<b>Cortocircuito por barra según IEC 60909</b> en el Árbol de tableros: corriente máxima y mínima, valor de cresta y revisión de cada protección (poder de corte, disparo magnético y sobrecarga). Ver ${ver('arbol-tableros', 'Árbol de tableros')}.`,
+      `<b>Unilineal desde el árbol de tableros:</b> se dibuja solo con alimentadores, protecciones y diferenciales, y se exporta como imagen. Ver ${ver('arbol-tableros', 'Árbol de tableros')}.`,
+      `<b>Muros, puertas y ventanas</b> en el plano de la Nueva instalación. Ver ${ver('plano', 'Plano y recorridos')}.`,
+      `<b>Radiación del Explorador Solar</b> en la instalación fotovoltaica: pega los 12 valores mensuales de tu dirección y la app los usa en lugar de los de la ciudad. Ver ${ver('instalacion-fv', 'Nueva instalación FV')}.`,
+      `<b>Compartir proyectos:</b> en la ficha de un cliente, 📤 envía una memoria, un SEV o un cálculo a otro instalador, y 📥 Recibir un proyecto lo agrega a su ficha. Ver ${ver('clientes', 'Clientes')}.`,
+    ])}
     <h3>Para proyectar</h3>
     ${lista([
       `<b>Vista de la malla de tierra:</b> en la memoria de cálculo y en Tensiones de paso y contacto, la malla se dibuja sola con sus datos: vista superior acotada y vista 3D que se gira con el dedo y se acerca, con las barras verticales si las lleva. La vista también sale en el PDF de la memoria, y las barras ahora bajan la resistencia calculada por Schwarz. Ver ${ver('memoria', 'Memoria de cálculo')}.`,

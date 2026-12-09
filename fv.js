@@ -51,7 +51,7 @@ export function anguloOptimo(lat) {
 // Orientación (azimut) en grados desde el norte, hacia el este: N 0°, E 90°, S 180°, O 270°.
 const RAD = Math.PI / 180;
 const DIA_TIPO = [17, 47, 75, 105, 135, 162, 198, 228, 258, 288, 318, 344];
-const DIAS_MES = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+export const DIAS_MES = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 const GSC = 1367; // W/m²
 const PASOS = 48;
 export const MESES_INVIERNO = [5, 6, 7]; // junio a agosto
@@ -325,16 +325,16 @@ export function fvInstalacion(p) {
   const Tmin = p.Tmin ?? -5; const Tcel = p.Tcel ?? 70;
   const faltan = [];
   if (!p.kWhMes) faltan.push('el consumo mensual');
-  if (!hspH) faltan.push('la ciudad o las horas sol pico');
-  if (p.incl != null && hspH && !lat) faltan.push('la latitud, para calcular la radiación con la inclinación de los paneles');
+  if (!hspH && !p.hspPlano) faltan.push('la ciudad o las horas sol pico');
+  if (p.incl != null && hspH && !lat && !p.hspPlano) faltan.push('la latitud, para calcular la radiación con la inclinación de los paneles');
   if (faltan.length) return { faltan };
   // Con la inclinación y la orientación de los paneles se usa la radiación sobre su plano; sin ellas, la horizontal
   let plano = null;
-  if (p.incl != null) {
+  if (p.incl != null && hspH && lat) {
     const a = analisisAngulo({ lat, hsp: hspH, beta: p.incl, az: p.az ?? 0 });
     plano = { incl: p.incl, az: norm360(p.az ?? 0), factor: a.caso.factor, perdida: a.caso.perdida, optimo: a.optimo };
   }
-  const hsp = plano ? hspH * plano.factor : hspH;
+  const hsp = p.hspPlano || (plano ? hspH * plano.factor : hspH);
 
   const dim = dimensionarPaneles({ kWhMes: p.kWhMes, hsp, pr: (p.pr ?? 80) / 100, Wp: panel.Wp, cobertura: p.cobertura ?? 100, areaPanel: panel.area });
   const Pac = p.inversor?.Pac || inversorSugerido(dim.kWp);
@@ -619,4 +619,23 @@ export function descripcionCotizacionFVAislada(r) {
   return `Suministro e instalación de sistema fotovoltaico aislado de la red (off-grid) de ${coma(r.kWp)} kWp (${r.cfg.total} paneles de ${r.panel.Wp} Wp), `
     + `controlador de carga MPPT, banco de baterías de ${coma(r.kWhBanco)} kWh a ${r.Vbanco} V e inversor aislado de ${coma(r.Pinv)} kW, `
     + 'según la instrucción técnica ITG RIC N°9.1/2021 de la SEC.';
+}
+
+// ---------- Radiación mensual del Explorador Solar ----------
+export const NOMBRES_MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+// Los 12 valores mensuales (enero a diciembre) copiados del Explorador Solar. Acepta kWh/m² al día o al mes
+// (si el promedio pasa de 15, son mensuales y se dividen por los días del mes). Separados por espacios,
+// punto y coma, tabulaciones o saltos de línea; la coma puede ser decimal.
+export function leerMensual(txt) {
+  const t = String(txt ?? '').trim();
+  if (!t) return null;
+  // Con punto y coma o saltos de línea como separador, la coma es decimal; si no, se separa por espacios
+  const partes = /[;\n\t]/.test(t) ? t.split(/[;\n\t]+/) : t.split(/\s+/);
+  const v = partes.map((x) => parseFloat(x.trim().replace(',', '.'))).filter((x) => Number.isFinite(x) && x > 0);
+  if (v.length !== 12) return { error: `Hay ${v.length} valores: se necesitan los 12 meses, de enero a diciembre.` };
+  const mensual = v.reduce((a, b) => a + b, 0) / 12 > 15;
+  const dia = mensual ? v.map((x, i) => x / DIAS_MES[i]) : v;
+  const anual = dia.reduce((a, x, i) => a + x * DIAS_MES[i], 0);
+  const iMin = dia.indexOf(Math.min(...dia));
+  return { dia, prom: anual / 365, anual, min: dia[iMin], mesMin: NOMBRES_MES[iMin], junio: dia[5], unidad: mensual ? 'mes' : 'dia' };
 }

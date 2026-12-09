@@ -58,9 +58,15 @@ const TEMPS_MIN = [15, 10, 5, 2, 0, -2, -5, -8, -10, -12, -15, -20, -25];
 const METODOS_AC = [['B1', 'Tubería adosada a muro o bandeja'], ['A1', 'Tubería embutida'], ['D1', 'Ducto enterrado'], ['E', 'Cable multiconductor al aire o en escalerilla']];
 
 // Parámetros numéricos para FV.fvInstalacion
+// Radiación mensual del Explorador Solar, si se pegó
+export const explorador = (s) => { const r = FV.leerMensual(s.es12); return r && !r.error ? r : null; };
+
 export function paramsFV(s) {
+  const es = explorador(s);
+  const esH = es && s.esPlano !== 'inclinado' ? es.prom : null;
   return {
-    kWhMes: num(s.kWhMes), ciudad: s.ciudad === 'otra' ? null : s.ciudad, hsp: s.ciudad === 'otra' ? num(s.hsp) : null, lat: s.ciudad === 'otra' && num(s.lat) != null ? Math.abs(num(s.lat)) : null,
+    hspPlano: es && s.esPlano === 'inclinado' ? es.prom : null,
+    kWhMes: num(s.kWhMes), ciudad: s.ciudad === 'otra' ? null : s.ciudad, hsp: esH ?? (s.ciudad === 'otra' ? num(s.hsp) : null), lat: s.ciudad === 'otra' && num(s.lat) != null ? Math.abs(num(s.lat)) : null,
     incl: num(s.incl), az: FV.azimutDe(s.orient || 'N', num(s.az)),
     cobertura: num(s.cobertura) ?? 100, pr: num(s.pr) ?? 80, sistema: s.sistema, Iempalme: num(s.Iempalme),
     panel: { Wp: num(s.Wp), Voc: num(s.Voc), Vmp: num(s.Vmp), Isc: num(s.Isc), Imp: num(s.Imp), coefVoc: num(s.coefVoc), coefP: num(s.coefP), Irev: num(s.Irev), area: num(s.area) },
@@ -75,8 +81,15 @@ export function paramsFVAislada(s) {
   return {
     kWhMes: b.kWhMes, ciudad: b.ciudad, hsp: b.hsp, lat: b.lat, incl: b.incl, az: b.az, panel: b.panel, Tmin: b.Tmin, Tcel: b.Tcel, Ldc: b.Ldc, metodoAC: b.metodoAC,
     Psim: num(s.Psim), autonomia: num(s.autonomia) ?? 2, Vbanco: num(s.Vbanco) ?? 48, quimica: s.quimica || 'litio',
-    VmaxCtrl: num(s.VmaxCtrl), hspDiseno: num(s.hspDiseno), pr: num(s.prA) ?? 70, Lac: num(s.LacA) ?? 2,
+    VmaxCtrl: num(s.VmaxCtrl), hspDiseno: num(s.hspDiseno) ?? (explorador(s) && s.esPlano === 'inclinado' ? explorador(s).min : null), pr: num(s.prA) ?? 70, Lac: num(s.LacA) ?? 2,
   };
+}
+
+function resumenES(s) {
+  const r = FV.leerMensual(s.es12);
+  if (!r) return '';
+  if (r.error) return `⚠️ ${r.error}`;
+  return `✅ Promedio anual ${fmt(r.prom, 2)} kWh/m² día (${fmt(r.anual, 0)} kWh/m² al año) · mes de menos sol: ${r.mesMin}, ${fmt(r.min, 2)}.${s.esPlano === 'inclinado' ? ' Se usa directo sobre los paneles.' : ' Se proyecta sobre los paneles con su inclinación.'}`;
 }
 
 // Pestañas compartidas entre "Nueva instalación" (consumo) y la fotovoltaica
@@ -129,6 +142,12 @@ export function vistaFV(app, state, save, setTitle) {
         </div>
         ${select('ciudad', 'Ciudad', [...FV.CIUDADES.map((c) => [c[0], `${c[0]} (${fmt(c[2], 1)} HSP)`]), ['otra', 'Otra: escribo HSP y latitud']], 'HSP: horas sol pico, la radiación diaria promedio del año. Para un proyecto usa el Explorador Solar del Ministerio de Energía.')}
         ${s.ciudad === 'otra' ? `<div class="g2">${campo('hsp', 'Horas sol pico (kWh/m² día)')}${campo('lat', 'Latitud sur (°)')}</div>` : ''}
+        <details class="fv-es"${s.es12 ? ' open' : ''}><summary>📈 Usar la radiación del Explorador Solar</summary>
+          <p class="note">Busca tu dirección en el <a href="https://solar.minenergia.cl/exploracion" target="_blank" rel="noopener">Explorador Solar</a> del Ministerio de Energía y copia los 12 valores mensuales de radiación (enero a diciembre). Sirven en kWh/m² al día o al mes. Reemplazan la radiación de la ciudad.</p>
+          <label class="field"><span>Radiación mensual, enero a diciembre</span><input data-g="es12" value="${esc(s.es12 || '')}" placeholder="7,9; 7,1; 5,8; 4,1; 2,8; 2,2; 2,5; 3,3; 4,6; 6,0; 7,3; 7,9"></label>
+          <label class="field"><span>Los valores son</span><div class="seg">${[['horizontal', 'Plano horizontal (GHI)'], ['inclinado', 'Sobre los paneles (inclinado)']].map(([k, l]) => `<button type="button" data-seg="esPlano" data-val="${k}" class="${(s.esPlano || 'horizontal') === k ? 'on' : ''}">${l}</button>`).join('')}</div></label>
+          <p class="min" id="fv-es-res">${resumenES(s)}</p>
+        </details>
         ${desdeAngulo ? '<p class="example">📐 Inclinación y orientación traídas de la calculadora de ángulo.</p>' : ''}
         <div class="g2">
           ${aislada() ? campo('incl', 'Inclinación de los paneles (°)', { ph: 'óptima de invierno', hint: 'Vacío usa la inclinación que más capta en junio.' }) : campo('incl', 'Inclinación de los paneles (°)', { ph: 'opcional', hint: 'Con ella y la orientación uso la radiación sobre los paneles. Vacío usa la del plano horizontal.' })}
@@ -216,6 +235,7 @@ export function vistaFV(app, state, save, setTitle) {
       const t = e.target;
       if (t.type === 'checkbox' || t.tagName === 'SELECT' || !t.dataset.g) return;
       s[t.dataset.g] = t.value; s._ej = null; marcarEjemplo(app, null);
+      if (t.dataset.g === 'es12') { const x = app.querySelector('#fv-es-res'); if (x) x.textContent = resumenES(s); }
       // Si cambia un dato del modelo elegido, ya no es ese modelo: queda "escrito a mano"
       for (const tipo of ['panel', 'inversor']) {
         const k = CLAVE_MODELO[tipo];
@@ -250,6 +270,8 @@ export function vistaFV(app, state, save, setTitle) {
         MF.borrarModelo(state, tipo, s[CLAVE_MODELO[tipo]]); s[CLAVE_MODELO[tipo]] = ''; save(); keepScroll(render); return;
       }
       const b = e.target.closest('button[data-seg]'); if (!b) return;
+      if (b.dataset.seg === 'esPlano') { s.esPlano = b.dataset.val; save(); keepScroll(render); if (num(s.kWhMes)) recalc(false); return; }
+      if (b.dataset.seg !== 'sistema') return;
       const antes = s.sistema; s.sistema = b.dataset.val;
       // Si el inversor tiene los datos típicos del otro sistema, o un modelo de la lista del otro sistema, cambia a los típicos del nuevo
       const tipicoAntes = invTxt(antes === 'tri');

@@ -526,3 +526,35 @@ body.sin-scroll{overflow:hidden}
 .mv-txt2{fill:var(--mute);font-size:10px}
 .mv-ayuda{font-size:12px;color:var(--mute);margin:6px 2px 0}
 .mv-res{grid-column:1/-1;font-size:13px;color:var(--mute);margin:0 2px}
+/* Simulador de mando */
+.sim h5{margin:10px 0 4px;font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.03em}
+.sim-vivo{color:#e8590c}
+.sim-svg svg{touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.sim-svg .sim-toca{cursor:pointer}
+.sim-ctl{display:flex;flex-direction:column;gap:2px}
+.sim-fila{display:flex;flex-wrap:wrap;gap:8px}
+.sim-b{position:relative;display:flex;flex-direction:column;align-items:flex-start;min-width:96px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line,#c4ccd3);background:var(--card,#fff);color:inherit;font:inherit;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.sim-b b{font-size:15px}.sim-b small{font-size:12px;opacity:.8}
+.sim-b.verde{border-color:#2f9e44}.sim-b.rojo{border-color:#e03131}.sim-b.emer{border-color:#e03131;background:#fff5f5;color:#14202b}
+.sim-b.on{background:#e8590c;border-color:#e8590c;color:#fff;transform:translateY(1px)}
+.sim-b.falla.on{background:#f59f00;border-color:#f59f00;color:#14202b}
+.sim-b.sensor i,.sim-b.falla i{position:absolute;top:8px;right:8px;width:10px;height:10px;border-radius:50%;background:#ced4da}
+.sim-b.on i{background:#fff}
+.sim-sel{display:flex;align-items:center;gap:8px}.sim-sel .seg{margin:0}
+.sim-mot{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 8px}
+.sim-motor{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line,#c4ccd3)}
+.sim-motor small{display:block;font-size:12px;opacity:.85}
+.sim-motor .rotor{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;border:2.5px dashed #5b6875;font-weight:800}
+.sim-motor.gira{border-color:#2f9e44}.sim-motor.gira .rotor{border-color:#2f9e44;color:#2f9e44;animation:sim-giro 1s linear infinite}
+.sim-motor.gira .rotor.izq{animation-direction:reverse}
+.sim-motor.corto{border-color:#e03131;background:#fff5f5;color:#c92a2a}.sim-motor.corto .rotor{border-color:#e03131}
+@keyframes sim-giro{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.sim-motor.gira .rotor{animation:none}}
+.sim-porton{display:flex;align-items:center;gap:8px;font-size:12px;margin:4px 0 8px}
+.sim-porton .pista{flex:1;height:14px;border-radius:7px;background:#e9edf1;overflow:hidden}
+.sim-porton .hoja{height:100%;background:#4dabf7;transition:width .1s linear}
+.sim-log{margin:0;padding-left:18px;font-size:13px}.sim-log span{display:inline-block;min-width:44px;opacity:.65}
+.lbl-t{font-size:12px;font-weight:700;color:var(--mute);margin:8px 0 2px}
+.tabla-scroll{overflow-x:auto}
+.pl-ab-t{margin:10px 0 4px;font-size:13px}
+.pl-ab{align-items:end;margin-bottom:6px}.pl-ab .del{align-self:end;height:38px}

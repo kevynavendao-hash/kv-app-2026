@@ -2,6 +2,8 @@
 import * as T from './tableros.js';
 import { SECCIONES_MM2 } from './calc.js';
 import { caja } from './que-hacer.js';
+import { unilinealArbol } from './unilineal-arbol.js';
+import { exportarSvgPng } from './exportar-svg.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (x, d = 2) => (Number.isFinite(x) ? Number(x).toLocaleString('es-CL', { maximumFractionDigits: d }) : '–');
@@ -26,7 +28,8 @@ export function refsTableros({ st, save, ref }) {
         return `<button type="button" class="arbol-n${n.id === d.sel ? ' on' : ''}" data-nodo="${n.id}" style="--prof:${x.prof}">
           <span class="arbol-t"><b>${n.tipo === 'tablero' ? '▣' : '↳'} ${esc(n.nombre || 'Sin nombre')}</b><span class="badge ${x.ok ? 'ok' : 'bad'}">${fmt(x.total, 2)} %</span></span>
           <small>${n.tipo === 'tablero' ? 'Demanda' : 'Carga'} ${fmt(x.P, 2)} kW · ${fmt(x.I, 1)} A · ${n.fases === 'tri' ? '3F' : '1F'} · ${fmt(num(n.L), 0)} m de ${fmt(num(n.S), 1)} mm² ${n.material === 'al' ? 'Al' : 'Cu'} · tramo ${fmt(x.caida, 2)} %</small>
-          ${icc ? `<small>${icc}</small>` : ''}</button>`;
+          ${icc ? `<small>${icc}</small>` : ''}
+          ${x.prot ? `<small>Protección ${x.prot.In} A curva ${x.prot.curva}${x.prot.icu ? ` · ${fmt(x.prot.icu, 1)} kA` : ''}: ${x.prot.magneticoOk === false ? '<b class="bad-t">no dispara seguro</b>' : x.prot.magneticoOk ? 'dispara ✓' : ''}${x.prot.corteOk === false ? ' · <b class="bad-t">poder de corte bajo</b>' : ''}</small>` : ''}</button>`;
       };
       const campo = (k, label, val, extra = '') => `<label class="lbl">${label}<input data-campo="${k}" type="text" inputmode="decimal" value="${esc(String(val ?? '').replace('.', ','))}" ${extra}></label>`;
       const editor = sel ? `<div class="armador arbol-ed" style="--prof:${r.res[sel.id]?.prof ?? 0}">
@@ -36,6 +39,11 @@ export function refsTableros({ st, save, ref }) {
         <div class="g2">${campo('L', `Largo del ${sel.tipo === 'tablero' ? 'alimentador' : 'circuito'} (m)`, sel.L)}
           <label class="lbl">Sección (mm²)<select data-campo="S">${SECCIONES_MM2.map((s) => `<option value="${s}"${Number(sel.S) === s ? ' selected' : ''}>${fmt(s, 1)}</option>`).join('')}</select></label></div>
         <div class="seg">${[['cu', 'Cobre'], ['al', 'Aluminio']].map(([k, t]) => `<button type="button" data-material="${k}" class="${(sel.material || 'cu') === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+        <p class="lbl-t">Protección al inicio del ${sel.tipo === 'tablero' ? 'alimentador' : 'circuito'} (opcional)</p>
+        <div class="g3">${campo('In', 'In (A)', sel.In)}
+          <label class="lbl">Curva<select data-campo="curva">${['B', 'C', 'D', 'K'].map((c) => `<option${(sel.curva || 'C') === c ? ' selected' : ''}>${c}</option>`).join('')}</select></label>
+          ${campo('icu', 'Poder de corte (kA)', sel.icu)}</div>
+        <label class="lbl">Diferencial<select data-campo="dif">${[['', 'Sin diferencial'], ['30', '30 mA'], ['300', '300 mA']].map(([k, t]) => `<option value="${k}"${String(sel.dif ?? '') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
         ${sel.tipo === 'circuito' ? `<div class="g2">${campo('kW', 'Potencia (kW)', sel.kW)}${campo('fp', 'Factor de potencia', sel.fp)}</div>`
           : campo('fd', 'Factor de demanda del tablero (0 a 1)', sel.fd, 'placeholder="1"')}
         <div class="seg arm-bot">${sel.tipo === 'tablero' ? '<button type="button" data-agregar="circuito">＋ Circuito</button><button type="button" data-agregar="tablero">＋ Subtablero</button>' : ''}
@@ -55,6 +63,20 @@ export function refsTableros({ st, save, ref }) {
         <h4>Instalación</h4>
         <div class="arbol">${orden.map((n) => fila(n) + (n.id === d.sel ? editor : '')).join('') || '<p class="note">No hay tableros.</p>'}</div>
         ${d.nodos.length ? (sel ? '' : editor) : '<div class="actions"><button type="button" data-agregar-raiz>＋ Tablero general</button></div>'}
+        ${r.src ? `<h4>Cortocircuito por barra (IEC 60909)</h4>
+        <div class="tabla-scroll"><table class="grid memo-t"><tr><th>Punto</th><th>Ik máx kA</th><th>ip kA</th><th>Ik mín kA</th><th>Protección</th></tr>
+        ${orden.map((n) => { const x = r.res[n.id]; if (!x) return ''; const p = x.prot;
+    const est = !p ? '–' : `${p.In} A ${p.curva}: ${p.magneticoOk === false ? `❌ necesita ${fmt(p.disparo / 1000, 2)} kA` : '✅ dispara'}${p.corteOk === false ? ` · ❌ ${fmt(p.icu, 1)} kA < ${fmt(p.IkPadre, 2)} kA` : p.corteOk ? ' · ✅ corte' : ''}${!p.sobrecargaOk ? ' · ⚠️ In bajo la corriente' : ''}`;
+    return `<tr><td>${'·'.repeat(x.prof)} ${esc(n.nombre)}</td><td>${fmt(x.Ik, 2)}</td><td>${fmt(x.ip, 2)}</td><td>${fmt(x.IkMin, 3)}</td><td>${est}</td></tr>`; }).join('')}</table></div>
+        <p class="note">Ik máx: falla trifásica en la barra (monofásica si el tablero es monofásico), c = 1,05 y conductor a 20 °C. Úsala para el poder de corte de las protecciones de esa barra. ip = κ · √2 · Ik es la corriente de choque, para los esfuerzos en barras. Ik mín: falla fase-neutro al final del tramo, c = 0,95 y conductor caliente; tiene que hacer disparar el magnético de la protección (5 In en curva B, 10 In en C, 20 In en D).</p>
+        ${r.protMal.length ? caja({ que: 'hay protecciones que no cortan la falla máxima de su barra o que no disparan de forma instantánea con la falla mínima al final del tramo.', pasos: [...r.protMal.map((id) => { const n = d.nodos.find((x) => x.id === id); const p = r.res[id].prot; const m = [];
+      if (p.corteOk === false) m.push(`usa una protección de ${fmt(T.PODER.find((k) => k >= p.IkPadre) ?? 50, 1)} kA o más`);
+      if (p.magneticoOk === false) m.push(`sube la sección, acorta el tramo o usa curva ${p.curva === 'D' ? 'C' : 'B'} (necesita ${fmt(p.disparo / 1000, 2)} kA y llegan ${fmt(r.res[id].IkMin, 3)} kA)`);
+      return `<b>${esc(n.nombre)}</b>: ${m.join('; ')}.`; })], ref: 'RIC N°05 y RIC N°10, 5.2; IEC 60909-0.' }) : ''}` : ''}
+        <h4>Diagrama unilineal</h4>
+        <p class="note">Se arma solo con el árbol: cada cambio de sección, largo, protección o diferencial se ve aquí al instante.</p>
+        <div class="unifilar-wrap">${unilinealArbol(d, r)}</div>
+        <div class="actions"><button type="button" data-exportar-unilineal>🖼️ Guardar como imagen</button></div><p class="note" id="arbol-uni-msg"></p>
         <h4>Resumen</h4>
         <table class="kv">${peor ? `<tr><td>Punto más desfavorable</td><td>${esc(peor.nombre)}: ${fmt(r.peor.total, 2)} %</td></tr>` : ''}
           <tr><td>Límites (RIC N°03)</td><td>3 % hasta cada tablero · 5 % hasta el final de cada circuito</td></tr>
@@ -80,6 +102,7 @@ export function refsTableros({ st, save, ref }) {
       el.addEventListener('click', (e) => {
         const b = e.target.closest('button'); if (!b) return;
         if (b.dataset.nodo) { d.sel = b.dataset.nodo; return guardar(); }
+        if ('exportarUnilineal' in b.dataset) { exportarSvgPng(unilinealArbol(d, T.calcularArbol(d), { tinta: '#14202b', fondo: '#ffffff', escala: 1 }), 'unilineal-tableros.png', 'Diagrama unilineal', el.querySelector('#arbol-uni-msg')); return; }
         if (b.dataset.fuenteModo) { d.fuente.modo = b.dataset.fuenteModo; return guardar(); }
         if (b.dataset.fuenteTri) { d.fuente.tri = b.dataset.fuenteTri === '1'; if (!d.fuente.tri) { d.fuente.U = 220; d.nodos.forEach((n) => { n.fases = 'mono'; }); } else if (Number(d.fuente.U) === 220) d.fuente.U = 380; return guardar(); }
         if (b.dataset.fases && sel()) { sel().fases = d.fuente.tri === false ? 'mono' : b.dataset.fases; return guardar(); }
@@ -103,8 +126,10 @@ export function refsTableros({ st, save, ref }) {
       });
       el.addEventListener('change', (e) => {
         const t = e.target;
-        if (t.dataset.fuente) { d.fuente[t.dataset.fuente] = num(t.value) ?? t.value; return guardar(); }
-        if (t.dataset.campo && sel()) { const k = t.dataset.campo; sel()[k] = k === 'nombre' ? t.value : num(t.value); return guardar(); }
+        if (t.dataset.fuente) { const val = num(t.value) ?? t.value; if (d.fuente[t.dataset.fuente] === val) return; d.fuente[t.dataset.fuente] = val; return guardar(); }
+        if (t.dataset.campo && sel()) { const k = t.dataset.campo; const val = k === 'nombre' || k === 'curva' ? t.value : num(t.value);
+          if (sel()[k] === val) return; // el blur del campo al redibujar dispara otro change con el mismo valor
+          sel()[k] = val; return guardar(); }
       });
     },
   }];
