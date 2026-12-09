@@ -35,6 +35,7 @@ import { calcsRespaldo } from './calcs-respaldo.js';
 import { calcsCalidad } from './calcs-calidad.js';
 import { calcsCctv } from './calcs-cctv.js';
 import { calcsElectrodos } from './calcs-electrodos.js';
+import { calcsBandejas } from './calcs-bandejas.js';
 import { calcsAutomatizacion, refsAutomatizacion } from './automatizacion-ui.js';
 import { calcsFundamentos, refsFundamentos } from './fundamentos-ui.js';
 import { refsTableros } from './tableros-ui.js';
@@ -1350,6 +1351,7 @@ const CALCS = [
   ...calcsCalidad({ fmt, ok, ref }),
   ...calcsCctv({ fmt, ok, ref }),
   ...calcsElectrodos({ fmt, ok, ref }),
+  ...calcsBandejas({ fmt, ok, ref }),
   ...calcsAutomatizacion({ fmt, ok, ref }),
   ...calcsFundamentos({ fmt, ok, ref }),
   ...calcsSeguridad({ fmt, ok, ref }),
@@ -1530,7 +1532,7 @@ const SECCIONES_INICIO = [
   { id: 'proyectar', titulo: '🏗️ Proyectar', ids: ['instalacion', 'instalacion-fv', 'arbol-tableros', 'memoria'] },
   { id: 'calculadoras', titulo: '🧮 Calculadoras', grupos: [
     { titulo: 'Básicos', ids: ['basicos', 'ohm'] },
-    { titulo: 'Conductores y ductos', ids: ['demanda', 'conductor', 'cableprot', 'caida', 'ducto'] },
+    { titulo: 'Conductores y ductos', ids: ['demanda', 'conductor', 'cableprot', 'caida', 'ducto', 'bandeja'] },
     { titulo: 'Protecciones', ids: ['proteccion', 'cortocircuito', 'selectividad', 'tt', 'dps', 'aislamiento'] },
     { titulo: 'Tableros, calidad y eficiencia', ids: ['balance-fases', 'armonicos', 'compensacion', 'ric14'] },
     { titulo: 'Puesta a tierra · RIC N°06', ids: ['tierra', 'electrodos', 'sev', 'paso-contacto'] },
