@@ -558,3 +558,4 @@ body.sin-scroll{overflow:hidden}
 .tabla-scroll{overflow-x:auto}
 .pl-ab-t{margin:10px 0 4px;font-size:13px}
 .pl-ab{align-items:end;margin-bottom:6px}.pl-ab .del{align-self:end;height:38px}
+.field small.origen{color:var(--pri)}

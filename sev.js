@@ -338,6 +338,34 @@ export const RANGOS_HIDRO = [
 ];
 export const rangoHidro = (rho) => RANGOS_HIDRO.find((r) => rho >= r.min && rho < r.max) || RANGOS_HIDRO[RANGOS_HIDRO.length - 1];
 
+// ---------- Estado de la pantalla SEV ----------
+// Convierte las filas escritas (texto) en datos { L, l, rho, R }, ordenados por L
+const numF = (x) => { if (x == null || x === '') return null; const t = String(x).trim().replace(/\s/g, ''); if (t === '∞' || /^inf/i.test(t)) return Infinity; const v = parseFloat(t.replace(',', '.')); return Number.isFinite(v) ? v : null; };
+export function leerFilasSEV(st) {
+  return (st?.filas || []).map((f) => {
+    const v = numF(f.v);
+    if (st.arreglo === 'wenner') {
+      const a = numF(f.L); if (!(a > 0) || !(v > 0)) return null;
+      const g = geometriaWenner(a);
+      return { ...g, a, R: st.entrada === 'R' ? v : null, rho: st.entrada === 'R' ? factorK(g) * v : v };
+    }
+    const L = numF(f.L); const l = numF(f.l);
+    if (!(L > 0) || !(v > 0)) return null;
+    if (st.entrada === 'R') { if (!(l > 0 && l < L)) return null; return { L, l, R: v, rho: factorK({ L, l }) * v }; }
+    return { L, l: l > 0 && l < L ? l : 0, rho: v };
+  }).filter(Boolean).sort((a, b) => a.L - b.L);
+}
+// Capas que el usuario dejó elegidas en el SEV: su modelo a mano o el ajuste automático con el número de capas elegido.
+// cmp: comparación ya calculada (opcional, para no repetir la inversión).
+export function capasElegidas(st, cmp = null) {
+  if (!st) return null;
+  if (st.manual?.length) return st.manual;
+  const datos = leerFilasSEV(st);
+  if (datos.length < 4) return null;
+  const lista = cmp || compararCapas(datos, 5);
+  return lista.find((r) => r.n === Number(st.n))?.capas || null;
+}
+
 // ---------- Resistividad equivalente para la malla ----------
 // Usa Burgsdorf-Yakobs (el mismo cálculo de la memoria). capas: [{ rho, h }] con la última sin h.
 export function rhoEquivalente({ A, B, S, he, capas }) {

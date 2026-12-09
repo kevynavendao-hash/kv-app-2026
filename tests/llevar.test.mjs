@@ -63,3 +63,45 @@ test('informe de diagnóstico: síntomas y pasos marcados en la guía', () => {
   assert.equal(F.diagnosticoVacio(d), false);
   assert.equal(F.tensionParaInforme({ V0: '220' }), null);
 });
+
+test('paso y contacto desde el SEV: ρ equivalente con las medidas de la malla del SEV y capa 1 para Cs', async () => {
+  const { rhoEquivalente } = await import('../sev.js');
+  const capas = [{ rho: 300, h: 2 }, { rho: 60, h: 10 }, { rho: 1200 }];
+  const state = { sev: { manual: capas, malla: { A: '20', B: '20', he: '0.6' } } };
+  const r = LL.pasoContactoDesdeSEV(state, {});
+  const eq = rhoEquivalente({ A: 20, B: 20, he: 0.6, capas }).rhoEq;
+  assert.equal(r.valores.Lx, '20'); assert.equal(r.valores.h, '0,6');
+  assert.ok(Math.abs(Number(r.valores.rho.replace(',', '.')) - eq) / eq < 0.01);
+  assert.equal(r.valores.rhoSuelo, '300');
+  assert.match(r.origen.rho, /Burgsdorf-Yakobs/);
+  // Con otras medidas escritas en la calculadora se usan esas
+  const r2 = LL.pasoContactoDesdeSEV(state, { Lx: '40', Ly: '30', h: '0,8' });
+  const eq2 = rhoEquivalente({ A: 40, B: 30, he: 0.8, capas }).rhoEq;
+  assert.equal(r2.valores.Lx, undefined);
+  assert.ok(Math.abs(Number(r2.valores.rho.replace(',', '.')) - eq2) / eq2 < 0.01);
+  // Recalcular al cambiar las medidas
+  const rr = LL.rhoParaMalla(r.capas, { Lx: '40', Ly: '30', h: '0,8' });
+  assert.equal(rr.rho, r2.valores.rho);
+  // Sin medidas pide escribirlas
+  const r3 = LL.pasoContactoDesdeSEV({ sev: { manual: capas, malla: { A: '', B: '', he: '0.6' } } }, {});
+  assert.equal(r3.valores.rho, ''); assert.match(r3.avisos[0], /largo/);
+  // Sin sondeo
+  assert.ok(LL.pasoContactoDesdeSEV({}, {}).error);
+});
+
+test('paso y contacto desde el SEV trae la malla de la memoria y la malla vuelve a la memoria', () => {
+  const m = memoriaVacia();
+  Object.assign(m.tierra, { electrodo: 'malla', A: '30', B: '20', he: '0.8', ret: '5', Sc: '67.4', nB: '4', Lr: '3', If: '2', t: '0.3', rhoS: '3000', hs: '0.15', subestacion: true });
+  const capas = [{ rho: 150, h: 3 }, { rho: 40 }];
+  const r = LL.pasoContactoDesdeSEV({ sev: { manual: capas, malla: { A: '10', B: '10', he: '1' } }, memoria: m }, { Lx: '99' });
+  assert.equal(r.valores.Lx, '30'); assert.equal(r.valores.Ly, '20'); assert.equal(r.valores.D, '5');
+  assert.equal(r.valores.nB, '4'); assert.equal(r.valores.IG, '2000'); assert.equal(r.valores.ts, '0,3');
+  assert.equal(r.valores.S, '67,4'); assert.equal(r.valores.rhoS, '3000'); assert.equal(r.valores.hs, '0,15');
+  assert.ok(r.mallaMemo);
+  // De vuelta: otra malla escrita en la calculadora reemplaza la de la memoria, con las capas del SEV
+  const state = { memoria: memoriaVacia() };
+  LL.mallaAMemoria(state, { Lx: 25, Ly: 15, h: 0.6, D: 3, S: 53.5, nB: 0, ts: 0.5, IG: 1500, capa: 'si', rhoS: 3000, hs: 0.1, rho: 100 }, r.capas);
+  const t = state.memoria.tierra;
+  assert.equal(t.A, '25'); assert.equal(t.ret, '3'); assert.equal(t.If, '1.5'); assert.equal(t.subestacion, true);
+  assert.deepEqual(t.capas.map((c) => [c.E, c.rho]), [['3', '150'], ['', '40']]);
+});

@@ -15,10 +15,12 @@ export function cs({ rho, rhoS, hs }) {
 }
 
 // Tensiones tolerables. Sin capa superficial (rhoS vacío): Cs = 1 y ρs = ρ.
-export function tolerables({ rho, rhoS, hs, ts, peso = 50 }) {
+// rhoCs: resistividad del suelo justo bajo la capa superficial (capa 1 del SEV), que es la que pide Cs
+// (IEEE 80, ec. 27); en blanco se usa ρ.
+export function tolerables({ rho, rhoS, hs, ts, peso = 50, rhoCs = null }) {
   if (!(rho > 0) || !(ts > 0)) return null;
   const conCapa = rhoS > 0 && hs > 0;
-  const Cs = conCapa ? cs({ rho, rhoS, hs }) : 1;
+  const Cs = conCapa ? cs({ rho: rhoCs > 0 ? rhoCs : rho, rhoS, hs }) : 1;
   const rs = conCapa ? rhoS : rho;
   const k = K_PESO[peso] ?? K_PESO[50];
   return { Cs, rhoS: rs, k, Vpaso: ((1000 + 6 * Cs * rs) * k) / Math.sqrt(ts), Vcontacto: ((1000 + 1.5 * Cs * rs) * k) / Math.sqrt(ts) };
@@ -66,8 +68,8 @@ export function tensionesMalla({ rho, Lx, Ly, D, h, d, nBarras = 0, Lr = 0, peri
 }
 
 // Verificación completa. Rg: resistencia de la malla (Ω), si se conoce; si no, se calcula por Sverak.
-export function pasoContacto({ rho, rhoS, hs, ts, peso = 50, Lx, Ly, D, h, S, nBarras = 0, Lr = 0, perimetro = true, IG, Rg }) {
-  const tol = tolerables({ rho, rhoS, hs, ts, peso });
+export function pasoContacto({ rho, rhoS, hs, ts, peso = 50, rhoCs = null, Lx, Ly, D, h, S, nBarras = 0, Lr = 0, perimetro = true, IG, Rg }) {
+  const tol = tolerables({ rho, rhoS, hs, ts, peso, rhoCs });
   const d = S > 0 ? diametro(S) : null;
   const m = tol && d ? tensionesMalla({ rho, Lx, Ly, D, h, d, nBarras, Lr, perimetro, IG }) : null;
   if (!tol || !m) return null;

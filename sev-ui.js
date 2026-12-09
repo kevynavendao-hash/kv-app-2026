@@ -36,20 +36,7 @@ function ejemploMemoria() {
 }
 
 // Convierte las filas escritas en datos { L, l, rho, R }
-export function leerFilas(st) {
-  return st.filas.map((f) => {
-    const v = num(f.v);
-    if (st.arreglo === 'wenner') {
-      const a = num(f.L); if (!(a > 0) || !(v > 0)) return null;
-      const g = S.geometriaWenner(a);
-      return { ...g, a, R: st.entrada === 'R' ? v : null, rho: st.entrada === 'R' ? S.factorK(g) * v : v };
-    }
-    const L = num(f.L); const l = num(f.l);
-    if (!(L > 0) || !(v > 0)) return null;
-    if (st.entrada === 'R') { if (!(l > 0 && l < L)) return null; return { L, l, R: v, rho: S.factorK({ L, l }) * v }; }
-    return { L, l: l > 0 && l < L ? l : 0, rho: v };
-  }).filter(Boolean).sort((a, b) => a.L - b.L);
-}
+export const leerFilas = (st) => S.leerFilasSEV(st);
 
 // Pega datos desde una planilla: una lectura por línea, columnas separadas por espacio, tabulación o punto y coma
 export function pegarDatos(txt, arreglo) {

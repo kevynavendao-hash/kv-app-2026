@@ -6,6 +6,8 @@ import { PROTECCIONES } from './data.js';
 import { caja } from './que-hacer.js';
 import * as PC from './paso-contacto.js';
 import { montarVistaMalla, geometriaMalla } from './malla-vista.js';
+import { schwarz, largoMalla } from './memoria.js';
+import * as LL from './llevar.js';
 
 const TIPOS = [['mcb', 'Automático modular (IEC 60898)'], ['mccb', 'Caja moldeada termomagnética'], ['lsi', 'Interruptor con relé electrónico (LSI)']];
 const NOMBRE_TIPO = { mcb: 'automático', mccb: 'caja moldeada', lsi: 'relé electrónico' };
@@ -135,10 +137,11 @@ export function calcsProtecciones({ fmt, ok, ref }) {
       id: 'paso-contacto', icon: '🚶', titulo: 'Tensiones de paso y contacto', sub: 'RIC N°06 anexo 6.1 · IEEE 80',
       nota: 'En toda instalación con transformador de media tensión la malla debe asegurar que las tensiones de paso y de contacto no pasen las tolerables (RIC N°06, anexo 6.1). Se calculan con IEEE Std 80-2013.',
       fields: [
-        { id: 'rho', label: 'Resistividad del terreno ρ (Ω·m)', hint: 'La equivalente para la malla: sácala de Sondeo eléctrico vertical (SEV) o de la memoria de cálculo.' },
+        { id: 'rho', label: 'Resistividad del terreno ρ (Ω·m)', hint: 'La equivalente para la malla. Con 🪨 Traer del SEV se calcula sola con las capas del sondeo y las medidas de la malla.' },
         { id: 'capa', label: 'Capa superficial sobre la malla', type: 'seg', options: [['si', 'Gravilla o asfalto'], ['no', 'Sin capa']], def: 'si' },
         { id: 'rhoS', label: 'Resistividad de la capa ρs (Ω·m)', def: '3000', hint: 'Gravilla chancada húmeda: 3.000 a 5.000 Ω·m. Asfalto: sobre 10.000 Ω·m.', show: (v) => v.capa !== 'no' },
         { id: 'hs', label: 'Espesor de la capa hs (m)', def: '0,1', show: (v) => v.capa !== 'no' },
+        { id: 'rhoSuelo', label: 'ρ del suelo bajo la capa (Ω·m), opcional', hint: 'La capa 1 del SEV, la que queda justo bajo la gravilla: es la que pide Cs (IEEE 80, ec. 27). En blanco se usa ρ.', show: (v) => v.capa !== 'no' },
         { id: 'ts', label: 'Duración de la falla ts (s)', def: '0,5', hint: 'Tiempo de la protección de respaldo de media tensión (RIC N°06, anexo 6.1).' },
         { id: 'peso', label: 'Cuerpo de', type: 'seg', options: [['50', '50 kg (más exigente)'], ['70', '70 kg']], def: '50' },
         { id: 'IG', label: 'Corriente máxima por la malla IG (A)', hint: 'La falla fase-tierra en media tensión que informa la distribuidora. Si no conoces el factor de división, usa la corriente completa: queda del lado seguro.' },
@@ -150,13 +153,51 @@ export function calcsProtecciones({ fmt, ok, ref }) {
         { id: 'nB', label: 'Barras verticales (cantidad)', def: '0' },
         { id: 'Lr', label: 'Largo de cada barra (m)', def: '3', show: (v) => v.nB > 0 },
         { id: 'perim', label: 'Ubicación de las barras', type: 'seg', options: [['si', 'En el perímetro o esquinas'], ['no', 'Repartidas dentro']], def: 'si', show: (v) => v.nB > 0 },
-        { id: 'Rg', label: 'Resistencia de la malla Rg (Ω), opcional', hint: 'La de la memoria (Schwarz). En blanco se calcula por Sverak (IEEE 80).' },
+        { id: 'Rg', label: 'Resistencia de la malla Rg (Ω), opcional', hint: 'Si ya la tienes de otro cálculo o medida. En blanco se calcula por Schwarz, igual que en la memoria.' },
       ],
-      ejemplo: { rho: '400', capa: 'si', rhoS: '2500', hs: '0,102', ts: '0,5', peso: '70', IG: '1908', Lx: '70', Ly: '70', D: '7', h: '0,5', S: '78,5', nB: '0', Rg: '' },
+      ejemplo: { rho: '400', capa: 'si', rhoS: '2500', hs: '0,102', rhoSuelo: '', ts: '0,5', peso: '70', IG: '1908', Lx: '70', Ly: '70', D: '7', h: '0,5', S: '78,5', nB: '0', Rg: '', _origen: {}, _sev: null, _traer: null },
       ejemploTxt: 'Ejemplo B.1 de IEEE 80: malla de 70 × 70 m con retícula de 7 m, 400 Ω·m, gravilla de 2.500 Ω·m y 1.908 A.',
+      // Traer del SEV: ρ equivalente de las capas para esta malla, la capa 1 para Cs y, si la memoria tiene malla, sus datos
+      arriba(raw) {
+        const tr = raw._traer;
+        const msg = tr?.error ? `<p class="warn-s">⚠️ ${tr.error} <a href="#/sev">Abrir SEV</a></p>`
+          : tr?.ok ? `<p class="note">✓ ${tr.ok}${(tr.avisos || []).map((x) => `<br>⚠️ ${x}`).join('')} Los datos traídos llevan ↳ y puedes cambiarlos.</p>` : '';
+        return `<div class="actions"><button type="button" class="ghost" data-accion="sev">🪨 Traer del SEV</button></div>${msg}`;
+      },
+      alEditar(name, raw) {
+        if (!['Lx', 'Ly', 'h'].includes(name) || !raw._sev?.capas?.length) return false;
+        if (!raw._origen?.rho && !raw._sev.pendiente) return false; // la ρ ya se escribió a mano
+        const r = LL.rhoParaMalla(raw._sev.capas, raw, raw._sev.fuente);
+        raw._origen ??= {};
+        if (r?.rho) { raw.rho = r.rho; raw._origen.rho = r.origen; raw._sev.pendiente = false; } else { raw.rho = ''; delete raw._origen.rho; raw._sev.pendiente = true; }
+        return true;
+      },
+      accion(que, { state, raw, v, boton, save, rerender }) {
+        if (que === 'sev') {
+          const r = LL.pasoContactoDesdeSEV(state, raw);
+          if (r.error) raw._traer = { error: r.error };
+          else {
+            Object.assign(raw, r.valores);
+            raw._origen = r.origen; raw._ej = false;
+            raw._sev = { capas: r.capas, fuente: r.fuente, pendiente: !r.valores.rho };
+            const n = r.capas.length;
+            raw._traer = { ok: `Se trajeron ${n} capa${n > 1 ? 's' : ''} ${r.fuente}${r.mallaMemo ? ' y la malla de la memoria de cálculo' : ''}.`, avisos: r.avisos };
+          }
+          save(); rerender(); return;
+        }
+        if (que === 'memoria') {
+          if (boton.dataset.conf !== '1') { boton.dataset.conf = '1'; boton.textContent = 'Toca otra vez: reemplaza la malla de la memoria de cálculo'; return; }
+          LL.mallaAMemoria(state, v, raw._origen?.rho && raw._sev?.capas?.length ? raw._sev.capas : null);
+          save();
+          location.hash = '#/memoria';
+        }
+      },
       calc(v) {
         const conCapa = v.capa !== 'no';
-        const p = { rho: v.rho, rhoS: conCapa ? v.rhoS : null, hs: conCapa ? v.hs : null, ts: v.ts, peso: Number(v.peso) || 50, Lx: v.Lx, Ly: v.Ly, D: v.D, h: v.h, S: v.S, nBarras: v.nB || 0, Lr: v.Lr || 0, perimetro: v.perim !== 'no', IG: v.IG, Rg: v.Rg };
+        // Resistencia por Schwarz (el método de la memoria); Sverak queda para comparar
+        const Lsch = largoMalla({ A: v.Lx, B: v.Ly, s: v.D });
+        const sch = v.rho > 0 && v.S > 0 && v.h > 0 && Lsch > 0 ? schwarz({ rho: v.rho, A: v.Lx, B: v.Ly, he: v.h, Sc: v.S, L: Lsch, nB: Math.round(v.nB || 0), Lr: v.nB > 0 ? (v.Lr || 3) : 0 }) : null;
+        const p = { rho: v.rho, rhoS: conCapa ? v.rhoS : null, hs: conCapa ? v.hs : null, rhoCs: conCapa && v.rhoSuelo > 0 ? v.rhoSuelo : null, ts: v.ts, peso: Number(v.peso) || 50, Lx: v.Lx, Ly: v.Ly, D: v.D, h: v.h, S: v.S, nBarras: v.nB || 0, Lr: v.Lr || 0, perimetro: v.perim !== 'no', IG: v.IG, Rg: v.Rg > 0 ? v.Rg : sch?.R };
         const r = PC.pasoContacto(p);
         if (!r) return null;
         const t = r.tol; const m = r.malla;
@@ -180,7 +221,7 @@ export function calcsProtecciones({ fmt, ok, ref }) {
           <div class="mv-host"></div>
           <h4>Tolerables (cuerpo de ${v.peso || 50} kg)</h4>
           <table class="kv">
-            ${fila('Cs = 1 − 0,09 · (1 − ρ / ρs) / (2 · hs + 0,09)', fmt(t.Cs, 3))}
+            ${fila(`Cs = 1 − 0,09 · (1 − ${p.rhoCs ? 'ρ1' : 'ρ'} / ρs) / (2 · hs + 0,09)${p.rhoCs ? `, ρ1 = ${fmt(p.rhoCs, 0)} Ω·m` : ''}`, fmt(t.Cs, 3))}
             ${fila(`Contacto = (1000 + 1,5 · Cs · ρs) · ${fmt(t.k, 3)} / √ts`, `${fmt(t.Vcontacto, 0)} V`)}
             ${fila(`Paso = (1000 + 6 · Cs · ρs) · ${fmt(t.k, 3)} / √ts`, `${fmt(t.Vpaso, 0)} V`)}
           </table>
@@ -193,12 +234,15 @@ export function calcsProtecciones({ fmt, ok, ref }) {
             ${fila('Em = ρ · Km · Ki · IG / LM', `${fmt(m.Em, 0)} V ${ok(r.cumpleContacto)}`)}
             ${fila('Ks (paso)', fmt(m.Ks, 3))}
             ${fila('Es = ρ · Ks · Ki · IG / LS', `${fmt(m.Es, 0)} V ${ok(r.cumplePaso)}`)}
-            ${fila(`Rg${r.RgSverak ? ' (Sverak)' : ''}`, `${fmt(r.Rg, 2)} Ω`)}
+            ${fila(`Rg${v.Rg > 0 ? ' (escrita)' : sch ? ' (Schwarz)' : ' (Sverak)'}`, `${fmt(r.Rg, 2)} Ω ${ok(r.Rg <= 5)}`)}
+            ${!(v.Rg > 0) && sch ? fila('Rg por Sverak (IEEE 80, para comparar)', `${fmt(PC.sverak({ rho: v.rho, LT: m.LT, A: m.A, h: v.h }), 2)} Ω`) : ''}
             ${fila('Elevación de potencial GPR = IG · Rg', `${fmt(r.GPR, 0)} V`)}
           </table>
+          <p class="note">Con transformador propio la malla debe quedar en 5 Ω o menos (RIC N°06, 6.7.3).${r.Rg > 5 ? ' <b>No cumple</b>: agranda la malla, agrega barras o mejora el terreno.' : ''}</p>
           ${r.gprBajo ? '<p class="note">El GPR no pasa la tensión de contacto tolerable: la malla cumple sin más análisis (IEEE 80, figura 33).</p>' : ''}
           ${m.avisos.map((x) => `<p class="warn-s">⚠️ ${x}</p>`).join('')}
           ${qh}
+          <div class="actions"><button type="button" class="ghost" data-accion="memoria">📤 Llevar esta malla a la memoria de cálculo</button></div>
           <p class="note">Las fórmulas son las de IEEE Std 80-2013 para mallas rectangulares en terreno uniforme. Con capas muy distintas usa la ρ equivalente y, para el proyecto final, un programa de cálculo de mallas.</p>
           ${ref('RIC N°06, puntos 5.2 y 5.4 y anexo 6.1 (criterio de tensión de paso y contacto tolerables según IEEE Std 80). RIC N°13, 14.1.4 a 14.1.7.')}`;
       },

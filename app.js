@@ -1659,7 +1659,8 @@ function fieldHTML(f, v, calc) {
   } else {
     input = `<input name="${f.id}" inputmode="decimal" value="${val}" autocomplete="off">`;
   }
-  return `<label class="field"><span>${f.label}</span>${input}${f.hint ? `<small>${f.hint}</small>` : ''}</label>`;
+  const origen = v._origen?.[f.id] ? `<small class="origen">↳ ${escH(v._origen[f.id])}</small>` : '';
+  return `<label class="field"><span>${f.label}</span>${input}${origen}${f.hint ? `<small>${f.hint}</small>` : ''}</label>`;
 }
 
 function values(calc) {
@@ -1692,6 +1693,7 @@ function view(calc) {
   const raw = state[calc.id];
   app.innerHTML = `<form class="calc" autocomplete="off">
       ${calc.nota ? `<p class="note">${calc.nota}</p>` : ''}
+      ${calc.arriba ? calc.arriba(raw, state) : ''}
       ${calc.fields.map((f) => fieldHTML(f, raw, calc)).join('')}
       <div class="actions">${botonEjemplo('1', 'Cargar ejemplo', !!raw._ej, 'id="ej"', true, 'Ejemplo cargado')}<button type="button" id="clr" class="ghost">Limpiar</button></div>
     </form>
@@ -1706,8 +1708,12 @@ function view(calc) {
     raw._ej = false; marcarEjemplo(form, null);
     // Si se cambia un dato que vino de un modelo, ya no es ese modelo: pasa a "escribir a mano"
     const f = calc.fields.find((x) => x.id === name);
-    if (f?.de && raw[f.de]) {
-      raw[f.de] = '';
+    // Un dato que vino de otra pantalla (↳ origen) pasa a ser escrito a mano; la calculadora puede recalcular otros
+    const habiaOrigen = !!raw._origen?.[name];
+    if (habiaOrigen) delete raw._origen[name];
+    const otros = calc.alEditar?.(name, raw);
+    if ((f?.de && raw[f.de]) || habiaOrigen || otros) {
+      if (f?.de) raw[f.de] = '';
       const pos = e.target.selectionStart;
       rerender(calc);
       const el = $(`[name="${name}"]`, app);
@@ -1724,7 +1730,16 @@ function view(calc) {
     if (f?.modelo && e.target.value) MF.aplicarModelo(state, f.modelo, e.target.value, raw, { campos: calc.fields.map((x) => x.id), mapa: f.mapa });
     rerender(calc);
   });
+  // Botones propios de la calculadora (traer datos de otra pantalla, llevarlos a la memoria…)
+  const alAccion = (e) => {
+    const a = e.target.closest('button[data-accion]');
+    if (!a || !calc.accion) return false;
+    calc.accion(a.dataset.accion, { state, raw, v: values(calc), boton: a, save, rerender: () => rerender(calc) });
+    return true;
+  };
+  $('#res').addEventListener('click', alAccion);
   form.addEventListener('click', (e) => {
+    if (alAccion(e)) return;
     const b = e.target.closest('button[data-id]');
     if (b) {
       raw[b.dataset.id] = b.dataset.val; raw._ej = false;
