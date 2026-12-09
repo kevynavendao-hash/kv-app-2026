@@ -56,8 +56,9 @@ export function diagramaUnilineal(r, p = {}, opciones = {}) {
     return { g, xs, xc: (xs[0] + xs[xs.length - 1]) / 2 };
   });
   const xRes = x - GAP + COL * 0.6; // posición de reserva
+  const xBan = r.banco ? xRes + COL : null; // banco de condensadores, a la derecha de la reserva
   const xMain = Math.max(x0 + 30, Math.min(gx[0]?.xc ?? x0, x0 + 60));
-  let W = Math.max(xRes + 70, xMain + 260);
+  let W = Math.max((xBan ?? xRes) + 70, xMain + 260);
   const tabR = W - M;
 
   // Alturas
@@ -141,7 +142,7 @@ export function diagramaUnilineal(r, p = {}, opciones = {}) {
   L.push(punto(xMain, yNeu)); L.push(punto(xTP + 10, yNeu));
   L.push(txt(xMain + 16, yNeu + 11, 'Neutralización TN-S: puente N–T.P. (RIC N°05, 6.4.3)', 'font-size="7" font-weight="700"'));
   // Barra de distribución
-  const xb1 = Math.min(xMain, gx[0]?.xc ?? xMain) - 6; const xb2 = Math.max(xMain, gx[gx.length - 1]?.xc ?? xMain, xRes) + 6;
+  const xb1 = Math.min(xMain, gx[0]?.xc ?? xMain) - 6; const xb2 = Math.max(xMain, gx[gx.length - 1]?.xc ?? xMain, xBan ?? xRes) + 6;
   L.push(`<line x1="${xb1}" y1="${yBarra}" x2="${xb2}" y2="${yBarra}" stroke-width="3.5"/>`);
   L.push(punto(xMain, yBarra));
 
@@ -177,11 +178,30 @@ export function diagramaUnilineal(r, p = {}, opciones = {}) {
     });
   });
   // Conductor de protección desde la barra T.P. a cada circuito
-  const xUlt = pos.size ? Math.max(...pos.values()) : xTP;
+  const xUlt = xBan ?? (pos.size ? Math.max(...pos.values()) : xTP);
   L.push(`<polyline points="${xTP},${yBarra - 22} ${xTP},${yTP} ${xUlt},${yTP}" fill="none" stroke-dasharray="10 3 2 3"/>`);
   // Reserva
   L.push(`<g opacity=".55" stroke-dasharray="3 2"><line x1="${xRes}" y1="${yBarra}" x2="${xRes}" y2="${yAut}"/>${automatico(xRes, yAut)}</g>`);
   L.push(txt(xRes, yAut + 38, 'Reserva', 'font-size="7.5" text-anchor="middle" opacity=".7"'));
+  // Banco de condensadores: automático tripolar propio (sin diferencial), cable al 135 % y condensador (RIC N°07, 6.2)
+  if (xBan) {
+    const b = r.banco;
+    L.push(punto(xBan, yBarra));
+    L.push(`<line x1="${xBan}" y1="${yBarra}" x2="${xBan}" y2="${yAut}"/>`);
+    L.push(automatico(xBan, yAut));
+    L.push(txt(xBan + 14, yAut + 10, `3×${b.prot ?? '…'} A`, 'font-size="8" font-weight="700"'));
+    L.push(txt(xBan + 14, yAut + 20, `curva ${b.curva}`, 'font-size="7.5"'));
+    const yc = yCirc - 8;
+    L.push(`<line x1="${xBan}" y1="${yAut + 26}" x2="${xBan}" y2="${yc}"/>`);
+    L.push(punto(xBan, yTP));
+    L.push(marcas(xBan, yTabFin + 8, 3));
+    L.push(`<line x1="${xBan - 12}" y1="${yc}" x2="${xBan + 12}" y2="${yc}" stroke-width="2.4"/>`);
+    L.push(`<line x1="${xBan - 12}" y1="${yc + 7}" x2="${xBan + 12}" y2="${yc + 7}" stroke-width="2.4"/>`);
+    L.push(`<line x1="${xBan}" y1="${yc + 7}" x2="${xBan}" y2="${yc + 13}"/>`);
+    L.push(txt(xBan, yCirc + 24, 'Banco condensad.', 'font-size="8.5" font-weight="700" text-anchor="middle"'));
+    L.push(txt(xBan, yCirc + 36, `${n1(b.kvar, 1)} kvar · ${n1(b.In, 1)} A`, 'font-size="8" text-anchor="middle"'));
+    L.push(txt(xBan, yCirc + 47, b.S ? `3×${mm(b.S)} + T (≥ 135 %)` : 'sección …', 'font-size="7.5" text-anchor="middle"'));
+  }
 
   L.push(txt(M, H - 19, 'DIAGRAMA REFERENCIAL generado por Calculadoras RIC: puede tener errores, el instalador debe comprobarlo siempre.', 'font-size="7.5" font-weight="700"'));
   L.push(txt(M, H - 8, 'Completar kA, marcas, tipo de diferencial y valores medidos (RIC N°18, 6.3.15).', 'font-size="7" opacity=".75"'));

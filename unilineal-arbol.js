@@ -99,10 +99,25 @@ export function unilinealArbol(d, r, opciones = {}) {
         L.push(automatico(s.xc, yy));
         L.push(txt(s.xc + 13, yy + 10, `${fasesTxt(h)}×${h.In ?? '…'} A`, 'font-size="7.5" font-weight="700"'));
         L.push(txt(s.xc + 13, yy + 19, curvaTxt(h.curva), 'font-size="7"'));
+        if (h.banco) {
+          // Banco de condensadores (RIC N°07, cap. 6): condensador en vez del número de circuito
+          const b = h.banco; const yc = yFin + 24;
+          L.push(`<line x1="${s.xc}" y1="${yy + 26}" x2="${s.xc}" y2="${yc}"/>`);
+          L.push(marcas(s.xc, yFin + 4, 3));
+          L.push(`<line x1="${s.xc - 11}" y1="${yc}" x2="${s.xc + 11}" y2="${yc}" stroke-width="2.2"/>`);
+          L.push(`<line x1="${s.xc - 11}" y1="${yc + 7}" x2="${s.xc + 11}" y2="${yc + 7}" stroke-width="2.2"/>`);
+          L.push(`<line x1="${s.xc}" y1="${yc + 7}" x2="${s.xc}" y2="${yc + 14}"/>`);
+          if (b.pasos) L.push(txt(s.xc + 14, yc + 6, `${b.pasos.length} esc.`, 'font-size="6.5"'));
+          L.push(txt(s.xc, yFin + 52, 'Banco condensad.', 'font-size="7.5" font-weight="700" text-anchor="middle"'));
+          L.push(txt(s.xc, yFin + 62, `${n1(b.kvar, 1)} kvar${b.pasos ? ' automático' : ' fijo'}`, 'font-size="7" text-anchor="middle"'));
+          L.push(txt(s.xc, yFin + 71, h.S > 0 ? `3×${mm(h.S)} + T` : 'sección por definir', 'font-size="7" text-anchor="middle"'));
+          H = Math.max(H, yFin + H_ROT + 26);
+          continue;
+        }
         L.push(`<line x1="${s.xc}" y1="${yy + 26}" x2="${s.xc}" y2="${yFin + 18}"/>`);
         L.push(marcas(s.xc, yFin + 4, nCond(h)));
         L.push(`<circle cx="${s.xc}" cy="${yFin + 29}" r="11" fill="none"/>`);
-        L.push(txt(s.xc, yFin + 33, String(hs.filter((z) => z.tipo === 'circuito').indexOf(h) + 1), 'font-size="9.5" font-weight="700" text-anchor="middle"'));
+        L.push(txt(s.xc, yFin + 33, String(hs.filter((z) => z.tipo === 'circuito' && !z.banco).indexOf(h) + 1), 'font-size="9.5" font-weight="700" text-anchor="middle"'));
         L.push(txt(s.xc, yFin + 52, String(h.nombre || 'Circuito').slice(0, 14), 'font-size="7.5" font-weight="700" text-anchor="middle"'));
         L.push(txt(s.xc, yFin + 62, h.S > 0 ? `${nCond(h)}×${mm(h.S)}${h.L > 0 ? ` · ${n1(h.L, 0)} m` : ''}` : 'sección por definir', 'font-size="7" text-anchor="middle"'));
         L.push(txt(s.xc, yFin + 71, `${n1(h.kW ?? 0, 2)} kW${rh.total != null ? ` · ΔV ${n1(rh.total, 2)} %` : ''}`, 'font-size="7" text-anchor="middle"'));

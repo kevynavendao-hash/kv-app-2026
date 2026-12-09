@@ -593,7 +593,7 @@ export function memoriaDesdeInstalacion(p, r, est = null, nombres = {}) {
     info: { proyecto: nombres.tipo ? `Nueva instalación: ${nombres.tipo}` : 'Nueva instalación', cliente: '', direccion: '', autor: '' },
     origen: 'instalacion',
     exigencias: { reunion: !!nombres.reunion, edificio: !!p.edificio, explosivo: !!p.explosivo, mt: !!p.mt },
-    datos: { ...DATOS_DEFECTO, fpObj: '0.93', banco: false },
+    datos: { ...DATOS_DEFECTO, fpObj: '0.93', banco: p.bancoKvar > 0 && tri },
     tableros: [{
       id: 'tg', nombre: 'T.G.', desde: '', fases: tri ? '3' : '1', fd: String(Math.round(fd * 1000) / 1000),
       kc: hayMotor ? '1.25' : '1', Id: r.InGeneral ? String(r.InGeneral) : '',

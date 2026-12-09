@@ -1,6 +1,21 @@
 // Pantalla de compensación de reactivos con el recargo de la boleta por bajo factor de potencia.
 // Mismo formato que CALCS de app.js.
 import * as Q from './factor-potencia.js';
+import { svgBanco } from './banco-esquema.js';
+import { exportarSvgPng } from './exportar-svg.js';
+import { PROTECCIONES } from './data.js';
+
+// Datos del esquema del banco: kvar normalizado, escalones si es automático y su protección general (RIC N°07, 6.2)
+function datosBanco(v) {
+  const fp = v.modo === 'medicion' ? v.fp : Q.fpMedio({ kWh: v.kWh, kvarh: v.kvarh });
+  const P = v.P > 0 ? v.P : v.modo !== 'medicion' && v.kWh > 0 && v.horas > 0 ? v.kWh / v.horas : null;
+  if (!(fp > 0 && fp <= 1) || !P) return null;
+  const V = v.V || 380;
+  const c = Q.compensacion({ P, fp, fpObj: Number(v.fpObj) || 0.95, V });
+  if (!c?.banco) return null;
+  const k = Q.circuitoBanco({ kvar: c.banco, V, protecciones: PROTECCIONES });
+  return { ...k, pasos: c.escalones?.pasos || null };
+}
 
 const pesos = (x) => `$${Math.round(x).toLocaleString('es-CL')}`;
 
@@ -22,12 +37,18 @@ export function calcsCompensacion({ fmt, ok, ref }) {
       nota: 'Con el factor de potencia medio del mes calcula el recargo de la boleta y el banco de condensadores que lo elimina. En Chile, bajo 0,93 la facturación se recarga en 1 % por cada 0,01 que falte.',
       ejemplo: { modo: 'boleta', kWh: '12000', kvarh: '9500', horas: '220', monto: '1850000', fpObj: '0.95', V: '380' },
       ejemploTxt: 'Taller con 12.000 kWh y 9.500 kvarh en el mes, 220 horas de trabajo y $1.850.000 facturados.',
+      accion(a, { v, boton }) {
+        if (a !== 'banco-png') return;
+        const b = datosBanco(v);
+        if (b) exportarSvgPng(svgBanco(b, { tinta: '#14202b', fondo: '#ffffff', escala: 1 }), 'banco-condensadores.png', 'Banco de condensadores', boton.closest('.actions')?.nextElementSibling);
+      },
       calc(v) {
         const fp = v.modo === 'medicion' ? v.fp : Q.fpMedio({ kWh: v.kWh, kvarh: v.kvarh });
         const P = v.P > 0 ? v.P : v.modo !== 'medicion' && v.kWh > 0 && v.horas > 0 ? v.kWh / v.horas : null;
         if (!(fp > 0 && fp <= 1)) return null;
         const rec = Q.recargoFP(fp);
         const c = P ? Q.compensacion({ P, fp, fpObj: Number(v.fpObj) || 0.95, V: v.V || 380 }) : null;
+        const b = datosBanco(v);
         const $rec = v.monto > 0 && rec > 0 ? (v.monto * rec) / (100 + rec) : null;
         return `<div class="big">cos φ ${fmt(fp, 3)} ${ok(rec === 0, 'Sin recargo', `Recargo ${fmt(rec, 2)} %`)}</div>
           <table class="kv">
@@ -45,6 +66,11 @@ export function calcsCompensacion({ fmt, ok, ref }) {
           </table>
           ${!P ? '<p class="note">Escribe la potencia (o las horas de funcionamiento) para dimensionar el banco.</p>' : ''}
           ${c?.escalones ? `<h4>Banco automático sugerido</h4><p>${c.escalones.pasos.length} escalones: ${c.escalones.pasos.map((x) => fmt(x, 1)).join(' + ')} = ${fmt(c.escalones.total, 1)} kvar, con regulador de factor de potencia.</p>` : ''}
+          ${b ? `<h4>Esquema del banco</h4>
+          <table class="kv"><tr><td>Protección y desconexión del banco (Q0)</td><td>3×${b.prot ?? '…'} A curva D, de ${fmt(b.I135, 1)} A o más</td></tr></table>
+          <div class="unifilar-wrap">${svgBanco(b)}</div>
+          <div class="actions"><button type="button" class="ghost" data-accion="banco-png">🖼️ Guardar como imagen</button></div><p class="note" id="banco-msg"></p>
+          <p class="note">La sección del cable depende del método de instalación: elige la que soporte la protección Q0 en <a href="#/conductor">Conductor</a>. Para dibujarlo en el tablero, escribe los kvar en <a href="#/instalacion">Nueva instalación</a> o marca el banco en la <a href="#/memoria">Memoria de cálculo</a>.</p>` : ''}
           <ul><li><b>Fijo o automático:</b> un banco fijo sirve si la carga es pareja todo el día o para compensar un motor o el vacío de un transformador. Si la carga cambia, usa uno automático por escalones: un banco fijo grande con poca carga sobrecompensa (cos φ capacitivo) y sube la tensión.</li>
           <li><b>Con armónicas</b> (variadores, LED, computadores, UPS) usa condensadores con reactancia de desintonía (por ejemplo 7 %) para no entrar en resonancia. Revisa <a href="#/armonicos">Armónicos y neutro</a>.</li>
           <li>Cada banco lleva protección de sobrecorriente y desconexión omnipolar, resistencias de descarga (75 V en 3 minutos o 50 V en 5) y carcasa a tierra.</li>

@@ -13,6 +13,8 @@ import * as FB from './fabricantes.js';
 import { ikTableros, paraCurvas, selectividadTableros } from './memoria-ric.js';
 import * as PS from './pasos.js';
 import { unilinealArbol } from './unilineal-arbol.js';
+import { exportarSvgPng } from './exportar-svg.js';
+import { svgBanco } from './banco-esquema.js';
 import { svgSelectividad } from './calcs-protecciones.js';
 import { botonEjemplo, marcarEjemplo } from './ejemplos-ui.js';
 import { montarVistaMalla, geometriaDesdeMemoria } from './malla-vista.js';
@@ -349,7 +351,8 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
   function htmlUnilineal() {
     if (!ultimo?.tab?.tableros.length) return '';
     const u = PS.unilinealDesdeMemoria(m(), ultimo, prots());
-    return `<h4>Diagrama unilineal</h4><div class="unifilar-wrap">${unilinealArbol(u.d, u.r, { origen: 'la memoria de cálculo', escala: 1 })}</div>`;
+    return `<h4>Diagrama unilineal</h4><div class="unifilar-wrap">${unilinealArbol(u.d, u.r, { origen: 'la memoria de cálculo', escala: 1 })}</div>
+      <div class="actions"><button type="button" class="ghost" id="pp-uni-png">🖼️ Guardar como imagen</button></div><p class="note"></p>`;
   }
 
   function htmlTramoRaiz() {
@@ -421,7 +424,7 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
     ];
     put('#pp-estado', `<div class="pp-est pp-${e.estado}"><b>${ICONO_ESTADO[e.estado]} ${TEXTO_ESTADO[e.estado]}</b>${e.guardado ? ` <small>(guardado el ${new Date(e.guardado.fecha).toLocaleDateString('es-CL')})</small>` : ''}${lis.length ? `<ul>${lis.join('')}</ul>` : ''}</div>`);
     const vista = [];
-    if (['cargas', 'conductores', 'cc', 'prot'].includes(P.id)) vista.push(htmlUnilineal());
+    if (['cargas', 'conductores', 'fp', 'cc', 'prot'].includes(P.id)) vista.push(htmlUnilineal());
     if (P.id === 'prot') vista.push(htmlCurvas());
     if (P.id === 'cc') vista.unshift(htmlIkTableros());
     put('#pp-vista', vista.join(''));
@@ -447,9 +450,28 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
         <tr><td>Condensador por fase, triángulo</td><td>${fmt(f.Ctri, 1)} µF</td></tr>
         <tr><td>Condensador por fase, estrella</td><td>${fmt(f.Cest, 1)} µF</td></tr>
       </table>
+      ${htmlBanco()}
       <p class="formula">Qc = P · (tan φ1 − tan φ2)<br>C (triángulo) = Qc / (3 · V² · ω)<br>C (estrella) = Qc / (V² · ω), con ω = 2π · ${fmt(d.f, 0)}</p>
       <p class="note">Potencia instalada (sin factor de demanda): ${fmt(r.Pinst / 1000, 2)} kW y ${fmt(r.Qinst / 1000, 2)} kvar. En motores la potencia es la absorbida (P eje / η), igual que la reactiva.</p>
       ${QH.qhFP({ fp: f.fp, Qc93: f.Qc93, Qc: f.Qc, fpObj: d.fpObj, V: d.V, conBanco: d.banco })}`;
+  }
+
+  // Banco normalizado y su circuito desde el tablero general (RIC N°07, 6.2.4 a 6.2.6); también va en el unilineal
+  function htmlBanco() {
+    const b = PS.bancoMemoria(ultimo);
+    if (!b) return '';
+    const nomTG = ultimo.tab.tableros.find((t) => t.id === b.tablero)?.nombre || 'tablero general';
+    return `<h4>Banco de condensadores en el ${esc(nomTG)}</h4>
+      <table class="kv">
+        <tr><td>Banco normalizado</td><td>${fmt(b.kvar, 1)} kvar (calculado ${fmt(b.Qc, 1)} kvar) → FP ${fmt(b.fpFinal, 3)}</td></tr>
+        <tr><td>Tipo</td><td>${b.automatico && b.escalones ? `Automático, ${b.escalones.pasos.length} escalones: ${b.escalones.pasos.map((x) => fmt(x, 1)).join(' + ')} kvar, con regulador` : 'Fijo'}</td></tr>
+        <tr><td>Corriente nominal In = Q / (√3 · V)</td><td>${fmt(b.In, 1)} A</td></tr>
+        <tr><td>Conductor y desconexión ≥ 135 % de In</td><td>${fmt(b.I135, 1)} A</td></tr>
+        <tr><td>Protección en cada fase</td><td>${b.prot ? `3×${b.prot} A curva ${b.curva}` : '–'}</td></tr>
+        <tr><td>Conductor (tabla 4.4, método del ${esc(nomTG)})</td><td>${b.S ? `3×${fmt(b.S, 2)} mm² + T · Iz ${fmt(b.Iz, 0)} A` : 'ninguna sección alcanza'}</td></tr>
+      </table>
+      <div class="unifilar-wrap">${svgBanco({ ...b, pasos: b.automatico && b.escalones ? b.escalones.pasos : null })}</div>
+      <p class="tref">RIC N°07, 6.2.4 (conductores ≥ 135 % de la corriente nominal), 6.2.5 (protección de sobrecorriente en cada conductor activo, tan baja como sea posible) y 6.2.6 (desconexión de todas las fases a la vez, ≥ 135 %). Curva D por la corriente de conexión del banco. Resistencias de descarga a 75 V en 3 minutos (6.2.2) y carcasa a tierra (6.1.3). Aparece en el diagrama unilineal.</p>`;
   }
 
   function htmlArco() {
@@ -613,7 +635,7 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
     if (ids500() !== mas500) { render(); return; }
     const ik = ikTableros(ultimo);
     put('#r-ric', RU.htmlContenido(m(), ultimo, fmt)); put('#r-sel', RU.htmlSelectividad(ultimo, ik, fmt)); put('#r-il', RU.resIluminacion(m(), fmt, ok)); put('#r-cub', RU.resCubicacion(m(), ultimo, fmt));
-    put('#r-fp', htmlFP()); put('#r-cc', htmlCC() + htmlArco()); put('#r-bd', htmlBD()); put('#r-ti', htmlTI() + RU.resRPT(m(), fmt, ok)); put('#r-res', htmlRes()); put('#mm-llevar', htmlLlevar()); put('#r-tramo', htmlTramoRaiz());
+    put('#r-fp', htmlFP()); put('#r-cc', htmlCC() + htmlArco()); put('#r-bd', htmlBD()); put('#r-ti', htmlTI() + RU.resRPT(m(), fmt, ok)); put('#r-res', htmlRes() + (opciones?.pasos ? '' : htmlUnilineal())); put('#mm-llevar', htmlLlevar()); put('#r-tramo', htmlTramoRaiz());
     if (PASOS) actualizarPasos();
     vistaMalla?.actualizar(geometriaDesdeMemoria(m().tierra));
     // Nombres de tableros en títulos y listas
@@ -690,6 +712,11 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
       state.memoria = PS.ejemploLocal({ med: tt.med, capas: tt.capas, rpt: tt.rpt, rptC: tt.rptC, rptD: '8.5' });
       state.memoria._ej = true; state.memoria._ejId = 'local';
       render(); aviso('Ejemplo completo de un local comercial con empalme en baja tensión: la Ik de 5 kA es la que informaría la distribuidora. Recorre los pasos para ver cómo pasa cada dato. Las mediciones del terreno son las del ejemplo del taller.');
+      return;
+    }
+    if (b.id === 'pp-uni-png') {
+      const u = PS.unilinealDesdeMemoria(m(), ultimo, prots());
+      exportarSvgPng(unilinealArbol(u.d, u.r, { origen: 'la memoria de cálculo', tinta: '#14202b', fondo: '#ffffff', escala: 1 }), 'unilineal-proyecto.png', 'Diagrama unilineal', b.closest('.actions')?.nextElementSibling);
       return;
     }
     if (b.dataset.paso) {

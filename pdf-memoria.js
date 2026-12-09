@@ -7,6 +7,8 @@ import { ikTableros } from './memoria-ric.js';
 import * as SEV from './sev.js';
 import { graficoSEV } from './pdf-sev.js';
 import { geometriaDesdeMemoria, escenaPlanta, escena3D, dibujarPDF, textoResumen } from './malla-vista.js';
+import { bancoMemoria } from './pasos.js';
+import { figuraBanco, pdfBanco } from './banco-esquema.js';
 
 // Las fuentes estándar del PDF solo tienen caracteres latinos (WinAnsi)
 const MAPA = { 'Ω': 'ohm', 'φ': 'phi', 'η': 'eta', 'ρ': 'rho', '≤': '<=', '≥': '>=', 'Σ': 'Suma', 'π': 'pi', 'ω': 'w', '∞': 'inf', '−': '-', '→': '->', 'Δ': 'D', '…': '...', '“': '"', '”': '"', '‘': "'", '’': "'" };
@@ -137,6 +139,24 @@ export async function generarPDFMemoria(m, r) {
     ['Condensador por fase en triángulo: C = Qc / (3 · V² · ω)', `${fmt(f.Ctri, 1)} µF`],
     ['Condensador por fase en estrella: C = Qc / (V² · ω)', `${fmt(f.Cest, 1)} µF`],
   ]);
+  // Banco normalizado, su circuito desde el tablero general y su esquema (RIC N°07, 6.2.4 a 6.2.6)
+  const bco = bancoMemoria(r);
+  if (bco) {
+    const nomTG = r.tab.tableros.find((x) => x.id === bco.tablero)?.nombre || 'tablero general';
+    const pasos = bco.automatico && bco.escalones ? bco.escalones.pasos : null;
+    h2(`Banco de condensadores en el ${nomTG}`);
+    kv([
+      ['Banco normalizado', `${fmt(bco.kvar, 1)} kvar (calculado ${fmt(bco.Qc, 1)} kvar) -> FP ${fmt(bco.fpFinal, 3)}`],
+      ['Tipo', pasos ? `Automático, ${pasos.length} escalones: ${pasos.map((x) => fmt(x, 1)).join(' + ')} kvar, con regulador` : 'Fijo'],
+      ['Corriente nominal In = Q / (√3 · V)', `${fmt(bco.In, 1)} A`],
+      ['Conductores y desconexión >= 135 % de In (RIC N°07, 6.2.4 y 6.2.6)', `${fmt(bco.I135, 1)} A`],
+      ['Protección en cada fase (6.2.5)', bco.prot ? `3×${bco.prot} A curva ${bco.curva}` : '-'],
+      [`Conductor (tabla 4.4, método del ${nomTG})`, bco.S ? `3×${fmt(bco.S, 2)} mm² + T · Iz ${fmt(bco.Iz, 0)} A` : 'ninguna sección alcanza'],
+    ]);
+    const anchoB = Math.min(ANCHO, 175); const altoB = anchoB * (figuraBanco({ ...bco, pasos }).H / figuraBanco({ ...bco, pasos }).W);
+    espacio(altoB + 4);
+    y += pdfBanco(doc, { ...bco, pasos }, M, y, anchoB, altoB, t) + 3;
+  }
 
   // ---------- 4. Alimentadores y caída de tensión ----------
   h1('4. Alimentadores y caída de tensión');

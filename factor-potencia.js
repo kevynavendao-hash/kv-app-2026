@@ -48,3 +48,16 @@ export function escalones(Q) {
   }
   return mejor;
 }
+
+// Circuito que alimenta un banco trifásico de kvar a V entre fases (RIC N°07, cap. 6): corriente nominal,
+// conductores y medio de desconexión de 135 % de In como mínimo (6.2.4 y 6.2.6), protección de sobrecorriente en
+// cada conductor activo tan baja como sea posible (6.2.5): el calibre normalizado siguiente a 1,35 · In, curva D
+// por la corriente de conexión. La sección es la primera (2,5 mm² o más) cuya capacidad iz(S) cubre la protección.
+export function circuitoBanco({ kvar, V = 380, protecciones, secciones = [], iz = () => null }) {
+  if (!(kvar > 0) || !(V > 0)) return null;
+  const In = (kvar * 1000) / (SQRT3 * V);
+  const I135 = 1.35 * In;
+  const prot = (protecciones || []).find((x) => x >= I135 - 1e-9) ?? null;
+  const S = prot ? secciones.find((x) => x >= 2.5 - 1e-9 && (iz(x) ?? 0) >= prot - 1e-9) ?? null : null;
+  return { kvar, V, In, I135, prot, curva: 'D', S, Iz: S ? iz(S) : null };
+}
