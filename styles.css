@@ -560,3 +560,19 @@ body.sin-scroll{overflow:hidden}
 .pl-ab-t{margin:10px 0 4px;font-size:13px}
 .pl-ab{align-items:end;margin-bottom:6px}.pl-ab .del{align-self:end;height:38px}
 .field small.origen{color:var(--pri)}
+/* Proyecto paso a paso */
+.pp-nav{list-style:none;display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:4px 0 8px;margin:8px 0;scroll-snap-type:x proximity}
+.pp-nav li{flex:0 0 auto;scroll-snap-align:start}
+.pp-nav button{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:78px;padding:6px 8px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:12px;line-height:1.15}
+.pp-nav button.act{border-color:var(--pri);box-shadow:0 0 0 2px var(--pri) inset}
+.pp-nav .pp-n{font-weight:700;font-size:15px}.pp-nav .pp-e{font-size:13px}
+.pp-paso>h3{margin:10px 0 4px}
+.pp-est{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0;background:var(--card)}
+.pp-est.pp-nocumple{border-color:var(--bad)}.pp-est.pp-ok{border-color:var(--ok)}.pp-est.pp-revisar,.pp-est.pp-falta{border-color:#c98a00}
+.pp-est ul{margin:6px 0 0;padding-left:4px;list-style:none}.pp-est li{margin:3px 0;font-size:13px}
+.pp-ent{margin:6px 0}.pp-ent summary{cursor:pointer;font-weight:600;font-size:13px}
+.pp-c{margin:2px 0 4px;font-weight:600}
+.pp-acc{position:sticky;bottom:0;background:var(--bg);padding:8px 0;z-index:2}
+#pp-vista .sev-svg{width:100%;height:auto;margin-bottom:10px}
+.pp-acc button{padding:9px 12px;font-size:14px;flex:1 1 auto}
+.pp-puente{border:1px dashed var(--line);border-radius:10px;padding:6px 10px;margin:8px 0}.pp-puente summary{cursor:pointer;font-weight:600}

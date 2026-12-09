@@ -120,6 +120,10 @@ export function ikTableros(r, { rho = 0.018 } = {}) {
 // Factor de cresta κ = 1,02 + 0,98 · e^(−3R/X) (IEC 60909-0)
 export const kappa = (R, X) => (X > 0 ? 1.02 + 0.98 * Math.exp(-3 * R / X) : 1.02);
 
+// La memoria guarda el disparo magnético Im de la caja moldeada en amperes; las curvas de selectividad.js lo
+// esperan como múltiplo de In (Im = 10 → 10 × In)
+export const paraCurvas = (p) => (p?.tipo === 'mccb' ? { ...p, Im: p.In > 0 ? p.Im / p.In : 10 } : p);
+
 // ---------- Selectividad entre cada tablero y el que lo alimenta ----------
 // Protección general de cada tablero = disyuntor del alimentador. Modular (curva) hasta 125 A, caja moldeada sobre.
 export function selectividadTableros(r, ik = ikTableros(r)) {
@@ -133,7 +137,7 @@ export function selectividadTableros(r, ik = ikTableros(r)) {
   return tab.tableros.filter((t) => t.desde && porId.get(t.desde)).map((t) => {
     const p = porId.get(t.desde);
     const Ik = ik[t.id]?.Ik;
-    const s = p.alim.Id && t.alim.Id ? selectividad({ A: prot(p), B: prot(t), Ik: Ik ? Ik * 1000 : 0 }) : null;
+    const s = p.alim.Id && t.alim.Id ? selectividad({ A: paraCurvas(prot(p)), B: paraCurvas(prot(t)), Ik: Ik ? Ik * 1000 : 0 }) : null;
     return { arriba: p.nombre, abajo: t.nombre, A: prot(p), B: prot(t), Ik, s };
   });
 }

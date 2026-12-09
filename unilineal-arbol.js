@@ -156,7 +156,7 @@ export function unilinealArbol(d, r, opciones = {}) {
   L.push(`<line x1="${M}" y1="${yLim}" x2="${W - M}" y2="${yLim}" stroke-dasharray="14 7"/>`);
   L.push(txt(W - M, yLim - 4, 'LÍMITE PROPIEDAD', 'font-size="7.5" text-anchor="end"'));
   H += 34;
-  L.push(txt(M, H - 19, 'DIAGRAMA REFERENCIAL generado por Calculadoras RIC desde el Árbol de tableros: el instalador debe comprobarlo.', 'font-size="7.5" font-weight="700"'));
+  L.push(txt(M, H - 19, `DIAGRAMA REFERENCIAL generado por Calculadoras RIC desde ${opciones.origen || 'el Árbol de tableros'}: el instalador debe comprobarlo.`, 'font-size="7.5" font-weight="700"'));
   L.push(txt(M, H - 8, 'Completar marcas, tipo de diferencial, poder de corte y valores medidos (RIC N°18, 6.3.15).', 'font-size="7" opacity=".75"'));
   W = Math.ceil(W); H = Math.ceil(H);
   const k = opciones.escala ?? 1.25;

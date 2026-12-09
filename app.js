@@ -3,6 +3,7 @@ import * as D from './data.js';
 import { vistaAsistente } from './asistente.js';
 import { vistaBuscador } from './buscador.js';
 import { vistaMemoria } from './memoria-ui.js';
+import * as PP from './puente-proyecto.js';
 import { guiaMedicion, NOTA_RIC_MEDICION } from './medicion.js';
 import { rutaCotizaciones, destinoAtras } from './cotizaciones.js';
 import { esNativo, iniciarNativo, versionNueva, abrirExterno, APK_URL, esPlay, gestionarSuscripcion } from './nativo.js';
@@ -1504,6 +1505,7 @@ const save = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); }
 const PANTALLAS = [
   { id: 'instalacion', icon: '🏗️', titulo: 'Nueva instalación', sub: 'Circuitos, protecciones, tablero, conductores y materiales' },
   { id: 'instalacion-fv', icon: '☀️', titulo: 'Nueva instalación FV', sub: 'Paneles, strings, inversor y TE4 · RGR N°02' },
+  { id: 'paso-a-paso', icon: '🪜', titulo: 'Proyecto paso a paso', sub: 'De las cargas a las protecciones y la tierra, llenando la memoria' },
   { id: 'memoria', icon: '📐', titulo: 'Memoria de cálculo', sub: 'Cuadro de cargas, alimentadores y cortocircuito, con PDF' },
   { id: 'comandos', icon: '🎛️', titulo: 'Esquemas de comandos', sub: '15 circuitos de fuerza y mando con simulador, lógica y fallas' },
   { id: 'fallas-casa', icon: '🩺', titulo: 'Fallas domiciliarias', sub: 'Síntoma, causas, cómo medir y solución' },
@@ -1530,7 +1532,7 @@ const PANTALLAS = [
 // Secciones del inicio: se abren y cierran con un toque y la app recuerda cuáles quedaron abiertas.
 // Cada sección tiene una lista de accesos o subgrupos con su propia lista.
 const SECCIONES_INICIO = [
-  { id: 'proyectar', titulo: '🏗️ Proyectar', ids: ['instalacion', 'instalacion-fv', 'arbol-tableros', 'memoria'] },
+  { id: 'proyectar', titulo: '🏗️ Proyectar', ids: ['paso-a-paso', 'instalacion', 'instalacion-fv', 'arbol-tableros', 'memoria'] },
   { id: 'calculadoras', titulo: '🧮 Calculadoras', grupos: [
     { titulo: 'Básicos', ids: ['basicos', 'ohm'] },
     { titulo: 'Conductores y ductos', ids: ['demanda', 'conductor', 'cableprot', 'caida', 'ducto', 'bandeja'] },
@@ -1687,6 +1689,22 @@ function ensureDefaults(calc) {
   calc.ajustar?.(s);
 }
 
+// «Traer del proyecto» y «Agregar al proyecto» (puente-proyecto.js) en las calculadoras que lo admiten
+function puenteHTML(calc, raw) {
+  const ops = PP.opcionesTraer(calc.id, state);
+  if (!ops.length) return '';
+  const nombre = escH(state.memoria?.info?.proyecto || 'el proyecto');
+  const msg = raw._puente?.error ? `<p class="warn-s">⚠️ ${escH(raw._puente.error)}</p>` : raw._puente?.ok ? `<p class="note">✓ Traído: ${escH(raw._puente.ok)}</p>` : '';
+  const dest = PP.LLEVA.includes(calc.id) ? PP.tablerosDestino(state) : [];
+  return `<details class="pp-puente"${raw._puente ? ' open' : ''}><summary>📂 Usar con ${nombre}</summary>
+    <label><span>Traer del proyecto</span><select id="pp-traer">${ops.map(([k, l]) => `<option value="${escH(k)}"${raw._puenteSel === k ? ' selected' : ''}>${escH(l)}</option>`).join('')}</select></label>
+    <div class="actions"><button type="button" class="ghost" id="pp-traer-b">📥 Traer</button></div>
+    ${dest.length ? `<p class="tref">Ampliación: agrega este circuito a un tablero del proyecto con su potencia (V · I · FP), largo y sección. Después el paso a paso revisa el alimentador, el cortocircuito y las protecciones de aguas arriba.</p>
+    <div class="g2"><label><span>Tablero</span><select id="pp-dest">${dest.map(([k, l]) => `<option value="${escH(k)}">${escH(l)}</option>`).join('')}</select></label><label><span>Nombre del circuito</span><input id="pp-nombre" placeholder="Ampliación" autocomplete="off"></label></div>
+    <div class="actions"><button type="button" class="ghost" id="pp-llevar-b">➕ Agregar al proyecto</button></div>` : ''}
+    ${msg}</details>`;
+}
+
 function view(calc) {
   ensureDefaults(calc);
   $('#title').textContent = calc.titulo;
@@ -1698,6 +1716,7 @@ function view(calc) {
   app.innerHTML = `<form class="calc" autocomplete="off">
       ${calc.nota ? `<p class="note">${calc.nota}</p>` : ''}
       ${calc.arriba ? calc.arriba(raw, state) : ''}
+      ${puenteHTML(calc, raw)}
       ${calc.fields.map((f) => fieldHTML(f, raw, calc)).join('')}
       <div class="actions">${botonEjemplo('1', 'Cargar ejemplo', !!raw._ej, 'id="ej"', true, 'Ejemplo cargado')}<button type="button" id="clr" class="ghost">Limpiar</button></div>
     </form>
@@ -1728,7 +1747,7 @@ function view(calc) {
     compute(calc);
   });
   form.addEventListener('change', (e) => {
-    if (e.target.tagName !== 'SELECT') return;
+    if (e.target.tagName !== 'SELECT' || !e.target.name) return;
     const name = e.target.name;
     raw[name] = e.target.value; raw._ej = false;
     const f = calc.fields.find((x) => x.id === name);
@@ -1745,6 +1764,19 @@ function view(calc) {
   $('#res').addEventListener('click', alAccion);
   form.addEventListener('click', (e) => {
     if (alAccion(e)) return;
+    if (e.target.closest('#pp-traer-b')) {
+      raw._puenteSel = $('#pp-traer', form)?.value;
+      const r = PP.traer(calc.id, state, raw._puenteSel);
+      if (r.error) raw._puente = { error: r.error };
+      else { Object.assign(raw, r.valores); raw._ej = false; raw._puente = { ok: r.texto }; calc.ajustar?.(raw); }
+      save(); rerender(calc); return;
+    }
+    if (e.target.closest('#pp-llevar-b')) {
+      const r = PP.llevar(calc.id, state, values(calc), $('#pp-dest', form)?.value, $('#pp-nombre', form)?.value?.trim());
+      if (r.error) { raw._puente = { error: r.error }; rerender(calc); return; }
+      raw._puente = null; state.pasoActual = 'conductores'; save();
+      location.hash = '#/paso-a-paso'; return;
+    }
     const b = e.target.closest('button[data-id]');
     if (b) {
       raw[b.dataset.id] = b.dataset.val; raw._ej = false;
@@ -1848,6 +1880,7 @@ function route() {
   else if (id === 'biblioteca') { $('#back').hidden = false; vistaBiblioteca(app, setTitle); }
   else if (id === 'historial') { $('#back').hidden = false; vistaHistorial(app, state, save, setTitle, CALCS); }
   else if (id === 'memoria') { $('#back').hidden = false; vistaMemoria(app, state, save, setTitle); }
+  else if (id === 'paso-a-paso') { $('#back').hidden = false; vistaMemoria(app, state, save, setTitle, { pasos: true }); }
   else if (id === 'sev') { $('#back').hidden = false; vistaSEV(app, state, save, setTitle); }
   else if (id === 'instalacion') { $('#back').hidden = false; vistaAsistente(app, state, save, setTitle); }
   else if (id === 'ajustes') { $('#back').hidden = false; vistaAjustes(setTitle); }
