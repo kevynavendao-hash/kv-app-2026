@@ -19,6 +19,9 @@ import { svgSelectividad } from './calcs-protecciones.js';
 import { htmlVerificacion } from './ric02.js';
 import { botonEjemplo, marcarEjemplo } from './ejemplos-ui.js';
 import { montarVistaMalla, geometriaDesdeMemoria } from './malla-vista.js';
+import * as AR from './armador.js';
+import * as AU from './armador-ui.js';
+import { crearCotizacionCon } from './cotizaciones.js';
 
 const fmt = (x, d = 2) => (x == null || Number.isNaN(x) || !Number.isFinite(x) ? '–' : Number(x).toLocaleString('es-CL', { maximumFractionDigits: d, minimumFractionDigits: 0 }));
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -375,6 +378,19 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
       <div class="actions"><button type="button" class="ghost" id="pp-uni-png">🖼️ Guardar como imagen</button></div><p class="note"></p>`;
   }
 
+  // Armado de cada tablero (riel DIN, peines y cables), con los circuitos y protecciones de la memoria
+  const tablerosArm = () => (ultimo?.tab?.tableros.length ? AR.tablerosDesdeMemoria(m(), ultimo, prots()) : []);
+  const htmlArmado = () => AU.htmlArmador(tablerosArm(), m().armador || {});
+  const ctxArm = {
+    store: () => (m().armador ??= {}), tableros: tablerosArm, guardar: () => { save(); actualizar(); },
+    cotizar: (as) => {
+      const id = crearCotizacionCon({ tipoTrabajo: 'Instalación eléctrica nueva',
+        descripcion: `${m().info?.proyecto ? `${m().info.proyecto}. ` : ''}Suministro, armado y conexionado de ${as.length > 1 ? `${as.length} tableros` : `el ${as[0].nombre}`} según el RIC N°02, con el dibujo del armado en el PDF.`,
+        items: AU.itemsCotizacion(as), tableros: as });
+      location.hash = `#/cotizaciones/${id}`;
+    },
+  };
+
   function htmlTramoRaiz() {
     const f = PS.tramoRaizFalta(m(), ultimo);
     if (!f || !ultimo.cc) return '';
@@ -445,7 +461,7 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
     put('#pp-estado', `<div class="pp-est pp-${e.estado}"><b>${ICONO_ESTADO[e.estado]} ${TEXTO_ESTADO[e.estado]}</b>${e.guardado ? ` <small>(guardado el ${new Date(e.guardado.fecha).toLocaleDateString('es-CL')})</small>` : ''}${lis.length ? `<ul>${lis.join('')}</ul>` : ''}</div>`);
     const vista = [];
     if (['cargas', 'conductores', 'fp', 'cc', 'prot'].includes(P.id)) vista.push(htmlUnilineal());
-    if (P.id === 'prot') vista.push(htmlRic02Inst(), htmlCurvas());
+    if (P.id === 'prot') vista.push(htmlArmado(), htmlRic02Inst(), htmlCurvas());
     if (P.id === 'cc') vista.unshift(htmlIkTableros());
     put('#pp-vista', vista.join(''));
     return est;
@@ -657,7 +673,7 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
     if (ids500() !== mas500) { render(); return; }
     const ik = ikTableros(ultimo);
     put('#r-ric', RU.htmlContenido(m(), ultimo, fmt)); put('#r-sel', RU.htmlSelectividad(ultimo, ik, fmt)); put('#r-il', RU.resIluminacion(m(), fmt, ok)); put('#r-cub', RU.resCubicacion(m(), ultimo, fmt));
-    put('#r-fp', htmlFP()); put('#r-cc', htmlCC() + htmlArco()); put('#r-bd', htmlBD()); put('#r-ti', htmlTI() + RU.resRPT(m(), fmt, ok)); put('#r-res', htmlRes() + (opciones?.pasos ? '' : htmlRic02Inst() + htmlUnilineal())); put('#mm-llevar', htmlLlevar()); put('#r-tramo', htmlTramoRaiz());
+    put('#r-fp', htmlFP()); put('#r-cc', htmlCC() + htmlArco()); put('#r-bd', htmlBD()); put('#r-ti', htmlTI() + RU.resRPT(m(), fmt, ok)); put('#r-res', htmlRes() + (opciones?.pasos ? '' : htmlRic02Inst() + htmlUnilineal() + htmlArmado())); put('#mm-llevar', htmlLlevar()); put('#r-tramo', htmlTramoRaiz());
     if (PASOS) actualizarPasos();
     vistaMalla?.actualizar(geometriaDesdeMemoria(m().tierra));
     // Nombres de tableros en títulos y listas
@@ -694,6 +710,7 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
     if (n) window.scrollBy(0, n.getBoundingClientRect().top - t);
   };
   app.onchange = (e) => {
+    if (AU.cambioArmador(e, ctxArm)) return;
     const p = e.target.dataset?.p;
     if (!p) return;
     if (e.target.type === 'checkbox') { set(p, e.target.checked); if (e.target.hasAttribute('data-re')) renderAnclado(e.target); else actualizar(); return; }
@@ -715,6 +732,7 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
     if (e.target.open) abiertos.add(s); else abiertos.delete(s);
   }, true);
   app.onclick = async (e) => {
+    if (AU.clickArmador(e, ctxArm)) return;
     const b = e.target.closest('button'); if (!b) return;
     if (m()._ej && (b.id === 'mm-add-t' || b.dataset.add || b.dataset.addC || b.dataset.del || b.dataset.delC || b.dataset.delT)) m()._ej = false;
     const aviso = (t) => { const el = app.querySelector('#mm-aviso'); if (el) el.textContent = t; };

@@ -5,6 +5,9 @@ import { caja } from './que-hacer.js';
 import { unilinealArbol } from './unilineal-arbol.js';
 import { exportarSvgPng } from './exportar-svg.js';
 import { htmlVerificacion } from './ric02.js';
+import { tablerosDesdeArbol } from './armador.js';
+import { htmlArmador, clickArmador, cambioArmador, itemsCotizacion } from './armador-ui.js';
+import { crearCotizacionCon } from './cotizaciones.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (x, d = 2) => (Number.isFinite(x) ? Number(x).toLocaleString('es-CL', { maximumFractionDigits: d }) : '–');
@@ -85,6 +88,7 @@ export function refsTableros({ st, save, ref }) {
         <p class="note">Se arma solo con el árbol: cada cambio de sección, largo, protección o diferencial se ve aquí al instante.</p>
         <div class="unifilar-wrap">${unilinealArbol(d, r)}</div>
         <div class="actions"><button type="button" data-exportar-unilineal>🖼️ Guardar como imagen</button></div><p class="note" id="arbol-uni-msg"></p>
+        ${htmlArmador(tablerosDesdeArbol(d, r), d.armador || {})}
         <h4>Resumen</h4>
         <table class="kv">${peor ? `<tr><td>Punto más desfavorable</td><td>${esc(peor.nombre)}: ${fmt(r.peor.total, 2)} %</td></tr>` : ''}
           <tr><td>Límites (RIC N°03)</td><td>3 % hasta cada tablero · 5 % hasta el final de cada circuito</td></tr>
@@ -107,7 +111,15 @@ export function refsTableros({ st, save, ref }) {
       const d = datos();
       const sel = () => d.nodos.find((n) => n.id === d.sel);
       const guardar = () => { save(); rehacer(); };
+      const ctxArm = {
+        store: () => (d.armador ??= {}), tableros: () => tablerosDesdeArbol(d, T.calcularArbol(d)), guardar,
+        cotizar: (as) => {
+          const id = crearCotizacionCon({ tipoTrabajo: 'Instalación eléctrica nueva', descripcion: `Suministro, armado y conexionado de ${as.length > 1 ? `${as.length} tableros` : `el ${as[0].nombre}`} según el RIC N°02, con el dibujo del armado en el PDF.`, items: itemsCotizacion(as), tableros: as });
+          location.hash = `#/cotizaciones/${id}`;
+        },
+      };
       el.addEventListener('click', (e) => {
+        if (clickArmador(e, ctxArm)) return;
         const b = e.target.closest('button'); if (!b) return;
         if (b.dataset.nodo) { d.sel = b.dataset.nodo; return guardar(); }
         if ('exportarUnilineal' in b.dataset) { exportarSvgPng(unilinealArbol(d, T.calcularArbol(d), { tinta: '#14202b', fondo: '#ffffff', escala: 1 }), 'unilineal-tableros.png', 'Diagrama unilineal', el.querySelector('#arbol-uni-msg')); return; }
@@ -133,6 +145,7 @@ export function refsTableros({ st, save, ref }) {
         }
       });
       el.addEventListener('change', (e) => {
+        if (cambioArmador(e, ctxArm)) return;
         const t = e.target;
         if (t.dataset.chk && sel()) { sel()[t.dataset.chk] = t.checked; return guardar(); }
         if (t.dataset.fuente) { const val = num(t.value) ?? t.value; if (d.fuente[t.dataset.fuente] === val) return; d.fuente[t.dataset.fuente] = val; return guardar(); }

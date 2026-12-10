@@ -45,8 +45,17 @@ export const MANUAL = [
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.56.0)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.57.0)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
+    <h3>Nuevo en la versión 1.57.0: armado del tablero</h3>
+    ${lista([
+      `<b>El tablero dibujado como se arma:</b> en el paso 6 del ${ver('paso-a-paso', 'Proyecto paso a paso')}, en la ${ver('memoria', 'Memoria de cálculo')} y en el ${ver('arbol-tableros', 'Árbol de tableros')} aparece <b>Armado del tablero</b>: la vista frontal con la general, los diferenciales, los automáticos, las luces piloto y los instrumentos en riel DIN, sacados de los circuitos y protecciones que ya calculaste (con marca y modelo si los elegiste).`,
+      '<b>Cables con los colores del RIC N°04 (5.32):</b> fase 1 azul, fase 2 negro, fase 3 rojo, neutro blanco y protección verde o verde/amarillo. Peine de la general a los diferenciales y de cada diferencial a sus automáticos (RIC N°02, 6.2.4), alimentación por arriba (6.3.2) y barras de neutro y tierra.',
+      '<b>Espacio según el RIC N°02:</b> elige el gabinete más chico que deja el 25 % de reserva en riel (6.1.16.3), y desde 8 circuitos agrega regleta de salida (6.2.12) y bandejas (6.1.16.1). Da las medidas aproximadas del gabinete.',
+      '<b>Fases equilibradas:</b> en tableros trifásicos reparte los grupos monofásicos entre las fases y muestra la carga de cada una.',
+      '<b>Ajuste a mano:</b> módulos por riel, cantidad de rieles, automáticos de 1 o 2 polos, color de la fase en monofásico; toca un equipo para moverlo, pasarlo a otro riel o cambiarle la fase.',
+      `<b>En los PDF:</b> el dibujo va en la memoria (sección Armado de los tableros) y en la cotización. Con <b>🧾 Cotizar este tablero</b> se crea una cotización con el dibujo y todos sus equipos como materiales; en una cotización abierta, <b>🗄️ Agregar el tablero del proyecto</b> hace lo mismo. Ver ${ver('cotizaciones', 'Cotizaciones')}.`,
+    ])}
     <h3>Nuevo en la versión 1.56.0: paso y contacto más exigente</h3>
     ${lista([
       `<b>Corriente por la malla con Sf y Df:</b> escribe la falla fase-tierra de la distribuidora, el factor de división Sf y la X/R (o el Df): la app calcula IG = Df · Sf · 3I0 (IEEE 80, ec. 63, 64 y 79). En blanco quedan en 1, del lado seguro. Ver ${ver('paso-contacto', 'Tensiones de paso y contacto')}.`,
@@ -299,6 +308,8 @@ export const MANUAL = [
     ])}
     <h3>Diagrama unilineal</h3>
     <p>Desde el paso 2 (cuadro de cargas) hasta el 6 (protecciones), debajo del paso se dibuja el unilineal de todos los tableros con sus alimentadores, protecciones y caídas, y el banco de condensadores como una salida del tablero general cuando hace falta. Se actualiza al cambiar los datos y se guarda con <b>🖼️ Guardar como imagen</b>. Los circuitos sin sección ni largo dicen «sección por definir».</p>
+    <h3>Armado del tablero</h3>
+    <p>En el paso 6, bajo el unilineal, cada tablero aparece armado en riel DIN con sus cables por colores (RIC N°04, 5.32) y la revisión de espacio del RIC N°02 (reserva del 25 %, peines, regletas y bandejas). Toca un equipo para moverlo, pasarlo a otro riel o cambiarle la fase; arriba eliges módulos por riel, rieles y automáticos de 1 o 2 polos. <b>↺ Volver a lo automático</b> deshace los ajustes. El dibujo va en el PDF de la memoria y, con <b>🧾 Cotizar este tablero</b>, en una cotización con sus equipos como materiales.</p>
     <h3>Cómo se sabe si un paso está listo</h3>
     ${lista([
       '✅ guardado en la memoria y al día; 🟦 completo, falta tocar «Guardar en la memoria»; ⚠️ falta contenido que exige el RIC N°18; ❌ algo calculado no cumple (dice qué y dónde).',
@@ -369,6 +380,7 @@ export const MANUAL = [
       'En cada circuito o tablero puedes poner un diferencial (30 o 300 mA) y su In. Marca <b>Comparte el diferencial del circuito anterior</b> para que varios circuitos cuelguen de uno (máximo 3). Si no escribes la In, la app pone la más chica que cumple el RIC N°02, 6.2.6; si escribes una menor, aparece ❌.',
       'En <b>Tableros según el RIC N°02</b> cada tablero tiene su lista de lo que cumple, lo que no y lo que debe llevar.',
       'Más abajo se dibuja el diagrama unilineal con los alimentadores, las protecciones, los diferenciales con su peine y las luces piloto. Guárdalo con <b>🖼️ Guardar como imagen</b>.',
+      'Bajo el unilineal, <b>Armado del tablero</b> muestra cada tablero en riel DIN con sus cables por colores y la reserva del RIC N°02. Tócalo para ajustar y cotízalo con <b>🧾 Cotizar este tablero</b>.',
     ])}
     ${tip('Si un circuito queda en rojo, mira el % de cada tramo del camino: muchas veces conviene subir la sección del alimentador, porque ayuda a todos los circuitos que cuelgan de él.')}
     ${ir('arbol-tableros', 'Abrir Árbol de tableros')}`,
@@ -701,7 +713,7 @@ export const MANUAL = [
     ${pasos([
       'Abre Mi negocio › <b>Cotizaciones</b> y toca <b>+ Nueva cotización</b>.',
       'Completa el cliente (la app valida el RUT) y el tipo de trabajo.',
-      'Agrega ítems de una de estas formas:<br>• <b>⬇ Importar materiales de "Nueva instalación"</b> trae todo el proyecto, con metros del plano si los hay.<br>• <b>📦 Agregar materiales de mi lista</b> para buscar y elegir cantidades.<br>• <b>🛠 Agregar mano de obra desde mis tarifas</b>.<br>• <b>+ Agregar material</b> o la lista <b>Agregar desde plantilla…</b>',
+      'Agrega ítems de una de estas formas:<br>• <b>⬇ Importar materiales de "Nueva instalación"</b> trae todo el proyecto, con metros del plano si los hay.<br>• <b>📦 Agregar materiales de mi lista</b> para buscar y elegir cantidades.<br>• <b>🛠 Agregar mano de obra desde mis tarifas</b>.<br>• <b>+ Agregar material</b> o la lista <b>Agregar desde plantilla…</b><br>• <b>🗄️ Agregar el tablero del proyecto</b> pone el dibujo del armado en el PDF y los equipos del tablero en materiales',
       'Revisa descuento, IVA o retención, validez y condiciones.',
       'Toca <b>📄 Generar PDF</b> y envíalo por <b>💬 WhatsApp</b> o <b>✉️ Correo</b>.',
       'Cambia el <b>Estado</b> a medida que avanza: Borrador, Enviada, Aceptada o Rechazada.',
