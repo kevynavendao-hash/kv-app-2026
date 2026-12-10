@@ -36,6 +36,20 @@ export function refsTableros({ st, save, ref }) {
           ${x.prot ? `<small>Protección ${x.prot.In} A curva ${x.prot.curva}${x.prot.icu ? ` · ${fmt(x.prot.icu, 1)} kA` : ''}: ${x.prot.magneticoOk === false ? '<b class="bad-t">no dispara seguro</b>' : x.prot.magneticoOk ? 'dispara ✓' : ''}${x.prot.corteOk === false ? ' · <b class="bad-t">poder de corte bajo</b>' : ''}</small>` : ''}</button>`;
       };
       const campo = (k, label, val, extra = '') => `<label class="lbl">${label}<input data-campo="${k}" type="text" inputmode="decimal" value="${esc(String(val ?? '').replace('.', ','))}" ${extra}></label>`;
+      // Diferenciales del mismo tablero a los que se puede sumar este circuito (máximo 3 circuitos por diferencial)
+      const juntos = (n) => {
+        if (n.tipo !== 'circuito') return [];
+        const propio = r.res[n.id]?.uni?.difG;
+        const gs = new Map();
+        for (const h of T.hijos(d.nodos, n.padre)) {
+          const u = r.res[h.id]?.uni; if (h === n || h.tipo !== 'circuito' || !h.dif || !u?.difG || u.difG === propio) continue;
+          const g = gs.get(u.difG) || { difG: u.difG, In: u.difIn, sens: h.dif, n: 0, nombres: [] };
+          g.n += 1; g.nombres.push(h.nombre || 'circuito'); gs.set(u.difG, g);
+        }
+        return [...gs.values()].filter((g) => g.n < 3).map((g) => ({ ...g, nombres: g.nombres.join(' y ') }));
+      };
+      const hermanos = sel ? T.hijos(d.nodos, sel.padre) : [];
+      const iH = sel ? hermanos.indexOf(sel) : -1;
       const editor = sel ? `<div class="armador arbol-ed" style="--prof:${r.res[sel.id]?.prof ?? 0}">
         <h4>${sel.tipo === 'tablero' ? 'Tablero' : 'Circuito'}: ${esc(sel.nombre)}</h4>
         <label class="lbl">Nombre<input data-campo="nombre" type="text" value="${esc(sel.nombre)}"></label>
@@ -47,14 +61,17 @@ export function refsTableros({ st, save, ref }) {
         <div class="g3">${campo('In', 'In (A)', sel.In)}
           <label class="lbl">Curva<select data-campo="curva">${['B', 'C', 'D', 'K'].map((c) => `<option${(sel.curva || 'C') === c ? ' selected' : ''}>${c}</option>`).join('')}</select></label>
           ${campo('icu', 'Poder de corte (kA)', sel.icu)}</div>
-        <div class="g2"><label class="lbl">Diferencial<select data-campo="dif">${[['', 'Sin diferencial'], ['30', '30 mA'], ['300', '300 mA']].map(([k, t]) => `<option value="${k}"${String(sel.dif ?? '') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+        <div class="g2"><label class="lbl">Diferencial<select data-campo="dif">${[['', 'Sin diferencial'], ['30', '30 mA'], ['300', '300 mA']].map(([k, t]) => `<option value="${k}"${String(sel.dif ?? '') === k ? ' selected' : ''}>${t}</option>`).join('')}${juntos(sel).map((g) => `<option value="junto:${esc(g.difG)}">Junto con ${esc(g.nombres)} (diferencial ${g.In ?? '…'} A ${g.sens} mA)</option>`).join('')}</select></label>
           ${sel.dif ? campo('difIn', 'In del diferencial (A)', sel.difIn, `placeholder="${r.res[sel.id]?.uni?.difIn ?? ''} (RIC N°02)"`) : ''}</div>
+        ${sel.dif && sel.tipo === 'circuito' ? `<div class="g2">${campo('difTM', 'Termomagnética antes del diferencial (A)', sel.difTM, 'placeholder="opcional"')}</div>
+          <p class="note">Opcional: un automático propio antes del diferencial (RIC N°02, 6.2.6). El diferencial cumple si su In es igual o mayor que ese automático; si no lo pones, se compara con la general del tablero o con la suma de los automáticos de abajo.${(r.res[sel.id]?.uni?.difN || 1) > 1 ? ' Lo que escribas aquí y en «In del diferencial» vale para todos los circuitos de este diferencial.' : ''}</p>` : ''}
         ${sel.dif && sel.tipo === 'circuito' && (() => { const hs = T.hijos(d.nodos, sel.padre); const i = hs.indexOf(sel); return i > 0 && hs[i - 1].tipo === 'circuito' && hs[i - 1].dif; })()
     ? `<label class="chk"><input type="checkbox" data-chk="difCon"${sel.difCon ? ' checked' : ''}> Comparte el diferencial del circuito anterior (máximo 3 circuitos por diferencial)</label>` : ''}
         ${sel.dif && r.res[sel.id]?.uni?.difOk === false ? '<p class="warn-s">❌ El diferencial no cumple el RIC N°02, 6.2.6: su In debe ser igual o mayor que la protección de arriba, o que la suma de los automáticos que dependen de él.</p>' : ''}
         ${sel.tipo === 'circuito' ? `<div class="g2">${campo('kW', 'Potencia (kW)', sel.kW)}${campo('fp', 'Factor de potencia', sel.fp)}</div>`
           : campo('fd', 'Factor de demanda del tablero (0 a 1)', sel.fd, 'placeholder="1"')}
         <div class="seg arm-bot">${sel.tipo === 'tablero' ? '<button type="button" data-agregar="circuito">＋ Circuito</button><button type="button" data-agregar="tablero">＋ Subtablero</button>' : ''}
+          ${sel.padre ? `<button type="button" data-mover-nodo="-1"${iH <= 0 ? ' disabled' : ''} aria-label="Subir">▲ Subir</button><button type="button" data-mover-nodo="1"${iH >= hermanos.length - 1 ? ' disabled' : ''} aria-label="Bajar">▼ Bajar</button>` : ''}
           <button type="button" data-quitar-nodo>${sel.padre ? 'Quitar' : 'Quitar todo'}</button></div>
         ${sel.tipo === 'tablero' ? '<p class="note">El factor de demanda reduce la suma de lo que cuelga del tablero porque no todo funciona a la vez. Para viviendas usa la tabla 3.1 del RIC N°03 (calculadora Demanda de alimentadores); sin datos, deja 1.</p>' : ''}
       </div>` : '<p class="note">Toca un tablero o circuito para editarlo.</p>';
@@ -134,6 +151,7 @@ export function refsTableros({ st, save, ref }) {
             : { id, padre: sel().id, nombre: `Circuito ${id.slice(1)}`, tipo: 'circuito', fases: 'mono', L: 20, S: 2.5, material: 'cu', kW: 1, fp: 0.95 });
           d.sel = id; return guardar();
         }
+        if (b.dataset.moverNodo && sel()) { d.nodos = T.moverNodo(d.nodos, d.sel, Number(b.dataset.moverNodo)); return guardar(); }
         if ('quitarNodo' in b.dataset && sel()) {
           if (b.dataset.conf !== '1') { b.dataset.conf = '1'; b.textContent = 'Toca otra vez para quitar'; return; }
           const p = sel().padre; d.nodos = T.quitarNodo(d.nodos, d.sel); d.sel = p; return guardar();
@@ -149,8 +167,17 @@ export function refsTableros({ st, save, ref }) {
         const t = e.target;
         if (t.dataset.chk && sel()) { sel()[t.dataset.chk] = t.checked; return guardar(); }
         if (t.dataset.fuente) { const val = num(t.value) ?? t.value; if (d.fuente[t.dataset.fuente] === val) return; d.fuente[t.dataset.fuente] = val; return guardar(); }
+        if (t.dataset.campo === 'dif' && sel() && t.value.startsWith('junto:')) {
+          d.nodos = T.juntarConDiferencial(d.nodos, d.sel, t.value.slice(6), T.calcularArbol(d).res); return guardar();
+        }
         if (t.dataset.campo && sel()) { const k = t.dataset.campo; const val = k === 'nombre' || k === 'curva' ? t.value : num(t.value);
           if (sel()[k] === val) return; // el blur del campo al redibujar dispara otro change con el mismo valor
+          // La In del diferencial y su termomagnética valen para todos los circuitos que comparten ese diferencial
+          if (k === 'difIn' || k === 'difTM') {
+            const res = T.calcularArbol(d).res; const g = res[d.sel]?.uni?.difG;
+            for (const n of d.nodos) if (n === sel() || (g && n.padre === sel().padre && res[n.id]?.uni?.difG === g)) n[k] = val;
+            return guardar();
+          }
           sel()[k] = val; return guardar(); }
       });
     },

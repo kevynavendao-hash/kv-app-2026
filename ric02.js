@@ -68,11 +68,14 @@ export function agruparDiferenciales(circs = [], { InArriba = null, max = 3 } = 
   return grupos.map((g, i) => {
     const InAbajo = g.circuitos.flatMap((c) => Array(c.n || 1).fill(Number(c.In) || 0));
     const escrito = Math.max(0, ...g.circuitos.map((c) => Number(c.difIn) || 0));
-    const In = escrito > 0 ? escrito : inDiferencial(InAbajo, InArriba);
-    const v = verificarDiferencial({ In, InArriba, InAbajo });
+    // Termomagnética propia antes del diferencial (difTM): es la de aguas arriba para el 6.2.6
+    const tm = Math.max(0, ...g.circuitos.map((c) => Number(c.difTM) || 0));
+    const arriba = tm > 0 ? tm : InArriba;
+    const In = escrito > 0 ? escrito : inDiferencial(InAbajo, arriba);
+    const v = verificarDiferencial({ In, InArriba: arriba, InAbajo });
     const nCirc = InAbajo.length;
     return {
-      n: i + 1, nombre: g.nombre || String(i + 1), manual: g.manual, sens: g.sens, In, escrito: escrito > 0,
+      n: i + 1, nombre: g.nombre || String(i + 1), manual: g.manual, sens: g.sens, In, escrito: escrito > 0, tm: tm > 0 ? tm : null,
       polos: g.circuitos.some((c) => c.tri) ? 4 : 2, keys: g.circuitos.map((c) => c.key), nCirc,
       masDe3: nCirc > max, ...v, ok: In == null ? false : v.ok,
     };
