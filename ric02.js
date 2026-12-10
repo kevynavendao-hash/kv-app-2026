@@ -211,12 +211,12 @@ export const resumen = (items = []) => ({
 
 // HTML de la lista (lo usan las pantallas). esc escapa texto.
 const ICONO = { ok: '✅', no: '❌', exige: '📌', info: 'ℹ️' };
-export function htmlVerificacion(items = [], esc = (s) => s, { titulo = 'Revisión del RIC N°02', abierto = false } = {}) {
+export function htmlVerificacion(items = [], esc = (s) => s, { titulo = 'Revisión del RIC N°02', abierto = false, fuente = 'RIC N°02, Tableros eléctricos (Res. Ex. N°33.877 de 2020).' } = {}) {
   if (!items.length) return '';
   const r = resumen(items);
   const orden = { no: 0, ok: 1, exige: 2, info: 3 };
   const xs = [...items].sort((a, b) => orden[a.estado] - orden[b.estado]);
   return `<details class="ric02"${abierto || r.no ? ' open' : ''}><summary>${esc(titulo)}: ${r.no ? `<b class="ric02-no">${r.no} no cumple${r.no > 1 ? 'n' : ''}</b> · ` : ''}${r.ok} cumple${r.ok === 1 ? '' : 'n'} · ${r.exige} por incluir</summary>
     <ul class="ric02-l">${xs.map((x) => `<li class="ric02-${x.estado}">${ICONO[x.estado]} <b>${esc(x.ref)}</b> ${esc(x.texto)}</li>`).join('')}</ul>
-    <p class="tref">✅ cumple · ❌ no cumple · 📌 debe llevarlo el tablero (la app no lo puede comprobar) · ℹ️ dato. RIC N°02, Tableros eléctricos (Res. Ex. N°33.877 de 2020).</p></details>`;
+    <p class="tref">✅ cumple · ❌ no cumple · 📌 debe llevarlo el tablero (la app no lo puede comprobar) · ℹ️ dato. ${esc(fuente)}</p></details>`;
 }

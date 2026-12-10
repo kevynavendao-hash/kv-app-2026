@@ -53,6 +53,8 @@ export const MANUAL = [
       '<b>▲ Subir y ▼ Bajar:</b> ordena los circuitos y subtableros de cada tablero.',
       '<b>Termomagnética antes del diferencial:</b> un automático propio delante del diferencial cuenta como la protección de aguas arriba del RIC N°02, 6.2.6. Se dibuja en el unilineal y en el armado, y va en los materiales.',
       '<b>Unilineal sin «…»:</b> las protecciones que no escribiste muestran la corriente sugerida con «(sug.)», y la general, el poder de corte mínimo de su barra.',
+      `<b>Tableros fotovoltaicos armados:</b> en la instalación FV se dibujan la caja de conexión CC (fusibles gPV en + y − de cada string, DPS tipo 2 y seccionador bajo carga), el tablero FV de CA (general y diferencial tipo A o B) y, en los aislados, el tablero CC del banco de baterías. Cada uno con su revisión de la RGR N°02 o la ITG RIC N°9.1 y el RIC N°02, y sus materiales. Ver ${ver('instalacion-fv', 'Nueva instalación FV')}.`,
+      '<b>La cotización fotovoltaica lleva los dibujos:</b> el diagrama unilineal y el armado de cada tablero van en el PDF, y los equipos de los tableros, uno por uno, en los materiales.',
     ])}
     <h3>Versión 1.58.0: tablero y unilineal en las cotizaciones</h3>
     ${lista([
@@ -301,9 +303,10 @@ export const MANUAL = [
       '<b>4. Temperaturas y distancias.</b>',
       'Toca <b>Calcular proyecto</b>.',
     ])}
-    <p>Obtienes cantidad de paneles, strings, inversor sugerido, lado de corriente continua y alterna con sus protecciones, montaje, tierra y rotulación, documentos del TE4, diagrama unilineal y materiales.</p>
+    <p>Obtienes cantidad de paneles, strings, inversor sugerido, lado de corriente continua y alterna con sus protecciones, montaje, tierra y rotulación, documentos del TE4, diagrama unilineal, el armado de los tableros y materiales.</p>
     ${lista([
-      '<b>🧾 Crear cotización con estos materiales:</b> arma la cotización con materiales, mano de obra y trámite TE4.',
+      '<b>Armado de los tableros:</b> la caja de conexión CC (si va), el tablero FV de CA y, en off-grid, el tablero CC del banco de baterías, con los equipos en riel DIN, los cables con sus colores, la revisión de la norma y los materiales de cada uno. Con un string por entrada MPPT (o 2 sin fusibles) los strings van directo al inversor (RGR N°02, 9.5.1); si tu inversor no trae seccionador de CC, marca esa opción en el paso 3 y se agrega la caja.',
+      '<b>🧾 Crear cotización con estos materiales:</b> arma la cotización con materiales, mano de obra y trámite TE4, y el PDF lleva el unilineal y el armado de los tableros.',
       '<b>🖼 Guardar o compartir imagen</b> del unilineal.',
       `Para el informe de ensayos del punto 24 usa ${ver('informes', 'Informes de verificación')}.`,
     ])}
