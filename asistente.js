@@ -8,7 +8,9 @@ import { memoriaDesdeInstalacion, exigenciasRIC18 } from './memoria.js';
 import { exportarSvgPng } from './exportar-svg.js';
 import { pestanasInstalacion } from './fv-ui.js';
 import { qhRecintos } from './que-hacer.js';
-import { cotizarInstalacion } from './cotizaciones.js';
+import { cotizarInstalacion, crearCotizacionCon } from './cotizaciones.js';
+import { tablerosDesdeInstalacion } from './armador.js';
+import { htmlArmador, clickArmador, cambioArmador, itemsCotizacion, unilinealInstalacion } from './armador-ui.js';
 import { botonEjemplo, marcarEjemplo } from './ejemplos-ui.js';
 
 const fmt = (x, d = 2) => (x == null || !Number.isFinite(x) ? '–' : Number(x).toLocaleString('es-CL', { maximumFractionDigits: d }));
@@ -28,7 +30,7 @@ const VACIO = () => ({
   recintos: [{ tipo: 'living' }], equipos: [],
 });
 
-const EJEMPLOS = {
+export const EJEMPLOS_INSTALACION = {
   casa: {
     txt: 'Casa de 70 m² con 2 dormitorios, ampolletas LED, horno y calefactor eléctrico.',
     datos: {
@@ -175,8 +177,26 @@ export function vistaAsistente(app, state, save, setTitle) {
       if (bc) bc.onclick = () => {
         let est = null;
         try { est = estimacionDesdeEstado(s, r); } catch (err) { console.error(err); }
-        location.hash = `#/cotizaciones/${cotizarInstalacion(r, p, est)}`;
+        location.hash = `#/cotizaciones/${cotizarInstalacion(r, p, est, s)}`;
       };
+      // Armado del tablero (armador.js): se repinta solo su parte al ajustarlo
+      const slot = out.querySelector('#armado-slot');
+      if (slot) {
+        const tableros = () => tablerosDesdeInstalacion(r, p);
+        const pintar = () => { slot.innerHTML = htmlArmador(tableros(), s.armador || {}); };
+        const ctxArm = {
+          store: () => (s.armador ??= {}), tableros, guardar: () => { save(); pintar(); },
+          cotizar: (as) => {
+            const id = crearCotizacionCon({ tipoTrabajo: 'Instalación eléctrica nueva',
+              descripcion: 'Suministro, armado y conexionado del tablero de distribución (T.D.A.) según el RIC N°02, con el dibujo del armado y el diagrama unilineal en el PDF.',
+              items: itemsCotizacion(as), tableros: as, unilineales: [unilinealInstalacion(r, p)] });
+            location.hash = `#/cotizaciones/${id}`;
+          },
+        };
+        pintar();
+        slot.onclick = (e) => { clickArmador(e, ctxArm); };
+        slot.onchange = (e) => { cambioArmador(e, ctxArm); };
+      }
       try {
         montarPlano(out.querySelector('#plano-slot'), { s, r, guardar: save, recalcular: (sc = false) => { sincronizarForm(); recalc(sc); } });
       } catch (err) { console.error(err); }
@@ -241,7 +261,7 @@ export function vistaAsistente(app, state, save, setTitle) {
       if (b.dataset.del === 'rec') { s.recintos.splice(b.closest('[data-i]').dataset.i, 1); save(); keepScroll(render); }
       if (b.dataset.del === 'eq') { s.equipos.splice(b.closest('[data-e]').dataset.e, 1); save(); keepScroll(render); }
     });
-    app.querySelectorAll('[data-ej]').forEach((b) => { b.onclick = () => { state.instalacion = structuredClone(EJEMPLOS[b.dataset.ej].datos); state.instalacion._ej = b.dataset.ej; asegurarIds(state.instalacion); save(); vistaAsistente(app, state, save, setTitle); setTimeout(() => document.getElementById('calcular').click(), 0); }; });
+    app.querySelectorAll('[data-ej]').forEach((b) => { b.onclick = () => { state.instalacion = structuredClone(EJEMPLOS_INSTALACION[b.dataset.ej].datos); state.instalacion._ej = b.dataset.ej; asegurarIds(state.instalacion); save(); vistaAsistente(app, state, save, setTitle); setTimeout(() => document.getElementById('calcular').click(), 0); }; });
     bindCircuitos(app.querySelector('#wres'));
     document.getElementById('calcular').onclick = () => recalc();
     document.getElementById('limpiar').onclick = () => { state.instalacion = VACIO(); save(); vistaAsistente(app, state, save, setTitle); };
@@ -448,7 +468,7 @@ function resultado(r, p, ej) {
   const curvaGeneral = 'C o D';
   return `
   <div class="result">
-    ${ej ? `<p class="example">💡 Ejemplo: ${EJEMPLOS[ej].txt}</p>` : ''}
+    ${ej ? `<p class="example">💡 Ejemplo: ${EJEMPLOS_INSTALACION[ej].txt}</p>` : ''}
     <h3>Resumen</h3>
     <div class="big">${fmt(r.kWdem)} kW de demanda</div>
     <table class="kv">
@@ -488,6 +508,8 @@ function resultado(r, p, ej) {
     <p id="unifilar-msg" class="note"></p>
     <p class="ref">📘 RIC N°18, 6.3.14 y 6.3.15 (contenido del diagrama unilineal), anexo 18.3 (simbología) y anexo 18.5 (ejemplo de diagrama).</p>
   </div>
+
+  <div class="result" id="armado-slot"></div>
 
   <div class="result">
     <h3>Tablero de ejemplo</h3>

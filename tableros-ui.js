@@ -6,7 +6,7 @@ import { unilinealArbol } from './unilineal-arbol.js';
 import { exportarSvgPng } from './exportar-svg.js';
 import { htmlVerificacion } from './ric02.js';
 import { tablerosDesdeArbol } from './armador.js';
-import { htmlArmador, clickArmador, cambioArmador, itemsCotizacion } from './armador-ui.js';
+import { htmlArmador, clickArmador, cambioArmador, itemsCotizacion, unilinealDelArbol } from './armador-ui.js';
 import { crearCotizacionCon } from './cotizaciones.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -114,7 +114,7 @@ export function refsTableros({ st, save, ref }) {
       const ctxArm = {
         store: () => (d.armador ??= {}), tableros: () => tablerosDesdeArbol(d, T.calcularArbol(d)), guardar,
         cotizar: (as) => {
-          const id = crearCotizacionCon({ tipoTrabajo: 'Instalación eléctrica nueva', descripcion: `Suministro, armado y conexionado de ${as.length > 1 ? `${as.length} tableros` : `el ${as[0].nombre}`} según el RIC N°02, con el dibujo del armado en el PDF.`, items: itemsCotizacion(as), tableros: as });
+          const id = crearCotizacionCon({ tipoTrabajo: 'Instalación eléctrica nueva', descripcion: `Suministro, armado y conexionado de ${as.length > 1 ? `${as.length} tableros` : `el ${as[0].nombre}`} según el RIC N°02, con el dibujo del armado y el diagrama unilineal en el PDF.`, items: itemsCotizacion(as), tableros: as, unilineales: [unilinealDelArbol(d)] });
           location.hash = `#/cotizaciones/${id}`;
         },
       };

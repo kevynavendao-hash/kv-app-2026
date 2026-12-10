@@ -385,8 +385,8 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
     store: () => (m().armador ??= {}), tableros: tablerosArm, guardar: () => { save(); actualizar(); },
     cotizar: (as) => {
       const id = crearCotizacionCon({ tipoTrabajo: 'Instalación eléctrica nueva',
-        descripcion: `${m().info?.proyecto ? `${m().info.proyecto}. ` : ''}Suministro, armado y conexionado de ${as.length > 1 ? `${as.length} tableros` : `el ${as[0].nombre}`} según el RIC N°02, con el dibujo del armado en el PDF.`,
-        items: AU.itemsCotizacion(as), tableros: as });
+        descripcion: `${m().info?.proyecto ? `${m().info.proyecto}. ` : ''}Suministro, armado y conexionado de ${as.length > 1 ? `${as.length} tableros` : `el ${as[0].nombre}`} según el RIC N°02, con el dibujo del armado y el diagrama unilineal en el PDF.`,
+        items: AU.itemsCotizacion(as), tableros: as, unilineales: [AU.unilinealMemoria(m(), ultimo)] });
       location.hash = `#/cotizaciones/${id}`;
     },
   };

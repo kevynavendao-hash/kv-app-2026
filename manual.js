@@ -45,9 +45,15 @@ export const MANUAL = [
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.57.0)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.58.0)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
-    <h3>Nuevo en la versión 1.57.0: armado del tablero</h3>
+    <h3>Nuevo en la versión 1.58.0: tablero y unilineal en las cotizaciones</h3>
+    ${lista([
+      `<b>Armado del tablero en Nueva instalación:</b> bajo el diagrama unilineal aparece el tablero armado, con los mismos circuitos, diferenciales y fases. Con <b>🧾 Cotizar este tablero</b> haces una cotización solo del tablero. Ver ${ver('instalacion', 'Nueva instalación')}.`,
+      '<b>El unilineal va en el PDF de la cotización:</b> junto al dibujo del tablero armado, al cotizar desde Nueva instalación (<b>💰 Cotizar esta instalación</b> o <b>🧾 Cotizar este tablero</b>), desde el Proyecto paso a paso o desde el Árbol de tableros, y con <b>🗄️ Agregar el tablero del proyecto</b>. Cada dibujo se puede quitar de la cotización.',
+      '<b>Sin repetir equipos:</b> al cotizar la instalación, el gabinete y las protecciones salen del armado, con peines, luces piloto, regleta y cableado interno.',
+    ])}
+    <h3>Versión 1.57.0: armado del tablero</h3>
     ${lista([
       `<b>El tablero dibujado como se arma:</b> en el paso 6 del ${ver('paso-a-paso', 'Proyecto paso a paso')}, en la ${ver('memoria', 'Memoria de cálculo')} y en el ${ver('arbol-tableros', 'Árbol de tableros')} aparece <b>Armado del tablero</b>: la vista frontal con la general, los diferenciales, los automáticos, las luces piloto y los instrumentos en riel DIN, sacados de los circuitos y protecciones que ya calculaste (con marca y modelo si los elegiste).`,
       '<b>Cables con los colores del RIC N°04 (5.32):</b> fase 1 azul, fase 2 negro, fase 3 rojo, neutro blanco y protección verde o verde/amarillo, con la sección del cableado interno según la tabla 4.4 (RIC N°02, 6.2.2). Alimentación por arriba de cada protección (6.3.2), barra de tierra unida al gabinete y la puerta (6.1.15) y el neutro de cada diferencial por su propio borne.',
@@ -259,8 +265,9 @@ export const MANUAL = [
     <h3>Y después</h3>
     ${lista([
       '<b>🖼 Guardar o compartir imagen</b> del diagrama unilineal.',
+      '<b>Armado del tablero:</b> bajo el unilineal aparece el T.D.A. armado en riel DIN, con los mismos circuitos, diferenciales y fases, los cables con los colores del RIC N°04 y la revisión del RIC N°02. Tócalo para ajustarlo. <b>🧾 Cotizar este tablero</b> crea una cotización solo del tablero, con su dibujo y el diagrama unilineal en el PDF.',
       `<b>📐 Abrir en Memoria de cálculo</b> para generar la memoria en PDF. Ver ${ver('memoria', 'Memoria de cálculo')}.`,
-      `<b>💰 Cotizar esta instalación</b> (bajo Materiales) crea una cotización con los materiales, las cantidades estimadas y la mano de obra por punto con tus tarifas. También puedes usar <b>⬇ Importar materiales de "Nueva instalación"</b> dentro de una cotización que ya tengas. Ver ${ver('cotizaciones', 'Cotizaciones')}.`,
+      `<b>💰 Cotizar esta instalación</b> (bajo Materiales) crea una cotización con los materiales, las cantidades estimadas y la mano de obra por punto con tus tarifas; el PDF lleva el diagrama unilineal y el dibujo del tablero armado, y los equipos del tablero salen del armado. También puedes usar <b>⬇ Importar materiales de "Nueva instalación"</b> dentro de una cotización que ya tengas. Ver ${ver('cotizaciones', 'Cotizaciones')}.`,
       '<b>Empezar de nuevo</b> borra la instalación actual. Lo que ingresas queda guardado aunque cierres la app.',
     ])}
     ${ir('instalacion', 'Abrir Nueva instalación')}`,
@@ -715,7 +722,7 @@ export const MANUAL = [
     ${pasos([
       'Abre Mi negocio › <b>Cotizaciones</b> y toca <b>+ Nueva cotización</b>.',
       'Completa el cliente (la app valida el RUT) y el tipo de trabajo.',
-      'Agrega ítems de una de estas formas:<br>• <b>⬇ Importar materiales de "Nueva instalación"</b> trae todo el proyecto, con metros del plano si los hay.<br>• <b>📦 Agregar materiales de mi lista</b> para buscar y elegir cantidades.<br>• <b>🛠 Agregar mano de obra desde mis tarifas</b>.<br>• <b>+ Agregar material</b> o la lista <b>Agregar desde plantilla…</b><br>• <b>🗄️ Agregar el tablero del proyecto</b> pone el dibujo del armado en el PDF y los equipos del tablero en materiales',
+      'Agrega ítems de una de estas formas:<br>• <b>⬇ Importar materiales de "Nueva instalación"</b> trae todo el proyecto, con metros del plano si los hay.<br>• <b>📦 Agregar materiales de mi lista</b> para buscar y elegir cantidades.<br>• <b>🛠 Agregar mano de obra desde mis tarifas</b>.<br>• <b>+ Agregar material</b> o la lista <b>Agregar desde plantilla…</b><br>• <b>🗄️ Agregar el tablero del proyecto</b> pone el diagrama unilineal y el dibujo del armado en el PDF y los equipos del tablero en materiales (del Proyecto paso a paso, del Árbol de tableros o de Nueva instalación)',
       'Revisa descuento, IVA o retención, validez y condiciones.',
       'Toca <b>📄 Generar PDF</b> y envíalo por <b>💬 WhatsApp</b> o <b>✉️ Correo</b>.',
       'Cambia el <b>Estado</b> a medida que avanza: Borrador, Enviada, Aceptada o Rechazada.',
