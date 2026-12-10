@@ -109,7 +109,7 @@ export async function generarPDF(c, perfil = {}) {
   // ---------- Armado de los tableros (armador.js) ----------
   for (const a of c.tableros || []) {
     let img = null;
-    try { img = await svgADataUrl(svgArmado(a, { fondo: '#ffffff' }), 2); } catch (err) { console.error(err); }
+    try { img = await svgADataUrl(svgArmado(a, { fondo: '#ffffff' }), 2, 'image/jpeg', 0.85); } catch (err) { console.error(err); }
     if (!img) continue;
     // Cabe en lo que queda de la página si se puede ver bien (al menos 120 mm de alto); si no, va en una nueva
     const cabe = (yy) => { let w = ANCHO; let h = (img.h / img.w) * w; const maxH = Math.min(205, 280 - yy - 22); if (h > maxH) { h = maxH; w = (img.w / img.h) * h; } return { w, h }; };
@@ -117,7 +117,7 @@ export async function generarPDF(c, perfil = {}) {
     const { w, h } = cabe(y);
     doc.setTextColor(...AZUL); doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
     texto(`TABLERO: ${String(a.nombre || '').toUpperCase()}`, M, y + 4); y += 7;
-    doc.addImage(img.url, 'PNG', M + (ANCHO - w) / 2, y, w, h); y += h + 3;
+    doc.addImage(img.url, 'JPEG', M + (ANCHO - w) / 2, y, w, h); y += h + 3;
     doc.setTextColor(100); doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5);
     const ls = lineas(`${a.circuitos.length} circuitos · ${a.filas} riel${a.filas > 1 ? 'es' : ''} de ${a.porFila} módulos, ${String(a.libre).replace('.', ',')} libres de reserva · gabinete aprox. ${a.dims.ancho} x ${a.dims.alto} mm. Dibujo referencial del armado; cables según RIC N°04 (fase 1 azul, fase 2 negro, fase 3 rojo, neutro blanco, protección verde/amarillo).`, ANCHO);
     texto(ls, M, y + 2); y += ls.length * 3.4 + 5;

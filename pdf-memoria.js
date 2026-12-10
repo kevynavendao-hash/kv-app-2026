@@ -233,7 +233,7 @@ export async function generarPDFMemoria(m, r) {
     const as = tablerosDesdeMemoria(m, r, proteccionesTableros(m, r)).map((t) => armar(t, m.armador?.[t.id] || {}));
     let titulo = false;
     for (const a of as) {
-      const img = await svgADataUrl(svgArmado(a, { fondo: '#ffffff' }), 2);
+      const img = await svgADataUrl(svgArmado(a, { fondo: '#ffffff' }), 2, 'image/jpeg', 0.85);
       if (!img) break;
       let w = ANCHO; let h = (img.h / img.w) * w;
       const maxH = H - 16 - M - 26;
@@ -241,7 +241,7 @@ export async function generarPDFMemoria(m, r) {
       espacio(h + (titulo ? 12 : 26));
       if (!titulo) { h1('Armado de los tableros'); titulo = true; }
       h2(`${a.nombre} · ${a.filas} x ${a.porFila} módulos · reserva ${String(a.libre).replace('.', ',')} módulos (6.1.16.3: ${a.reservaOk ? 'cumple' : 'no cumple'})`);
-      doc.addImage(img.url, 'PNG', M + (ANCHO - w) / 2, y, w, h);
+      doc.addImage(img.url, 'JPEG', M + (ANCHO - w) / 2, y, w, h);
       y += h + 3;
     }
     if (titulo) p('Disposición referencial generada desde esta memoria: protecciones de los pasos 3 y 6, peines de la general a los diferenciales y de cada diferencial a sus automáticos (RIC N°02, 6.2.4), colores de los conductores según RIC N°04, 5.32 y gabinete con 25 % de reserva en riel. Las medidas del gabinete son aproximadas.', { gris: true, size: 8 });
