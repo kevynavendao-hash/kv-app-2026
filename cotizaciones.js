@@ -14,6 +14,7 @@ import { obrasDeCliente, obraDeCotizacion } from './cobros-ui.js';
 import { montarSeccionesFicha, avisosHTML } from './ficha-ui.js';
 import { sincronizar, revisarCotizacion, textoCambios, porDesc, nivel } from './bodega.js';
 import { leerBodega, guardarBodega, cantTxt } from './bodega-ui.js';
+import { armadosDelProyecto, itemsCotizacion } from './armador-ui.js';
 
 const KEY = 'ric-cotiz-v1';
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -395,6 +396,8 @@ function editor(app, c, ctx) {
         <button type="button" id="addplant">Agregar</button>
       </div>
       <button type="button" class="add" id="importar">⬇ Importar materiales de "Nueva instalación"</button>
+      <button type="button" class="add" id="tabproy">🗄️ Agregar el tablero del proyecto (dibujo y equipos)</button>
+      ${(c.tableros || []).length ? `<div class="cot-tabs"><p class="note">Dibujo del armado en el PDF:</p>${c.tableros.map((a, i) => `<span class="chip">${esc(a.nombre)} <button type="button" class="link" data-quitar-tab="${i}" aria-label="Quitar ${esc(a.nombre)}">✕</button></span>`).join(' ')}</div>` : ''}
       <button type="button" class="add" id="matl">📦 Agregar materiales de mi lista</button>
       <button type="button" class="add" id="tarif">🛠 Agregar mano de obra desde mis tarifas</button>
       <div id="picker"></div>
@@ -536,6 +539,15 @@ function editor(app, c, ctx) {
       if (!c.descripcion) c.descripcion = pl.descripcion;
       guardar(); keep(render); msg(`Se agregaron ${pl.items.length} ítems de "${pl.nombre}". Completa los precios.`);
     };
+    app.querySelector('#tabproy').onclick = () => {
+      const as = armadosDelProyecto(ctx.state);
+      if (!as.length) { msg('Primero arma el proyecto en "Proyecto paso a paso" (o en el Árbol de tableros): de ahí salen los circuitos y protecciones.'); return; }
+      c.tableros = structuredClone(as);
+      c.items = (c.items || []).filter((i) => i.origen !== 'tablero');
+      c.items.push(...conPrecios(itemsCotizacion(as)));
+      guardar(); keep(render); msg(`Se agregaron ${as.length > 1 ? `${as.length} tableros` : `el ${as[0].nombre}`}: el dibujo va en el PDF y sus equipos quedaron en materiales. Completa los precios.`);
+    };
+    app.querySelectorAll('[data-quitar-tab]').forEach((b) => { b.onclick = () => { c.tableros.splice(Number(b.dataset.quitarTab), 1); guardar(); keep(render); }; });
     app.querySelector('#importar').onclick = () => {
       const inst = ctx.state.instalacion;
       if (!inst || !(inst.recintos || []).length) { msg('Primero completa un proyecto en "Nueva instalación".'); return; }
@@ -757,11 +769,13 @@ export function cotizarInstalacion(r, pr, plano = null) {
 }
 
 // Crea una cotización con ítems armados en otra sección (por ejemplo, la instalación fotovoltaica)
-export function crearCotizacionCon({ tipoTrabajo, descripcion, items }) {
+// tableros: armados de armador.js; su dibujo va en el PDF
+export function crearCotizacionCon({ tipoTrabajo, descripcion, items, tableros = null }) {
   db = iniciar(cargar());
   const c = nuevaCotizacion(db.perfil, db.perfil.siguiente || 1);
   db.perfil.siguiente = (db.perfil.siguiente || 1) + 1;
   Object.assign(c, { tipoTrabajo, descripcion, items: conPrecios(items) });
+  if (tableros?.length) c.tableros = structuredClone(tableros);
   db.cotizaciones.push(c); guardar();
   return c.id;
 }

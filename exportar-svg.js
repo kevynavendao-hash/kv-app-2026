@@ -31,7 +31,8 @@ export async function exportarSvgPng(svg, nombre, titulo, msgEl) {
 }
 
 // SVG a PNG (data URL) para ponerlo en un PDF. Solo en el navegador; fuera de él devuelve null.
-export async function svgADataUrl(svg, k = 2.5) {
+// tipo 'image/jpeg' pesa mucho menos en dibujos con muchos colores (el armado del tablero).
+export async function svgADataUrl(svg, k = 2.5, tipo = 'image/png', calidad = 0.88) {
   if (typeof document === 'undefined' || typeof Image === 'undefined') return null;
   const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
   try {
@@ -41,6 +42,6 @@ export async function svgADataUrl(svg, k = 2.5) {
     cv.width = img.width * k; cv.height = img.height * k;
     const g = cv.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, cv.width, cv.height);
     g.drawImage(img, 0, 0, cv.width, cv.height);
-    return { url: cv.toDataURL('image/png'), w: img.width, h: img.height };
+    return { url: cv.toDataURL(tipo, calidad), w: img.width, h: img.height };
   } finally { URL.revokeObjectURL(url); }
 }
