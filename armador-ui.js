@@ -33,6 +33,15 @@ export function itemsCotizacion(as) {
   return items;
 }
 
+// Bloques que se pueden mover: dentro de su grupo (todo el tablero o su sección del 6.6.3), sin la general,
+// las luces piloto ni la general de cada sección, que van siempre primero
+const movibles = (a, sel) => a.bloques.filter((b) => b.grupo === sel.grupo && !['gen', 'senal', 'sec'].includes(b.tipo));
+const FIJO_TXT = {
+  gen: 'La protección general va siempre primero, donde llega el alimentador (6.3.2).',
+  senal: 'Las luces piloto e instrumentos van junto a la general: se conectan a la entrada del alimentador con su protección de 10 A (6.2.14 y 6.2.15).',
+  sec: 'La general de la sección va primero en su riel y alimenta su peine o repartidor (6.6.3).',
+};
+
 export function htmlArmador(tableros, store = {}, { cotizar = true } = {}) {
   if (!tableros.length) return '';
   const tab = tableros.find((t) => t.id === store._tab) || tableros[0];
@@ -40,12 +49,17 @@ export function htmlArmador(tableros, store = {}, { cotizar = true } = {}) {
   const a = A.armar(tab, aj);
   const sel = a.bloques.find((b) => b.id === store._sel) || null;
   const opc = (k, lista, v) => `<select data-arm-aj="${k}">${lista.map(([val, t]) => `<option value="${val}"${String(v ?? '') === String(val) ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
-  const i = sel ? a.bloques.indexOf(sel) : -1;
+  const mv = sel ? movibles(a, sel) : [];
+  const i = sel ? mv.indexOf(sel) : -1;
+  // La general de una sección: no mayor que la del tablero ni menor que lo que alimenta
+  const minSec = sel?.tipo === 'sec' ? Math.max(0, ...a.rieles.flat().filter((d) => d.fuente === sel.id && d.In > 0).map((d) => d.In)) : 0;
+  const inSec = sel?.tipo === 'sec' ? opc(`inSeccion:${sel.servicio}`, [['', `La de la general (${tab.In ?? '–'} A)`], ...A.IN_SECCION.filter((x) => x >= minSec && (!tab.In || x <= tab.In)).map((x) => [x, `${x} A`])], aj.inSeccion?.[sel.servicio]) : '';
   const editor = sel ? `<div class="arm-ed"><b>${esc(sel.nombre)}</b> <small>(${fmt(sel.mod)} módulos, riel ${sel.fila + 1})</small>
-      ${sel.id === 'gen' ? '<p class="note">La protección general va siempre primero, donde llega el alimentador.</p>' : `<div class="seg">
-        <button type="button" data-arm-mover="-1"${i <= 1 ? ' disabled' : ''}>◀ Antes</button>
-        <button type="button" data-arm-mover="1"${i >= a.bloques.length - 1 ? ' disabled' : ''}>Después ▶</button>
-        <button type="button" data-arm-nueva class="${aj.nueva?.[sel.id] ? 'on' : ''}">⤵ Empieza riel nuevo</button></div>`}
+      ${FIJO_TXT[sel.tipo] ? `<p class="note">${FIJO_TXT[sel.tipo]}</p>` : `<div class="seg">
+        <button type="button" data-arm-mover="-1"${i <= 0 ? ' disabled' : ''}>◀ Antes</button>
+        <button type="button" data-arm-mover="1"${i < 0 || i >= mv.length - 1 ? ' disabled' : ''}>Después ▶</button>
+        <button type="button" data-arm-nueva class="${sel.nueva ? 'on' : ''}">⤵ Empieza riel nuevo</button></div>`}
+      ${inSec ? `<label class="lbl">Corriente de la general de ${esc(sel.servicio)}${inSec}</label>` : ''}
       ${a.tri && sel.fase ? `<p class="lbl-t">Fase de este grupo</p><div class="seg">${['L1', 'L2', 'L3'].map((f) => `<button type="button" data-arm-fase="${f}" class="${sel.fase === f ? 'on' : ''}"><span class="arm-dot" style="background:${A.COLORES[f]}"></span>${A.FASE_TXT[f]}</button>`).join('')}</div>` : ''}
       <div class="actions"><button type="button" class="ghost" data-arm-sel="">Listo</button></div></div>` : '<p class="note">Toca un equipo del dibujo para moverlo, pasarlo a otro riel o cambiarle la fase.</p>';
   const fases = a.fasesKW ? `<table class="kv"><tr><td>Carga por fase</td><td>${['L1', 'L2', 'L3'].map((f) => `<span class="arm-dot" style="background:${A.COLORES[f]}"></span>${fmt(a.fasesKW[f], 2)} kW`).join(' · ')}${a.deseq > 0.5 ? ` · diferencia ${fmt(a.deseq, 0)} %` : ''}</td></tr></table>` : '';
@@ -58,10 +72,14 @@ export function htmlArmador(tableros, store = {}, { cotizar = true } = {}) {
       <label class="lbl">Rieles${opc('filas', [['', `Automático (${a.filas})`], ...Array.from({ length: A.FILAS_MAX }, (_, k) => [k + 1, `${k + 1}`])], aj.filas)}</label>
       <label class="lbl">Automáticos monofásicos${opc('polosMono', [['1', '1 polo'], ['2', '2 polos (fase y neutro)']], aj.polosMono || 1)}</label>
       ${a.tri ? '' : `<label class="lbl">Color de la fase${opc('faseMono', [['L1', 'Azul'], ['L2', 'Negro'], ['L3', 'Rojo']], a.faseMono)}</label>`}
+      <label class="lbl">Diferenciales${opc('disposicion', [['', `Automático (${a.disposicion === 'peine' ? 'juntos en un peine' : 'cada uno con sus automáticos'})`], ['grupos', 'Cada uno con sus automáticos'], ['peine', 'Juntos en un peine']], aj.disposicion)}</label>
+      ${a.seccionesAplica || aj.secciones ? `<label class="lbl">Secciones por servicio (6.6.3)${opc('secciones', [['', `Automático (${a.secciones ? 'sí' : 'no'})`], ['si', 'Sí'], ['no', 'No']], aj.secciones)}</label>` : ''}
     </div>
     <div class="armado-wrap">${A.svgArmado(a, { sel: sel?.id })}</div>
     ${editor}
-    <table class="kv"><tr><td>Gabinete</td><td>${a.filas} riel${a.filas > 1 ? 'es' : ''} de ${a.porFila} módulos (${a.capacidad}): ${fmt(a.usado)} ocupados, ${fmt(a.libre)} libres · aprox. ${a.dims.ancho} × ${a.dims.alto} mm, referencial: elige el modelo comercial igual o mayor</td></tr></table>
+    <table class="kv"><tr><td>Gabinete</td><td>${a.filas} riel${a.filas > 1 ? 'es' : ''} de ${a.porFila} módulos (${a.capacidad}): ${fmt(a.usado)} ocupados, ${fmt(a.libre)} libres · aprox. ${a.dims.ancho} × ${a.dims.alto} mm, referencial: elige el modelo comercial igual o mayor</td></tr>
+      <tr><td>Conexiones</td><td>${[a.repartidores ? `${a.repartidores} repartidor${a.repartidores > 1 ? 'es' : ''}` : '', a.peinesDif + a.peinesFuente ? `${a.peinesDif + a.peinesFuente} peine${a.peinesDif + a.peinesFuente > 1 ? 's' : ''}` : '', 'cable solo entre termomagnética y diferencial'].filter(Boolean).join(' · ')}</td></tr>
+      ${a.cables.length ? `<tr><td>Cableado interno (6.2.2)</td><td>${a.cables.map((c) => `${esc(c.tramo)}: <b>${esc(c.txt)}</b> (${c.In} A)`).join('<br>')}</td></tr>` : ''}</table>
     ${fases}
     ${htmlVerificacion(a.avisos, esc, { titulo: 'Espacio y conexiones (RIC N°02)' })}
     <details class="arm-cuadro"><summary>Cuadro de circuitos (${a.circuitos.length})</summary><div class="tabla-scroll"><table class="grid memo-t"><tr><th>N°</th><th>Circuito</th><th>Protección</th><th>Diferencial</th><th>Fase</th></tr>
@@ -85,9 +103,15 @@ export function clickArmador(e, ctx) {
   if (b.dataset.armTab != null) { st._tab = b.dataset.armTab; st._sel = null; ctx.guardar(); return true; }
   if (b.dataset.armSel != null) { st._sel = null; ctx.guardar(); return true; }
   if (b.dataset.armMover) {
-    const ids = a.bloques.map((x) => x.id);
-    const i = ids.indexOf(st._sel); const j = i + Number(b.dataset.armMover);
-    if (i > 0 && j > 0 && j < ids.length) { [ids[i], ids[j]] = [ids[j], ids[i]]; aj.orden = ids.slice(1); ctx.guardar(); }
+    const sel = a.bloques.find((x) => x.id === st._sel); if (!sel) return true;
+    const mv = movibles(a, sel);
+    const i = mv.indexOf(sel); const j = i + Number(b.dataset.armMover);
+    if (i >= 0 && j >= 0 && j < mv.length) {
+      const ids = a.bloques.map((x) => x.id);
+      const p = ids.indexOf(mv[i].id); const q = ids.indexOf(mv[j].id);
+      [ids[p], ids[q]] = [ids[q], ids[p]];
+      aj.orden = ids.filter((id) => id !== 'gen'); ctx.guardar();
+    }
     return true;
   }
   if ('armNueva' in b.dataset && st._sel) { aj.nueva ??= {}; if (aj.nueva[st._sel]) delete aj.nueva[st._sel]; else aj.nueva[st._sel] = true; ctx.guardar(); return true; }
@@ -112,7 +136,12 @@ export function cambioArmador(e, ctx) {
   const tab = tableros.find((t) => t.id === st._tab) || tableros[0]; if (!tab) return true;
   const aj = (st[tab.id] ??= {});
   const v = e.target.value;
-  if (k === 'faseMono') aj.faseMono = v;
+  if (k.startsWith('inSeccion:')) {
+    const s = k.slice(10); aj.inSeccion ??= {};
+    if (v === '') delete aj.inSeccion[s]; else aj.inSeccion[s] = Number(v);
+    if (!Object.keys(aj.inSeccion).length) delete aj.inSeccion;
+  } else if (['disposicion', 'secciones'].includes(k)) { if (v === '') delete aj[k]; else aj[k] = v; }
+  else if (k === 'faseMono') aj.faseMono = v;
   else if (v === '' || (k === 'polosMono' && v === '1')) delete aj[k];
   else aj[k] = Number(v);
   ctx.guardar();

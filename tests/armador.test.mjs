@@ -55,13 +55,19 @@ test('armador: reserva del 25 % (RIC N°02, 6.1.16.3)', () => {
   assert.equal(b.avisos.find((x) => x.ref === '6.1.16.3').estado, 'ok');
 });
 
-test('armador: orden a mano y riel nuevo; la general sigue primero', () => {
+test('armador: orden a mano y riel nuevo; la general y las luces piloto siguen primero', () => {
   const a = A.armar(vivienda(), { orden: ['d:d2', 'senal', 'd:d1'], nueva: { 'd:d1': true } });
-  assert.deepEqual(a.bloques.map((b) => b.id), ['gen', 'd:d2', 'senal', 'd:d1']);
+  // los diferenciales van juntos en un peine antes de sus automáticos; el orden a mano manda entre los grupos
+  assert.deepEqual(a.bloques.map((b) => b.id), ['gen', 'senal', 'difs:gen', 'd:d2', 'd:d1']);
   assert.equal(a.bloques.find((b) => b.id === 'd:d1').fila, 1);
   assert.ok(a.filas >= 2);
   // el número de cada circuito no cambia al moverlo
   assert.deepEqual(a.circuitos.map((c) => c.nombre), ['Iluminación', 'Enchufes (1/2)', 'Enchufes (2/2)', 'Cocina']);
+  // cada diferencial con sus automáticos en grupos: la general alimenta dos diferenciales separados → repartidor
+  const g = A.armar(vivienda(), { disposicion: 'grupos', orden: ['d:d2', 'd:d1'], nueva: { 'd:d1': true } });
+  assert.deepEqual(g.bloques.map((b) => b.id), ['gen', 'senal', 'd:d2', 'd:d1']);
+  assert.equal(g.repartidores, 1);
+  assert.ok(devs(g).some((d) => d.rol === 'repartidor' && d.bloque === 'gen'));
 });
 
 test('armador: tablero trifásico reparte las fases y respeta la fase escrita', () => {
@@ -135,4 +141,112 @@ test('armador: árbol de tableros, materiales e ítems de la cotización', () =>
   const items = itemsCotizacion([A.armar(vivienda())]);
   assert.ok(items.some((i) => i.grupo === 'mo' && i.tarifa === 'tablero_armado'));
   assert.ok(items.every((i) => i.origen === 'tablero'));
+});
+
+// ---------- Revisión con la norma ----------
+const local = () => ({
+  id: 'tf', nombre: 'TDF', tri: true, In: 63, tipoGeneral: 'mcb', curva: 'C', pilotos: true, instrumentos: false, S: 16, icuMin: 6,
+  salidas: [
+    { key: 'i', nombre: 'Iluminación', In: 10, curva: 'B', cant: 3, kW: 1.5, dif: dif('x1') },
+    { key: 'e', nombre: 'Enchufes', In: 16, curva: 'C', cant: 3, kW: 3, dif: dif('x2') },
+    { key: 'm', nombre: 'Motor bomba', In: 16, curva: 'D', cant: 1, kW: 4, tri: true, dif: null },
+    { key: 'k', nombre: 'Compresor', In: 20, curva: 'D', cant: 1, kW: 5, tri: true, dif: null },
+    { key: 'h', nombre: 'Horno', In: 25, curva: 'C', cant: 1, kW: 6, tri: true, dif: null },
+    { key: 'a', nombre: 'Amasadora', In: 16, curva: 'D', cant: 1, kW: 3, tri: true, dif: null },
+  ],
+});
+
+test('norma 6.6.3: servicios en secciones, cada una en su riel con su general omnipolar y su 25 % de reserva', () => {
+  const a = A.armar(local());
+  assert.equal(a.seccionesAplica, true); assert.equal(a.secciones, true);
+  assert.deepEqual(a.conSeccion, ['fuerza', 'alumbrado']);
+  const secs = devs(a).filter((d) => d.rol === 'seccion');
+  assert.equal(secs.length, 2);
+  assert.ok(secs.every((d) => d.polos === 4 && d.cond.join() === 'L1,L2,L3,N' && d.fuente === 'gen'));
+  // cada sección empieza en un riel nuevo, con su general primero
+  for (const s of ['fuerza', 'alumbrado']) {
+    const b = a.bloques.filter((x) => x.grupo === s);
+    assert.equal(b[0].id, `sec:${s}`);
+    assert.equal(a.gruposRiel[b[0].fila], s);
+    assert.ok(b.every((x) => x.id === b[0].id || x.fuente === `sec:${s}`));
+  }
+  assert.deepEqual(a.reservas.map((r) => r.grupo).sort(), ['alumbrado', 'fuerza']);
+  assert.ok(a.reservas.every((r) => r.ok && r.libre >= 0.25 * r.usado));
+  assert.equal(a.avisos.find((x) => x.ref === '6.6.3').estado, 'ok');
+  // corriente de la general de una sección escrita a mano
+  const b = A.armar(local(), { inSeccion: { fuerza: 40 } });
+  assert.equal(devs(b).find((d) => d.rol === 'seccion' && d.servicio === 'fuerza').In, 40);
+  // sin secciones: la verificación lo marca
+  const c = A.armar(local(), { secciones: 'no' });
+  assert.equal(devs(c).filter((d) => d.rol === 'seccion').length, 0);
+  assert.equal(c.avisos.find((x) => x.ref === '6.6.3').estado, 'no');
+  // todo en una sola sección (la única luz va en un diferencial de fuerza): la general del tablero es la de la sección
+  const t = local(); t.salidas = t.salidas.filter((x) => x.key !== 'e'); t.salidas[0].cant = 1; t.salidas[0].dif = null;
+  t.salidas.push({ key: 'l', nombre: 'Luz bodega', In: 10, curva: 'B', cant: 1, kW: 0.2, dif: dif('x3') }, { key: 'p', nombre: 'Torno', In: 16, curva: 'D', cant: 1, kW: 2, dif: dif('x3') });
+  t.salidas = t.salidas.filter((x) => x.key !== 'i');
+  const u = A.armar(t);
+  assert.equal(devs(u).filter((d) => d.rol === 'seccion').length, 0);
+  assert.equal(u.avisos.find((x) => x.ref === '6.6.3').estado, 'ok');
+});
+
+test('norma 6.2.4: peine solo entre equipos contiguos, del mismo riel y con los mismos polos', () => {
+  const d = (fila, x, cond, mod = cond.length) => ({ fila, x, mod, cond });
+  const runs = A.tramosPeine([d(0, 0, ['L', 'N']), d(0, 2, ['L', 'N']), d(0, 5, ['L', 'N']), d(0, 7, ['L']), d(1, 0, ['L'])]);
+  assert.deepEqual(runs.map((r) => r.length), [2, 1, 1, 1]); // hueco, otros polos y otro riel cortan el peine
+  // En cada tablero armado, todo lo que alimenta una protección queda con cable (TM → diferencial), un solo peine o repartidor
+  for (const t of [vivienda(), local()]) {
+    for (const disposicion of ['grupos', 'peine']) {
+      const a = A.armar(t, { disposicion });
+      const ds = a.rieles.flatMap((f, i) => f.map((x) => ({ ...x, fila: i })));
+      for (const f of [...new Set(ds.map((x) => x.fuente).filter(Boolean))]) {
+        const cargas = ds.filter((x) => x.fuente === f);
+        const rs = A.tramosPeine(cargas);
+        const rep = ds.some((x) => x.rol === 'repartidor' && x.bloque === f);
+        const cable = cargas.length === 1 && (f.startsWith('dif:') || cargas[0].rol === 'dif');
+        assert.ok(rep || cable || rs.length === 1, `${t.id} ${disposicion} ${f}: ${rs.length} tramos`);
+      }
+    }
+  }
+});
+
+test('norma: la disposición automática evita el repartidor cuando un peine alcanza', () => {
+  const a = A.armar(vivienda());
+  assert.equal(a.disposicion, 'peine'); assert.equal(a.repartidores, 0);
+  assert.match(a.avisos.find((x) => x.ref === '6.2.4.1').texto, /peine/);
+  const g = A.armar(vivienda(), { disposicion: 'grupos' });
+  assert.equal(g.repartidores, 1);
+  assert.ok(g.avisos.some((x) => x.ref === '6.2.3' && /Repartidor/.test(x.texto))); // barra con barrera
+});
+
+test('norma: automático sin diferencial en tablero monofásico lleva fase y neutro', () => {
+  const t = vivienda();
+  t.salidas.push({ key: 't', nombre: 'Termo', In: 16, curva: 'C', cant: 1, kW: 2, dif: null });
+  const a = A.armar(t);
+  const termo = devs(a).find((x) => x.rol === 'circuito' && x.n === 5);
+  assert.equal(termo.polos, 2); assert.deepEqual(termo.cond, ['L', 'N']);
+});
+
+test('norma: barra de neutro solo para pilotos e instrumentos; neutros de diferenciales separados', () => {
+  const a = A.armar(vivienda());
+  assert.equal(a.barraN, true);
+  assert.ok(a.avisos.some((x) => x.ref === 'Neutros'));
+  const sin = A.armar({ ...vivienda(), pilotos: false });
+  assert.equal(sin.barraN, false);
+  assert.ok(!A.materiales(sin).some((x) => /Barra de neutro/.test(x.desc)));
+  assert.equal(sin.avisos.find((x) => x.ref === '6.2.14').estado, 'info');
+});
+
+test('norma 6.2.2, 6.2.15 y 6.1.22: cableado interno, poder de corte y altura de montaje', () => {
+  assert.equal(A.seccionInterna(10), 1.5);
+  assert.equal(A.seccionInterna(16), 2.5);
+  assert.equal(A.seccionInterna(25), 6);
+  assert.equal(A.seccionInterna(0), null);
+  const a = A.armar(local());
+  assert.ok(a.cables.some((c) => c.In === 63 && c.txt === `${A.seccionInterna(63)} mm²`));
+  assert.match(a.avisos.find((x) => x.ref === '6.2.14 y 6.2.15').texto, /6 kA/);
+  assert.ok(A.materiales(a).filter((x) => /^Interruptor/.test(x.desc)).every((x) => /poder de corte ≥ 6 kA/.test(x.desc)));
+  assert.equal(a.avisos.find((x) => x.ref === '6.1.22').estado, 'exige');
+  const alto = A.armar(local(), { filas: 10 });
+  assert.equal(alto.avisos.find((x) => x.ref === '6.1.22').estado, 'no');
+  assert.equal(A.armar({ ...vivienda(), S: 35 }).avisos.find((x) => x.ref === 'RIC N°04 5.33').estado, 'exige');
 });
