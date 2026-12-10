@@ -54,7 +54,7 @@ const cableTxt = (In) => {
 // Un tablero para armar:
 // { id, nombre, tri, In, tipoGeneral ('mcb'|'mccb'), curva, modeloG, familiaG, modeloC, familiaC, pilotos, instrumentos,
 //   difGeneral (mA o null), S (alimentador mm²), icuMin (kA, poder de corte mínimo en la barra),
-//   salidas: [{ key, nombre, tri, In, curva, cant, kW, dif: { key, nombre, In, sens, polos } | null, sub }] }
+//   salidas: [{ key, nombre, tri, In, curva, cant, kW, fase ('L1'|'L2'|'L3', opcional), dif: { key, nombre, In, sens, polos } | null, sub }] }
 
 // Desde la memoria del proyecto (pasos.js, proteccionesTableros): mismos números que las tablas y el unilineal.
 export function tablerosDesdeMemoria(m, r, prot = []) {
@@ -104,6 +104,25 @@ export function tablerosDesdeArbol(d, r) {
       modeloG: '', familiaG: '', modeloC: '', familiaC: '', pilotos: !!x.uni?.pilotos, instrumentos: !!x.uni?.instrumentos, difGeneral: null,
       S: num(t.S) || null, icuMin: x.icu ?? null, salidas };
   });
+}
+
+// Desde «Nueva instalación» (instalacion.js, calcularInstalacion): un solo tablero, el T.D.A. que sale del empalme, con
+// los mismos circuitos, diferenciales y fases que su unilineal. p: parámetros (paramsDesdeEstado).
+export function tablerosDesdeInstalacion(r, p = {}) {
+  if (!r?.circuitos?.length) return [];
+  const tri = p.sistema === 'tri';
+  const salidas = r.circuitos.map((c, j) => ({
+    key: c.id || `C${j + 1}`, nombre: c.nombre || (c.tipo === 'Equipo dedicado' && c.partes?.[0]?.nombre) || c.tipo || `Circuito ${j + 1}`,
+    tri: !!c.trifasico && tri, In: c.In ?? null, curva: c.curva || 'C', cant: 1, kW: (c.W || 0) / 1000, fase: tri ? c.fase || null : null,
+    dif: c.dif ? { key: `inst-${c.dif.n}`, nombre: String(c.dif.n), In: c.dif.In, sens: c.dif.sens || 30, polos: c.dif.polos } : null,
+  }));
+  if (r.banco?.prot) salidas.push({ key: 'banco', nombre: `Banco de condensadores ${r.banco.kvar} kvar`, tri: true, In: r.banco.prot, curva: 'D', cant: 1, kW: 0, dif: null });
+  const In = r.InGeneral ?? null;
+  return [{
+    id: 'inst', nombre: 'T.D.A.', tri, In, tipoGeneral: In > 125 ? 'mccb' : 'mcb', curva: 'C', modeloG: '', familiaG: '', modeloC: '', familiaC: '',
+    pilotos: !(p.tipo === 'vivienda' && r.circuitos.length <= 3), instrumentos: (In || 0) >= 100, difGeneral: null,
+    S: r.alimentador?.Smm ?? null, icuMin: null, salidas,
+  }];
 }
 
 // ---------- Equipos y bloques ----------
@@ -157,13 +176,13 @@ function bloquesDe(t, aj = {}, rep = new Set(), disp = 'grupos') {
       if (!b) {
         const tri = mcbs.some((x) => x.tri) || sa.dif.polos === 4;
         const cond = tri ? ['L1', 'L2', 'L3', 'N'] : ['F', 'N'];
-        b = { id: `d:${sa.dif.key}`, tipo: 'dif', nombre: `Diferencial ${sa.dif.nombre}`, servicios: {}, devs: [{ tipo: 'dif', polos: cond.length, cond, mod: cond.length, et1: sa.dif.In ? `${sa.dif.In} A` : '–', et2: `${sa.dif.sens} mA`, rol: 'dif', In: sa.dif.In, sens: sa.dif.sens, nombre: sa.dif.nombre, grupoDif: `d:${sa.dif.key}` }] };
+        b = { id: `d:${sa.dif.key}`, tipo: 'dif', nombre: `Diferencial ${sa.dif.nombre}`, servicios: {}, faseDato: sa.fase || null, devs: [{ tipo: 'dif', polos: cond.length, cond, mod: cond.length, et1: sa.dif.In ? `${sa.dif.In} A` : '–', et2: `${sa.dif.sens} mA`, rol: 'dif', In: sa.dif.In, sens: sa.dif.sens, nombre: sa.dif.nombre, grupoDif: `d:${sa.dif.key}` }] };
         porDif.set(sa.dif.key, b); bloques.push(b);
       }
       b.devs.push(...mcbs);
       b.servicios[servicio] = (b.servicios[servicio] || 0) + cant;
     } else {
-      bloques.push({ id: `${sa.sub ? 's' : 'c'}:${sa.key}`, tipo: sa.sub ? 'sub' : 'circ', nombre: sa.sub ? `Salida a ${sa.nombre}` : sa.nombre, servicio, devs: mcbs });
+      bloques.push({ id: `${sa.sub ? 's' : 'c'}:${sa.key}`, tipo: sa.sub ? 'sub' : 'circ', nombre: sa.sub ? `Salida a ${sa.nombre}` : sa.nombre, servicio, faseDato: sa.fase || null, devs: mcbs });
     }
   }
   // El servicio de un diferencial es el de la mayoría de sus circuitos
@@ -209,8 +228,9 @@ function bloquesDe(t, aj = {}, rep = new Set(), disp = 'grupos') {
   for (const b of bloques) if (!fijo(b) && !esMono(b)) for (const f of ['L1', 'L2', 'L3']) carga[f] += kWb(b) / 3;
   const monos = bloques.filter(esMono);
   if (t.tri) {
-    const fijos = monos.filter((b) => aj.fase?.[b.id] in carga);
-    for (const b of fijos) { b.fase = aj.fase[b.id]; b.faseManual = true; carga[b.fase] += kWb(b); }
+    // La fase escrita a mano manda; después, la que ya trae el proyecto (por ejemplo, la del unilineal de Nueva instalación)
+    const fijos = monos.filter((b) => aj.fase?.[b.id] in carga || b.faseDato in carga);
+    for (const b of fijos) { b.faseManual = aj.fase?.[b.id] in carga; b.fase = b.faseManual ? aj.fase[b.id] : b.faseDato; carga[b.fase] += kWb(b); }
     for (const b of monos.filter((x) => !fijos.includes(x)).sort((a, c) => kWb(c) - kWb(a))) {
       b.fase = ['L1', 'L2', 'L3'].sort((x, y) => carga[x] - carga[y])[0]; carga[b.fase] += kWb(b);
     }
@@ -402,8 +422,11 @@ function resultado(t, aj, x) {
   const gDev = devs.find((d) => d.rol === 'general');
   if (gDev?.In) cables.push({ tramo: `De la general ${rep.has('gen') ? 'al repartidor y a los peines' : 'a los peines y equipos'}`, In: gDev.In, txt: cableTxt(gDev.In) });
   for (const s of devs.filter((d) => d.rol === 'seccion')) if (s.In) cables.push({ tramo: `De la general de ${s.servicio} a su peine`, In: s.In, txt: cableTxt(s.In) });
-  const difIns = [...new Set(difs.map((b) => difDe(b)?.In).filter((v) => v > 0))].sort((a, b) => a - b);
-  for (const I of difIns) cables.push({ tramo: `De cada diferencial de ${I} A a su peine o automático`, In: I, txt: cableTxt(I) });
+  // Del diferencial a sus automáticos el cable lo protege la termomagnética de arriba (la general o la de su sección):
+  // se dimensiona con la menor entre esa y la del diferencial
+  const InFuente = (f) => (f === 'gen' ? gDev?.In : devs.find((d) => d.rol === 'seccion' && `sec:${d.servicio}` === f)?.In) || Infinity;
+  const difIns = [...new Set(difs.map((b) => Math.min(difDe(b)?.In || Infinity, InFuente(b.fuente))).filter((v) => v > 0 && v < Infinity))].sort((a, b) => a - b);
+  for (const I of difIns) cables.push({ tramo: `De cada diferencial a su peine o automático (protegido por ${I} A)`, In: I, txt: cableTxt(I) });
   if (devs.some((d) => d.rol === 'pilotoProt')) cables.push({ tramo: 'Luces piloto e instrumentos, después del C10', In: 10, txt: cableTxt(10) });
 
   const avisos = [];

@@ -106,23 +106,31 @@ export async function generarPDF(c, perfil = {}) {
     texto(ls, M, y); y += ls.length * 4 + 2;
   }
 
-  // ---------- Armado de los tableros (armador.js) ----------
-  for (const a of c.tableros || []) {
-    let img = null;
-    try { img = await svgADataUrl(svgArmado(a, { fondo: '#ffffff' }), 2, 'image/jpeg', 0.85); } catch (err) { console.error(err); }
-    if (!img) continue;
-    // Cabe en lo que queda de la página si se puede ver bien (al menos 120 mm de alto); si no, va en una nueva
+  // ---------- Diagrama unilineal y armado de los tableros (armador.js) ----------
+  // Cada dibujo cabe en lo que queda de la página si se puede ver bien (al menos 120 mm de alto); si no, va en una nueva
+  const figura = (img, titulo, pie) => {
     const cabe = (yy) => { let w = ANCHO; let h = (img.h / img.w) * w; const maxH = Math.min(205, 280 - yy - 22); if (h > maxH) { h = maxH; w = (img.w / img.h) * h; } return { w, h }; };
     if (cabe(y).h < Math.min(120, (img.h / img.w) * ANCHO)) { doc.addPage(); y = M; }
     const { w, h } = cabe(y);
     doc.setTextColor(...AZUL); doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
-    texto(`TABLERO: ${String(a.nombre || '').toUpperCase()}`, M, y + 4); y += 7;
+    texto(titulo, M, y + 4); y += 7;
     doc.addImage(img.url, 'JPEG', M + (ANCHO - w) / 2, y, w, h); y += h + 3;
     doc.setTextColor(100); doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5);
-    const ls = lineas(`${a.circuitos.length} circuitos · ${a.filas} riel${a.filas > 1 ? 'es' : ''} de ${a.porFila} módulos, ${String(a.libre).replace('.', ',')} libres de reserva · gabinete aprox. ${a.dims.ancho} x ${a.dims.alto} mm. Dibujo referencial del armado; cables según RIC N°04 (fase 1 azul, fase 2 negro, fase 3 rojo, neutro blanco, protección verde/amarillo).`, ANCHO);
+    const ls = lineas(pie, ANCHO);
     texto(ls, M, y + 2); y += ls.length * 3.4 + 5;
+  };
+  for (const u of c.unilineales || []) {
+    let img = null;
+    const w0 = Number(/\swidth="([\d.]+)"/.exec(u.svg || '')?.[1]) || 800; // los unilineales grandes, a no más de 2600 px de ancho
+    try { img = await svgADataUrl(u.svg, Math.min(2.5, 2600 / w0), 'image/jpeg', 0.88); } catch (err) { console.error(err); }
+    if (img) figura(img, String(u.titulo || 'Diagrama unilineal').toUpperCase(), 'Diagrama unilineal referencial del proyecto (RIC N°18, 6.3.14 y 6.3.15): protecciones, conductores y circuitos de cada tablero.');
   }
-  if ((c.tableros || []).length && y > 240) { doc.addPage(); y = M; }
+  for (const a of c.tableros || []) {
+    let img = null;
+    try { img = await svgADataUrl(svgArmado(a, { fondo: '#ffffff' }), 2, 'image/jpeg', 0.85); } catch (err) { console.error(err); }
+    if (img) figura(img, `TABLERO: ${String(a.nombre || '').toUpperCase()}`, `${a.circuitos.length} circuitos · ${a.filas} riel${a.filas > 1 ? 'es' : ''} de ${a.porFila} módulos, ${String(a.libre).replace('.', ',')} libres de reserva · gabinete aprox. ${a.dims.ancho} x ${a.dims.alto} mm. Dibujo referencial del armado; cables según RIC N°04 (fase 1 azul, fase 2 negro, fase 3 rojo, neutro blanco, protección verde/amarillo).`);
+  }
+  if (((c.tableros || []).length || (c.unilineales || []).length) && y > 240) { doc.addPage(); y = M; }
 
   // ---------- Tabla de ítems ----------
   const col = { desc: M + 2, unid: M + 93, cant: M + 118, pu: M + 149, tot: W - M - 2 }; // cant, pu y tot alineados a la derecha

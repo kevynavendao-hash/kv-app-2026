@@ -250,3 +250,51 @@ test('norma 6.2.2, 6.2.15 y 6.1.22: cableado interno, poder de corte y altura de
   assert.equal(alto.avisos.find((x) => x.ref === '6.1.22').estado, 'no');
   assert.equal(A.armar({ ...vivienda(), S: 35 }).avisos.find((x) => x.ref === 'RIC N°04 5.33').estado, 'exige');
 });
+
+// ---------- Nueva instalación ----------
+import { paramsDesdeEstado, EJEMPLOS_INSTALACION } from '../asistente.js';
+import { calcularInstalacion } from '../instalacion.js';
+import { materialesDesdeInstalacion } from '../cotizacion.js';
+import { conTableroDeInstalacion } from '../cotizaciones.js';
+import { unilinealInstalacion } from '../armador-ui.js';
+
+const inst = (k) => { const s = structuredClone(EJEMPLOS_INSTALACION[k].datos); const p = paramsDesdeEstado(s); return { s, p, r: calcularInstalacion(p) }; };
+
+test('Nueva instalación: el tablero armado usa sus circuitos, diferenciales, general y fases', () => {
+  for (const k of ['casa', 'local', 'reunion']) {
+    const { p, r } = inst(k);
+    const ts = A.tablerosDesdeInstalacion(r, p);
+    assert.equal(ts.length, 1);
+    const a = A.armar(ts[0]);
+    assert.equal(a.circuitos.length, r.circuitos.length);
+    assert.equal(devs(a).find((d) => d.rol === 'general').In, r.InGeneral);
+    assert.equal(devs(a).filter((d) => d.rol === 'dif').length, r.diferenciales.length);
+    assert.equal(devs(a).some((d) => d.rol === 'piloto'), !(p.tipo === 'vivienda' && r.circuitos.length <= 3));
+    // cada circuito en la misma fase que en su unilineal
+    if (p.sistema === 'tri') r.circuitos.forEach((c, j) => { if (c.fase && !c.trifasico) assert.equal(a.circuitos[j].fases[0], c.fase); });
+    assert.ok(a.reservaOk);
+  }
+  // la fase escrita a mano sigue mandando
+  const { p, r } = inst('reunion');
+  const t = A.tablerosDesdeInstalacion(r, p)[0];
+  const a = A.armar(t, { fase: { 'd:inst-1': 'L3' } });
+  assert.equal(a.bloques.find((b) => b.id === 'd:inst-1').fase, 'L3');
+});
+
+test('Nueva instalación: la cotización lleva el armado y el unilineal, sin repetir el tablero en materiales', () => {
+  const { s, p, r } = inst('casa');
+  const x = conTableroDeInstalacion(s, r, p);
+  assert.equal(x.tableros.length, 1);
+  assert.match(x.unilineal.svg, /^<svg/);
+  assert.equal(x.unilineal.svg, unilinealInstalacion(r, p).svg);
+  const desc = x.items.map((i) => i.desc);
+  assert.equal(desc.filter((d) => /^Gabinete/.test(d)).length, 1); // solo el del armado
+  assert.ok(!desc.some((d) => /^Interruptor termomagnético/.test(d))); // los automáticos vienen del armado
+  assert.ok(desc.some((d) => /^Interruptor automático general 2P 40 A/.test(d)));
+  assert.equal(x.items.filter((i) => i.tarifa === 'tablero_armado').length, 1); // una sola mano de obra del tablero
+  const base = materialesDesdeInstalacion(r, p, undefined, null, { tablero: false }).items;
+  assert.ok(!base.some((i) => /^Gabinete de tablero|^Protector diferencial|^Interruptor termomagnético/.test(i.desc)));
+  // los ajustes del armado guardados en la instalación se usan
+  s.armador = { inst: { porFila: 24 } };
+  assert.equal(conTableroDeInstalacion(s, r, p).tableros[0].porFila, 24);
+});

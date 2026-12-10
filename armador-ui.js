@@ -5,8 +5,10 @@ import * as A from './armador.js';
 import { htmlVerificacion } from './ric02.js';
 import { exportarSvgPng } from './exportar-svg.js';
 import { proyecto } from './puente-proyecto.js';
-import { proteccionesTableros } from './pasos.js';
+import { proteccionesTableros, unilinealDesdeMemoria } from './pasos.js';
 import { calcularArbol } from './tableros.js';
+import { unilinealArbol } from './unilineal-arbol.js';
+import { diagramaUnilineal } from './unilineal.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (x, d = 1) => (Number.isFinite(x) ? Number(x).toLocaleString('es-CL', { maximumFractionDigits: d }) : '–');
@@ -21,6 +23,35 @@ export function armadosDelProyecto(state) {
   const d = state?.['arbol-tableros'];
   if (d?.nodos?.length) return armados(A.tablerosDesdeArbol(d, calcularArbol(d)), d.armador || {});
   return [];
+}
+
+// Diagrama unilineal para el PDF de la cotización: { titulo, svg } con tinta oscura sobre fondo blanco.
+// El SVG se guarda en la cotización tal como estaba al cotizar.
+const OPC_PDF = { tinta: '#14202b', fondo: '#ffffff', escala: 1 };
+export function unilinealMemoria(m, r) {
+  try { const u = unilinealDesdeMemoria(m, r, proteccionesTableros(m, r)); return { titulo: 'Diagrama unilineal', svg: unilinealArbol(u.d, u.r, { ...OPC_PDF, origen: 'la memoria de cálculo' }) }; } catch (err) { console.error(err); return null; }
+}
+export function unilinealDelArbol(d) {
+  try { return { titulo: 'Diagrama unilineal', svg: unilinealArbol(d, calcularArbol(d), OPC_PDF) }; } catch (err) { console.error(err); return null; }
+}
+export function unilinealInstalacion(r, p) {
+  try { return { titulo: 'Diagrama unilineal', svg: diagramaUnilineal(r, p, OPC_PDF) }; } catch (err) { console.error(err); return null; }
+}
+
+// Tableros armados y unilineal del proyecto para cotizar: del Proyecto paso a paso (memoria) o, si no hay, del árbol
+// de tableros. null si no hay ninguno.
+export function proyectoParaCotizar(state) {
+  const pr = proyecto(state);
+  if (pr) {
+    const tableros = armados(A.tablerosDesdeMemoria(pr.m, pr.r, proteccionesTableros(pr.m, pr.r)), pr.m.armador || {});
+    if (tableros.length) return { tableros, unilineal: unilinealMemoria(pr.m, pr.r) };
+  }
+  const d = state?.['arbol-tableros'];
+  if (d?.nodos?.length) {
+    const tableros = armados(A.tablerosDesdeArbol(d, calcularArbol(d)), d.armador || {});
+    if (tableros.length) return { tableros, unilineal: unilinealDelArbol(d) };
+  }
+  return null;
 }
 
 // Ítems de la cotización para uno o varios tableros armados

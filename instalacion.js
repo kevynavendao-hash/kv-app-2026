@@ -533,7 +533,11 @@ export function calcularInstalacion(p) {
 
   // Tablero: módulos DIN, 25% de reserva (RIC N°02, 6.1.16.3)
   const modGeneral = tri ? 4 : 2;
-  const modulos = modGeneral + diferenciales.reduce((a, d) => a + d.polos, 0) + circuitos.length + (banco ? 3 : 0);
+  // Luces piloto (RIC N°02, 6.2.14 y 6.2.15): su automático de 10 A y una luz por fase, salvo vivienda de hasta 3 circuitos;
+  // multimedidor (4 módulos) desde 100 A (6.2.13). Así cuenta lo mismo que el armado del tablero.
+  const conPilotos = !(p.tipo === 'vivienda' && circuitos.length <= 3);
+  const modSenal = (conPilotos ? (tri ? 6 : 2) : 0) + ((InGeneral || 0) >= 100 ? 4 : 0);
+  const modulos = modGeneral + modSenal + diferenciales.reduce((a, d) => a + d.polos, 0) + circuitos.reduce((a, c) => a + (c.polos || (c.trifasico ? 3 : 1)), 0) + (banco ? 3 : 0);
   const modulosConReserva = Math.ceil(modulos * 1.25);
   const GABINETES = [4, 8, 12, 18, 24, 36, 48, 54, 72, 96];
   const gabinete = GABINETES.find((g) => g >= modulosConReserva) ?? modulosConReserva;

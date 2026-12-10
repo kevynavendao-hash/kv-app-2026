@@ -258,7 +258,8 @@ const red5 = (m) => Math.ceil(m / 5) * 5;
 
 // est (opcional): estimación del plano (plano.js, estimarRecorridos). Si viene, los metros de cable y canalización
 // de cada circuito salen del plano en vez del largo típico de circuito.
-export function materialesDesdeInstalacion(r, p, tarifas = TARIFAS_MO, est = null) {
+// opciones.tablero = false: sin el gabinete ni las protecciones, cuando vienen del armado del tablero (armador.js)
+export function materialesDesdeInstalacion(r, p, tarifas = TARIFAS_MO, est = null, { tablero = true } = {}) {
   const items = [];
   const add = (grupo, desc, unidad, cant) => { if (cant > 0) items.push({ grupo, desc, unidad, cant, precio: '' }); };
   const canal = p.canalizaciones?.[0] || 'embutido';
@@ -266,14 +267,16 @@ export function materialesDesdeInstalacion(r, p, tarifas = TARIFAS_MO, est = nul
   const tri = p.sistema === 'tri';
 
   // Tablero y protecciones
-  add('mat', `Gabinete de tablero ${r.tablero.gabinete} módulos con riel DIN, barra de neutro y barra de tierra`, 'un', 1);
-  if (r.InGeneral) add('mat', `Interruptor termomagnético general ${r.tablero.general.polos}P ${r.InGeneral} A`, 'un', 1);
-  const dif = {};
-  for (const d of r.diferenciales) { const k = `Protector diferencial ${d.polos}P ${d.In} A 30 mA`; dif[k] = (dif[k] || 0) + 1; }
-  for (const [k, n] of Object.entries(dif)) add('mat', k, 'un', n);
-  const aut = {};
-  for (const c of r.circuitos) { const k = `Interruptor termomagnético ${c.polos || 1}P ${c.In} A curva ${c.curva}`; aut[k] = (aut[k] || 0) + 1; }
-  for (const [k, n] of Object.entries(aut)) add('mat', k, 'un', n);
+  if (tablero) {
+    add('mat', `Gabinete de tablero ${r.tablero.gabinete} módulos con riel DIN, barra de neutro y barra de tierra`, 'un', 1);
+    if (r.InGeneral) add('mat', `Interruptor termomagnético general ${r.tablero.general.polos}P ${r.InGeneral} A`, 'un', 1);
+    const dif = {};
+    for (const d of r.diferenciales) { const k = `Protector diferencial ${d.polos}P ${d.In} A 30 mA`; dif[k] = (dif[k] || 0) + 1; }
+    for (const [k, n] of Object.entries(dif)) add('mat', k, 'un', n);
+    const aut = {};
+    for (const c of r.circuitos) { const k = `Interruptor termomagnético ${c.polos || 1}P ${c.In} A curva ${c.curva}`; aut[k] = (aut[k] || 0) + 1; }
+    for (const [k, n] of Object.entries(aut)) add('mat', k, 'un', n);
+  }
 
   // Conductores y ductos de circuitos: fase, neutro y tierra. Con plano, los metros estimados en él;
   // si no, el largo típico + 20% de holgura en cable y 10% en ducto.

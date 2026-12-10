@@ -14,7 +14,8 @@ import { obrasDeCliente, obraDeCotizacion } from './cobros-ui.js';
 import { montarSeccionesFicha, avisosHTML } from './ficha-ui.js';
 import { sincronizar, revisarCotizacion, textoCambios, porDesc, nivel } from './bodega.js';
 import { leerBodega, guardarBodega, cantTxt } from './bodega-ui.js';
-import { armadosDelProyecto, itemsCotizacion } from './armador-ui.js';
+import { armados, proyectoParaCotizar, itemsCotizacion, unilinealInstalacion } from './armador-ui.js';
+import { tablerosDesdeInstalacion } from './armador.js';
 
 const KEY = 'ric-cotiz-v1';
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -396,8 +397,8 @@ function editor(app, c, ctx) {
         <button type="button" id="addplant">Agregar</button>
       </div>
       <button type="button" class="add" id="importar">⬇ Importar materiales de "Nueva instalación"</button>
-      <button type="button" class="add" id="tabproy">🗄️ Agregar el tablero del proyecto (dibujo y equipos)</button>
-      ${(c.tableros || []).length ? `<div class="cot-tabs"><p class="note">Dibujo del armado en el PDF:</p>${c.tableros.map((a, i) => `<span class="chip">${esc(a.nombre)} <button type="button" class="link" data-quitar-tab="${i}" aria-label="Quitar ${esc(a.nombre)}">✕</button></span>`).join(' ')}</div>` : ''}
+      <button type="button" class="add" id="tabproy">🗄️ Agregar el tablero del proyecto (dibujo, unilineal y equipos)</button>
+      ${(c.tableros || []).length || (c.unilineales || []).length ? `<div class="cot-tabs"><p class="note">Dibujos en el PDF:</p>${(c.unilineales || []).map((u, i) => `<span class="chip">${esc(u.titulo || 'Diagrama unilineal')} <button type="button" class="link" data-quitar-uni="${i}" aria-label="Quitar ${esc(u.titulo || 'Diagrama unilineal')}">✕</button></span>`).join(' ')} ${(c.tableros || []).map((a, i) => `<span class="chip">Armado ${esc(a.nombre)} <button type="button" class="link" data-quitar-tab="${i}" aria-label="Quitar ${esc(a.nombre)}">✕</button></span>`).join(' ')}</div>` : ''}
       <button type="button" class="add" id="matl">📦 Agregar materiales de mi lista</button>
       <button type="button" class="add" id="tarif">🛠 Agregar mano de obra desde mis tarifas</button>
       <div id="picker"></div>
@@ -540,14 +541,19 @@ function editor(app, c, ctx) {
       guardar(); keep(render); msg(`Se agregaron ${pl.items.length} ítems de "${pl.nombre}". Completa los precios.`);
     };
     app.querySelector('#tabproy').onclick = () => {
-      const as = armadosDelProyecto(ctx.state);
-      if (!as.length) { msg('Primero arma el proyecto en "Proyecto paso a paso" (o en el Árbol de tableros): de ahí salen los circuitos y protecciones.'); return; }
+      // Del Proyecto paso a paso o del Árbol de tableros; si no hay, el tablero de "Nueva instalación"
+      let x = proyectoParaCotizar(ctx.state);
+      if (!x) { const ti = tableroDeInstalacion(ctx.state.instalacion); if (ti) x = { tableros: ti.tableros, unilineal: ti.unilineal }; }
+      if (!x?.tableros.length) { msg('Primero arma el proyecto en "Proyecto paso a paso", en el Árbol de tableros o en "Nueva instalación": de ahí salen los circuitos y protecciones.'); return; }
+      const as = x.tableros;
       c.tableros = structuredClone(as);
+      c.unilineales = x.unilineal ? [x.unilineal] : [];
       c.items = (c.items || []).filter((i) => i.origen !== 'tablero');
       c.items.push(...conPrecios(itemsCotizacion(as)));
-      guardar(); keep(render); msg(`Se agregaron ${as.length > 1 ? `${as.length} tableros` : `el ${as[0].nombre}`}: el dibujo va en el PDF y sus equipos quedaron en materiales. Completa los precios.`);
+      guardar(); keep(render); msg(`Se agregaron ${as.length > 1 ? `${as.length} tableros` : `el ${as[0].nombre}`}: el dibujo del armado${x.unilineal ? ' y el diagrama unilineal van' : ' va'} en el PDF y sus equipos quedaron en materiales. Completa los precios.`);
     };
     app.querySelectorAll('[data-quitar-tab]').forEach((b) => { b.onclick = () => { c.tableros.splice(Number(b.dataset.quitarTab), 1); guardar(); keep(render); }; });
+    app.querySelectorAll('[data-quitar-uni]').forEach((b) => { b.onclick = () => { c.unilineales.splice(Number(b.dataset.quitarUni), 1); guardar(); keep(render); }; });
     app.querySelector('#importar').onclick = () => {
       const inst = ctx.state.instalacion;
       if (!inst || !(inst.recintos || []).length) { msg('Primero completa un proyecto en "Nueva instalación".'); return; }
@@ -555,11 +561,15 @@ function editor(app, c, ctx) {
       try { r = calcularInstalacion(pr); } catch { msg('No se pudo calcular el proyecto de "Nueva instalación". Revísalo.'); return; }
       let plano = null;
       try { plano = estimacionDesdeEstado(inst, r); } catch (err) { console.error(err); }
-      const { items, descripcion } = materialesDesdeInstalacion(r, pr, db.tarifas, plano);
-      c.items.push(...conPrecios(items));
-      if (!c.descripcion) c.descripcion = descripcion;
+      const x = conTableroDeInstalacion(inst, r, pr, plano);
+      if (x.tableros.length) {
+        c.items = (c.items || []).filter((i) => i.origen !== 'tablero');
+        c.tableros = structuredClone(x.tableros); c.unilineales = x.unilineal ? [x.unilineal] : [];
+      }
+      c.items.push(...conPrecios(x.items));
+      if (!c.descripcion) c.descripcion = x.descripcion;
       c.tipoTrabajo = 'Instalación eléctrica nueva';
-      guardar(); keep(render); msg(`Se importaron ${items.length} ítems con cantidades estimadas${plano ? ' (cable y canalización según el plano)' : ''}. La mano de obra usa tus tarifas por punto. Revisa cantidades y completa los precios de materiales.`);
+      guardar(); keep(render); msg(`Se importaron ${x.items.length} ítems con cantidades estimadas${plano ? ' (cable y canalización según el plano)' : ''}${x.tableros.length ? ', con el armado del tablero y el diagrama unilineal en el PDF' : ''}. La mano de obra usa tus tarifas por punto. Revisa cantidades y completa los precios de materiales.`);
     };
     const elegir = app.querySelector('#elegircl');
     if (elegir) elegir.onchange = () => {
@@ -758,24 +768,45 @@ function editor(app, c, ctx) {
 }
 
 // Crea una cotización con los materiales y la mano de obra por punto de "Nueva instalación"
-export function cotizarInstalacion(r, pr, plano = null) {
+// inst: estado de "Nueva instalación" (sus ajustes del armado del tablero están en inst.armador)
+export function cotizarInstalacion(r, pr, plano = null, inst = null) {
   db = iniciar(cargar());
-  const { items, descripcion } = materialesDesdeInstalacion(r, pr, db.tarifas, plano);
+  const { items, descripcion, tableros, unilineal } = conTableroDeInstalacion(inst, r, pr, plano);
   const c = nuevaCotizacion(db.perfil, db.perfil.siguiente || 1);
   db.perfil.siguiente = (db.perfil.siguiente || 1) + 1;
   Object.assign(c, { tipoTrabajo: 'Instalación eléctrica nueva', descripcion, items: conPrecios(items) });
+  if (tableros.length) { c.tableros = structuredClone(tableros); if (unilineal) c.unilineales = [unilineal]; }
   db.cotizaciones.push(c); guardar();
   return c.id;
 }
 
+// Tablero armado y unilineal de "Nueva instalación"
+export function tableroDeInstalacion(inst, r = null, pr = null) {
+  if (!r) {
+    if (!inst || !(inst.recintos || []).length) return null;
+    try { pr = paramsDesdeEstado(inst); r = calcularInstalacion(pr); } catch { return null; }
+  }
+  const tableros = armados(tablerosDesdeInstalacion(r, pr), inst?.armador || {});
+  return tableros.length ? { tableros, unilineal: unilinealInstalacion(r, pr) } : null;
+}
+// Materiales de "Nueva instalación" con el tablero armado: el gabinete y las protecciones salen del armado (con peines,
+// luces piloto, regleta y cableado interno) y no se repiten; la mano de obra sigue con tus tarifas por punto.
+export function conTableroDeInstalacion(inst, r, pr, plano = null) {
+  const t = tableroDeInstalacion(inst, r, pr);
+  const { items, descripcion } = materialesDesdeInstalacion(r, pr, db.tarifas, plano, { tablero: !t });
+  const deTablero = t ? itemsCotizacion(t.tableros).filter((i) => i.grupo === 'mat') : [];
+  return { items: [...deTablero, ...items], descripcion, tableros: t?.tableros || [], unilineal: t?.unilineal || null };
+}
+
 // Crea una cotización con ítems armados en otra sección (por ejemplo, la instalación fotovoltaica)
 // tableros: armados de armador.js; su dibujo va en el PDF
-export function crearCotizacionCon({ tipoTrabajo, descripcion, items, tableros = null }) {
+export function crearCotizacionCon({ tipoTrabajo, descripcion, items, tableros = null, unilineales = null }) {
   db = iniciar(cargar());
   const c = nuevaCotizacion(db.perfil, db.perfil.siguiente || 1);
   db.perfil.siguiente = (db.perfil.siguiente || 1) + 1;
   Object.assign(c, { tipoTrabajo, descripcion, items: conPrecios(items) });
   if (tableros?.length) c.tableros = structuredClone(tableros);
+  if (unilineales?.filter(Boolean).length) c.unilineales = unilineales.filter(Boolean);
   db.cotizaciones.push(c); guardar();
   return c.id;
 }
