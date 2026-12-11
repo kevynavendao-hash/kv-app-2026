@@ -295,18 +295,43 @@ export function qhCaidaDC({ pct, L, S, pctMax = 1.5, nec = null }) {
 
 // ---------- Recintos bajo el mínimo (RIC N°10 y N°11) ----------
 // recintos: [{ nombre, nC, nE, min: { centros, enchufes, ref } }]
-export function qhRecintos(recintos = [], esc = (x) => x) {
+export function qhRecintos(recintos = [], esc = (x) => x, local = null) {
   const malos = recintos.filter((x) => (x.min.centros && x.nC < x.min.centros) || (x.min.enchufes && x.nE < x.min.enchufes));
-  if (!malos.length) return '';
+  const localMal = local && !local.ok;
+  if (!malos.length && !localMal) return '';
+  const pasos = malos.map((x) => {
+    const f = [];
+    if (x.min.centros && x.nC < x.min.centros) f.push(`${x.min.centros - x.nC} centro${x.min.centros - x.nC > 1 ? 's' : ''} de iluminación`);
+    if (x.min.enchufes && x.nE < x.min.enchufes) f.push(`${x.min.enchufes - x.nE} enchufe${x.min.enchufes - x.nE > 1 ? 's' : ''}`);
+    return `<b>${esc(x.nombre)}</b>: agrega ${f.join(' y ')}${x.min.ref ? ` (${x.min.ref})` : ''}.`;
+  });
+  if (localMal) {
+    const d = local.req - local.tiene;
+    pasos.push(`<b>Local completo</b>: agrega ${d} enchufe${d > 1 ? 's' : ''} triple${d > 1 ? 's' : ''} donde se usen. Tiene ${local.tiene} y por sus ${fmt(local.area)} m² necesita ${local.req}: 1 por cada 15 m² o fracción del local, con un mínimo de 3 (RIC N°10, 5.3).`);
+  }
   return caja({
     que: 'hay recintos con menos centros o enchufes que el mínimo del RIC para ese tipo de recinto. La SEC observa la instalación y además se terminan usando alargadores y zapatillas.',
-    pasos: malos.map((x) => {
-      const f = [];
-      if (x.min.centros && x.nC < x.min.centros) f.push(`${x.min.centros - x.nC} centro${x.min.centros - x.nC > 1 ? 's' : ''} de iluminación`);
-      if (x.min.enchufes && x.nE < x.min.enchufes) f.push(`${x.min.enchufes - x.nE} enchufe${x.min.enchufes - x.nE > 1 ? 's' : ''}`);
-      return `<b>${esc(x.nombre)}</b>: agrega ${f.join(' y ')}${x.min.ref ? ` (${x.min.ref})` : ''}.`;
-    }),
+    pasos,
     ref: 'Mínimos por recinto: RIC N°10, puntos 5.2.3 (viviendas) y 5.3 (oficinas y locales); RIC N°11, 4.3.3 (salas de clases).',
+  });
+}
+
+// Fuera de vivienda: recintos cuya iluminación estimada queda bajo el nivel del anexo 10.1 (RIC N°10, 5.3)
+export function qhLux(recintos = [], esc = (x) => x) {
+  const bajos = recintos.filter((x) => x.luxBajo && x.lux);
+  if (!bajos.length) return '';
+  return caja({
+    titulo: 'Qué revisar en la iluminación',
+    que: 'fuera de vivienda el RIC no pide una cantidad de centros, sino un nivel de iluminación según el uso del recinto. Con las luminarias que indicaste la estimación queda bajo ese nivel.',
+    pasos: bajos.map((x) => {
+      const L = x.lux;
+      const otra = `${L.N} luminaria${L.N > 1 ? 's' : ''} de ${fmt(L.W, 0)} W`;
+      if (!x.nC) return `<b>${esc(x.nombre)}</b>: no tiene luminarias y el RIC pide ${L.Em} lx (${L.ref}). Pon unas ${otra}.`;
+      const wNec = Math.ceil((L.W * L.Em) / Math.max(1, L.EmEst));
+      const cambio = x.nC === 1 ? `cambia la luminaria por una de unos ${wNec} W (≈${fmt(wNec * 100, 0)} lm)` : `deja las ${x.nC} con unos ${wNec} W (≈${fmt(wNec * 100, 0)} lm) cada una`;
+      return `<b>${esc(x.nombre)}</b>: da ≈${L.EmEst} lx y pide ${L.Em} lx (${L.ref}). Usa ${otra}, o ${cambio}.`;
+    }),
+    ref: 'RIC N°10, 5.3 y anexo 10.1. Estimación con techo de 2,7 m, paredes claras y LED de 100 lm/W: confírmala en la calculadora <a href="#/iluminacion">Iluminación</a> con el flujo real de la luminaria.',
   });
 }
 

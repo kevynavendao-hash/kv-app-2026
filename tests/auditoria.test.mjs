@@ -25,7 +25,7 @@ test('sala de clases: mínimo 3 enchufes triples (RIC N°11, 4.3.3) y diferencia
 });
 
 test('oficina: el baño no lleva enchufes por perímetro', () => {
-  assert.equal(minimosRecinto('oficina', { tipo: 'bano', area: 4 }).enchufes, 0);
+  assert.equal(minimosRecinto('oficina', { tipo: 'bano', area: 4 }).enchufes, null); // el RIC no fija enchufes para el baño
   assert.equal(minimosRecinto('oficina', { tipo: 'oficina', area: 20 }).enchufes, Math.ceil((4 * Math.sqrt(20)) / 6));
 });
 
