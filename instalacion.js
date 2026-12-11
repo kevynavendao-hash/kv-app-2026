@@ -4,6 +4,7 @@ import { PROTECCIONES } from './data.js';
 import { demandaAlumbrado, dimensionarConductor, seccionPorCorriente, caidaTension, corrienteDesdePotencia, dimensionarDucto, RHO_CAIDA_CU, X_CAIDA, capacidadCorregida, SECCIONES_MM2 } from './calc.js';
 import { circuitoBanco } from './factor-potencia.js';
 import { DIFS_IN, verificarDiferencial, verificarTablero, verificarInstalacion } from './ric02.js';
+import { recinto as recintoLux, lumenes } from './iluminacion.js';
 
 export const TIPOS_INSTALACION = {
   vivienda: { nombre: 'Casa habitación o departamento', demanda: 'casa', reunion: false },
@@ -36,33 +37,81 @@ const V_MONO = 220;
 const V_TRI = 380;
 
 // ---------- Mínimos por recinto ----------
+// Fuera de vivienda el RIC no fija una cantidad de centros: la iluminación se diseña para el nivel de iluminación
+// del anexo 10.1 y la potencia se reparte en los centros necesarios (RIC N°10, 5.3). Aquí se elige el nivel de cada recinto.
+const LUX_RECINTO = {
+  local: 'com-ventas', oficina: 'ofi-escritura', sala: 'ofi-reunion', aula: 'edu-aula', bodega: 'bod-almacen',
+  bano: 'san-banos', lavadero: 'san-banos', pasillo: 'circ-pasillo', cocina: 'san-casino', comedor: 'san-casino', taller: 'ind-soldadura',
+};
+export function luxRecinto(tipoInst, tipo) {
+  if (tipoInst === 'vivienda') return null; // en viviendas el RIC fija centros (5.2.3), no lux
+  // Anexo 10.1, 5.2: en comedores de restaurante y salas de público el nivel se diseña según el ambiente, sin valor fijo
+  if (['reunion', 'hotel'].includes(tipoInst) && ['sala', 'comedor'].includes(tipo)) return null;
+  let id = LUX_RECINTO[tipo];
+  if (tipo === 'cocina' && ['reunion', 'hotel', 'salud'].includes(tipoInst)) id = 'res-cocina';
+  if (tipo === 'local' && tipoInst === 'oficina') id = 'ofi-escritura';
+  const x = id ? recintoLux(id) : null;
+  if (!x) return null;
+  const punto = x.grupo.match(/anexo 10\.1, ([\d.]+)/)?.[1];
+  return { id: x.id, Em: x.Em, nombre: x.nombre, ref: `RIC N°10, 5.3 y anexo 10.1${punto ? `, ${punto}` : ''}` };
+}
+
+// Estimación de luminarias por el método de los lúmenes, con supuestos simples: techo de 2,7 m, paredes claras,
+// factor de mantenimiento 0,8 y LED de 100 lm/W (o un panel LED de 36 W si no se indica la potencia).
+export const SUPUESTOS_LUX = { hTecho: 2.7, fm: 0.8, lmPorW: 100, ledW: 36 };
+export function estimarCentros(tipoInst, r) {
+  const lux = luxRecinto(tipoInst, r.tipo);
+  const area = r.area || 0;
+  if (!lux || !(area > 0)) return null;
+  const dims = r.ancho > 0 && r.largo > 0;
+  const a = dims ? r.ancho : Math.sqrt(area);
+  const b = dims ? r.largo : Math.sqrt(area);
+  const W = r.wCentro > 0 ? r.wCentro : SUPUESTOS_LUX.ledW;
+  const flujo = W * SUPUESTOS_LUX.lmPorW;
+  // En pasillos el anexo pide la iluminancia a nivel del suelo
+  const l = lumenes({ a, b, hTecho: SUPUESTOS_LUX.hTecho, hTrabajo: r.tipo === 'pasillo' ? 0 : 0.85, Em: lux.Em, flujo, fm: SUPUESTOS_LUX.fm });
+  if (!l) return null;
+  const emCon = (n) => Math.round((n * flujo * l.CU * l.fm) / l.S);
+  return { ...lux, N: l.Nmin, W, flujo, supuestoW: !(r.wCentro > 0), emCon };
+}
+
 export function minimosRecinto(tipoInst, r) {
   const area = r.area || 0;
   const perim = r.perimetro || (area ? 4 * Math.sqrt(area) : 0);
-  const out = { centros: 0, enchufes: 0, notas: [] };
+  // null = el RIC no fija una cantidad para ese recinto (distinto de un mínimo de 0)
+  const out = { centros: null, enchufes: null, notas: [] };
   if (tipoInst === 'vivienda') {
     if (['dormitorio', 'living', 'comedor', 'estar', 'cocina', 'bano'].includes(r.tipo)) {
       out.centros = area > 10 ? 2 : 1;
     } else if (['pasillo', 'lavadero', 'exterior'].includes(r.tipo)) out.centros = 1;
-    if (['dormitorio', 'living', 'comedor', 'estar'].includes(r.tipo) && perim) out.enchufes = Math.ceil(perim / 8);
+    if (['dormitorio', 'living', 'comedor', 'estar'].includes(r.tipo)) out.enchufes = perim ? Math.ceil(perim / 8) : 0;
     if (r.tipo === 'cocina') out.enchufes = 3;
     if (r.tipo === 'lavadero') out.enchufes = 1;
     out.ref = 'RIC N°10, 5.2.3';
-  } else if (r.tipo === 'oficina' || (tipoInst === 'oficina' && ['local', 'sala', 'estar'].includes(r.tipo))) {
-    if (area) out.enchufes = area < 40 ? Math.ceil(perim / 6) : 5 + 3 * Math.ceil((area - 40) / 40);
-    out.ref = 'RIC N°10, 5.3';
-  } else if (tipoInst === 'comercio' && r.tipo === 'local') {
-    if (area) out.enchufes = Math.max(3, Math.ceil(area / 15));
-    out.ref = 'RIC N°10, 5.3';
-  } else if (r.tipo === 'aula') {
-    // Salas de clases: mínimo 3 enchufes triples (4.3.3); el punto 4.3.6 (1 cada 5 m²) excluye las salas de clases
-    out.enchufes = 3;
-    out.ref = 'RIC N°11, 4.3.3 (salas de clases)';
+  } else {
+    out.lux = luxRecinto(tipoInst, r.tipo);
+    if (r.tipo === 'oficina' || (tipoInst === 'oficina' && ['local', 'sala', 'estar'].includes(r.tipo))) {
+      out.enchufes = area ? (area < 40 ? Math.ceil(perim / 6) : 5 + 3 * Math.ceil((area - 40) / 40)) : 0;
+      out.ref = 'RIC N°10, 5.3';
+    } else if (r.tipo === 'aula') {
+      // Salas de clases: mínimo 3 enchufes triples (4.3.3); el punto 4.3.6 (1 cada 5 m²) excluye las salas de clases
+      out.enchufes = 3;
+      out.ref = 'RIC N°11, 4.3.3 (salas de clases)';
+    } else if (tipoInst === 'comercio') {
+      // Locales comerciales: 1 enchufe triple por cada 15 m² o fracción del local, mínimo 3. La regla es para el local
+      // completo, no por recinto: aquí solo se sugiere cuántos poner en la sala de ventas.
+      if (r.tipo === 'local') out.enchufesSug = area ? Math.ceil(area / 15 - 1e-9) : 3;
+      out.ref = 'RIC N°10, 5.3';
+      out.enchufesLocal = true;
+    }
   }
   if (r.tipo === 'bano') out.notas.push('Respeta los volúmenes 0 a 3 del baño: sin enchufes ni interruptores en volúmenes 0, 1 y 2, y equipos IPX4 en volúmenes 1 y 2 (RIC N°11, sección 6).');
   if (r.tipo === 'exterior') out.notas.push('Equipos exteriores IP44 bajo alero e IP54 expuestos a la lluvia, con protección UV si les da el sol (RIC N°10, 5.2.4).');
   return out;
 }
+
+// Enchufes del local comercial completo: 1 triple por cada 15 m² o fracción, mínimo 3 (RIC N°10, 5.3)
+export const enchufesLocalComercial = (area) => Math.max(3, Math.ceil((area || 0) / 15 - 1e-9));
 
 // ---------- Selección de materiales ----------
 export function materiales({ tipo, canalizaciones = [], costero = false }) {
@@ -343,28 +392,65 @@ export function calcularInstalacion(p) {
   const enchufesGen = [];
   const enchufesCocina = [];
   const detalleRecintos = [];
-  for (const [i, r] of recintos.entries()) {
+  const areaTotal = p.areaTotal || recintos.reduce((a, r) => a + (r.area || 0), 0);
+  // 1) Cantidades de cada recinto: lo indicado, el mínimo del RIC o, fuera de vivienda, la estimación por lux
+  const filas = recintos.map((r, i) => {
     const mismos = recintos.filter((x) => x.tipo === r.tipo);
     const nombre = r.nombre || (mismos.length > 1 ? `${RECINTOS[r.tipo]} ${mismos.indexOf(r) + 1}` : RECINTOS[r.tipo]);
     const min = minimosRecinto(p.tipo, r);
-    const nC = r.centros ?? min.centros;
-    const nE = r.enchufes ?? min.enchufes;
+    const est = min.lux ? estimarCentros(p.tipo, r) : null;
+    const nC = r.centros ?? min.centros ?? est?.N ?? 0;
+    const nE = r.enchufes ?? min.enchufes ?? min.enchufesSug ?? 0;
+    return { r, i, nombre, min, est, nC, nE, extraE: 0 };
+  });
+  // 2) Local comercial: los enchufes se exigen para el local completo (1 por cada 15 m² o fracción, mínimo 3).
+  // Si faltan y hay recintos sin cantidad indicada, se completan en el más grande (primero la sala de ventas).
+  let enchufesLocal = null;
+  if (p.tipo === 'comercio' && filas.length) {
+    const req = enchufesLocalComercial(areaTotal);
+    let tiene = filas.reduce((a, f) => a + f.nE, 0);
+    if (tiene < req) {
+      const cand = filas.filter((f) => f.r.enchufes == null && !['bano', 'exterior'].includes(f.r.tipo))
+        .sort((x, y) => (y.r.tipo === 'local') - (x.r.tipo === 'local') || (y.r.area || 0) - (x.r.area || 0))[0];
+      if (cand) { cand.extraE = req - tiene; cand.nE += cand.extraE; tiene = req; }
+    }
+    enchufesLocal = { area: areaTotal, req, tiene, ok: tiene >= req, ref: 'RIC N°10, 5.3' };
+    if (!enchufesLocal.ok) avisos.push(`El local tiene ${tiene} enchufes y por sus ${fmtW(areaTotal)} m² necesita al menos ${req}: 1 por cada 15 m² o fracción del local, con un mínimo de 3 (RIC N°10, 5.3).`);
+  }
+  // 3) Avisos, verificación y cargas
+  for (const { r, i, nombre, min, est, nC, nE, extraE } of filas) {
     const wC = r.wCentro || W_CENTRO_DEFECTO;
     const wE = r.wEnchufe || W_ENCHUFE_DEFECTO;
     if (!r.area) faltantes.push(`Superficie de "${nombre}" (sirve para verificar los mínimos de centros y enchufes).`);
-    if (r.centros == null) avisos.push(`"${nombre}": no indicaste cantidad de centros, se usó el mínimo (${nC}).`);
-    if (r.enchufes == null && nE) avisos.push(`"${nombre}": no indicaste cantidad de enchufes, se usó el mínimo (${nE}).`);
-    if (!r.wCentro && nC) avisos.push(`"${nombre}": sin potencia por luminaria, se consideraron ${W_CENTRO_DEFECTO} W (RIC N°10, 5.1.4.5).`);
+    if (r.centros == null) {
+      if (min.centros != null) avisos.push(`"${nombre}": no indicaste cantidad de centros, se usó el mínimo (${nC}).`);
+      else if (est) {
+        const lum = `${nC} luminaria${nC === 1 ? '' : 's'}`;
+        avisos.push(est.supuestoW
+          ? `"${nombre}": no indicaste centros ni potencia. Fuera de vivienda el RIC no fija una cantidad de centros, sino ${est.Em} lx (${est.ref}): con paneles LED de ${est.W} W (≈${fmtW(est.flujo)} lm) harían falta ${lum}. Para la potencia del circuito se consideraron ${W_CENTRO_DEFECTO} W por centro (RIC N°10, 5.1.4.5). Confírmalo en Iluminación con el flujo real.`
+          : `"${nombre}": no indicaste centros. Fuera de vivienda el RIC no fija una cantidad de centros, sino ${est.Em} lx (${est.ref}): con luminarias de ${est.W} W (≈${fmtW(est.flujo)} lm) harían falta ${lum}. Confírmalo en Iluminación con el flujo real.`);
+      }
+      else avisos.push(`"${nombre}": no indicaste cantidad de centros y el RIC no fija una cantidad para este recinto: indícala para considerar su iluminación.`);
+    }
+    if (r.enchufes == null && nE) {
+      if (extraE) avisos.push(`"${nombre}": no indicaste cantidad de enchufes, se usaron ${nE} para que el local completo cumpla 1 por cada 15 m² o fracción, con un mínimo de 3 (RIC N°10, 5.3).`);
+      else if (min.enchufes != null) avisos.push(`"${nombre}": no indicaste cantidad de enchufes, se usó el mínimo (${nE}).`);
+      else avisos.push(`"${nombre}": no indicaste cantidad de enchufes, se usaron ${nE}: 1 por cada 15 m² o fracción de esta sala (RIC N°10, 5.3).`);
+    }
+    if (!r.wCentro && nC && !(r.centros == null && est)) avisos.push(`"${nombre}": sin potencia por luminaria, se consideraron ${W_CENTRO_DEFECTO} W (RIC N°10, 5.1.4.5).`);
     const bajoMin = [];
-    if (r.centros != null && r.centros < min.centros) bajoMin.push(`centros: tiene ${r.centros}, mínimo ${min.centros}`);
-    if (r.enchufes != null && r.enchufes < min.enchufes) bajoMin.push(`enchufes: tiene ${r.enchufes}, mínimo ${min.enchufes}`);
+    if (r.centros != null && min.centros != null && r.centros < min.centros) bajoMin.push(`centros: tiene ${r.centros}, mínimo ${min.centros}`);
+    if (r.enchufes != null && min.enchufes != null && r.enchufes < min.enchufes) bajoMin.push(`enchufes: tiene ${r.enchufes}, mínimo ${min.enchufes}`);
+    // Nivel de iluminación estimado con las luminarias indicadas (solo si se conoce su potencia, o si la app las estimó)
+    const lux = est ? { Em: est.Em, nombre: est.nombre, ref: est.ref, N: est.N, W: est.W, supuestoW: est.supuestoW, EmEst: (r.wCentro > 0 || r.centros == null) ? est.emCon(nC) : null } : (min.lux || null);
+    const luxBajo = !!(lux && lux.EmEst != null && lux.EmEst < lux.Em);
     const rid = r.id || `i${i}`;
     if (nC) luces.push({ nombre, n: nC, W: nC * wC, k: `${rid}:c`, clase: 'luz', ri: i });
     if (nE) {
       const cocina = p.tipo === 'vivienda' && mismoGrupoCocina(r.tipo);
       (cocina ? enchufesCocina : enchufesGen).push({ nombre, n: nE, W: nE * wE, k: `${rid}:e`, clase: 'ench', ri: i, cocina });
     }
-    detalleRecintos.push({ nombre, tipo: r.tipo, area: r.area, nC, wC, nE, wE, min, bajoMin });
+    detalleRecintos.push({ nombre, tipo: r.tipo, area: r.area, nC, wC, nE, wE, min, bajoMin, lux, luxBajo, centrosEstimados: r.centros == null && min.centros == null && !!est, enchufesAgregados: extraE });
   }
 
   const equipos = (p.equipos || []).map((e, j) => (e && e.W ? {
@@ -376,7 +462,6 @@ export function calcularInstalacion(p) {
   const Pequipos = equipos.reduce((a, e) => a + e.W, 0);
   const Ptotal = Pluz + Penchufes + Pequipos;
   const cargas = [...luces, ...enchufesGen, ...enchufesCocina, ...equipos];
-  const areaTotal = p.areaTotal || recintos.reduce((a, r) => a + (r.area || 0), 0);
   const minCirc = areaTotal >= 30 ? 3 : 2;
 
   // Circuitos: los arma la app o los define la persona
@@ -560,6 +645,6 @@ export function calcularInstalacion(p) {
     tipoInfo, Pluz, Penchufes, Pequipos, Ptotal, demanda: dem, kWdem, Idem, Idis, InGeneral, Vsis,
     alimentador, circuitos, fases: circuitos.fases, diferenciales, cargas, manual, avisosCirc, minCirc, banco, ric02,
     tablero: { modulos, modulosConReserva, gabinete, general: { In: InGeneral, polos: tri ? 4 : 2 } },
-    recintos: detalleRecintos, faltantes, avisos, materiales: materiales(p),
+    recintos: detalleRecintos, enchufesLocal, faltantes, avisos, materiales: materiales(p),
   };
 }

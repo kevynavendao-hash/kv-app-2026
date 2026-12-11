@@ -45,9 +45,15 @@ export const MANUAL = [
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.59.0)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.59.1)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
-    <h3>Nuevo en la versión 1.59.0: diferenciales compartidos en el Árbol de tableros</h3>
+    <h3>Nuevo en la versión 1.59.1: locales y oficinas se diseñan por lux</h3>
+    ${lista([
+      `<b>Sin «mín. 0» en locales:</b> fuera de vivienda el RIC no fija una cantidad de centros, sino el nivel de iluminación del anexo 10.1 (RIC N°10, 5.3). En ${ver('instalacion', 'Nueva instalación')} cada recinto muestra cuántos lux pide (sala de ventas 300, bodega 100, baño 200, oficina 500…) y cuántos da con tus luminarias, con «Revisar» si queda corto y qué cambiar.`,
+      '<b>Centros en blanco:</b> en locales y oficinas se estiman por el método de los lúmenes en vez de quedar en 0, para que el circuito de iluminación no se pierda.',
+      '<b>Enchufes del local comercial completo:</b> 1 enchufe triple por cada 15 m² o fracción de la superficie total del local, con un mínimo de 3 (RIC N°10, 5.3). La fila «Local completo» lo verifica, y los recintos sin mínimo propio dicen «sin mínimo» o «suman al local» en vez de «mín. 0».',
+    ])}
+    <h3>Versión 1.59.0: diferenciales compartidos en el Árbol de tableros</h3>
     ${lista([
       `<b>Junto con…:</b> en el Árbol de tableros, el campo Diferencial de un circuito ofrece los diferenciales del mismo tablero que tienen espacio (máximo 3 circuitos). Al elegir uno, el circuito queda bajo ese diferencial con su propio largo, sección y caída. Ver ${ver('arbol-tableros', 'Árbol de tableros')}.`,
       '<b>▲ Subir y ▼ Bajar:</b> ordena los circuitos y subtableros de cada tablero.',
@@ -262,7 +268,7 @@ export const MANUAL = [
     ])}
     <h3>Qué obtienes</h3>
     ${lista([
-      'Mínimos por recinto del RIC N°10 y la demanda (RIC N°03).',
+      'Mínimos por recinto del RIC N°10 y la demanda (RIC N°03). En vivienda, centros y enchufes mínimos (5.2.3); en locales y oficinas, el nivel de iluminación de cada recinto (5.3 y anexo 10.1) y, en locales comerciales, los enchufes del local completo.',
       'Circuitos propuestos con automático (polos, corriente y curva), diferencial, conductor, ducto y caída de tensión.',
       'Tablero de ejemplo con reserva del 25 %, alimentador, diagrama unilineal y lista de materiales.',
       '<b>Diferenciales según el RIC N°02, 6.2.6:</b> cada uno con su In igual o mayor que la general, o que la suma de los automáticos que protege, con ✅ o ❌. En el unilineal los circuitos de un mismo diferencial cuelgan de su peine, y el tablero lleva luces piloto con protección de 10 A (salvo una vivienda de hasta 3 circuitos).',

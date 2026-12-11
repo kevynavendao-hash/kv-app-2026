@@ -1,5 +1,5 @@
 // Interfaz del asistente "Nueva instalación"
-import { TIPOS_INSTALACION, RECINTOS, CANALIZACIONES, minimosRecinto, calcularInstalacion, manualDesdeAutomaticos, moverCarga, textoParte } from './instalacion.js';
+import { TIPOS_INSTALACION, RECINTOS, CANALIZACIONES, minimosRecinto, estimarCentros, SUPUESTOS_LUX, calcularInstalacion, manualDesdeAutomaticos, moverCarga, textoParte } from './instalacion.js';
 import { diagramaUnilineal } from './unilineal.js';
 import { htmlVerificacion } from './ric02.js';
 import { montarPlano } from './plano-ui.js';
@@ -7,7 +7,7 @@ import { estimacionDesdeEstado } from './plano.js';
 import { memoriaDesdeInstalacion, exigenciasRIC18 } from './memoria.js';
 import { exportarSvgPng } from './exportar-svg.js';
 import { pestanasInstalacion } from './fv-ui.js';
-import { qhRecintos } from './que-hacer.js';
+import { qhRecintos, qhLux } from './que-hacer.js';
 import { cotizarInstalacion, crearCotizacionCon } from './cotizaciones.js';
 import { tablerosDesdeInstalacion } from './armador.js';
 import { htmlArmador, clickArmador, cambioArmador, itemsCotizacion, unilinealInstalacion } from './armador-ui.js';
@@ -50,7 +50,7 @@ export const EJEMPLOS_INSTALACION = {
     datos: {
       tipo: 'comercio', sistema: 'mono', canalizaciones: ['vista'], canalAlimentador: 'vista', costero: false,
       largoAlimentador: '25', largoCircuito: '20', temp: '30',
-      recintos: [{ tipo: 'local', area: '65', centros: '12', wCentro: '36' }, { tipo: 'bodega', area: '12', centros: '2', wCentro: '36', enchufes: '1' }, { tipo: 'bano', area: '3', centros: '1', wCentro: '10' }],
+      recintos: [{ tipo: 'local', area: '65', centros: '12', wCentro: '36' }, { tipo: 'bodega', area: '12', centros: '2', wCentro: '36', enchufes: '1' }, { tipo: 'bano', area: '3', centros: '1', wCentro: '24' }],
       equipos: [{ nombre: 'Vitrina refrigerada', W: '1800', motor: true }, { nombre: 'Caja registradora y PC', W: '400' }],
     },
   },
@@ -59,7 +59,7 @@ export const EJEMPLOS_INSTALACION = {
     datos: {
       tipo: 'reunion', sistema: 'tri', canalizaciones: ['vista', 'subterraneo'], canalAlimentador: 'subterraneo', costero: false,
       largoAlimentador: '40', largoCircuito: '20', temp: '30',
-      recintos: [{ tipo: 'sala', nombre: 'Comedor público', area: '100', centros: '20', wCentro: '24', enchufes: '6' }, { tipo: 'cocina', nombre: 'Cocina industrial', area: '35', centros: '6', wCentro: '36', enchufes: '6', wEnchufe: '500' }, { tipo: 'bano', area: '15', centros: '3', wCentro: '12' }],
+      recintos: [{ tipo: 'sala', nombre: 'Comedor público', area: '100', centros: '20', wCentro: '24', enchufes: '6' }, { tipo: 'cocina', nombre: 'Cocina industrial', area: '35', centros: '10', wCentro: '36', enchufes: '6', wEnchufe: '500' }, { tipo: 'bano', area: '15', centros: '4', wCentro: '18' }],
       equipos: [{ nombre: 'Horno', W: '6000' }, { nombre: 'Cámara de frío', W: '2200', motor: true }, { nombre: 'Campana extractora', W: '750', motor: true }],
     },
   },
@@ -69,12 +69,37 @@ export const EJEMPLOS_INSTALACION = {
 const superficie = (r) => { const a = num(r.ancho); const l = num(r.largo); return a > 0 && l > 0 ? Math.round(a * l * 100) / 100 : null; };
 const coma = (x) => String(Math.round(x * 100) / 100).replace('.', ',');
 
+// Recinto del formulario (textos) a números, para los mínimos y la estimación de luminarias
+const recNum = (r) => ({ tipo: r.tipo, area: num(r.area) ?? superficie(r), perimetro: num(r.perimetro), ancho: num(r.ancho), largo: num(r.largo), wCentro: num(r.wCentro) });
+// Lo que pide el RIC para un recinto: textos de ayuda y de los campos vacíos
+export function infoMinimos(tipoInst, r) {
+  const min = minimosRecinto(tipoInst, r);
+  const est = estimarCentros(tipoInst, r);
+  const phC = min.centros != null ? `mín. ${min.centros}` : est ? `≈ ${est.N}` : 'cantidad';
+  const phE = min.enchufes != null ? `mín. ${min.enchufes}` : min.enchufesSug ? `sug. ${min.enchufesSug}` : 'sin mín.';
+  let txt;
+  if (tipoInst === 'vivienda') {
+    const c = min.centros != null ? plural(min.centros, 'centro') : 'centros sin mínimo';
+    const e = min.enchufes != null ? plural(min.enchufes, 'enchufe') : 'enchufes sin mínimo';
+    txt = `Mínimo RIC: ${c} y ${e}${min.ref ? ` (${min.ref})` : ''}. Si dejas en blanco se usa el mínimo.`;
+  } else {
+    const c = est ? `Centros: fuera de vivienda el RIC no fija una cantidad, sino ${est.Em} lx (${est.nombre.toLowerCase()}; ${est.ref}). En blanco se estiman ≈${est.N} de ${est.W} W.`
+      : min.lux ? `Centros: el RIC no fija una cantidad, sino ${min.lux.Em} lx (${min.lux.ref}). Indica la superficie para estimarlos.`
+        : 'Centros: el RIC no fija una cantidad para este recinto (RIC N°10, 5.3). Indica cuántos pondrás.';
+    const e = min.enchufes != null ? `Enchufes: mínimo ${min.enchufes} (${min.ref}).`
+      : min.enchufesLocal ? (r.tipo === 'local' ? `Enchufes: 1 por cada 15 m² o fracción del local completo, mínimo 3 (RIC N°10, 5.3). En blanco se ponen ${min.enchufesSug} aquí.` : 'Enchufes: sin mínimo propio, pero suman al del local completo (1 por cada 15 m² o fracción, mínimo 3; RIC N°10, 5.3).')
+        : 'Enchufes: sin mínimo para este recinto.';
+    txt = `${c} ${e}`;
+  }
+  return { min, est, phC, phE, txt };
+}
+
 // Convierte el estado del formulario (textos) en parámetros numéricos para calcularInstalacion
 export function paramsDesdeEstado(s) {
   return {
     tipo: s.tipo, sistema: s.sistema, canalizaciones: s.canalizaciones?.length ? s.canalizaciones : ['embutido'], canalAlimentador: s.canalAlimentador,
     costero: s.costero, edificio: !!s.edificio, explosivo: !!s.explosivo, mt: !!s.mt, largoAlimentador: num(s.largoAlimentador), largoCircuito: num(s.largoCircuito), temp: num(s.temp) || 30,
-    recintos: (s.recintos || []).map((r) => ({ id: r.id, tipo: r.tipo, nombre: r.nombre, area: num(r.area) ?? superficie(r), centros: num(r.centros), wCentro: num(r.wCentro), enchufes: num(r.enchufes), wEnchufe: num(r.wEnchufe) })),
+    recintos: (s.recintos || []).map((r) => ({ id: r.id, tipo: r.tipo, nombre: r.nombre, area: num(r.area) ?? superficie(r), ancho: num(r.ancho), largo: num(r.largo), centros: num(r.centros), wCentro: num(r.wCentro), enchufes: num(r.enchufes), wEnchufe: num(r.wEnchufe) })),
     equipos: (s.equipos || []).map((e) => ({ id: e.id, nombre: e.nombre, W: num(e.W), motor: !!e.motor })),
     bancoKvar: num(s.bancoKvar),
     circuitosManual: Array.isArray(s.circuitos) ? { lista: s.circuitos, libres: s.circLibres || {} } : null,
@@ -98,7 +123,7 @@ export function vistaAsistente(app, state, save, setTitle) {
 
   const render = () => {
     const recHTML = s.recintos.map((r, i) => {
-      const min = minimosRecinto(s.tipo, { tipo: r.tipo, area: num(r.area) ?? superficie(r), perimetro: num(r.perimetro) });
+      const info = infoMinimos(s.tipo, recNum(r)); const { min } = info;
       return `<div class="rec" data-i="${i}">
         <div class="rec-h"><select data-k="tipo">${Object.entries(RECINTOS).map(([k, v]) => `<option value="${k}" ${r.tipo === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
         <button type="button" class="del" data-del="rec" aria-label="Quitar">✕</button></div>
@@ -107,12 +132,12 @@ export function vistaAsistente(app, state, save, setTitle) {
           <label><span>Superficie (m²)</span><input data-k="area" inputmode="decimal" value="${esc(r.area)}"></label>
           <label><span>Ancho (m)</span><input data-k="ancho" inputmode="decimal" value="${esc(r.ancho)}" placeholder="opcional"></label>
           <label><span>Largo (m)</span><input data-k="largo" inputmode="decimal" value="${esc(r.largo)}" placeholder="opcional"></label>
-          <label><span>Centros de luz</span><input data-k="centros" inputmode="numeric" value="${esc(r.centros)}" placeholder="mín. ${min.centros}"></label>
+          <label><span>Centros de luz</span><input data-k="centros" inputmode="numeric" value="${esc(r.centros)}" placeholder="${info.phC}"></label>
           <label><span>W por luminaria</span><input data-k="wCentro" inputmode="decimal" value="${esc(r.wCentro)}" placeholder="100"></label>
-          <label><span>Enchufes</span><input data-k="enchufes" inputmode="numeric" value="${esc(r.enchufes)}" placeholder="mín. ${min.enchufes}"></label>
+          <label><span>Enchufes</span><input data-k="enchufes" inputmode="numeric" value="${esc(r.enchufes)}" placeholder="${info.phE}"></label>
           <label><span>W por enchufe</span><input data-k="wEnchufe" inputmode="decimal" value="${esc(r.wEnchufe)}" placeholder="250"></label>
         </div>
-        <small class="min">Mínimo RIC: ${min.centros} centros y ${min.enchufes} enchufes${min.ref ? ` (${min.ref})` : ''}. Si dejas en blanco se usa el mínimo.</small>
+        <small class="min">${esc(info.txt)}</small>
         ${min.notas.map((n) => `<small class="min warn-s">${n}</small>`).join('')}
       </div>`;
     }).join('');
@@ -216,10 +241,10 @@ export function vistaAsistente(app, state, save, setTitle) {
     if (lc && lc.value !== String(s.largoCircuito ?? '')) lc.value = s.largoCircuito ?? '';
   }
   function actualizarMinimos(el, rec) {
-    const min = minimosRecinto(s.tipo, { tipo: rec.tipo, area: num(rec.area) ?? superficie(rec) });
-    el.querySelector('[data-k=centros]').placeholder = `mín. ${min.centros}`;
-    el.querySelector('[data-k=enchufes]').placeholder = `mín. ${min.enchufes}`;
-    el.querySelector('.min').textContent = `Mínimo RIC: ${min.centros} centros y ${min.enchufes} enchufes${min.ref ? ` (${min.ref})` : ''}. Si dejas en blanco se usa el mínimo.`;
+    const info = infoMinimos(s.tipo, recNum(rec));
+    el.querySelector('[data-k=centros]').placeholder = info.phC;
+    el.querySelector('[data-k=enchufes]').placeholder = info.phE;
+    el.querySelector('.min').textContent = info.txt;
   }
 
   function bind() {
@@ -231,6 +256,7 @@ export function vistaAsistente(app, state, save, setTitle) {
       if (t.dataset.g) s[t.dataset.g] = t.value;
       else if (rec) s.recintos[rec.dataset.i][t.dataset.k] = t.value;
       else if (eq) s.equipos[eq.dataset.e][t.dataset.k] = t.value;
+      if (rec && t.dataset.k === 'wCentro') actualizarMinimos(rec, s.recintos[rec.dataset.i]);
       if (rec && ['area', 'ancho', 'largo'].includes(t.dataset.k)) {
         // Ancho × largo calcula la superficie; si se escribe la superficie, se ajusta el largo
         const x = s.recintos[rec.dataset.i];
@@ -464,6 +490,10 @@ function htmlCircuitos(r) {
 function resultado(r, p, ej) {
   const tri = p.sistema === 'tri';
   const ok = (b) => `<span class="badge ${b ? 'ok' : 'bad'}">${b ? 'Cumple' : 'Bajo el mínimo'}</span>`;
+  // Lo que pide el RIC en cada recinto: mínimo de centros (vivienda) o nivel de iluminación (resto)
+  const celdaCentros = (x) => (x.min.centros != null ? `mín. ${x.min.centros}`
+    : x.lux?.Em ? `pide ${x.lux.Em} lx${x.lux.supuestoW && x.centrosEstimados ? ` · ≈${x.lux.N} LED ${fmt(x.lux.W, 0)} W` : x.lux.EmEst != null ? ` · da ≈${x.lux.EmEst}` : ''}` : 'sin cantidad fija');
+  const celdaEnchufes = (x) => (x.min.enchufes != null ? `mín. ${x.min.enchufes}` : x.min.enchufesLocal ? 'suman al local' : 'sin mínimo');
   const al = r.alimentador;
   const curvaGeneral = 'C o D';
   return `
@@ -490,9 +520,12 @@ function resultado(r, p, ej) {
   <div class="result">
     <h3>Recintos y mínimos RIC</h3>
     <table class="grid"><tr><th>Recinto</th><th>Centros</th><th>Enchufes</th><th></th></tr>
-    ${r.recintos.map((x) => `<tr><td>${esc(x.nombre)}${x.area ? ` · ${fmt(x.area)} m²` : ''}</td><td>${x.nC} × ${fmt(x.wC, 0)} W<br><small>mín. ${x.min.centros}</small></td><td>${x.nE} × ${fmt(x.wE, 0)} W<br><small>mín. ${x.min.enchufes}</small></td><td>${ok(!x.bajoMin.length)}</td></tr>`).join('')}
+    ${r.recintos.map((x) => `<tr><td>${esc(x.nombre)}${x.area ? ` · ${fmt(x.area)} m²` : ''}</td><td>${x.nC} × ${fmt(x.wC, 0)} W<br><small${x.luxBajo ? ' class="warn-s"' : ''}>${celdaCentros(x)}</small></td><td>${x.nE} × ${fmt(x.wE, 0)} W<br><small>${celdaEnchufes(x)}</small></td><td>${x.bajoMin.length ? ok(false) : x.luxBajo ? '<span class="badge warn" title="Iluminación estimada bajo el nivel del anexo 10.1">Revisar</span>' : ok(true)}</td></tr>`).join('')}
+    ${r.enchufesLocal ? `<tr><td><b>Local completo</b>${r.enchufesLocal.area ? ` · ${fmt(r.enchufesLocal.area)} m²` : ''}</td><td></td><td>${r.enchufesLocal.tiene} en total<br><small>mín. ${r.enchufesLocal.req} (1 c/15 m²)</small></td><td>${ok(r.enchufesLocal.ok)}</td></tr>` : ''}
     </table>
-    ${qhRecintos(r.recintos, esc)}
+    ${p.tipo !== 'vivienda' ? `<p class="ref">📘 Fuera de vivienda el RIC no fija una cantidad de centros: la iluminación se diseña para el nivel del anexo 10.1 («pide») y la potencia se reparte en los centros necesarios (RIC N°10, 5.3). «Da ≈» es una estimación con techo de ${fmt(SUPUESTOS_LUX.hTecho, 1)} m, paredes claras y LED de ${SUPUESTOS_LUX.lmPorW} lm/W; el cálculo exacto está en <a href="#/iluminacion">Iluminación</a>.${r.enchufesLocal ? ' En un local comercial los enchufes se exigen por la superficie total del local: 1 triple por cada 15 m² o fracción, con un mínimo de 3.' : ''}</p>` : ''}
+    ${qhRecintos(r.recintos, esc, r.enchufesLocal)}
+    ${qhLux(r.recintos, esc)}
   </div>
 
   ${htmlCircuitos(r)}

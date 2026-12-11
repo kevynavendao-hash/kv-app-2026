@@ -14,8 +14,9 @@ test('mínimos vivienda (RIC N°10 5.2.3)', () => {
   assert.equal(minimosRecinto('vivienda', { tipo: 'dormitorio', area: 9 }).centros, 1);
 });
 test('mínimos local y oficina (RIC N°10 5.3)', () => {
-  assert.equal(minimosRecinto('comercio', { tipo: 'local', area: 20 }).enchufes, 3);
-  assert.equal(minimosRecinto('comercio', { tipo: 'local', area: 65 }).enchufes, 5);
+  // En el local comercial la regla es del local completo; por recinto solo se sugiere
+  assert.equal(minimosRecinto('comercio', { tipo: 'local', area: 20 }).enchufes, null);
+  assert.equal(minimosRecinto('comercio', { tipo: 'local', area: 65 }).enchufesSug, 5);
   assert.equal(minimosRecinto('oficina', { tipo: 'oficina', area: 100 }).enchufes, 5 + 3 * 2);
 });
 test('casa: circuitos, general mínima 25 A y alimentador ≥ 4 mm²', () => {
