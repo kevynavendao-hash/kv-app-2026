@@ -54,7 +54,8 @@ const cableTxt = (In) => {
 // Un tablero para armar:
 // { id, nombre, tri, In, tipoGeneral ('mcb'|'mccb'), curva, modeloG, familiaG, modeloC, familiaC, pilotos, instrumentos,
 //   difGeneral (mA o null), S (alimentador mm²), icuMin (kA, poder de corte mínimo en la barra),
-//   salidas: [{ key, nombre, tri, In, curva, cant, kW, fase ('L1'|'L2'|'L3', opcional), dif: { key, nombre, In, sens, polos } | null, sub }] }
+//   salidas: [{ key, nombre, tri, In, curva, cant, kW, fase ('L1'|'L2'|'L3', opcional),
+//     dif: { key, nombre, In, sens, polos, tm (A de la termomagnética propia antes del diferencial, opcional) } | null, sub }] }
 
 // Desde la memoria del proyecto (pasos.js, proteccionesTableros): mismos números que las tablas y el unilineal.
 export function tablerosDesdeMemoria(m, r, prot = []) {
@@ -97,7 +98,7 @@ export function tablerosDesdeArbol(d, r) {
       if (h.tipo === 'tablero') return { key: `${t.id}>${h.id}`, nombre: h.nombre, sub: true, tri: !!y.tri, In: num(h.In) || inSugerido(y.I), curva: h.curva || 'C', kW: y.P || 0, cant: 1, dif: null };
       const u = y.uni;
       return { key: h.id, nombre: h.nombre || 'Circuito', tri: !!y.tri, In: num(h.In) || inSugerido(y.I), curva: h.curva || 'C', cant: 1, kW: y.P || 0,
-        dif: u && num(h.dif) > 0 ? { key: u.difG, nombre: u.difG.split('-').pop(), In: u.difIn, sens: num(h.dif), polos: u.difPolos } : null };
+        dif: u && num(h.dif) > 0 ? { key: u.difG, nombre: u.difG.split('-').pop(), In: u.difIn, sens: num(h.dif), polos: u.difPolos, tm: u.difTM || null } : null };
     });
     const In = num(t.In) || inSugerido(x.I);
     return { id: t.id, nombre: t.nombre || 'Tablero', tri: !!x.tri, In, tipoGeneral: In > 125 ? 'mccb' : 'mcb', curva: t.curva || 'C',
@@ -177,6 +178,8 @@ function bloquesDe(t, aj = {}, rep = new Set(), disp = 'grupos') {
         const tri = mcbs.some((x) => x.tri) || sa.dif.polos === 4;
         const cond = tri ? ['L1', 'L2', 'L3', 'N'] : ['F', 'N'];
         b = { id: `d:${sa.dif.key}`, tipo: 'dif', nombre: `Diferencial ${sa.dif.nombre}`, servicios: {}, faseDato: sa.fase || null, devs: [{ tipo: 'dif', polos: cond.length, cond, mod: cond.length, et1: sa.dif.In ? `${sa.dif.In} A` : '–', et2: `${sa.dif.sens} mA`, rol: 'dif', In: sa.dif.In, sens: sa.dif.sens, nombre: sa.dif.nombre, grupoDif: `d:${sa.dif.key}` }] };
+        // Termomagnética propia antes del diferencial (RIC N°02, 6.2.6): va primero y llega al diferencial por cable (6.2.4.1)
+        if (Number(sa.dif.tm) > 0) b.devs.unshift({ tipo: 'mcb', polos: cond.length, cond: [...cond], mod: cond.length * wC, et1: `${t.curva || 'C'}${sa.dif.tm}`, et2: 'Antes dif.', rol: 'difTM', In: Number(sa.dif.tm), curva: t.curva || 'C', grupoDif: `d:${sa.dif.key}` });
         porDif.set(sa.dif.key, b); bloques.push(b);
       }
       b.devs.push(...mcbs);
@@ -240,7 +243,7 @@ function bloquesDe(t, aj = {}, rep = new Set(), disp = 'grupos') {
   for (const b of bloques) for (const d of b.devs) {
     if (b.tipo === 'gen' || b.tipo === 'senal') d.fuente = null;
     else if (b.tipo === 'sec') d.fuente = d.rol === 'seccion' ? 'gen' : null;
-    else if (b.tipo === 'dif') d.fuente = d.rol === 'dif' ? b.fuente : `dif:${b.id}`;
+    else if (b.tipo === 'dif') d.fuente = d.rol === 'difTM' ? b.fuente : d.rol === 'dif' ? (b.devs[0].rol === 'difTM' ? `tm:${b.id}` : b.fuente) : `dif:${b.id}`;
     else d.fuente = b.fuente;
   }
   // Disposición «peine»: los diferenciales de una misma protección van juntos en un peine y sus automáticos a
@@ -425,7 +428,8 @@ function resultado(t, aj, x) {
   // Del diferencial a sus automáticos el cable lo protege la termomagnética de arriba (la general o la de su sección):
   // se dimensiona con la menor entre esa y la del diferencial
   const InFuente = (f) => (f === 'gen' ? gDev?.In : devs.find((d) => d.rol === 'seccion' && `sec:${d.servicio}` === f)?.In) || Infinity;
-  const difIns = [...new Set(difs.map((b) => Math.min(difDe(b)?.In || Infinity, InFuente(b.fuente))).filter((v) => v > 0 && v < Infinity))].sort((a, b) => a - b);
+  const tmDe = (b) => devs.find((d) => d.rol === 'difTM' && d.grupoDif === b.id);
+  const difIns = [...new Set(difs.map((b) => Math.min(difDe(b)?.In || Infinity, tmDe(b)?.In || InFuente(b.fuente))).filter((v) => v > 0 && v < Infinity))].sort((a, b) => a - b);
   for (const I of difIns) cables.push({ tramo: `De cada diferencial a su peine o automático (protegido por ${I} A)`, In: I, txt: cableTxt(I) });
   if (devs.some((d) => d.rol === 'pilotoProt')) cables.push({ tramo: 'Luces piloto e instrumentos, después del C10', In: 10, txt: cableTxt(10) });
 
@@ -449,7 +453,7 @@ function resultado(t, aj, x) {
   }
   add('exige', '6.1.16.3', 'Deja también posiciones libres en el repartidor o barras y en los peines (con sus tapas) para esa ampliación.');
   // Conexiones (6.2.4 y 6.2.5)
-  for (const [f, c] of Object.entries(con).filter(([k]) => !k.startsWith('dif:'))) {
+  for (const [f, c] of Object.entries(con).filter(([k]) => !k.startsWith('dif:') && !k.startsWith('tm:'))) {
     const quien = f === 'gen' ? 'la general' : `la general de ${f.slice(4)}`;
     const n = c.cargas.length; const peines = c.runs.filter((r) => r.length > 1).length;
     if (rep.has(f)) add('ok', '6.2.4.1', `De ${quien} a un repartidor (barra de distribución) y de ahí ${peines ? `a ${peines === 1 ? 'un peine' : `${peines} peines`}${n - c.runs.filter((r) => r.length > 1).flat().length ? ' y por cable a cada equipo suelto' : ''}` : 'por cable a cada equipo'}: lo que alimenta no cabe en un solo peine.`);
@@ -461,6 +465,8 @@ function resultado(t, aj, x) {
   if (peinesDif + peinesFuente) add('exige', '6.2.4.3 y 6.2.5', `Peines${rep.size ? ' y repartidores' : ''} de fábrica con el 100 % de sus accesorios (tapas de extremo y cubre dientes) y de corriente igual o mayor que la protección que los alimenta. Cambiar un equipo del peine deja sin energía a todos los de ese peine.`);
   for (const b of difs) {
     const df = difDe(b); const n = devs.filter((d) => d.fuente === `dif:${b.id}`).length;
+    const tm = tmDe(b);
+    if (tm) add(df?.In != null && df.In >= tm.In - 1e-9 ? 'ok' : 'no', '6.2.6', `${b.nombre}: termomagnética propia de ${tm.In} A antes del diferencial${df?.In ? ` de ${df.In} A` : ''}, unida por cable (6.2.4.1)${df?.In != null && df.In < tm.In ? ': el diferencial debe ser igual o mayor que ella' : ''}.`);
     if (n > 3) add('no', 'RIC N°10 5.1.3.7', `${b.nombre}: protege ${n} circuitos (máximo 3).`);
     const c = con[`dif:${b.id}`];
     if (c && !c.ok) add('no', '6.2.4.2', `${b.nombre}: sus automáticos ${c.rieles > 1 ? `quedaron en ${c.rieles} rieles` : 'no son contiguos o no tienen los mismos polos'} y un peine no los une. Usa un riel más ancho, júntalos o usa barra de distribución.`);
@@ -520,6 +526,7 @@ export function materiales(a) {
     if (d.rol === 'general') sum(aut(d, 'general ', `${d.polos === 4 ? ' (4 polos protegidos)' : ''}${mg}`));
     else if (d.rol === 'seccion') sum(aut(d, `general de ${d.servicio} `, `${d.polos === 4 ? ' (4 polos protegidos)' : ''}${mg}`));
     else if (d.rol === 'repartidor') sum(`Repartidor modular ${d.polos}P (barra de distribución) de ${d.In || '…'} A o más, con tapa`);
+    else if (d.rol === 'difTM') sum(aut(d, '', ` (antes del diferencial)${mc}`));
     else if (d.rol === 'difGeneral') sum(`Protector diferencial general ${d.polos}P ${d.In ? `${d.In} A ` : ''}${d.sens} mA`);
     else if (d.rol === 'dif') sum(`Protector diferencial ${d.polos}P ${d.In ? `${d.In} A ` : ''}${d.sens} mA`);
     else if (d.rol === 'pilotoProt') sum(aut(d, '', ` (luces piloto)${mc}`));
@@ -654,6 +661,8 @@ export function svgArmado(a, opciones = {}) {
     const dg = enBloque('gen', 'difGeneral'); if (s && dg) { peine(s, [dg], false); s = dg; }
     const rg = enBloque('gen', 'repartidor'); if (s && rg) { peine(s, [rg], false); s = rg; }
     salida.gen = s;
+    // Termomagnética propia antes de un diferencial: a su diferencial por cable
+    for (const tm of pos.filter((p) => p.rol === 'difTM')) salida[`tm:${tm.grupoDif}`] = tm;
     for (const b of a.bloques.filter((x) => x.tipo === 'sec')) {
       let q = enBloque(b.id, 'seccion'); const rq = enBloque(b.id, 'repartidor');
       if (q && rq) { peine(q, [rq], false); q = rq; }

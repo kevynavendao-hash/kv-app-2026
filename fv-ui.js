@@ -4,6 +4,8 @@ import * as FV from './fv.js';
 import { crearCotizacionCon } from './cotizaciones.js';
 import * as MF from './modelos-fv.js';
 import { unilinealFVRed, unilinealFVAislada } from './unilineal-fv.js';
+import { svgTableroFV } from './tableros-fv.js';
+import { htmlVerificacion } from './ric02.js';
 import { exportarSvgPng } from './exportar-svg.js';
 import * as QH from './que-hacer.js';
 import { SECCIONES_MM2 } from './calc.js';
@@ -71,7 +73,7 @@ export function paramsFV(s) {
     cobertura: num(s.cobertura) ?? 100, pr: num(s.pr) ?? 80, sistema: s.sistema, Iempalme: num(s.Iempalme),
     panel: { Wp: num(s.Wp), Voc: num(s.Voc), Vmp: num(s.Vmp), Isc: num(s.Isc), Imp: num(s.Imp), coefVoc: num(s.coefVoc), coefP: num(s.coefP), Irev: num(s.Irev), area: num(s.area) },
     inversor: { Pac: num(s.Pac), Iac: num(s.Iac), Vmax: num(s.Vmax), mpptMin: num(s.mpptMin), mpptMax: num(s.mpptMax), ImaxMppt: num(s.ImaxMppt), IscMppt: num(s.IscMppt), nMppt: num(s.nMppt) },
-    inyeccionDC: !!s.inyeccionDC, Tmin: num(s.Tmin) ?? -5, Tcel: num(s.Tcel) ?? 70, Ldc: num(s.Ldc), Lac: num(s.Lac), metodoAC: s.metodoAC || 'B1',
+    inyeccionDC: !!s.inyeccionDC, sinSeccInv: !!s.sinSeccInv, Tmin: num(s.Tmin) ?? -5, Tcel: num(s.Tcel) ?? 70, Ldc: num(s.Ldc), Lac: num(s.Lac), metodoAC: s.metodoAC || 'B1',
   };
 }
 
@@ -190,7 +192,8 @@ export function vistaFV(app, state, save, setTitle) {
           ${campo('ImaxMppt', 'Corriente máx. de entrada por MPPT (A)', { hint: '"Max. input current per MPPT".' })}${campo('IscMppt', 'Isc máx. por MPPT (A)', { ph: 'opcional', hint: '"Max. short-circuit current". Vacío compara la Isc con la corriente máx. de entrada.' })}
         </div>
         ${mi.accion}
-        <label class="chk"><input type="checkbox" data-g="inyeccionDC" ${s.inyeccionDC ? 'checked' : ''}> El inversor puede inyectar más de 1 % de corriente continua a la red (la ficha no lo garantiza)</label>`}
+        <label class="chk"><input type="checkbox" data-g="inyeccionDC" ${s.inyeccionDC ? 'checked' : ''}> El inversor puede inyectar más de 1 % de corriente continua a la red (la ficha no lo garantiza)</label>
+        <label class="chk"><input type="checkbox" data-g="sinSeccInv" ${s.sinSeccInv ? 'checked' : ''}> El inversor no trae seccionador de CC incorporado (lleva caja de conexión CC con seccionador y DPS)</label>`}
         <h3>4. Temperaturas y distancias</h3>
         <div class="g2">
           ${select('Tmin', 'Temperatura mínima del lugar', TEMPS_MIN.map((t) => [String(t), `${String(t).replace('-', '−')} °C`]), 'En el altiplano y en la Patagonia baja de −10 °C.')}
@@ -215,11 +218,23 @@ export function vistaFV(app, state, save, setTitle) {
       out.innerHTML = ais ? resultadoAislada(r, s, p) : resultado(r, s, p);
       const bc = out.querySelector('#fv-cotizar');
       if (bc) bc.onclick = () => {
+        // El diagrama unilineal fotovoltaico va en el PDF de la cotización
+        // y el armado de los tableros FV (caja CC, tablero CC del banco y tablero CA)
+        let uni = null;
+        try { uni = { titulo: 'Diagrama unilineal fotovoltaico', svg: (ais ? unilinealFVAislada : unilinealFVRed)(r, p, { tinta: '#14202b', fondo: '#ffffff', escala: 1 }) }; } catch (err) { console.error(err); }
+        let tabs = [];
+        try { tabs = dibujosTablerosFV(r); } catch (err) { console.error(err); }
         const id = ais
-          ? crearCotizacionCon({ tipoTrabajo: 'Sistema fotovoltaico aislado (off-grid)', descripcion: FV.descripcionCotizacionFVAislada(r), items: FV.materialesFVAislada(r) })
-          : crearCotizacionCon({ tipoTrabajo: 'Sistema fotovoltaico (TE4)', descripcion: FV.descripcionCotizacionFV(r), items: FV.materialesFV(r) });
+          ? crearCotizacionCon({ tipoTrabajo: 'Sistema fotovoltaico aislado (off-grid)', descripcion: FV.descripcionCotizacionFVAislada(r), items: FV.materialesFVAislada(r), unilineales: [uni, ...tabs] })
+          : crearCotizacionCon({ tipoTrabajo: 'Sistema fotovoltaico (TE4)', descripcion: FV.descripcionCotizacionFV(r), items: FV.materialesFV(r), unilineales: [uni, ...tabs] });
         location.hash = `#/cotizaciones/${id}`;
       };
+      out.querySelectorAll('[data-fvtab-png]').forEach((b) => {
+        b.onclick = () => {
+          const t = FV.tablerosFV(r)[Number(b.dataset.fvtabPng)]; if (!t) return;
+          exportarSvgPng(svgTableroFV(t, { fondo: '#ffffff' }), `tablero-fv-${t.id}.png`, `Armado: ${t.nombre}`, out.querySelector('#fvtab-msg'));
+        };
+      });
       const bi = out.querySelector('#unifilar-img');
       if (bi) bi.onclick = () => {
         const dibujar = ais ? unilinealFVAislada : unilinealFVRed;
@@ -254,6 +269,7 @@ export function vistaFV(app, state, save, setTitle) {
       if (!t.dataset.g) return;
       s[t.dataset.g] = t.type === 'checkbox' ? t.checked : t.value; s._ej = null; marcarEjemplo(app, null); save();
       if (t.tagName === 'SELECT') keepScroll(render);
+      else if (t.dataset.g === 'sinSeccInv' && document.getElementById('wres')?.children.length) recalc(false);
     });
     form.addEventListener('click', (e) => {
       const g = e.target.closest('button[data-guardar-modelo]');
@@ -416,6 +432,7 @@ function resultado(r, s, p = paramsFV(s)) {
     <p id="unifilar-msg" class="note"></p>
     ${ref('RGR N°01/2024, punto 5 f (diagrama unilineal del TE4) y anexo 2.1. RGR N°02/2024, anexos 1 y 2 (diagramas tipo). RIC N°18, anexo 18.3 (simbología). RIC N°05, 6.4.3 (TN-S).')}
   </div>
+${htmlTablerosFV(r)}
 
   <div class="result">
     <h3>Montaje, tierra y rotulación</h3>
@@ -435,6 +452,39 @@ function resultado(r, s, p = paramsFV(s)) {
   </div>
   <p class="aviso-ref">⚠️ Resultados y diagrama referenciales: pueden tener errores. Compruébalos siempre con las fichas técnicas y la RGR vigente antes de usarlos.</p>
   <p class="disclaimer">Propuesta preliminar para orientar el proyecto. Revisa las fichas técnicas del panel y del inversor y la versión vigente de las instrucciones técnicas RGR. El proyecto lo debe firmar un instalador eléctrico autorizado.</p>`;
+}
+
+// Armado de los tableros FV (FV.tablerosFV): dibujo, revisión con la RGR N°02 o la ITG RIC N°9.1 y el RIC N°02, y materiales
+function htmlTablerosFV(r) {
+  const ts = FV.tablerosFV(r);
+  if (!ts.length) return '';
+  const ais = !!r.aislada;
+  const sinCaja = !ais && !r.cajaCC
+    ? `<p class="note"><b>Sin caja de conexión CC:</b> ${r.cfg.Np === 1 ? 'hay un string' : 'hay 2 strings'} por entrada MPPT y su suma no pasa la corriente inversa del módulo, así que los strings llegan directo al inversor, que trae el seccionador y el DPS de CC (RGR N°02, 9.5.1). Si el inversor no trae seccionador de CC, marca esa opción en el paso 3 y se agrega la caja.</p>` : '';
+  const fuente = (t) => (t.id === 'ca' ? `${ais ? 'ITG RIC N°9.1' : 'RGR N°02'}, RIC N°02 (tableros) y RIC N°04, 5.32 (colores).` : ais ? 'ITG RIC N°9.1/2021 (sistemas fotovoltaicos aislados).' : 'RGR N°02/2024 y checklist TE4 de la SEC (4.14 a 4.16, 5.9, 5.15, 5.19, 5.25 y 5.26).');
+  return `
+  <div class="result">
+    <h3>Armado de los tableros</h3>
+    <p class="note">Vista frontal de cada tablero con sus equipos en riel DIN, la barra de tierra y los cables con sus colores. Va en el PDF de la cotización y sus equipos quedan en los materiales.</p>
+    ${sinCaja}
+    ${ts.map((t, i) => `<h4>${esc(t.nombre)}</h4>
+    <p class="min">${esc(t.sub)} · ${t.filas.length} riel${t.filas.length > 1 ? 'es' : ''} de ${t.porFila} módulos, ${fmt(t.usado, 1)} ocupados · aprox. ${t.dims.ancho} × ${t.dims.alto} mm</p>
+    <div class="armado-wrap">${svgTableroFV(t)}</div>
+    ${htmlVerificacion(t.avisos, esc, { titulo: `Revisión: ${t.id === 'ca' ? (ais ? 'ITG RIC N°9.1 y RIC N°02' : 'RGR N°02 y RIC N°02') : ais ? 'ITG RIC N°9.1' : 'RGR N°02'}`, fuente: fuente(t) })}
+    <details class="arm-cuadro"><summary>Materiales de este tablero (${t.materiales.length})</summary><table class="kv">${t.materiales.map((m) => `<tr><td>${esc(m.desc)}</td><td>${fmt(m.cant, 0)} ${esc(m.unidad)}</td></tr>`).join('')}</table></details>
+    <div class="actions"><button type="button" class="ghost" data-fvtab-png="${i}">🖼 Guardar imagen</button></div>`).join('')}
+    <p id="fvtab-msg" class="note"></p>
+    ${ref(ais ? 'ITG RIC N°9.1/2021, puntos 6.3, 9, 13, 14, 15 y 16. RIC N°02 (tableros) y RIC N°04, 5.32 (colores).' : 'RGR N°02/2024, puntos 9.5.1, 9.9 a 9.11, 11.2, 11.17, 11.24, 14.5 a 14.16, 14.21 y 18. RIC N°02 (tableros de CA) y RIC N°04, 5.32 (colores).')}
+  </div>`;
+}
+
+// Dibujos de los tableros FV para el PDF de la cotización (van junto al unilineal)
+function dibujosTablerosFV(r) {
+  return FV.tablerosFV(r).map((t) => ({
+    titulo: `Armado: ${t.nombre}`,
+    svg: svgTableroFV(t, { fondo: '#ffffff' }),
+    pie: `${t.sub}. ${t.filas.length} riel${t.filas.length > 1 ? 'es' : ''} de ${t.porFila} módulos, gabinete aprox. ${t.dims.ancho} x ${t.dims.alto} mm. Dibujo referencial del armado; ${t.cc ? 'positivo rojo, negativo negro y tierra verde/amarillo' : 'cables según RIC N°04, 5.32'}.`,
+  }));
 }
 
 function resultadoAislada(r, s, p) {
@@ -521,6 +571,7 @@ function resultadoAislada(r, s, p) {
     <p id="unifilar-msg" class="note"></p>
     ${ref('ITG RIC N°9.1/2021, anexo 7 (arquitectura T2I) y puntos 14 a 16. RIC N°18, anexo 18.3 (simbología). RIC N°05, 6.4.3 (TN-S).')}
   </div>
+${htmlTablerosFV(r)}
 
   <div class="result">
     <h3>Materiales</h3>

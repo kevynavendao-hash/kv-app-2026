@@ -45,9 +45,18 @@ export const MANUAL = [
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.58.0)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.59.0)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
-    <h3>Nuevo en la versión 1.58.0: tablero y unilineal en las cotizaciones</h3>
+    <h3>Nuevo en la versión 1.59.0: diferenciales compartidos en el Árbol de tableros</h3>
+    ${lista([
+      `<b>Junto con…:</b> en el Árbol de tableros, el campo Diferencial de un circuito ofrece los diferenciales del mismo tablero que tienen espacio (máximo 3 circuitos). Al elegir uno, el circuito queda bajo ese diferencial con su propio largo, sección y caída. Ver ${ver('arbol-tableros', 'Árbol de tableros')}.`,
+      '<b>▲ Subir y ▼ Bajar:</b> ordena los circuitos y subtableros de cada tablero.',
+      '<b>Termomagnética antes del diferencial:</b> un automático propio delante del diferencial cuenta como la protección de aguas arriba del RIC N°02, 6.2.6. Se dibuja en el unilineal y en el armado, y va en los materiales.',
+      '<b>Unilineal sin «…»:</b> las protecciones que no escribiste muestran la corriente sugerida con «(sug.)», y la general, el poder de corte mínimo de su barra.',
+      `<b>Tableros fotovoltaicos armados:</b> en la instalación FV se dibujan la caja de conexión CC (fusibles gPV en + y − de cada string, DPS tipo 2 y seccionador bajo carga), el tablero FV de CA (general y diferencial tipo A o B) y, en los aislados, el tablero CC del banco de baterías. Cada uno con su revisión de la RGR N°02 o la ITG RIC N°9.1 y el RIC N°02, y sus materiales. Ver ${ver('instalacion-fv', 'Nueva instalación FV')}.`,
+      '<b>La cotización fotovoltaica lleva los dibujos:</b> el diagrama unilineal y el armado de cada tablero van en el PDF, y los equipos de los tableros, uno por uno, en los materiales.',
+    ])}
+    <h3>Versión 1.58.0: tablero y unilineal en las cotizaciones</h3>
     ${lista([
       `<b>Armado del tablero en Nueva instalación:</b> bajo el diagrama unilineal aparece el tablero armado, con los mismos circuitos, diferenciales y fases. Con <b>🧾 Cotizar este tablero</b> haces una cotización solo del tablero. Ver ${ver('instalacion', 'Nueva instalación')}.`,
       '<b>El unilineal va en el PDF de la cotización:</b> junto al dibujo del tablero armado, al cotizar desde Nueva instalación (<b>💰 Cotizar esta instalación</b> o <b>🧾 Cotizar este tablero</b>), desde el Proyecto paso a paso o desde el Árbol de tableros, y con <b>🗄️ Agregar el tablero del proyecto</b>. Cada dibujo se puede quitar de la cotización.',
@@ -294,9 +303,10 @@ export const MANUAL = [
       '<b>4. Temperaturas y distancias.</b>',
       'Toca <b>Calcular proyecto</b>.',
     ])}
-    <p>Obtienes cantidad de paneles, strings, inversor sugerido, lado de corriente continua y alterna con sus protecciones, montaje, tierra y rotulación, documentos del TE4, diagrama unilineal y materiales.</p>
+    <p>Obtienes cantidad de paneles, strings, inversor sugerido, lado de corriente continua y alterna con sus protecciones, montaje, tierra y rotulación, documentos del TE4, diagrama unilineal, el armado de los tableros y materiales.</p>
     ${lista([
-      '<b>🧾 Crear cotización con estos materiales:</b> arma la cotización con materiales, mano de obra y trámite TE4.',
+      '<b>Armado de los tableros:</b> la caja de conexión CC (si va), el tablero FV de CA y, en off-grid, el tablero CC del banco de baterías, con los equipos en riel DIN, los cables con sus colores, la revisión de la norma y los materiales de cada uno. Con un string por entrada MPPT (o 2 sin fusibles) los strings van directo al inversor (RGR N°02, 9.5.1); si tu inversor no trae seccionador de CC, marca esa opción en el paso 3 y se agrega la caja.',
+      '<b>🧾 Crear cotización con estos materiales:</b> arma la cotización con materiales, mano de obra y trámite TE4, y el PDF lleva el unilineal y el armado de los tableros.',
       '<b>🖼 Guardar o compartir imagen</b> del unilineal.',
       `Para el informe de ensayos del punto 24 usa ${ver('informes', 'Informes de verificación')}.`,
     ])}
@@ -386,7 +396,8 @@ export const MANUAL = [
       'Arriba indica el empalme: trifásico o monofásico, la tensión y la corriente de cortocircuito que informa la distribuidora (o la potencia y Ucc si tienes transformador propio).',
       'Toca un tablero o circuito para editarlo: nombre, largo, sección, material y potencia. En un tablero usa <b>+ Circuito</b> o <b>+ Subtablero</b> para colgar más cosas de él.',
       'Cada fila muestra en verde o rojo la caída acumulada: 3 % como máximo hasta cada tablero y 5 % hasta el final de cada circuito (RIC N°03).',
-      'En cada circuito o tablero puedes poner un diferencial (30 o 300 mA) y su In. Marca <b>Comparte el diferencial del circuito anterior</b> para que varios circuitos cuelguen de uno (máximo 3). Si no escribes la In, la app pone la más chica que cumple el RIC N°02, 6.2.6; si escribes una menor, aparece ❌.',
+      'En cada circuito o tablero puedes poner un diferencial (30 o 300 mA) y su In. Para que varios circuitos cuelguen de uno (máximo 3), en <b>Diferencial</b> elige <b>Junto con…</b> el circuito que ya lo tiene: el circuito se ubica bajo ese diferencial y conserva su largo, sección y caída. También puedes marcar <b>Comparte el diferencial del circuito anterior</b>, y ordenar con <b>▲ Subir</b> y <b>▼ Bajar</b>. Si no escribes la In, la app pone la más chica que cumple el RIC N°02, 6.2.6; si escribes una menor, aparece ❌.',
+      '<b>Termomagnética antes del diferencial (A):</b> opcional, un automático propio delante del diferencial. Con él, el diferencial cumple el 6.2.6 si su In es igual o mayor que ese automático; por ejemplo, un diferencial de 25 A con 10 A + 16 A abajo cumple con un automático de 25 A antes. Se dibuja en el unilineal y en el armado, y va en los materiales.',
       'En <b>Tableros según el RIC N°02</b> cada tablero tiene su lista de lo que cumple, lo que no y lo que debe llevar.',
       'Más abajo se dibuja el diagrama unilineal con los alimentadores, las protecciones, los diferenciales con su peine y las luces piloto. Guárdalo con <b>🖼️ Guardar como imagen</b>.',
       'Bajo el unilineal, <b>Armado del tablero</b> muestra cada tablero en riel DIN con sus cables por colores y la reserva del RIC N°02. Tócalo para ajustar y cotízalo con <b>🧾 Cotizar este tablero</b>.',

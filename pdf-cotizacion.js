@@ -108,9 +108,9 @@ export async function generarPDF(c, perfil = {}) {
 
   // ---------- Diagrama unilineal y armado de los tableros (armador.js) ----------
   // Cada dibujo cabe en lo que queda de la página si se puede ver bien (al menos 120 mm de alto); si no, va en una nueva
-  const figura = (img, titulo, pie) => {
-    const cabe = (yy) => { let w = ANCHO; let h = (img.h / img.w) * w; const maxH = Math.min(205, 280 - yy - 22); if (h > maxH) { h = maxH; w = (img.w / img.h) * h; } return { w, h }; };
-    if (cabe(y).h < Math.min(120, (img.h / img.w) * ANCHO)) { doc.addPage(); y = M; }
+  const figura = (img, titulo, pie, anchoMax = ANCHO) => {
+    const cabe = (yy) => { let w = Math.min(ANCHO, anchoMax); let h = (img.h / img.w) * w; const maxH = Math.min(205, 280 - yy - 22); if (h > maxH) { h = maxH; w = (img.w / img.h) * h; } return { w, h }; };
+    if (cabe(y).h < Math.min(120, (img.h / img.w) * Math.min(ANCHO, anchoMax))) { doc.addPage(); y = M; }
     const { w, h } = cabe(y);
     doc.setTextColor(...AZUL); doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
     texto(titulo, M, y + 4); y += 7;
@@ -123,7 +123,10 @@ export async function generarPDF(c, perfil = {}) {
     let img = null;
     const w0 = Number(/\swidth="([\d.]+)"/.exec(u.svg || '')?.[1]) || 800; // los unilineales grandes, a no más de 2600 px de ancho
     try { img = await svgADataUrl(u.svg, Math.min(2.5, 2600 / w0), 'image/jpeg', 0.88); } catch (err) { console.error(err); }
-    if (img) figura(img, String(u.titulo || 'Diagrama unilineal').toUpperCase(), 'Diagrama unilineal referencial del proyecto (RIC N°18, 6.3.14 y 6.3.15): protecciones, conductores y circuitos de cada tablero.');
+    // Los dibujos con su propio pie (armado de los tableros FV) se dejan a su escala: ~0,4 mm por px
+    const fv = /fotovolt/i.test(u.titulo || '');
+    if (img && u.pie) figura(img, String(u.titulo).toUpperCase(), u.pie, w0 * 0.4);
+    else if (img) figura(img, String(u.titulo || 'Diagrama unilineal').toUpperCase(), fv ? 'Diagrama unilineal referencial del sistema fotovoltaico: paneles, strings, protecciones de CC y CA, inversor y conexión a la instalación.' : 'Diagrama unilineal referencial del proyecto (RIC N°18, 6.3.14 y 6.3.15): protecciones, conductores y circuitos de cada tablero.');
   }
   for (const a of c.tableros || []) {
     let img = null;

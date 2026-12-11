@@ -4,6 +4,7 @@
 // unilineal.js). Se redibuja solo cada vez que se edita el árbol.
 import { esc, n1, mm, automatico, diferencial, medidor, tierraP, tierraS, marcas, punto, txt } from './unilineal.js';
 import { hijos } from './tableros.js';
+import { PROTECCIONES } from './data.js';
 
 const COL = 78; // ancho de cada circuito
 const PAD = 18; // margen interior del tablero
@@ -48,12 +49,19 @@ export function unilinealArbol(d, r, opciones = {}) {
   const tri = f.tri !== false;
 
   // Dibuja un tablero con su caja, protección general, barra y salidas. x: borde izquierdo, y: borde superior.
+  // Protección sin corriente escrita: la que corresponde a la corriente del tramo, marcada como sugerida
+  const sug = (id) => { const I = r.res[id]?.I; return I > 0 ? PROTECCIONES.find((x) => x >= Math.max(10, I) - 1e-9) ?? null : null; };
+  const InTxt = (h) => (Number(h.In) > 0 ? `${h.In}` : sug(h.id) ? `${sug(h.id)}` : '…');
+  const sugTxt = (h) => (Number(h.In) > 0 || !sug(h.id) ? '' : ' (sug.)');
   function tablero(n, x, y, prof) {
     const w = ancho(nodos, n);
     const xr = x + w;
     const res = r.res[n.id] || {};
     const xIn = x + PAD + 28; // entrada del alimentador
-    L.push(`<rect x="${x}" y="${y}" width="${w}" height="${H_TAB}" fill="none" stroke-dasharray="12 3 2 3"/>`);
+    // Termomagnética propia antes de algún diferencial (RIC N°02, 6.2.6): el tablero se alarga para dibujarla
+    const ext = hijos(nodos, n.id).some((h) => h.tipo === 'circuito' && h.dif && Number(h.difTM) > 0) ? 32 : 0;
+    const hTab = H_TAB + ext;
+    L.push(`<rect x="${x}" y="${y}" width="${w}" height="${hTab}" fill="none" stroke-dasharray="12 3 2 3"/>`);
     L.push(txt(x + 5, y + 11, nombreTablero(n, prof), 'font-size="8.5" font-weight="700"'));
     L.push(txt(x + 5, y + 21, String(n.nombre || '').slice(0, 30), 'font-size="7"'));
     if (res.Ik != null) L.push(txt(xr - 5, y + 11, `Icc barra ${n1(res.Ik, 2)} kA · ip ${n1(res.ip, 2)} kA`, 'font-size="7" text-anchor="end"'));
@@ -77,8 +85,8 @@ export function unilinealArbol(d, r, opciones = {}) {
     L.push(`<line x1="${xIn}" y1="${y}" x2="${xIn}" y2="${yG}"/>`);
     L.push(automatico(xIn, yG));
     const polos = n.fases === 'tri' ? 4 : 2;
-    L.push(txt(xIn + 14, yG + 10, n.In ? `${polos}×${n.In} A ${curvaTxt(n.curva)}` : `${polos}×… A general`, 'font-size="8" font-weight="700"'));
-    L.push(txt(xIn + 14, yG + 20, n.icu ? `${n1(n.icu, 1)} kA · omnipolar` : 'Icu … kA · omnipolar', 'font-size="7"'));
+    L.push(txt(xIn + 14, yG + 10, n.In ? `${polos}×${n.In} A ${curvaTxt(n.curva)}` : `${polos}×${InTxt(n)} A general${sugTxt(n)}`, 'font-size="8" font-weight="700"'));
+    L.push(txt(xIn + 14, yG + 20, n.icu ? `${n1(n.icu, 1)} kA · omnipolar` : res.icu ? `Icu ≥ ${n1(res.icu, 1)} kA · omnipolar` : 'Icu … kA · omnipolar', 'font-size="7"'));
     const yB = y + 96;
     // Diferencial general de 300 mA en tableros de distribución de los edificios del 6.6.4
     if (n.difGeneral) {
@@ -114,21 +122,29 @@ export function unilinealArbol(d, r, opciones = {}) {
     const xb2 = Math.max(xIn, ...salidas.map((s) => s.xc)) + 6;
     L.push(`<line x1="${xb1}" y1="${yB}" x2="${xb2}" y2="${yB}" stroke-width="3.5"/>`);
     L.push(punto(xIn, yB));
-    const yFin = y + H_TAB;
-    const ySubB = yB + 34; // barra o peine bajo un diferencial
-    const yAut = yB + 38; // automáticos de los circuitos
+    const yFin = y + hTab;
+    const ySubB = yB + 34 + ext; // barra o peine bajo un diferencial
+    const yAut = yB + 38 + ext; // automáticos de los circuitos
     for (const g of grupos) {
       const h0 = g.ss[0].h;
       const xd = (g.ss[0].xc + g.ss[g.ss.length - 1].xc) / 2;
       g.xd = xd;
       L.push(punto(xd, yB));
-      L.push(`<line x1="${xd}" y1="${yB}" x2="${xd}" y2="${yB + 8}"/>`);
-      L.push(diferencial(xd, yB + 8));
+      const pDif = h0.difPolos || (g.ss.some((s) => s.h.fases === 'tri') ? 4 : 2);
+      if (Number(h0.difTM) > 0) {
+        // Termomagnética propia antes del diferencial (6.2.6)
+        L.push(`<line x1="${xd}" y1="${yB}" x2="${xd}" y2="${yB + 4}"/>`);
+        L.push(automatico(xd, yB + 4));
+        L.push(txt(xd - 10, yB + 15, `${pDif}×${h0.difTM} A`, 'font-size="6.5" font-weight="700" text-anchor="end"'));
+        L.push(`<line x1="${xd}" y1="${yB + 30}" x2="${xd}" y2="${yB + 8 + ext}"/>`);
+      } else L.push(`<line x1="${xd}" y1="${yB}" x2="${xd}" y2="${yB + 8 + ext}"/>`);
+      const yD = yB + ext;
+      L.push(diferencial(xd, yD + 8));
       const mal = h0.difOk === false;
       const col = mal ? ' fill="#c62828"' : '';
-      L.push(txt(xd - 10, yB + 15, `${h0.difPolos || (g.ss.some((s) => s.h.fases === 'tri') ? 4 : 2)}×${h0.difIn ?? '…'} A`, `font-size="6.5" font-weight="700" text-anchor="end"${col}`));
-      L.push(txt(xd - 10, yB + 23, `${h0.dif} mA${mal ? ' ✗6.2.6' : ''}`, `font-size="6.5" text-anchor="end"${col}`));
-      L.push(`<line x1="${xd}" y1="${yB + 30}" x2="${xd}" y2="${ySubB}"/>`);
+      L.push(txt(xd - 10, yD + 15, `${pDif}×${h0.difIn ?? '…'} A`, `font-size="6.5" font-weight="700" text-anchor="end"${col}`));
+      L.push(txt(xd - 10, yD + 23, `${h0.dif} mA${mal ? ' ✗6.2.6' : ''}`, `font-size="6.5" text-anchor="end"${col}`));
+      L.push(`<line x1="${xd}" y1="${yD + 30}" x2="${xd}" y2="${ySubB}"/>`);
       if (g.ss.length > 1) {
         L.push(`<line x1="${g.ss[0].xc}" y1="${ySubB}" x2="${g.ss[g.ss.length - 1].xc}" y2="${ySubB}" stroke-width="2"/>`);
         L.push(txt(g.ss[g.ss.length - 1].xc + 4, ySubB - 2, 'peine', 'font-size="6" opacity=".8"'));
@@ -160,7 +176,7 @@ export function unilinealArbol(d, r, opciones = {}) {
       }
       if (h.tipo === 'circuito') {
         L.push(automatico(s.xc, yy));
-        L.push(txt(s.xc + 13, yy + 10, `${fasesTxt(h)}×${h.In ?? '…'} A`, 'font-size="7.5" font-weight="700"'));
+        L.push(txt(s.xc + 13, yy + 10, `${fasesTxt(h)}×${InTxt(h)} A${sugTxt(h)}`, 'font-size="7.5" font-weight="700"'));
         L.push(txt(s.xc + 13, yy + 19, curvaTxt(h.curva), 'font-size="7"'));
         if (h.banco) {
           // Banco de condensadores (RIC N°07, cap. 6): condensador en vez del número de circuito
@@ -188,7 +204,7 @@ export function unilinealArbol(d, r, opciones = {}) {
       } else {
         // Salida a subtablero: protección del alimentador y bajada al tablero de abajo
         L.push(automatico(s.xc, yy));
-        L.push(txt(s.xc + 13, yy + 10, `${h.fases === 'tri' ? 4 : 2}×${h.In ?? '…'} A`, 'font-size="7.5" font-weight="700"'));
+        L.push(txt(s.xc + 13, yy + 10, `${h.fases === 'tri' ? 4 : 2}×${InTxt(h)} A${sugTxt(h)}`, 'font-size="7.5" font-weight="700"'));
         const ySub = yFin + H_BAJADA;
         L.push(`<line x1="${s.xc}" y1="${yy + 26}" x2="${s.xc}" y2="${ySub}"/>`);
         L.push(marcas(s.xc, yFin + 12, nCond(h)));

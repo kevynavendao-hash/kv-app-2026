@@ -100,11 +100,11 @@ export function calcularArbol({ fuente = {}, nodos = [] }) {
       const sens = Number(h.dif) > 0 ? Number(h.dif) : null;
       const In = Number(h.In) > 0 ? Number(h.In) : (PROTECCIONES.find((x) => x >= Math.max(10, res[h.id]?.I || 0) - 1e-9) ?? null);
       const grupo = sens ? (h.difCon && prev ? prev : h.id) : '';
-      circs.push({ key: h.id, In, n: 1, tri: res[h.id]?.tri, sens, grupo, difIn: h.difIn });
+      circs.push({ key: h.id, In, n: 1, tri: res[h.id]?.tri, sens, grupo, difIn: h.difIn, difTM: h.difTM });
       prev = sens ? grupo : null;
     }
     const difs = agruparDiferenciales(circs, { InArriba: Number(t.In) > 0 ? Number(t.In) : null });
-    difs.forEach((g, i) => { g.nombre = String(i + 1); for (const k of g.keys) res[k].uni = { difG: `${t.id}-${g.n}`, difIn: g.In, difOk: g.ok, difPolos: g.polos }; });
+    difs.forEach((g, i) => { g.nombre = String(i + 1); for (const k of g.keys) res[k].uni = { difG: `${t.id}-${g.n}`, difIn: g.In, difOk: g.ok, difPolos: g.polos, difTM: g.tm, difN: g.nCirc }; });
     const nCirc = hs.filter((h) => h.tipo === 'circuito').length;
     res[t.id].uni = { pilotos: nCirc > 3 || hs.some((h) => h.tipo === 'tablero'), instrumentos: Number(t.In) >= 100 };
     ric02[t.id] = verificarTablero({ nombre: t.nombre, In: t.In, tri: res[t.id].tri, nCirc, hijos: hs.filter((h) => h.tipo === 'tablero').length,
@@ -131,6 +131,32 @@ export function quitarNodo(nodos, id) {
   while (cambio) { cambio = false; for (const n of nodos) if (!fuera.has(n.id) && fuera.has(n.padre)) { fuera.add(n.id); cambio = true; } }
   return nodos.filter((n) => !fuera.has(n.id));
 }
+// Sube (dir -1) o baja (dir 1) un tablero o circuito entre los que cuelgan del mismo tablero
+export function moverNodo(nodos, id, dir) {
+  const n = nodos.find((x) => x.id === id); if (!n) return nodos;
+  const hs = hijos(nodos, n.padre); const j = hs.indexOf(n) + dir;
+  if (j < 0 || j >= hs.length) return nodos;
+  const out = [...nodos]; const a = out.indexOf(n); const b = out.indexOf(hs[j]);
+  [out[a], out[b]] = [out[b], out[a]];
+  return out;
+}
+
+// Pone un circuito en el diferencial de otros (grupo difG de calcularArbol): lo ubica justo después del último
+// circuito de ese diferencial y lo marca como «comparte el diferencial del circuito anterior». Si el circuito era el
+// primero de su propio diferencial, el que lo seguía pasa a encabezar ese diferencial.
+export function juntarConDiferencial(nodos, id, difG, res = {}) {
+  const n = nodos.find((x) => x.id === id); if (!n || n.tipo !== 'circuito') return nodos;
+  const hs = hijos(nodos, n.padre);
+  const miembros = hs.filter((x) => x !== n && res[x.id]?.uni?.difG === difG);
+  if (!miembros.length) return nodos;
+  const sig = hs[hs.indexOf(n) + 1];
+  const out = nodos.map((x) => (x === sig && sig.difCon && !n.difCon ? { ...x, difCon: false } : x)).filter((x) => x.id !== id);
+  const ult = miembros[miembros.length - 1];
+  const nuevo = { ...n, dif: miembros[0].dif, difCon: true };
+  out.splice(out.findIndex((x) => x.id === ult.id) + 1, 0, nuevo);
+  return out;
+}
+
 export function nuevoId(nodos, pref) { let i = 1; while (nodos.some((n) => n.id === `${pref}${i}`)) i++; return `${pref}${i}`; }
 
 // Qué cambiar en un tramo fuera de límite: sección que cumple con lo que ya trae de aguas arriba y largo máximo.

@@ -298,3 +298,62 @@ test('Nueva instalación: la cotización lleva el armado y el unilineal, sin rep
   s.armador = { inst: { porFila: 24 } };
   assert.equal(conTableroDeInstalacion(s, r, p).tableros[0].porFila, 24);
 });
+
+// ---------- Árbol de tableros: diferencial compartido y termomagnética antes del diferencial ----------
+import { agruparDiferenciales } from '../ric02.js';
+import { unilinealArbol } from '../unilineal-arbol.js';
+
+test('Árbol: sumar un circuito nuevo al diferencial de otro, con su largo y sección', () => {
+  const d = structuredClone(T.EJEMPLO_ARBOL);
+  Object.assign(d.nodos.find((n) => n.id === 'c1'), { dif: 30, difIn: 25, In: 10 });
+  d.nodos.push({ id: 'c9', padre: 'tg', nombre: 'Luces patio', tipo: 'circuito', fases: 'mono', L: 35, S: 2.5, material: 'cu', kW: 1, fp: 0.95, In: 16 });
+  let r = T.calcularArbol(d);
+  d.nodos = T.juntarConDiferencial(d.nodos, 'c9', r.res.c1.uni.difG, r.res);
+  assert.deepEqual(T.hijos(d.nodos, 'tg').map((n) => n.id), ['c1', 'c9', 'c2', 'st1']);
+  r = T.calcularArbol(d);
+  assert.equal(r.res.c9.uni.difG, r.res.c1.uni.difG);
+  assert.equal(r.res.c9.uni.difN, 2);
+  // el circuito conserva su largo, sección y caída propios
+  const c9 = d.nodos.find((n) => n.id === 'c9');
+  assert.equal(c9.L, 35); assert.equal(c9.S, 2.5);
+  assert.ok(r.res.c9.caida > 0 && r.res.c9.caida !== r.res.c1.caida);
+  // 25 A con 10 A + 16 A abajo y sin general escrita no cumple el 6.2.6; con una termomagnética de 25 A antes, sí
+  assert.equal(r.res.c9.uni.difOk, false);
+  for (const n of d.nodos) if (['c1', 'c9'].includes(n.id)) n.difTM = 25;
+  r = T.calcularArbol(d);
+  assert.equal(r.res.c9.uni.difOk, true); assert.equal(r.res.c9.uni.difTM, 25);
+  // en el armado: la termomagnética va antes del diferencial y llega a él por cable
+  const a = A.armar(A.tablerosDesdeArbol(d, r)[0]);
+  const ds = devs(a);
+  const tm = ds.find((x) => x.rol === 'difTM'); const df = ds.find((x) => x.rol === 'dif');
+  assert.equal(tm.In, 25); assert.equal(df.fuente, `tm:${df.grupoDif}`);
+  assert.equal(ds.filter((x) => x.fuente === `dif:${df.grupoDif}`).length, 2);
+  assert.equal(a.avisos.find((x) => x.ref === '6.2.6').estado, 'ok');
+  assert.ok(A.materiales(a).some((m) => /^Interruptor automático 2P 25 A curva C \(antes del diferencial\)/.test(m.desc)));
+  // en el unilineal: la termomagnética de 2×25 A sobre el diferencial y sin «…» en lo que falta escribir
+  const svg = unilinealArbol(d, r);
+  assert.match(svg, /2×25 A/);
+  assert.match(svg, /\(sug\.\)/);
+  assert.doesNotMatch(svg, /×… A/);
+  // subir y bajar entre los del mismo tablero
+  assert.deepEqual(T.hijos(T.moverNodo(d.nodos, 'c9', 1), 'tg').map((n) => n.id), ['c1', 'c2', 'c9', 'st1']);
+  assert.deepEqual(T.hijos(T.moverNodo(d.nodos, 'c1', -1), 'tg').map((n) => n.id), ['c1', 'c9', 'c2', 'st1']);
+});
+
+test('Árbol: al sacar el primer circuito de un diferencial compartido, el siguiente queda con ese diferencial', () => {
+  const d = { fuente: { tri: true, Ik: 10 }, nodos: [
+    { id: 'tg', padre: null, tipo: 'tablero', nombre: 'TG', fases: 'tri', L: 10, S: 16 },
+    { id: 'a', padre: 'tg', tipo: 'circuito', nombre: 'A', L: 10, S: 2.5, kW: 1, In: 10, dif: 30 },
+    { id: 'b', padre: 'tg', tipo: 'circuito', nombre: 'B', L: 10, S: 2.5, kW: 1, In: 10, dif: 30, difCon: true },
+    { id: 'c', padre: 'tg', tipo: 'circuito', nombre: 'C', L: 10, S: 2.5, kW: 1, In: 10, dif: 30 },
+  ] };
+  const r = T.calcularArbol(d);
+  const n = T.juntarConDiferencial(d.nodos, 'a', r.res.c.uni.difG, r.res);
+  assert.deepEqual(T.hijos(n, 'tg').map((x) => x.id), ['b', 'c', 'a']);
+  const r2 = T.calcularArbol({ ...d, nodos: n });
+  assert.equal(r2.res.a.uni.difG, r2.res.c.uni.difG);
+  assert.notEqual(r2.res.b.uni.difG, r2.res.c.uni.difG);
+  // la termomagnética antes del diferencial cuenta como la de aguas arriba (6.2.6)
+  const g = agruparDiferenciales([{ key: 'x', In: 16, sens: 30, grupo: 'x', difTM: 20 }, { key: 'y', In: 16, sens: 30, grupo: 'x' }]);
+  assert.equal(g[0].In, 25); assert.equal(g[0].tm, 20); assert.equal(g[0].ok, true);
+});
