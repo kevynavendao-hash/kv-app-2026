@@ -53,6 +53,7 @@ export const MANUAL = [
       '<b>Elegir el diferencial en ferias:</b> la ficha de ferias trae un selector. Indicas qué alimenta el circuito, si está a la intemperie, su protección y si tiene componente continua, y la app dice cuántos mA y qué tipo pide el RIC N°11 (17.3.1, 17.4.2.5 y 5.6.1). Al elegir 30 o 10 mA, te dice si cumple y para qué casos es ideal. Los aparatos portátiles a la intemperie van con 10 mA o tensión extra baja.',
       '<b>Cargadores de vehículos:</b> en modos 1, 2 y 4 el RIC N°15 pide un diferencial «al menos tipo A» (12.5.2, 12.5.3 y 12.5.6): la app ya no dice solo «tipo A».',
       '<b>Citas:</b> centros y enchufes de vivienda son el RIC N°10, 5.2.2 (antes decía 5.2.3, que es el de baños). IP44 e IP54 del 5.2.4 se marcan como analogía fuera de viviendas. El ejemplo del local comercial considera 250 W por enchufe (RIC N°10, 5.1.4.6); antes usaba 150 W.',
+      '<b>Enchufes de 250 W:</b> si un circuito de enchufes usa menos de 250 W por enchufe, la memoria y Nueva instalación muestran «Revisar». El RIC N°10, 5.1.4.6 considera 250 W por enchufe, y permite usar otra potencia solo si se conoce la carga que se conectará.',
       '<b>Pantallas:</b> los accesos de Catástrofe ya no se salen de la pantalla, las tablas caben en teléfonos de 360 px y el PDF de la cotización dice «3 salidas a tableros» en vez de «0 circuitos» en el tablero general.',
     ])}
     <h3>Versión 1.60.0: zonas de seguridad</h3>

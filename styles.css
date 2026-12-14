@@ -34,7 +34,7 @@ input:focus,select:focus{outline:2px solid var(--pri);outline-offset:0}
 table{width:100%;border-collapse:collapse;margin:6px 0 10px;font-size:14.5px}
 .kv td{padding:7px 0;border-bottom:1px solid var(--line);vertical-align:top}
 .kv td:last-child{text-align:right;font-weight:600;padding-left:10px}
-.grid th,.grid td{padding:6px;border-bottom:1px solid var(--line);text-align:left;overflow-wrap:anywhere}
+.grid th,.grid td{padding:6px;border-bottom:1px solid var(--line);text-align:left;hyphens:auto;-webkit-hyphens:auto}
 .formula{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;background:var(--bg);padding:8px 10px;border-radius:8px}
 .note,.placeholder{color:var(--mute);font-size:13.5px}
 .ref{font-size:13px;color:var(--pri);margin:10px 0 0}

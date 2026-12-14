@@ -250,3 +250,20 @@ test('con RIC N°14 el alimentador se limita a 2 % y cada ramal a 3 %', () => {
   assert.equal(M.datosDe({ datos: { ric14: true } }).ric14, true);
   assert.equal(M.datosDe({}).ric14, false);
 });
+
+test('enchufes con menos de 250 W: aviso de revisar (RIC N°10, 5.1.4.6)', async () => {
+  const M = await import('../memoria.js');
+  const r = M.enchufesBajo250([{ nombre: 'Enchufes generales', W: '150' }, { nombre: 'Enchufe fuerza', W: '100' }, { nombre: 'Enchufes', W: '250' }, { nombre: 'Alumbrado', W: '40' }]);
+  assert.deepEqual(r.map((x) => x.nombre), ['Enchufes generales']);
+  assert.match(M.avisoEnchufe250(r[0]), /250 W por enchufe.*5\.1\.4\.6/);
+  // Los ejemplos de la app no quedan con el aviso salvo el taller real (enchufes de emergencia de 90 W, carga conocida)
+  const P = await import('../pasos.js');
+  for (const t of P.ejemploLocal({}).tableros) assert.equal(M.enchufesBajo250(t.circuitos).length, 0, t.nombre);
+});
+
+test('Nueva instalación: W por enchufe bajo 250 avisa (RIC N°10, 5.1.4.6)', () => {
+  const p = (wEnchufe) => calcularInstalacion({ tipo: 'vivienda', sistema: 'mono', recintos: [{ tipo: 'living', area: 18, wEnchufe }], equipos: [], largoAlimentador: 20, canalizaciones: ['embutido'] });
+  assert.ok(p(150).avisos.some((a) => /150 W por enchufe.*5\.1\.4\.6/.test(a)));
+  assert.ok(!p(250).avisos.some((a) => /W por enchufe/.test(a)));
+  assert.ok(!p(undefined).avisos.some((a) => /W por enchufe/.test(a)));
+});

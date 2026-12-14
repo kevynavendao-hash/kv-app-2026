@@ -439,6 +439,7 @@ export function calcularInstalacion(p) {
       else if (min.enchufes != null) avisos.push(`"${nombre}": no indicaste cantidad de enchufes, se usó el mínimo (${nE}).`);
       else avisos.push(`"${nombre}": no indicaste cantidad de enchufes, se usaron ${nE}: 1 por cada 15 m² o fracción de esta sala (RIC N°10, 5.3).`);
     }
+    if (r.wEnchufe > 0 && r.wEnchufe < W_ENCHUFE_DEFECTO && nE) avisos.push(`"${nombre}": ${fmtW(r.wEnchufe)} W por enchufe. El RIC considera 250 W por enchufe; usa menos solo si conoces la potencia de lo que se conectará (RIC N°10, 5.1.4.6).`);
     if (!r.wCentro && nC && !(r.centros == null && est)) avisos.push(`"${nombre}": sin potencia por luminaria, se consideraron ${W_CENTRO_DEFECTO} W (RIC N°10, 5.1.4.5).`);
     const bajoMin = [];
     if (r.centros != null && min.centros != null && r.centros < min.centros) bajoMin.push(`centros: tiene ${r.centros}, mínimo ${min.centros}`);

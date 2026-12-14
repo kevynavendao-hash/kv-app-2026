@@ -117,6 +117,15 @@ export function alimentador({ P, Q, tri = true, V = 380, Vf = 220, L = 0, metodo
   };
 }
 
+// RIC N°10, 5.1.4.6: cada enchufe hembra de un circuito de alumbrado se considera de 250 W, salvo que se conozca la
+// potencia de la carga. Devuelve los circuitos de enchufes (no de fuerza) con menos de 250 W por enchufe.
+export const W_ENCHUFE_RIC = 250;
+export function enchufesBajo250(circuitos = []) {
+  return circuitos.filter((c) => /enchuf/i.test(c.nombre || '') && !/fuerza/i.test(c.nombre || '') && n(c.W) > 0 && n(c.W) < W_ENCHUFE_RIC)
+    .map((c) => ({ nombre: c.nombre, W: n(c.W) }));
+}
+export const avisoEnchufe250 = (x) => `«${x.nombre}» tiene ${x.W} W por enchufe. El RIC considera 250 W por enchufe; usa menos solo si conoces la potencia de lo que se conectará (RIC N°10, 5.1.4.6).`;
+
 // Tableros en árbol: cada uno indica desde qué tablero se alimenta ('' = empalme).
 // Demanda: Pd = fd·ΣP propios + Σ Pd de los tableros que alimenta.
 export function calcularTableros(m = {}) {
