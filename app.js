@@ -30,6 +30,7 @@ import { rutaPartidas } from './partidas-ui.js';
 import { rutaComandos } from './comandos-ui.js';
 import { rutaIVIV } from './iviv-ui.js';
 import { rutaFallasCasa } from './fallas-casa-ui.js';
+import { rutaZonas } from './zonas-ui.js';
 import { calcsTerreno, refsTerreno, subCalendario } from './calcs-terreno.js';
 import { calcsProtecciones } from './calcs-protecciones.js';
 import * as MC from './malla-comun.js';
@@ -1509,6 +1510,7 @@ const PANTALLAS = [
   { id: 'memoria', icon: '📐', titulo: 'Memoria de cálculo', sub: 'Cuadro de cargas, alimentadores y cortocircuito, con PDF' },
   { id: 'comandos', icon: '🎛️', titulo: 'Esquemas de comandos', sub: '15 circuitos de fuerza y mando con simulador, lógica y fallas' },
   { id: 'fallas-casa', icon: '🩺', titulo: 'Fallas domiciliarias', sub: 'Síntoma, causas, cómo medir y solución' },
+  { id: 'zonas', icon: '🚿', titulo: 'Zonas de seguridad', sub: 'Baños, piscinas, gas, explosivos, tableros y más, con lo que se permite en cada zona' },
   { id: 'verificacion', icon: '📋', titulo: 'Informes de verificación', sub: 'Pruebas inicial, tierra, FV, electromovilidad y catástrofe, con PDF' },
   { id: 'sev', icon: '🪨', titulo: 'Sondeo eléctrico vertical (SEV)', sub: 'Capas del terreno, curvas patrón y ρ para la malla' },
   { id: 'iviv', icon: '📸', titulo: 'Informe visual IVIV', sub: 'Fotos con GPS para el TE4 · RGR N°01' },
@@ -1551,7 +1553,7 @@ const SECCIONES_INICIO = [
     { titulo: 'Neumática e hidráulica', ids: ['cilindros', 'neumatica'] },
   ] },
   { id: 'terreno', titulo: '📋 Terreno y verificación', ids: ['fallas-casa', 'verificacion', 'iviv', 'mant-plan', 'mant-calendario', 'termografia'] },
-  { id: 'seguridad', titulo: '🦺 Seguridad eléctrica', ids: ['trabajo-seguro', 'permisos', 'arco-energia', 'arco-categoria', 'distancias-aprox', 'epp-arco'] },
+  { id: 'seguridad', titulo: '🦺 Seguridad eléctrica', ids: ['zonas', 'trabajo-seguro', 'permisos', 'arco-energia', 'arco-categoria', 'distancias-aprox', 'epp-arco'] },
   { id: 'tramites', titulo: '📜 Trámites SEC', ids: ['declarar', 'ev-te6', 'conexion-nb', 'alumbrado', 'catastrofe'] },
   { id: 'normativa', titulo: '📚 Normativa', ids: ['preguntas', 'biblioteca', 'norma-aplica', 'empalmes'] },
   { id: 'negocio', titulo: '💼 Mi negocio', ids: ['cotizaciones', 'partidas', 'clientes', 'cobros', 'compras', 'bodega'] },
@@ -1866,6 +1868,7 @@ function route() {
   else if (id === 'compras' || id.startsWith('compras/')) { $('#back').hidden = false; rutaCompras(app, id.split('/')[1], { setTitle }, params); }
   else if (id.startsWith('partidas')) { $('#back').hidden = false; rutaPartidas(app, id.split('/')[1], { setTitle }); }
   else if (id.startsWith('comandos')) { $('#back').hidden = false; rutaComandos(app, id.split('/')[1], { setTitle }); }
+  else if (id === 'zonas' || id.startsWith('zonas/')) { $('#back').hidden = false; rutaZonas(app, id.split('/')[1], { setTitle }); }
   else if (id === 'fallas-casa' || id.startsWith('fallas-casa/')) { $('#back').hidden = false; rutaFallasCasa(app, id.split('/')[1], { setTitle, state, save }); }
   else if (id === 'iviv' || id.startsWith('iviv/')) { $('#back').hidden = false; rutaIVIV(app, id.split('/')[1], { setTitle }, params); }
   else if (id === 'alumbrado') { $('#back').hidden = false; vistaAlumbrado(app, setTitle); }
@@ -1909,6 +1912,7 @@ function atras() {
   if (/^#\/permisos\/./.test(h)) return '#/permisos';
   if (/^#\/iviv\/./.test(h)) return '#/iviv';
   if (/^#\/fallas-casa\/./.test(h)) return '#/fallas-casa';
+  if (/^#\/zonas\/./.test(h)) return '#/zonas';
   if (/^#\/comandos\/./.test(h)) return '#/comandos';
   if (h.startsWith('#/preguntas?p=') && history.length > 1) { history.back(); return null; }
   if (h.startsWith('#/ayuda')) {

@@ -592,3 +592,20 @@ body.sin-scroll{overflow:hidden}
 .arm-aj select{width:100%}
 .cot-tabs{margin:6px 0}.cot-tabs .chip{display:inline-flex;gap:6px;align-items:center;cursor:default}
 .cot-tabs .link{background:none;border:0;color:var(--ink);cursor:pointer;padding:0 2px;font:inherit}
+/* Zonas de seguridad */
+.zs-zona{border-left:6px solid var(--line);padding:2px 0 2px 10px;margin:10px 0}
+.zs-zona h4{margin:0 0 4px;display:flex;align-items:center;gap:6px}
+.zs-zona ul{margin:4px 0 0;padding-left:18px}
+.zs-donde{margin:0;font-size:14px}
+.zs-sw{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid rgba(0,0,0,.25)}
+.zs-svg{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#fff;margin:8px 0}
+.zs-svg svg{display:block;width:100%;min-width:320px;height:auto}
+.zs-svg text{font-family:system-ui,sans-serif}
+.zs-svg .zs-l{font-size:15px;font-weight:700;fill:#12324f}
+.zs-svg .zs-w{fill:#fff}
+.zs-svg .zs-c{font-size:12px;fill:#444}
+.zs-svg .zs-p{font-size:12px;font-weight:700;fill:#d62828}
+.zs-svg .zs-piso{stroke:#333;stroke-width:3}
+.zs-svg .zs-muro{stroke:#333;stroke-width:5}
+.zs-svg .zs-cielo{stroke:#888;stroke-width:2;stroke-dasharray:6 4}
+.zs-svg .zs-cota{stroke:#444;stroke-width:1.5}
