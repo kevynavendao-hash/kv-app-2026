@@ -138,3 +138,21 @@ test('la pantalla está en el inicio, la ruta, el manual y el modo sin conexión
   assert.equal(seccionAyuda('zonas/bano', 'seguridad'), 'zonas');
   assert.ok(buscarManual('zonas de seguridad').some((s) => s.id === 'zonas'));
 });
+
+test('cada ítem cita su punto del RIC o se marca como analogía, criterio o ayuda de la app', () => {
+  const cita = (t) => /\((?:[^()]*?)(\d+\.\d|tabla|figura|nota|anexo)/i.test(t) || /^(Analogía|Criterio|En la app):/.test(t);
+  for (const z of Z.ZONAS) {
+    for (const x of z.zonas) for (const p of x.permite) assert.ok(cita(p), `${z.id} · ${x.nombre}: ${p}`);
+    for (const r of z.reglas || []) assert.ok(cita(r), `${z.id}: ${r}`);
+  }
+  // Los carros de comida no tienen sección propia en el RIC: sus reglas van como analogía
+  assert.match(Z.zonaPorId('feria').aplica, /no tienen una sección para carros de comida/);
+  assert.ok(Z.zonaPorId('feria').reglas.some((r) => r.startsWith('Analogía: en carros de comida')));
+});
+
+test('textos corregidos contra el pliego', () => {
+  assert.match(Z.VOLUMENES_BANO[1].aparatos, /Calentadores de agua/);
+  assert.doesNotMatch(Z.VOLUMENES_BANO[1].aparatos, /Calef/);
+  assert.match(Z.VOLUMENES_BANO[3].mecanismos, /automático bipolar/);
+  assert.match(Z.zonaPorId('fuente').zonas[1].donde, /figura 11\.5\.3/);
+});

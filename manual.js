@@ -644,6 +644,7 @@ export const MANUAL = [
       'En tableros y subestaciones eliges la condición o la tensión y la app da el espacio libre, la zona alcanzable y la distancia de las barreras.',
     ])}
     ${tip('Una pared fija corta los volúmenes del baño; una mampara o un falso techo no. Si el punto queda en el límite, toma el volumen más exigente.')}
+    <p>Cada regla termina con su punto del pliego, revisado contra el PDF. Lo que no es texto literal del RIC lleva una etiqueta: <b>Analogía</b> (regla de otra sección aplicada por similitud, por ejemplo en carros de comida, que el RIC no trata) o <b>Criterio</b> (interpretación o aproximación de la app).</p>
     <p>Es un resumen de apoyo: las figuras completas están en los pliegos de la Biblioteca.</p>`,
   },
   {

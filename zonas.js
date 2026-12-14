@@ -3,6 +3,10 @@
 // subestaciones, recintos asistenciales, educacionales, ferias y recintos móviles, muelles, faenas
 // provisionales, lugares públicos, carga de vehículos y líneas aéreas), con lo que se permite en cada una.
 // Solo datos y cálculos: la pantalla está en zonas-ui.js.
+// Regla de los textos: cada ítem de «permite» y «reglas» resume el RIC y termina con su punto entre paréntesis,
+// verificado contra el PDF del pliego. Lo que no es texto literal empieza con «Analogía:» (regla de otra
+// sección aplicada por similitud), «Criterio:» (interpretación o aproximación de la app) o «En la app:».
+// tests/zonas.test.mjs lo revisa.
 
 // ---------- Baños y duchas (RIC N°11, sección 6) ----------
 export const TIPOS_BANO = [
@@ -49,9 +53,9 @@ export function volumenBano({ tipo = 'banera', d, h, techo = 2.4, hR } = {}) {
 // Lo que se permite en cada volumen (tabla 6.4.3)
 export const VOLUMENES_BANO = [
   { vol: 0, color: '#1f5fbf', ip: 'IPX7', cableado: 'Solo el necesario para los aparatos fijos de este volumen.', mecanismos: 'No se permiten interruptores ni enchufes.', aparatos: 'Solo aparatos hechos para instalarse en el volumen 0 y aptos para sus condiciones.' },
-  { vol: 1, color: '#3d8de0', ip: 'IPX4 (IPX2 sobre el difusor fijo más alto; IPX5 en hidromasaje y baños comunes que se limpian con chorro)', cableado: 'Solo el necesario para los aparatos fijos de los volúmenes 0 y 1.', mecanismos: 'No, salvo interruptores de circuitos a 12 V ca o 30 V cc con la fuente fuera de los volúmenes 0, 1 y 2.', aparatos: 'Aparatos a 12 V ca o 30 V cc. Calefones y calentadores, bombas de ducha y equipos de hidromasaje que cumplan su norma, con diferencial de 10 mA.' },
-  { vol: 2, color: '#7fb8ee', ip: 'IPX4 (IPX2 sobre el difusor fijo más alto; IPX5 en baños comunes que se limpian con chorro)', cableado: 'Solo el necesario para los aparatos fijos de los volúmenes 0, 1 y 2 y la parte del volumen 3 bajo la bañera o ducha.', mecanismos: 'No, salvo interruptores o enchufes de tensión extra baja con la fuente fuera de los volúmenes 0, 1 y 2, y bloques de alimentación para afeitadoras (UNE-EN 61558-2-5).', aparatos: 'Los del volumen 1, más luminarias, ventiladores, calefactores y unidades móviles de hidromasaje que cumplan su norma, con diferencial de 30 mA.' },
-  { vol: 3, color: '#c3dcf5', ip: 'IPX5 solo en baños comunes que se limpian con chorro', cableado: 'Solo el necesario para los aparatos fijos de los volúmenes 0 a 3.', mecanismos: 'Interruptores y enchufes solo con transformador de aislamiento, tensión extra baja o diferencial de 30 mA.', aparatos: 'Centros, luces y enchufes solo con transformador de aislamiento, tensión extra baja o diferencial de 30 mA.' },
+  { vol: 1, color: '#3d8de0', ip: 'IPX4 (IPX2 sobre el difusor fijo más alto; IPX5 en hidromasaje y baños comunes que se limpian con chorro)', cableado: 'Solo el necesario para los aparatos fijos de los volúmenes 0 y 1.', mecanismos: 'No, salvo interruptores de circuitos a 12 V ca o 30 V cc con la fuente fuera de los volúmenes 0, 1 y 2.', aparatos: 'Aparatos a 12 V ca o 30 V cc. Calentadores de agua, bombas de ducha y equipos de hidromasaje que cumplan su norma, con diferencial adicional de 10 mA como máximo.' },
+  { vol: 2, color: '#7fb8ee', ip: 'IPX4 (IPX2 sobre el difusor fijo más alto; IPX5 en baños comunes que se limpian con chorro)', cableado: 'Solo el necesario para los aparatos fijos de los volúmenes 0, 1 y 2 y la parte del volumen 3 bajo la bañera o ducha.', mecanismos: 'No, salvo interruptores o enchufes de tensión extra baja con la fuente fuera de los volúmenes 0, 1 y 2, y bloques de alimentación para afeitadoras (UNE-EN 61558-2-5).', aparatos: 'Los del volumen 1, más luminarias, ventiladores, calefactores y unidades móviles de hidromasaje que cumplan su norma, con diferencial adicional de 30 mA como máximo.' },
+  { vol: 3, color: '#c3dcf5', ip: 'IPX5 solo en baños comunes que se limpian con chorro', cableado: 'Solo el necesario para los aparatos fijos de los volúmenes 0 a 3.', mecanismos: 'Interruptores o aparatos solo protegidos por transformador de aislamiento, por tensión extra baja o por un interruptor automático bipolar con diferencial de 30 mA como máximo.', aparatos: 'Centros como luces y enchufes solo protegidos por transformador de aislamiento, por tensión extra baja o con diferencial adicional de 30 mA como máximo.' },
 ];
 
 // ---------- Piscinas y fuentes (RIC N°11, 5.7 y 5.8) ----------
@@ -114,8 +118,8 @@ export function barreraSubestacion(kV) {
 // ---------- Volumen de accesibilidad (RIC N°05, 7.7.4 y anexo 5.1) ----------
 // h: altura de la parte activa respecto de la superficie donde se para la persona (negativa si está más abajo).
 // l: distancia horizontal desde el borde de esa superficie hacia afuera (0 o menos = sobre la superficie).
-// Sobre la superficie el volumen llega a 2,5 m de alto y 1,25 m hacia el lado; bajo ella, un radio de 1,25 m
-// desde el borde (figura del anexo 5.1).
+// Criterio de la app (aproximación conservadora de la figura del anexo 5.1): sobre la superficie, 2,5 m de alto
+// y 1,25 m hacia el lado sin redondear las esquinas; bajo ella, un radio de 1,25 m desde el borde.
 export function alAlcance({ h, l } = {}) {
   h = Number(h); l = Math.max(0, Number(l) || 0);
   if (!Number.isFinite(h)) return null;
@@ -139,7 +143,7 @@ export const ZONAS = [
     id: 'bano', grupo: 'casa', icon: '🛁', titulo: 'Baños y duchas', sub: 'Volúmenes 0, 1, 2 y 3 · RIC N°11 sección 6',
     aplica: 'Viviendas, locales, oficinas, hoteles, colegios, gimnasios y todo recinto con bañera, ducha, ducha prefabricada o hidromasaje. Las duchas de emergencia industriales siguen las reglas generales (6.1.3).',
     herramienta: 'bano',
-    zonas: VOLUMENES_BANO.map((v) => ({ nombre: `Volumen ${v.vol}`, color: v.color, donde: ['Interior de la bañera o ducha. Sin receptáculo: hasta 0,05 m del piso en un radio de 1,2 m de la toma (difusor móvil) o 0,6 m del difusor (fijo).', 'Sobre el volumen 0 hasta 2,25 m del piso, en la proyección de la bañera o ducha (con el espacio bajo ella si se abre sin herramienta). Sin receptáculo: radio de 1,2 m o 0,6 m.', 'Franja de 0,6 m alrededor del volumen 1 hasta 2,25 m, y de 2,25 m al cielo (máx. 3 m) sobre el volumen 1. Lavamanos: 0,3 m alrededor y 0,3 m sobre su borde.', 'Franja de 2,4 m alrededor del volumen 2 hasta 2,25 m, de 2,25 m al cielo (máx. 3 m) sobre el volumen 2, y bajo la bañera si se abre solo con herramienta y es IPX4.'][v.vol], permite: [`IP mínimo: ${v.ip}.`, `Cableado: ${v.cableado}`, `Interruptores y enchufes: ${v.mecanismos}`, `Otros aparatos y centros: ${v.aparatos}`] })),
+    zonas: VOLUMENES_BANO.map((v) => ({ nombre: `Volumen ${v.vol}`, color: v.color, donde: ['Interior de la bañera o ducha. Sin receptáculo: hasta 0,05 m del piso en un radio de 1,2 m de la toma (difusor móvil) o 0,6 m del difusor (fijo).', 'Sobre el volumen 0 hasta 2,25 m del piso, en la proyección de la bañera o ducha (con el espacio bajo ella si se abre sin herramienta). Sin receptáculo: radio de 1,2 m o 0,6 m.', 'Franja de 0,6 m alrededor del volumen 1 hasta 2,25 m, y de 2,25 m al cielo (máx. 3 m) sobre el volumen 1. Lavamanos: 0,3 m alrededor y 0,3 m sobre su borde.', 'Franja de 2,4 m alrededor del volumen 2 hasta 2,25 m, de 2,25 m al cielo (máx. 3 m) sobre el volumen 2, y bajo la bañera si se abre solo con herramienta y es IPX4.'][v.vol], permite: [`IP mínimo: ${v.ip} (tabla 6.4.3).`, `Cableado: ${v.cableado} (tabla 6.4.3)`, `Interruptores y enchufes: ${v.mecanismos} (tabla 6.4.3)`, `Otros aparatos y centros: ${v.aparatos} (tabla 6.4.3)`] })),
     reglas: [
       'Los falsos techos y las mamparas no separan volúmenes; una pared fija sí los corta (figuras 11.6.2, 11.6.4 y 11.6.6) (6.4.1).',
       'Conexión equipotencial suplementaria: une la tierra de los equipos clase I de los volúmenes 1, 2 y 3 (con los enchufes) con las cañerías metálicas de calefacción y clima y las partes metálicas de la estructura (6.4.2.2).',
@@ -156,17 +160,17 @@ export const ZONAS = [
     aplica: 'Cocinas y lavaderos de viviendas, locales de comida, cocinerías y casinos. No tienen volúmenes propios como el baño, pero sí distancias y protecciones.',
     herramienta: 'lavamanos',
     zonas: [
-      { nombre: 'Lavaplatos y lavamanos (volumen 2)', color: '#7fb8ee', donde: 'Desde el borde del lavaplatos o lavamanos, 0,3 m hacia los lados y desde el piso hasta 0,3 m sobre el borde. El RIC lo aplica a «lavamanos o similares» estén o no en un baño.', permite: ['Mismas reglas del volumen 2 del baño: IPX4, sin interruptores ni enchufes de 220 V dentro (solo tensión extra baja con la fuente afuera).', 'Coloca los enchufes del mesón fuera de esa franja.'] },
+      { nombre: 'Lavaplatos y lavamanos (volumen 2)', color: '#7fb8ee', donde: 'Desde el borde del lavamanos, 0,3 m hacia los lados y desde el piso hasta 0,3 m sobre su borde, esté o no en un baño (RIC N°11, 6.4.1.3 c y figura 11.6.8).', permite: ['Analogía: el RIC habla de «lavamanos o similares»; la app trata el lavaplatos como similar. Confírmalo con el inspector si el proyecto depende de eso.', 'Dentro del volumen 2: IPX4 y sin interruptores ni enchufes de 220 V; solo de tensión extra baja con la fuente fuera de los volúmenes 0, 1 y 2 (RIC N°11, tabla 6.4.3).', 'Criterio: deja los enchufes del mesón fuera de esa franja.'] },
       { nombre: 'Tuberías de gas', color: '#f0a33a', donde: 'Conductos, shafts o espacios cerrados con tuberías de gas o combustible, y 0,6 m alrededor de ellas en ambientes abiertos.', permite: ['Ninguna canalización eléctrica, enchufe, interruptor ni caja de derivación dentro del shaft común ni a menos de 0,6 m de la tubería en ambiente abierto (RIC N°04, 5.47).'] },
       { nombre: 'Ductos calientes', color: '#e07a5f', donde: 'Ductos de calefacción, escape de gases (campana, calefón) o aire caliente.', permite: ['Canalizaciones a 0,15 m como mínimo; si no se puede, aislarlas térmicamente en todo el tramo (RIC N°04, 5.46).'] },
     ],
     reglas: [
-      'Vivienda: un circuito exclusivo de 16 A como mínimo para enchufes de cocina y/o lavadero, y otro independiente para horno o cocina eléctrica; en la cocina al menos 3 enchufes y en el lavadero 1, dobles o triples 10/16 A (RIC N°10, 5.2).',
+      'Vivienda: un circuito exclusivo de 16 A como mínimo para enchufes de cocina y/o lavadero, y otro independiente para horno o cocina eléctrica (RIC N°10, 5.2, condiciones d y e); en la cocina al menos 3 enchufes y en el lavadero 1, dobles o triples 10/16 A (RIC N°10, 5.2, enchufes c y d).',
       'Tableros: prohibidos en dormitorios, baños, lavaderos, closets no destinados a uso eléctrico y lugares de difícil acceso (RIC N°10, 5.1.3.2).',
       'Lavaderos públicos, lavanderías y tintorerías son locales mojados: ver la ficha Locales húmedos y mojados (RIC N°11, 5.6.2).',
       'Interruptores entre 0,80 m y 1,40 m sobre el piso; todos los enchufes de alvéolos protegidos (RIC N°10, 5.1.2.4 y 5.1.2.8).',
     ],
-    ref: 'RIC N°11, 6.4.1.3 c); RIC N°04, 5.46 y 5.47; RIC N°10, 5.1.2, 5.1.3.2 y 5.2.',
+    ref: 'RIC N°11, 6.4.1.3 c) y tabla 6.4.3; RIC N°04, 5.46 y 5.47; RIC N°10, 5.1.2.4, 5.1.2.8, 5.1.3.2 y 5.2.',
   },
   {
     id: 'educacional', grupo: 'casa', icon: '🏫', titulo: 'Jardines infantiles y colegios', sub: 'Enchufes a 1,5 m y diferenciales · RIC N°11 sección 4',
@@ -180,7 +184,7 @@ export const ZONAS = [
   },
   {
     id: 'humedo', grupo: 'agua', icon: '💧', titulo: 'Locales húmedos y mojados', sub: 'IPX1, IPX4 y diferencial 30 mA · RIC N°11 5.5 y 5.6',
-    aplica: 'Camarines, bodegas con condensación, lavanderías, tintorerías, lavaderos públicos, lavado de autos, salas de bombas y toda instalación a la intemperie.',
+    aplica: 'El RIC nombra lavanderías, camarines, piscinas y fuentes (5.1), y como locales mojados los lavaderos públicos, lavanderías, tintorerías y toda instalación a la intemperie (5.6.2). Otros recintos (lavado de autos, salas de bombas, bodegas con condensación) se clasifican por su condición real según las definiciones de 5.3.',
     zonas: [
       { nombre: 'Local húmedo', color: '#9fd3e0', donde: 'Hay condensación en techo y paredes, manchas salinas o moho, aunque no caigan gotas (5.3.1).', permite: ['Cajas, interruptores, enchufes y equipos IPX1 como mínimo, con tapas y mandos no metálicos (5.5.1).', 'Canalizaciones sobrepuestas separadas de muros y tabiques (5.4.2).'] },
       { nombre: 'Local mojado e intemperie', color: '#4fa3c7', donde: 'Suelos, techos o paredes impregnados de humedad, lodo o gotas gruesas, o cubiertos de vaho por mucho rato; también toda instalación a la intemperie (5.3.2 y 5.6.2).', permite: ['Todos los circuitos con diferencial de 30 mA; los que alimentan equipos móviles o portátiles, 10 mA o tensión extra baja (5.6.1).', 'Canalizaciones estancas y uniones IPX4 como mínimo (5.6.3). Artefactos IPX4 (5.6.5).', 'Mando, protecciones y enchufes fuera del local; si no se puede, IPX4 o dentro de cajas que lo den (5.6.4).'] },
@@ -212,7 +216,7 @@ export const ZONAS = [
     herramienta: 'fuente',
     zonas: [
       { nombre: 'Volumen 0', color: '#1f5fbf', donde: 'Recipiente, cascadas y el espacio bajo los chorros de agua.', permite: ['IPX8 (5.8.4.1).', 'Cables lo más lejos posible del borde (5.8.5.2).'] },
-      { nombre: 'Volumen 1', color: '#3d8de0', donde: 'Hasta 2 m del borde del recipiente y 2,5 m sobre él (figura 11.5.3). No hay volumen 2.', permite: ['IPX5 (5.8.4.2).'] },
+      { nombre: 'Volumen 1', color: '#3d8de0', donde: 'Hasta 2 m del borde del recipiente y 2,5 m de alto. Las medidas salen de la figura 11.5.3: el texto no las escribe. No hay volumen 2 (5.7.2.1 y 5.8.1).', permite: ['IPX5 (5.8.4.2).'] },
     ],
     reglas: [
       'En los volúmenes 0 y 1: tensión extra baja hasta 12 V ca o 30 V cc con fuente afuera y diferencial de 30 mA, o tensión extra baja con diferencial de 10 mA (5.8.2.1).',
@@ -228,14 +232,14 @@ export const ZONAS = [
     herramienta: 'tablero',
     zonas: [
       { nombre: 'Espacio de trabajo', color: '#f6c445', donde: 'Frente al tablero, del ancho del equipo. Hasta 1000 V: 0,90 m (condición 1), 1,20 m (condición 2) o 1,50 m (condición 3); 1,50 m si hay partes descubiertas al frente (tabla 2.1 y 5.4.3).', permite: ['Libre siempre: no se usa como bodega ni lugar de estadía (5.4.7).', 'Iluminación de 500 lux (5.4.6).', 'Sin tuberías ni medidores de agua o gas (5.4.8).'] },
-      { nombre: 'Zona alcanzable', color: '#e07a5f', donde: 'Desde donde se para la persona: 2,50 m hacia arriba, 1,0 m al lado y 1,0 m hacia abajo (5.4.1 y anexo 2.1).', permite: ['Las partes energizadas descubiertas dentro de esta zona deben quedar protegidas.'] },
+      { nombre: 'Zona alcanzable', color: '#e07a5f', donde: 'Desde donde se para la persona: 2,50 m hacia arriba, 1,0 m al lado y 1,0 m hacia abajo (5.4.1 y anexo 2.1).', permite: ['Se usa para fijar los espacios de trabajo y las distancias mínimas de seguridad (5.4.1). Las partes energizadas a su alcance se protegen con aislamiento, barreras o envolventes (RIC N°05, 7.3 a 7.5).'] },
     ],
     reglas: [
       'Acceso de 0,80 m de ancho y 2,20 m de alto como mínimo, puertas que abren hacia afuera y se abren desde adentro sin llave (5.4.4).',
       'Detrás del tablero no se exige espacio si todo se opera y conecta por el frente o los costados (excepción de la tabla 2.1).',
       'Mandos del tablero entre 0,45 m y 2,0 m sobre el piso (RIC N°02, 6.1.22).',
       'Sala eléctrica: exclusiva para equipos eléctricos, RF 120, piso antideslizante, alumbrado de emergencia de 2 h y 5 lux en el acceso a tableros, y letrero que prohíbe el acceso a personal no calificado (5.4.9 a 5.4.11).',
-      'Para el riesgo de arco y las distancias de aproximación al trabajar con tensión, usa las calculadoras de Seguridad eléctrica (NFPA 70E como referencia).',
+      'En la app: para el riesgo de arco y las distancias de aproximación al trabajar con tensión, usa las calculadoras de Seguridad eléctrica (NFPA 70E, referencia técnica no obligatoria en Chile).',
     ],
     ref: 'RIC N°02, 5.4 y tabla 2.1; RIC N°02, 6.1.22.',
   },
@@ -255,8 +259,8 @@ export const ZONAS = [
     id: 'explosivo', grupo: 'industria', icon: '💥', titulo: 'Ambientes explosivos', sub: 'Zonas 0, 1, 2 y 20, 21, 22 · RIC N°12',
     aplica: 'Lugares con gases, vapores o nieblas inflamables (grupo II) o polvo combustible (grupo III): pinturas, solventes, gas, molinos, silos, aserraderos y similares.',
     zonas: [
-      { nombre: 'Zona 0 (gas) · Zona 20 (polvo)', color: '#c0392b', donde: 'Atmósfera explosiva presente en forma permanente, prolongada o frecuente (7.5.2.1 y 7.5.3.1). Ej.: interior de estanques.', permite: ['Protección muy alta: seguridad intrínseca «ia», encapsulado «ma», envolvente «ta», doble modo (UNE-EN 60079-26) o «sa» (5.1).'] },
-      { nombre: 'Zona 1 (gas) · Zona 21 (polvo)', color: '#e67e22', donde: 'Se forma ocasionalmente en funcionamiento normal (7.5.2.2 y 7.5.3.2). Ej.: junto a puntos de llenado.', permite: ['Lo de zona 0, más antideflagrante «d», sobrepresión «pb/pv/pD», relleno «q», aceite «o», seguridad aumentada «e», encapsulado «m/mb», «ib», «tb» o «sb» (5.2).'] },
+      { nombre: 'Zona 0 (gas) · Zona 20 (polvo)', color: '#c0392b', donde: 'Atmósfera explosiva presente en forma permanente, prolongada o frecuente (7.5.2.1 y 7.5.3.1). Ej.: interior de estanques de combustible (12.2.2.4.7 a).', permite: ['Protección muy alta: seguridad intrínseca «ia», encapsulado «ma», envolvente «ta», doble modo (UNE-EN 60079-26) o «sa» (5.1).'] },
+      { nombre: 'Zona 1 (gas) · Zona 21 (polvo)', color: '#e67e22', donde: 'Se forma ocasionalmente en funcionamiento normal (7.5.2.2 y 7.5.3.2). Ej.: interior del surtidor (12.2.2.4.3) y, en polvo, junto a lugares de vaciado o llenado (7.5.3.2).', permite: ['Lo de zona 0, más antideflagrante «d», sobrepresión «pb/pv/pD», relleno «q», aceite «o», seguridad aumentada «e», encapsulado «m/mb», «ib», «tb» o «sb» (5.2).'] },
       { nombre: 'Zona 2 (gas) · Zona 22 (polvo)', color: '#f4d03f', donde: 'No se espera en funcionamiento normal y si aparece dura poco (7.5.2.3 y 7.5.3.3).', permite: ['Lo de zona 1, más «nA», «nL», «nC», «ic», «pc», «tc» o «sc» (5.3).'] },
     ],
     reglas: [
@@ -299,32 +303,32 @@ export const ZONAS = [
     aplica: 'Hospitales, clínicas, consultas médicas y dentales, enfermerías y centros de atención primaria.',
     zonas: [
       { nombre: 'Grupo 0', color: '#9ccf6a', donde: 'Servicios cuya interrupción no afecta al paciente: oficinas, casinos, iluminación exterior, ascensores, refrigeradores de banco de sangre (3.4.4.1).', permite: ['Circuitos finales con diferencial tipo A de 30 mA (3.8.1.1).'] },
-      { nombre: 'Grupo 1', color: '#f6c445', donde: 'No toleran cortes de más de 15 s y hay tratamientos invasivos sin riesgo vital: urgencia, laboratorios, llamado de enfermería (3.4.4.2).', permite: ['Diferencial tipo A de 30 mA en los circuitos finales (3.8.1.1).', 'Equipotencial suplementaria en el área del paciente (3.8.4.1).'] },
-      { nombre: 'Grupo 2 · Área del paciente', color: '#e07a5f', donde: 'Tratamiento invasivo con riesgo vital: pabellones, UCI, unidades coronarias y renales, salas de parto (3.4.4.3). Área del paciente: el volumen donde el paciente puede tocar el sistema o a quien lo toca (3.3.6 y anexo 11.3.1).', permite: ['Sistema IT médico con vigilante de aislamiento (alarma bajo 50 kΩ, luz verde y amarilla y alarma acústica) para equipos electromédicos y de soporte vital (3.8.3).', 'Equipotencial con 0,2 Ω como máximo y conductor de 4 mm² o más (3.8.4.2).', 'Transformador de aislación a 250 V ca máximo y a 25 m como máximo de los equipos (3.9.1).'] },
+      { nombre: 'Grupo 1', color: '#f6c445', donde: 'No toleran cortes de más de 15 s y hay tratamientos invasivos sin riesgo vital: servicio de urgencia, cámaras de cultivo de laboratorio, luces de emergencia, llamado de enfermería (3.4.4.2).', permite: ['Diferencial tipo A de 30 mA en los circuitos finales (3.8.1.1).', 'Equipotencial suplementaria en el área del paciente (3.8.4.1).'] },
+      { nombre: 'Grupo 2 · Área del paciente', color: '#e07a5f', donde: 'Tratamiento invasivo con riesgo vital: salas de operaciones, tratamiento intensivo, unidades coronarias y renales, salas de parto (3.4.4.3 y 3.6.4.1). Área del paciente: el volumen donde el paciente puede tocar el sistema o a quien lo toca (3.3.6 y anexo 11.3.1).', permite: ['Sistema IT médico con vigilante de aislamiento (alarma bajo 50 kΩ, luz verde y amarilla y alarma acústica) para equipos electromédicos y de soporte vital (3.8.3).', 'Equipotencial con 0,2 Ω como máximo y conductor de 4 mm² o más (3.8.4.2).', 'Transformador de aislación a 250 V ca máximo y a 25 m como máximo de los equipos (3.9.1).'] },
     ],
     reglas: ['Contra contacto directo solo se permite obstrucción con pantallas y etiquetas de peligro (3.7.1).', 'Iluminación de emergencia y señalética autónoma siempre (3.6.5).'],
     ref: 'RIC N°11, 3.3, 3.4.4, 3.7 a 3.9 y anexos 11.3.1 y 11.3.2.',
   },
   {
     id: 'feria', grupo: 'especial', icon: '🎪', titulo: 'Ferias, eventos y recintos móviles', sub: 'Carros de comida, carpas y juegos · RIC N°11 secciones 16 y 17',
-    aplica: 'Carnavales, circos, ferias, eventos masivos, parques de entretenciones, puestos y carros de comida (food truck), kioscos y escenarios. El RIC no tiene una sección propia para food trucks: se aplican estas reglas de instalación temporal o repetida, más las de cocina, gas y locales mojados.',
+    aplica: 'Carnavales, circos, ferias, eventos masivos y parques de entretenciones, con máquinas y estructuras que se montan de forma temporal o repetida (17.1.1). Los pliegos RIC no tienen una sección para carros de comida (food truck) ni recintos móviles: lo marcado como analogía son reglas de otras secciones que la app aplica por similitud.',
     zonas: [
       { nombre: 'Juegos y atracciones', color: '#e07a5f', donde: '4 m en cualquier dirección de los cables aéreos de 600 V o menos (salvo los que los alimentan) (17.3.4).', permite: ['Alimentación subterránea a 20 cm de profundidad como mínimo (17.3.4).'] },
       { nombre: 'Cables por el suelo', color: '#f6c445', donde: 'Pasillos, zonas de público y de vehículos.', permite: ['Prohibido tender cables directo sobre el suelo: van en pasacables o canalización apropiada (17.4.5.9).', 'Cables enterrados protegidos y señalizados a intervalos (17.4.5.7).'] },
-      { nombre: 'Intemperie', color: '#4fa3c7', donde: 'Equipos, enchufes y uniones expuestos a lluvia.', permite: ['Uniones y derivaciones en cajas IP45 como mínimo (17.4.5.8).', 'En faenas provisionales, todo equipo a la intemperie IP45 como mínimo (16.3.5).'] },
+      { nombre: 'Intemperie', color: '#4fa3c7', donde: 'Equipos, enchufes y uniones expuestos a lluvia.', permite: ['Uniones y derivaciones en cajas IP45 como mínimo (17.4.5.8).', 'Analogía: en faenas provisionales todo equipo a la intemperie es IP45 como mínimo (16.3.5); en ferias el RIC solo lo pide a las cajas de uniones.'] },
     ],
     reglas: [
       'Todo circuito con diferencial de cabecera de 30 mA como máximo (17.3.1).',
       'Prohibidos los conductores desnudos y los monopolares bajo 10 mm²; se permiten cordones (17.3.2). Cables temporales multipolares, salvo circuitos sobre 125 A (17.4.5.6).',
       'Cables aéreos a la altura del RIC N°04, 7.3.5 (4 m sobre el suelo, más en paso de camiones) (17.3.3).',
       'Luminarias y guirnaldas sujetas a la estructura, no colgando del cable (17.4.6.1).',
-      'Carro de comida: el gas y los ductos calientes con las distancias de la ficha Cocina (0,6 m del gas, 0,15 m de ductos calientes), el lavaplatos con su volumen 2, y el piso exterior mojado como local mojado (30 mA, IPX4).',
+      'Analogía: en carros de comida, canalizaciones a 0,6 m de las tuberías de gas y nunca en un espacio cerrado común con ellas (RIC N°04, 5.47), a 0,15 m de ductos calientes (RIC N°04, 5.46), el lavaplatos como volumen 2 (ficha Cocina), y lo que queda a la intemperie como local mojado con 30 mA e IPX4 (RIC N°11, 5.6).',
     ],
     ref: 'RIC N°11, 16.3.5 y sección 17; RIC N°04, 5.46, 5.47 y 7.3.5.',
   },
   {
     id: 'provisional', grupo: 'especial', icon: '🚧', titulo: 'Faenas provisionales', sub: 'Obras de construcción · RIC N°11 sección 16',
-    aplica: 'Instalaciones de obras de construcción, remodelación o demolición y montajes, por 18 meses como máximo (renovable una vez).',
+    aplica: 'Instalaciones de obras de construcción, remodelación o demolición y montajes (16.1), por un período no superior a 18 meses (16.2.1); el empalme provisional se puede renovar una vez por el mismo plazo (16.3.2).',
     zonas: [
       { nombre: 'Intemperie', color: '#4fa3c7', donde: 'Todo equipo, aparato o artefacto expuesto.', permite: ['IP45 como mínimo (16.3.5).'] },
     ],
@@ -355,7 +359,7 @@ export const ZONAS = [
     zonas: [
       { nombre: 'Punto de carga', color: '#9ccf6a', donde: 'Equipo a 10 cm o más sobre el suelo (15.2), a 5 m como máximo de la entrada de carga del vehículo (15.3).', permite: ['Conectores en muro entre 1,0 m y 1,3 m; en tótem entre 0,6 m y 1,3 m (15.4).', 'Exterior IP54 (IP44 en viviendas, edificios y conjuntos habitacionales), interior IP44; IK08, e IK10 en bien nacional de uso público (16.3.5, 16.3.6 y 16.4.3).', 'Modo 3: cada conector con diferencial de 30 mA que también detecte fugas pulsantes con componente continua de 6 mA o más (16.3.8). Modo 4 (carga en CC): diferencial tipo A de 30 mA (16.4.6). Sobre 100 kW se permite hasta 300 mA.'] },
     ],
-    reglas: ['Iluminación suficiente en la zona de carga (15.1).', 'Para el circuito, usa la calculadora Cargador de vehículo eléctrico.'],
+    reglas: ['Iluminación suficiente en la zona de carga (15.1).', 'En la app: para el circuito, usa la calculadora Cargador de vehículo eléctrico.'],
     ref: 'RIC N°15, secciones 15 y 16.',
   },
   {
@@ -363,8 +367,8 @@ export const ZONAS = [
     aplica: 'Toda instalación: define cuándo una parte energizada queda «al alcance» y necesita aislamiento, barrera o envolvente.',
     herramienta: 'alcance',
     zonas: [
-      { nombre: 'Volumen de accesibilidad', color: '#e07a5f', donde: 'Alrededor de donde pueden estar o circular personas: 2,5 m hacia arriba, 1,25 m hacia el lado y 0,75 m hacia abajo desde el borde (RIC N°05, 7.7.4 y anexo 5.1). Si hay una baranda o reja bajo IP2X, se mide desde ella (7.7.5).', permite: ['Dentro no puede haber partes a tensiones distintas que se toquen a la vez (7.7.3).', 'Si se manipulan objetos conductores largos, las distancias se aumentan (7.7.6).'] },
-      { nombre: 'Zona alcanzable en tableros y salas', color: '#f6c445', donde: '2,5 m arriba, 1,0 m al lado y 1,0 m abajo (RIC N°02, 5.4.1). En subestaciones se suma 1 cm por kV (RIC N°13, 6.4.4).', permite: ['Base para fijar espacios de trabajo y barreras.'] },
+      { nombre: 'Volumen de accesibilidad', color: '#e07a5f', donde: 'Alrededor de donde pueden estar o circular personas, hasta donde llega la mano sin medios auxiliares, con 2,5 m de altura (RIC N°05, 7.7.4). La figura del anexo 5.1 muestra 1,25 m alrededor del borde de la superficie y, por debajo de ella, 0,75 m hacia adentro. Si hay una baranda o reja bajo IP2X, se mide desde ella (7.7.5).', permite: ['Dentro no puede haber partes a tensiones distintas que se toquen a la vez (7.7.3).', 'Si se manipulan objetos conductores largos, las distancias se aumentan (7.7.6).'] },
+      { nombre: 'Zona alcanzable en tableros y salas', color: '#f6c445', donde: '2,5 m arriba, 1,0 m al lado y 1,0 m abajo (RIC N°02, 5.4.1). En subestaciones se suma 1 cm por kV (RIC N°13, 6.4.4).', permite: ['Con ella se fijan los espacios de trabajo y las distancias mínimas de seguridad (RIC N°02, 5.4.1).'] },
     ],
     reglas: [
       'Protección por alejamiento u obstáculos: solo en recintos eléctricos accesibles a personal autorizado, con luces de emergencia y señalización (RIC N°05, 7.6.1, 7.7.1 y 7.7.7). No se aceptan en piscinas (RIC N°11, 5.7.5.1).',
@@ -379,7 +383,7 @@ export const ZONAS = [
     zonas: [
       { nombre: 'Línea aérea a la intemperie', color: '#9ccf6a', donde: 'Conductor más bajo a 4,0 m del suelo; más en paso de camiones; 3,0 m junto a un muro sin ventanas ni accesos (7.3.5).', permite: ['15 cm entre conductores (7.3.7).'] },
       { nombre: 'Línea bajo techo', color: '#f6c445', donde: 'Conductor más bajo a 2,5 m del piso, más si hay tránsito o proceso que lo exija (7.3.9).', permite: ['1,5 cm del apoyo en recintos secos, 3 cm en húmedos, mojados o con polvo (7.3.11).'] },
-      { nombre: 'Gas y calor', color: '#f0a33a', donde: '0,6 m de tuberías de gas en ambientes abiertos (nunca en shaft común) y 0,15 m de ductos calientes (5.46 y 5.47).', permite: ['Enchufes, interruptores y cajas cuentan como canalización.'] },
+      { nombre: 'Gas y calor', color: '#f0a33a', donde: '0,6 m de tuberías de gas en ambientes abiertos (nunca en shaft común) y 0,15 m de ductos calientes (5.46 y 5.47).', permite: ['Enchufes, interruptores y cajas de derivación cuentan como canalización (5.47).'] },
     ],
     reglas: ['Ductos subterráneos a 0,45 m (peatones) u 0,80 m (vehículos) (7.9.7.2). Cruces con otros servicios a 0,50 m, o 0,20 m con capa de hormigón (7.9.9.1).'],
     ref: 'RIC N°04, 5.46, 5.47, 7.3.5 a 7.3.11, 7.9.7.2 y 7.9.9.1.',

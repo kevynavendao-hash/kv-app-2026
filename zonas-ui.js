@@ -6,6 +6,12 @@ const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const fmt = (x, d = 2) => (x == null || !Number.isFinite(Number(x)) ? '–' : Number(x).toLocaleString('es-CL', { maximumFractionDigits: d }));
 const num = (s) => { const n = parseFloat(String(s ?? '').replace(',', '.')); return Number.isFinite(n) ? n : null; };
 const ref = (t) => `<p class="ref">📘 ${t}</p>`;
+// Marca lo que no es texto literal del RIC
+const ETIQUETAS = { 'Analogía:': ['ana', 'Analogía'], 'Criterio:': ['cri', 'Criterio'], 'En la app:': ['app', 'En la app'] };
+const item = (t) => {
+  const k = Object.keys(ETIQUETAS).find((e) => t.startsWith(e));
+  return k ? `<span class="zs-tag ${ETIQUETAS[k][0]}">${ETIQUETAS[k][1]}</span> ${esc(t.slice(k.length).trim())}` : esc(t);
+};
 
 const STORE = 'zonas-v1';
 const st = (() => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; } })();
@@ -38,11 +44,12 @@ function ficha(app, z, setTitle) {
   const zonas = z.zonas.map((x) => `<div class="zs-zona" style="border-left-color:${x.color}">
       <h4><span class="zs-sw" style="background:${x.color}"></span>${esc(x.nombre)}</h4>
       <p class="zs-donde"><b>Dónde:</b> ${esc(x.donde)}</p>
-      <ul>${x.permite.map((p) => `<li>${esc(p)}</li>`).join('')}</ul></div>`).join('');
+      <ul>${x.permite.map((p) => `<li>${item(p)}</li>`).join('')}</ul></div>`).join('');
   app.innerHTML = `<p class="intro"><b>Aplica a:</b> ${esc(z.aplica)}</p>
     ${z.herramienta ? `<section class="result" id="zs-herr"></section>` : ''}
     <section class="result"><h4>Zonas y lo que se permite</h4>${zonas}</section>
-    ${z.reglas?.length ? `<section class="result"><h4>Además</h4><ul>${z.reglas.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></section>` : ''}
+    ${z.reglas?.length ? `<section class="result"><h4>Además</h4><ul>${z.reglas.map((r) => `<li>${item(r)}</li>`).join('')}</ul></section>` : ''}
+    <p class="note">Sin etiqueta: resumen del texto del RIC con su punto. <span class="zs-tag ana">Analogía</span> regla de otra sección aplicada por similitud. <span class="zs-tag cri">Criterio</span> interpretación o aproximación de la app. Ante la duda manda el pliego vigente.</p>
     ${ref(esc(z.ref))}
     <p class="note">Otras fichas: ${Z.ZONAS.filter((o) => o.id !== z.id && o.grupo === z.grupo).map((o) => `<a href="#/zonas/${o.id}">${o.icon} ${esc(o.titulo)}</a>`).join(' · ') || '<a href="#/zonas">todas</a>'} · <a href="#/zonas">ver todas</a></p>`;
   if (z.herramienta) herramienta(app.querySelector('#zs-herr'), z.herramienta);
@@ -116,7 +123,7 @@ const RESULTADOS = {
     return `<div class="big">${r.vol == null ? 'Fuera de los volúmenes' : `Volumen ${r.vol}`} ${badgeZona(r.vol, r.vol == null ? 'reglas generales' : vb.ip.split(' ')[0])}</div>
       <p class="note">${esc(r.limite)}.</p>
       ${vb ? `<table class="kv"><tr><td>Grado IP mínimo</td><td>${esc(vb.ip)}</td></tr><tr><td>Interruptores y enchufes</td><td>${esc(vb.mecanismos)}</td></tr><tr><td>Otros aparatos y centros</td><td>${esc(vb.aparatos)}</td></tr><tr><td>Cableado</td><td>${esc(vb.cableado)}</td></tr></table>`
-        : '<p>Fuera de los volúmenes rigen las reglas generales del RIC N°10: enchufes de alvéolos protegidos y diferencial de 30 mA en todos los circuitos.</p>'}
+        : '<p>Fuera de los volúmenes rigen las reglas generales: enchufes de alvéolos protegidos y diferencial de 30 mA en los circuitos de alumbrado y enchufes (RIC N°10, 5.1.2.8 y 5.1.3.5).</p>'}
       ${svgBano({ tipo: v.tipo, d: num(v.d), h: num(v.h), techo: num(v.techo), hR: num(v.hR) })}
       <p class="note">Una pared fija corta los volúmenes; una mampara o un falso techo no (6.4.1).</p>
       ${ref('RIC N°11, 6.4.1 y tabla 6.4.3.')}`;
@@ -149,7 +156,7 @@ const RESULTADOS = {
     const b = Z.barreraSubestacion(kV);
     return `<table class="kv"><tr><td>Zona alcanzable: hacia arriba</td><td>${fmt(a.arriba)} m</td></tr>
       <tr><td>Hacia el lado y hacia abajo</td><td>${fmt(a.lado)} m</td></tr></table>
-      ${b ? `<h4>Distancia de la protección a las partes energizadas (tabla 13.2, fila ${fmt(b.kV)} kV)</h4>
+      ${b ? `<h4>Distancia de la protección a las partes energizadas (tabla 13.2, fila ${fmt(b.kV)} kV)</h4>${b.kV !== kV ? `<p class="note"><span class="zs-tag cri">Criterio</span> ${fmt(kV)} kV no está en la tabla: se usa la fila siguiente, de ${fmt(b.kV)} kV.</p>` : ''}
       <table class="kv"><tr><td>Cajas o celdas metálicas</td><td>${b.caja} mm</td></tr>
       <tr><td>Barrera o baranda bajo 1,6 m</td><td>${b.bajaInt} mm interior · ${b.bajaExt} mm intemperie</td></tr>
       <tr><td>Barrera o baranda sobre 1,6 m</td><td>${b.altaInt} mm interior · ${b.altaExt} mm intemperie</td></tr></table>` : '<p class="warn">⚠️ Sobre 23 kV la tabla 13.2 no da valores: revisa el DS 109/2017.</p>'}
@@ -168,6 +175,7 @@ const RESULTADOS = {
     return `<div class="big">${r.alcance ? 'Al alcance de la mano' : 'Fuera de alcance'} <span class="badge ${r.alcance ? 'bad' : 'ok'}">${r.alcance ? 'proteger' : 'ok'}</span></div>
       ${r.alcance ? `<p>Esa parte necesita aislamiento, barrera o envolvente (IP2X; IP4X en tapas horizontales accesibles)${r.faltaArriba ? `, o subirla ${fmt(r.faltaArriba)} m` : ''}${r.faltaLado ? `, o alejarla ${fmt(r.faltaLado)} m hacia el lado` : ''}. El alejamiento solo vale en recintos eléctricos con acceso de personal autorizado.</p>` : '<p>Está fuera del volumen de accesibilidad. Si es un recinto eléctrico, igual se señaliza y se pone alumbrado de emergencia (7.7.7).</p>'}
       ${svgAlcance(num(v.h), num(v.l))}
+      <p class="note"><span class="zs-tag cri">Criterio</span> El cálculo es una aproximación conservadora de la figura del anexo 5.1: no redondea las esquinas.</p>
       ${ref('RIC N°05, 7.5, 7.7 y anexo 5.1.')}`;
   },
 };
@@ -180,8 +188,9 @@ function resPiscina(v, fuente) {
   const z = Z.zonaPorId(fuente ? 'fuente' : 'piscina').zonas.find((x) => x.nombre === `${nombre} ${r.zona}`);
   return `<div class="big">${r.zona == null ? `Fuera de ${fuente ? 'los volúmenes' : 'las zonas'}` : `${nombre} ${r.zona}`} ${badgeZona(r.zona, ip || 'reglas generales')}</div>
     <p class="note">${esc(r.limite)}.</p>
-    ${z ? `<ul>${z.permite.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : `<p>Fuera de ${fuente ? 'los volúmenes' : 'las zonas'}: si está a la intemperie es local mojado (diferencial de 30 mA e IPX4).</p>`}
+    ${z ? `<ul>${z.permite.map((p) => `<li>${item(p)}</li>`).join('')}</ul>` : `<p>Fuera de ${fuente ? 'los volúmenes' : 'las zonas'}: si está a la intemperie es local mojado: diferencial de 30 mA e IPX4 (RIC N°11, 5.6).</p>`}
     ${svgPiscina({ d: num(v.d), h: num(v.h), fuente, dentro: v.dentro === 'si' })}
+    ${fuente ? '<p class="note">Las medidas del volumen 1 (2 m y 2,5 m) salen de la figura 11.5.3; el texto del pliego no las escribe.</p>' : ''}
     ${ref(fuente ? 'RIC N°11, 5.8 y figura 11.5.3.' : 'RIC N°11, 5.7.2 y 5.7.3.4.')}`;
 }
 
