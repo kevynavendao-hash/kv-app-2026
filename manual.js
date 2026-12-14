@@ -45,8 +45,13 @@ export const MANUAL = [
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.61.0)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.61.1)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
+    <h3>Versión 1.61.1: tuberías en ferias y carros de comida</h3>
+    ${lista([
+      `<b>¿EMT o galvanizada?</b> La ficha de ferias y carros de comida en ${ver('zonas', 'Zonas de seguridad')} explica que el RIC no pide ninguna por nombre, sino un código mínimo impreso en la tubería. Para tubería metálica rígida a la vista es 432211542010, y en el exterior en ambientes húmedos o mojados con agentes químicos activos, o en zonas costeras, 432211544010 (RIC N°04, anexo 4.12). El 9.º dígito es la corrosión: 2 es protección media (placa electrozincada) y 4 es alta (galvanizado en caliente o acero inoxidable) (anexo 4.11).`,
+      '<b>Tubería metálica:</b> el circuito completo en el mismo tubo, conectada a tierra pero sin usarla como conductor de protección, con salida para la condensación y soportes a 1,5 m como máximo (RIC N°04, 7.16.2 y 7.16.4.4). Como criterio de la app: galvanizada afuera del carro, EMT con uniones de compresión estancas adentro y flexible metálica estanca en la conexión a equipos que vibran.',
+    ])}
     <h3>Nuevo en la versión 1.61.0: diagramas con las medidas del RIC</h3>
     ${lista([
       `<b>Zanja dibujada:</b> en ${ver('calculadoras', 'Ducto y llenado')} (ducto enterrado) y en la partida de zanja de ¿Cuánto cobrar?, el corte con la profundidad de 0,45 m u 0,80 m, el mortero coloreado, la cinta y la arena, el cruce con agua, gas o alcantarillado y las distancias entre cámaras (RIC N°04, 7.9).`,
