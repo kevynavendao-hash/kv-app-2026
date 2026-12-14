@@ -67,3 +67,8 @@ test('Modbus: varios inversores sobre 20 kW', () => {
   assert.ok(!exigenciasFV({ P: 5, Pac: 5 }).modbus);
   assert.ok(exigenciasFV({ P: 6, Pac: 6 }).modbus);
 });
+
+test('modos 1, 2 y 4: diferencial «al menos tipo A» (RIC N°15, 12.5.2, 12.5.3 y 12.5.6), no solo tipo A', () => {
+  for (const modo of [1, 2, 4]) assert.match(EV.diferencialRecarga({ modo }).txt, /al menos tipo A/);
+  assert.doesNotMatch(EV.diferencialRecarga({ modo: 4 }).txt, /30 mA como mínimo/);
+});

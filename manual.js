@@ -45,9 +45,18 @@ export const MANUAL = [
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.60.0)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.60.1)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
-    <h3>Nuevo en la versión 1.60.0: zonas de seguridad</h3>
+    <h3>Versión 1.60.1: correcciones de la revisión completa</h3>
+    ${lista([
+      `<b>Ferias y carros de comida:</b> la ficha de ${ver('zonas', 'Zonas de seguridad')} agrega lo que exige el RIC N°11 en la sección 17: tierra de protección medida de 20 Ω como máximo (17.4.2.3), desconexión de fases y neutro (17.4.1.7), termomagnéticas que cortan polos activos y tierra de servicio (17.4.2.4), diferencial tipo A o tipo B de 30 mA (17.4.2.5) y de 10 mA para aparatos portátiles a la intemperie (5.6.1), y cajas IP45 para toda unión de cables, no solo a la intemperie (17.4.5.8). Faenas provisionales agrega el corte omnipolar por sector (16.4.3.7).`,
+      '<b>Elegir el diferencial en ferias:</b> la ficha de ferias trae un selector. Indicas qué alimenta el circuito, si está a la intemperie, su protección y si tiene componente continua, y la app dice cuántos mA y qué tipo pide el RIC N°11 (17.3.1, 17.4.2.5 y 5.6.1). Al elegir 30 o 10 mA, te dice si cumple y para qué casos es ideal. Los aparatos portátiles a la intemperie van con 10 mA o tensión extra baja.',
+      '<b>Cargadores de vehículos:</b> en modos 1, 2 y 4 el RIC N°15 pide un diferencial «al menos tipo A» (12.5.2, 12.5.3 y 12.5.6): la app ya no dice solo «tipo A».',
+      '<b>Citas:</b> centros y enchufes de vivienda son el RIC N°10, 5.2.2 (antes decía 5.2.3, que es el de baños). IP44 e IP54 del 5.2.4 se marcan como analogía fuera de viviendas. El ejemplo del local comercial considera 250 W por enchufe (RIC N°10, 5.1.4.6); antes usaba 150 W.',
+      '<b>Enchufes de 250 W:</b> si un circuito de enchufes usa menos de 250 W por enchufe, la memoria y Nueva instalación muestran «Revisar». El RIC N°10, 5.1.4.6 considera 250 W por enchufe, y permite usar otra potencia solo si se conoce la carga que se conectará.',
+      '<b>Pantallas:</b> los accesos de Catástrofe ya no se salen de la pantalla, las tablas caben en teléfonos de 360 px y el PDF de la cotización dice «3 salidas a tableros» en vez de «0 circuitos» en el tablero general.',
+    ])}
+    <h3>Versión 1.60.0: zonas de seguridad</h3>
     ${lista([
       `<b>Zonas de seguridad para cada tipo de instalación:</b> baños y duchas, cocina y gas, colegios, locales húmedos y mojados, piscinas, fuentes, tableros y salas eléctricas, subestaciones, ambientes explosivos, islas de combustible, construcciones agrícolas, recintos asistenciales, ferias y carros de comida, faenas provisionales, muelles, lugares públicos, carga de vehículos eléctricos, alcance de la mano y líneas aéreas. Cada ficha dice dónde está cada zona y qué se permite, con el punto del RIC. Ver ${ver('zonas', 'Zonas de seguridad')}.`,
       '<b>¿En qué zona queda este punto?:</b> con la distancia y la altura, la app dice el volumen del baño, la zona de la piscina o fuente, la zona alrededor de una tapa o venteo de combustible, o si una parte queda al alcance de la mano, y lo marca en un esquema.',
@@ -273,7 +282,7 @@ export const MANUAL = [
     ])}
     <h3>Qué obtienes</h3>
     ${lista([
-      'Mínimos por recinto del RIC N°10 y la demanda (RIC N°03). En vivienda, centros y enchufes mínimos (5.2.3); en locales y oficinas, el nivel de iluminación de cada recinto (5.3 y anexo 10.1) y, en locales comerciales, los enchufes del local completo.',
+      'Mínimos por recinto del RIC N°10 y la demanda (RIC N°03). En vivienda, centros y enchufes mínimos (5.2.2); en locales y oficinas, el nivel de iluminación de cada recinto (5.3 y anexo 10.1) y, en locales comerciales, los enchufes del local completo.',
       'Circuitos propuestos con automático (polos, corriente y curva), diferencial, conductor, ducto y caída de tensión.',
       'Tablero de ejemplo con reserva del 25 %, alimentador, diagrama unilineal y lista de materiales.',
       '<b>Diferenciales según el RIC N°02, 6.2.6:</b> cada uno con su In igual o mayor que la general, o que la suma de los automáticos que protege, con ✅ o ❌. En el unilineal los circuitos de un mismo diferencial cuelgan de su peine, y el tablero lleva luces piloto con protección de 10 A (salvo una vivienda de hasta 3 circuitos).',
@@ -378,7 +387,7 @@ export const MANUAL = [
       '<b>Diagrama unilineal:</b> en el resumen se dibuja el unilineal de todos los tableros, con sus diferenciales y peines, las luces piloto, y el banco como salida del tablero general cuando lo lleva. Se guarda con <b>🖼️ Guardar como imagen</b> y también va en el PDF.',
       '<b>Diferenciales (RIC N°02, 6.2.6):</b> en cada circuito eliges Diferencial (Automático pone 30 mA a los monofásicos y nada a los trifásicos; también 30 mA, 300 mA o Sin diferencial) y Grupo dif. (mismo número = mismo diferencial). La In la propone la app: el diferencial más chico que es igual o mayor que la general del tablero o que la suma de sus automáticos. Si escribes una In menor, queda ❌ y en rojo en el unilineal.',
       '<b>Revisión del RIC N°02</b> bajo cada tablero (lo que cumple, no cumple y debe llevar) y del tablero general (6.5.1 y 6.5.2). En Datos generales marca el edificio del punto 6.6.4 (aeropuerto, hotel grande, espectáculos, centro comercial, gran altura o ambiente explosivo) para agregar el diferencial general de 300 mA en cada tablero de distribución.',
-      '<b>Selectividad:</b> sobre 20 kW o con media tensión revisa la protección de cada tablero contra la del tablero que lo alimenta (RIC N°18, 6.2.3.2.8.1).',
+      '<b>Selectividad:</b> sobre 20 kW o con media tensión revisa la protección de cada tablero contra la del tablero que lo alimenta (RIC N°18, 6.2.3.2.8 n.º 1).',
       '<b>Esfuerzos en barras</b> para tableros de más de 500 A (RIC N°02, 6.2.8).',
       '<b>Puesta a tierra:</b> resistividad por Schlumberger o Wenner con el gráfico del sondeo (mediciones, modelo, capas y la curva patrón que corresponde), malla, resistencia medida por caída de potencial con su curva y la meseta al 61,8 % (RIC N°06, anexo 6.3), y paso y contacto si hay subestación propia.',
       '<b>Distancias de seguridad</b> según el tipo de instalación (tableros, canalizaciones, baños, recinto de empalmes, zonas peligrosas y subestación).',
@@ -642,6 +651,7 @@ export const MANUAL = [
       'Inicio › 🦺 Seguridad eléctrica › <b>Zonas de seguridad</b>. Busca por palabra (ducha, gas, polvo, food truck, 10 mA) o toca una ficha.',
       'En baños, lavaplatos, piscinas, fuentes, islas de combustible y alcance de la mano, escribe la distancia y la altura del punto (por ejemplo, donde quieres poner un enchufe): la app dice en qué zona queda, qué se permite ahí y lo marca en el esquema.',
       'En tableros y subestaciones eliges la condición o la tensión y la app da el espacio libre, la zona alcanzable y la distancia de las barreras.',
+      'En ferias y carros de comida eliges qué alimenta el circuito, dónde está y el diferencial que quieres usar (30 o 10 mA). La app dice qué pide el RIC, si cumple y para qué casos es ideal: los portátiles a la intemperie van con 10 mA o tensión extra baja (RIC N°11, 5.6.1).',
     ])}
     ${tip('Una pared fija corta los volúmenes del baño; una mampara o un falso techo no. Si el punto queda en el límite, toma el volumen más exigente.')}
     <p>Cada regla termina con su punto del pliego, revisado contra el PDF. Lo que no es texto literal del RIC lleva una etiqueta: <b>Analogía</b> (regla de otra sección aplicada por similitud, por ejemplo en carros de comida, que el RIC no trata) o <b>Criterio</b> (interpretación o aproximación de la app).</p>
