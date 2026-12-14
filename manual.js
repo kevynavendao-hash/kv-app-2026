@@ -17,7 +17,7 @@ export const GRUPOS_MANUAL = [
   { titulo: 'Paso a paso', ids: ['flujo-obra', 'pdf'] },
   { titulo: 'Proyectar', ids: ['paso-a-paso', 'instalacion', 'plano', 'instalacion-fv', 'arbol-tableros', 'memoria'] },
   { titulo: 'Calcular y consultar', ids: ['calculadoras', 'selectividad', 'sev', 'paso-contacto', 'grupo-electrogeno', 'iluminacion-emergencia', 'calidad', 'ric14', 'circuitos', 'historial', 'motores', 'automatizacion', 'normativa'] },
-  { titulo: 'En terreno y ante la SEC', ids: ['terreno', 'seguridad', 'informes', 'iviv', 'tramites'] },
+  { titulo: 'En terreno y ante la SEC', ids: ['terreno', 'zonas', 'seguridad', 'informes', 'iviv', 'tramites'] },
   { titulo: 'Mi negocio', ids: ['negocio', 'cotizaciones', 'bodega', 'compras', 'cobros', 'clientes', 'partidas'] },
   { titulo: 'Ayuda', ids: ['problemas'] },
 ];
@@ -45,9 +45,14 @@ export const MANUAL = [
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.59.1)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.60.0)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
-    <h3>Nuevo en la versión 1.59.1: locales y oficinas se diseñan por lux</h3>
+    <h3>Nuevo en la versión 1.60.0: zonas de seguridad</h3>
+    ${lista([
+      `<b>Zonas de seguridad para cada tipo de instalación:</b> baños y duchas, cocina y gas, colegios, locales húmedos y mojados, piscinas, fuentes, tableros y salas eléctricas, subestaciones, ambientes explosivos, islas de combustible, construcciones agrícolas, recintos asistenciales, ferias y carros de comida, faenas provisionales, muelles, lugares públicos, carga de vehículos eléctricos, alcance de la mano y líneas aéreas. Cada ficha dice dónde está cada zona y qué se permite, con el punto del RIC. Ver ${ver('zonas', 'Zonas de seguridad')}.`,
+      '<b>¿En qué zona queda este punto?:</b> con la distancia y la altura, la app dice el volumen del baño, la zona de la piscina o fuente, la zona alrededor de una tapa o venteo de combustible, o si una parte queda al alcance de la mano, y lo marca en un esquema.',
+    ])}
+    <h3>Versión 1.59.1: locales y oficinas se diseñan por lux</h3>
     ${lista([
       `<b>Sin «mín. 0» en locales:</b> fuera de vivienda el RIC no fija una cantidad de centros, sino el nivel de iluminación del anexo 10.1 (RIC N°10, 5.3). En ${ver('instalacion', 'Nueva instalación')} cada recinto muestra cuántos lux pide (sala de ventas 300, bodega 100, baño 200, oficina 500…) y cuántos da con tus luminarias, con «Revisar» si queda corto y qué cambiar.`,
       '<b>Centros en blanco:</b> en locales y oficinas se estiman por el método de los lúmenes en vez de quedar en 0, para que el circuito de iluminación no se pierda.',
@@ -620,6 +625,27 @@ export const MANUAL = [
     <h3>Termografía</h3>
     <p>Con la diferencia de temperatura que mediste, la app te dice qué tan grave es la falla y qué hacer.</p>
     ${tip(`Los informes con PDF están en ${ver('informes', 'Informes de verificación')} e ${ver('iviv', 'Informe visual IVIV')}.`)}`,
+  },
+  {
+    id: 'zonas', icon: '🚿', titulo: 'Zonas de seguridad', rutas: ['zonas'],
+    html: `<p>Las zonas y volúmenes de seguridad que fija el RIC para cada tipo de instalación, en un solo lugar: dónde empieza y termina cada zona y qué se permite en ella (grado IP, interruptores, enchufes, canalizaciones, diferencial de 30 o 10 mA, tensión extra baja y equipotencial), siempre con el pliego y el punto.</p>
+    <h3>Qué tipos de instalación trae</h3>
+    ${lista([
+      '<b>Viviendas, locales y oficinas:</b> baños y duchas (volúmenes 0 a 3), cocina, lavadero y gas (lavaplatos, 0,6 m de tuberías de gas, 0,15 m de ductos calientes) y jardines infantiles y colegios (enchufes a 1,5 m).',
+      '<b>Agua:</b> locales húmedos y mojados, piscinas y spas (zonas 0, 1 y 2) y fuentes (volúmenes 0 y 1).',
+      '<b>Industria:</b> espacio de trabajo frente a tableros y salas eléctricas, subestaciones, ambientes explosivos (zonas 0, 1, 2 y 20, 21, 22), islas de combustible y construcciones agrícolas.',
+      '<b>Especiales y temporales:</b> recintos asistenciales (grupos 0, 1 y 2 y área del paciente), ferias, eventos y carros de comida, faenas provisionales, muelles, lugares públicos y carga de vehículos eléctricos.',
+      '<b>Para cualquier instalación:</b> alcance de la mano (volumen de accesibilidad) y alturas y separaciones de líneas aéreas y canalizaciones.',
+    ])}
+    <h3>Cómo se usa</h3>
+    ${pasos([
+      'Inicio › 🦺 Seguridad eléctrica › <b>Zonas de seguridad</b>. Busca por palabra (ducha, gas, polvo, food truck, 10 mA) o toca una ficha.',
+      'En baños, lavaplatos, piscinas, fuentes, islas de combustible y alcance de la mano, escribe la distancia y la altura del punto (por ejemplo, donde quieres poner un enchufe): la app dice en qué zona queda, qué se permite ahí y lo marca en el esquema.',
+      'En tableros y subestaciones eliges la condición o la tensión y la app da el espacio libre, la zona alcanzable y la distancia de las barreras.',
+    ])}
+    ${tip('Una pared fija corta los volúmenes del baño; una mampara o un falso techo no. Si el punto queda en el límite, toma el volumen más exigente.')}
+    <p>Cada regla termina con su punto del pliego, revisado contra el PDF. Lo que no es texto literal del RIC lleva una etiqueta: <b>Analogía</b> (regla de otra sección aplicada por similitud, por ejemplo en carros de comida, que el RIC no trata) o <b>Criterio</b> (interpretación o aproximación de la app).</p>
+    <p>Es un resumen de apoyo: las figuras completas están en los pliegos de la Biblioteca.</p>`,
   },
   {
     id: 'seguridad', icon: '🦺', titulo: 'Seguridad eléctrica (arco y bloqueo)', inicio: 'seguridad', rutas: ['trabajo-seguro', 'permisos', 'arco-energia', 'arco-categoria', 'distancias-aprox', 'epp-arco'],
