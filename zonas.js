@@ -310,7 +310,7 @@ export const ZONAS = [
     ref: 'RIC N°11, 3.3, 3.4.4, 3.7 a 3.9 y anexos 11.3.1 y 11.3.2.',
   },
   {
-    id: 'feria', grupo: 'especial', icon: '🎪', titulo: 'Ferias, eventos y recintos móviles', sub: 'Carros de comida, carpas y juegos · RIC N°11 secciones 16 y 17',
+    id: 'feria', grupo: 'especial', icon: '🎪', herramienta: 'diferencial', titulo: 'Ferias, eventos y recintos móviles', sub: 'Carros de comida, carpas y juegos · RIC N°11 secciones 16 y 17',
     aplica: 'Carnavales, circos, ferias, eventos masivos y parques de entretenciones, con máquinas y estructuras que se montan de forma temporal o repetida (17.1.1). Los pliegos RIC no tienen una sección para carros de comida (food truck) ni recintos móviles: lo marcado como analogía son reglas de otras secciones que la app aplica por similitud.',
     zonas: [
       { nombre: 'Juegos y atracciones', color: '#e07a5f', donde: '4 m en cualquier dirección de los cables aéreos de 600 V o menos (salvo los que los alimentan) (17.3.4).', permite: ['Alimentación subterránea a 20 cm de profundidad como mínimo (17.3.4).'] },
@@ -396,6 +396,48 @@ export const ZONAS = [
 ];
 
 export const zonaPorId = (id) => ZONAS.find((z) => z.id === id) || null;
+
+// ---------- Diferencial en ferias, eventos y carros de comida ----------
+// Qué sensibilidad y qué tipo pide el RIC N°11 para un circuito, y para qué sirve el que elige el usuario.
+export const USOS_DIF_FERIA = [
+  ['ilum', 'Iluminación'], ['enchufe', 'Enchufes'], ['portatil', 'Aparato portátil o móvil'], ['fijo', 'Equipo fijo'], ['juego', 'Juego electromecánico'],
+];
+// Para qué conviene cada sensibilidad. Lo que no es texto del pliego va con «Criterio:».
+export const IDEAL_DIF_FERIA = {
+  30: [
+    'Iluminación, enchufes y equipos fijos, bajo techo o a la intemperie (17.3.1, 17.4.2.5 y 5.6.1).',
+    'Aparatos portátiles bajo techo, sin lluvia ni salpicaduras (17.4.2.5).',
+  ],
+  10: [
+    'Aparatos móviles o portátiles a la intemperie: es lo que exige el RIC N°11, 5.6.1 (o tensión extra baja).',
+    'Criterio: también como protección extra donde se manipulan equipos con las manos o el piso mojados (lavaplatos, hervidores, máquinas de jugo o de lavado), aunque estén bajo techo.',
+    'Criterio: con varios equipos o cables largos, las fugas normales pueden hacerlo disparar sin falla. Conviene un diferencial de 10 mA por equipo o por pocos equipos.',
+  ],
+};
+export function diferencialFeria({ uso = 'enchufe', lugar = 'ext', hasta32 = 'si', cc = 'no', mA = '30' } = {}) {
+  const exige = ['Diferencial de cabecera de 30 mA como máximo en todo circuito (RIC N°11, 17.3.1).'];
+  let max = 30;
+  const finalAdicional = uso === 'ilum' || ((uso === 'enchufe' || uso === 'portatil') && hasta32 === 'si');
+  if (finalAdicional) exige.push('Además, diferencial tipo A o tipo B de 30 mA como máximo, según la componente continua del circuito (17.4.2.5).');
+  if (uso === 'juego') exige.push('El juego lleva un diferencial de cabecera en su propio tablero de control, comando y protección (17.4.2.5).');
+  const ext = lugar === 'ext';
+  if (ext) {
+    exige.push('A la intemperie es local mojado (5.1 y 5.6.2): 30 mA como máximo en todo circuito (5.6.1).');
+    if (uso === 'portatil') { max = 10; exige.push('Los circuitos de aparatos móviles o portátiles van con 10 mA como máximo, o con tensión extra baja (5.6.1).'); }
+  }
+  // Enchufes a la intemperie: si alimentan aparatos portátiles, rige el 10 mA del 5.6.1
+  const condicion = ext && uso === 'enchufe' ? 'Si en esos enchufes se conectan aparatos portátiles (hervidores, máquinas, extensiones), el circuito los alimenta y va con 10 mA como máximo, o con tensión extra baja (5.6.1).' : null;
+  const tipo = cc === 'si' ? 'B' : cc === 'nose' ? 'A o B' : 'A';
+  const tipoTxt = cc === 'si' ? 'Tipo B: el circuito tiene componente continua (17.4.2.5).'
+    : cc === 'nose' ? 'Tipo A si no hay componente continua y tipo B si la hay (17.4.2.5).'
+    : 'Tipo A: sin componente continua (17.4.2.5).';
+  const n = Number(mA) === 10 ? 10 : 30;
+  const cumple = n <= max;
+  const motivo = cumple
+    ? (condicion && n === 30 ? 'Cumple solo si en esos enchufes no se conectan aparatos portátiles.' : `Cumple: el máximo para este circuito es ${max} mA.`)
+    : `No cumple: este circuito pide ${max} mA como máximo, o tensión extra baja (RIC N°11, 5.6.1).`;
+  return { max, exige, condicion, tipo, tipoTxt, elegido: { mA: n, cumple, aviso: !!(condicion && n === 30), motivo, ideal: IDEAL_DIF_FERIA[n] } };
+}
 
 const sinTildes = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 // Búsqueda simple por palabras en título, aplicación, zonas y reglas

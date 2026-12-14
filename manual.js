@@ -50,6 +50,7 @@ export const MANUAL = [
     <h3>Versión 1.60.1: correcciones de la revisión completa</h3>
     ${lista([
       `<b>Ferias y carros de comida:</b> la ficha de ${ver('zonas', 'Zonas de seguridad')} agrega lo que exige el RIC N°11 en la sección 17: tierra de protección medida de 20 Ω como máximo (17.4.2.3), desconexión de fases y neutro (17.4.1.7), termomagnéticas que cortan polos activos y tierra de servicio (17.4.2.4), diferencial tipo A o tipo B de 30 mA (17.4.2.5) y de 10 mA para aparatos portátiles a la intemperie (5.6.1), y cajas IP45 para toda unión de cables, no solo a la intemperie (17.4.5.8). Faenas provisionales agrega el corte omnipolar por sector (16.4.3.7).`,
+      '<b>Elegir el diferencial en ferias:</b> la ficha de ferias trae un selector. Indicas qué alimenta el circuito, si está a la intemperie, su protección y si tiene componente continua, y la app dice cuántos mA y qué tipo pide el RIC N°11 (17.3.1, 17.4.2.5 y 5.6.1). Al elegir 30 o 10 mA, te dice si cumple y para qué casos es ideal. Los aparatos portátiles a la intemperie van con 10 mA o tensión extra baja.',
       '<b>Cargadores de vehículos:</b> en modos 1, 2 y 4 el RIC N°15 pide un diferencial «al menos tipo A» (12.5.2, 12.5.3 y 12.5.6): la app ya no dice solo «tipo A».',
       '<b>Citas:</b> centros y enchufes de vivienda son el RIC N°10, 5.2.2 (antes decía 5.2.3, que es el de baños). IP44 e IP54 del 5.2.4 se marcan como analogía fuera de viviendas. El ejemplo del local comercial considera 250 W por enchufe (RIC N°10, 5.1.4.6); antes usaba 150 W.',
       '<b>Pantallas:</b> los accesos de Catástrofe ya no se salen de la pantalla, las tablas caben en teléfonos de 360 px y el PDF de la cotización dice «3 salidas a tableros» en vez de «0 circuitos» en el tablero general.',
@@ -649,6 +650,7 @@ export const MANUAL = [
       'Inicio › 🦺 Seguridad eléctrica › <b>Zonas de seguridad</b>. Busca por palabra (ducha, gas, polvo, food truck, 10 mA) o toca una ficha.',
       'En baños, lavaplatos, piscinas, fuentes, islas de combustible y alcance de la mano, escribe la distancia y la altura del punto (por ejemplo, donde quieres poner un enchufe): la app dice en qué zona queda, qué se permite ahí y lo marca en el esquema.',
       'En tableros y subestaciones eliges la condición o la tensión y la app da el espacio libre, la zona alcanzable y la distancia de las barreras.',
+      'En ferias y carros de comida eliges qué alimenta el circuito, dónde está y el diferencial que quieres usar (30 o 10 mA). La app dice qué pide el RIC, si cumple y para qué casos es ideal: los portátiles a la intemperie van con 10 mA o tensión extra baja (RIC N°11, 5.6.1).',
     ])}
     ${tip('Una pared fija corta los volúmenes del baño; una mampara o un falso techo no. Si el punto queda en el límite, toma el volumen más exigente.')}
     <p>Cada regla termina con su punto del pliego, revisado contra el PDF. Lo que no es texto literal del RIC lleva una etiqueta: <b>Analogía</b> (regla de otra sección aplicada por similitud, por ejemplo en carros de comida, que el RIC no trata) o <b>Criterio</b> (interpretación o aproximación de la app).</p>
