@@ -172,7 +172,7 @@ const ALIMENTADORES_EMERG = [['Hasta 30 m', '—', 'Concéntrico 2×4 mm²'], ['
 export function vistaCatastrofe(app, setTitle) {
   setTitle('Catástrofe Ñuble y Biobío');
   app.innerHTML = `<p class="intro">Procedimiento de excepción de la SEC (REX N°37.325 del 20-01-2026) para energizar viviendas de emergencia y viviendas dañadas por los incendios en Ñuble y Biobío. Solo uso habitacional. <b>Rige hasta el 31-12-2026.</b></p>
-    <div class="actions"><a class="hero verif-hero" href="#/verificacion/nueva?tipo=emergF"><span class="ic">🏕️</span><span><b>Anexo F: pruebas mínimas</b><small>Checklist de vivienda de emergencia con PDF y coordenada UTM.</small></span></a>
+    <div><a class="hero verif-hero" href="#/verificacion/nueva?tipo=emergF"><span class="ic">🏕️</span><span><b>Anexo F: pruebas mínimas</b><small>Checklist de vivienda de emergencia con PDF y coordenada UTM.</small></span></a>
     <a class="hero verif-hero" href="#/verificacion/nueva?tipo=emergE"><span class="ic">🔥</span><span><b>Anexo E: certificado apta para energización</b><small>Para viviendas existentes con daños menores, con PDF para firmar.</small></span></a></div>
     <details open><summary><b>Caso 1 · Daños mayores: empalme provisional y faena</b></summary><ul class="note">
       <li>La distribuidora habilita un empalme provisional con una instalación de emergencia para faena, con el Anexo B firmado por el propietario.</li>

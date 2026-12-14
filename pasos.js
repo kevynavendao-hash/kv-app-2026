@@ -37,10 +37,10 @@ export const PASOS = [
     secciones: ['cc'], ref: 'RIC N°18, 6.2.3.2.7; IEC 60909-0',
     que: 'Con el dato de la distribuidora (paso 1) y los cables del paso 3 se calcula la Ik máxima en la barra de cada tablero y la Ik mínima al final de cada alimentador y circuito.' },
   { id: 'prot', titulo: 'Protecciones y selectividad', corto: 'Protecciones', icon: '🛡️',
-    secciones: ['tab', 'sel'], parte: 'prot', ref: 'IEC 60364-4-43 (433.1 y 434.5); RIC N°18, 6.2.3.2.7 y 6.2.3.2.8.1',
+    secciones: ['tab', 'sel'], parte: 'prot', ref: 'IEC 60364-4-43 (433.1 y 434.5); RIC N°18, 6.2.3.2.7 y 6.2.3.2.8 n.º 1',
     que: 'Cada protección se revisa con lo calculado antes: Ib ≤ In ≤ Iz con la corriente y el cable, poder de corte ≥ Ik máxima de su barra, disparo magnético con la Ik mínima, y la selectividad entre tableros. Si eliges marca y modelo, el poder de corte (con filiación) y la selectividad salen de las tablas del fabricante; si no, de las curvas típicas.' },
   { id: 'tierra', titulo: 'Puesta a tierra', corto: 'Tierra', icon: '⏚',
-    secciones: ['ti'], ref: 'RIC N°06; RIC N°18, 6.2.3.2.8.3',
+    secciones: ['ti'], ref: 'RIC N°06; RIC N°18, 6.2.3.2.8 n.º 3',
     que: 'Medición de resistividad, capas del terreno (del SEV), malla o electrodo, sección del conductor con la corriente de falla, resistencia y tensiones de paso y contacto. La malla es la misma del SEV y de paso y contacto.' },
   { id: 'cierre', titulo: 'Resto de la memoria y PDF', corto: 'Memoria', icon: '📄',
     secciones: ['dist', 'ilum', 'esp', 'et', 'res'], ref: 'RIC N°18, 6.2 a 6.4',
@@ -447,7 +447,7 @@ export function ejemploLocal(tierraEjemplo) {
       tab('tda', 'T.D.A.', 'tg', 20, [
         c('Alumbrado sala de ventas', 20, 40, 0.95, { cant: 2, L: 30, S: 1.5, In: 10, curva: 'C' }),
         c('Alumbrado bodega y baños', 10, 36, 0.95, { L: 25, S: 1.5, In: 10, curva: 'C' }),
-        c('Enchufes generales', 8, 150, 0.95, { cant: 2, L: 30, S: 2.5, In: 16, curva: 'C' }),
+        c('Enchufes generales', 6, 250, 0.95, { cant: 2, L: 30, S: 2.5, In: 16, curva: 'C' }),
         c('Letrero luminoso', 1, 300, 0.9, { L: 15, S: 1.5, In: 10, curva: 'C' }),
       ], { pdc: '6', Id: '25' }),
       tab('tdf', 'T.D.F.', 'tg', 12, [

@@ -134,7 +134,7 @@ export const GUIAS_MEDICION = {
       'Con el simulador o con el vehículo, comprueba que el cargador pasa por sus estados (conectado, cargando, terminado) y que corta al simular una falla del conductor de protección.',
       'Mide aislación, continuidad, Zs y polaridad del circuito como en la verificación inicial, con el cargador desconectado para la aislación.',
     ],
-    criterio: 'Modo 3: tipo B, o tipo A de 30 mA más detección CC de 6 mA. Modos 1, 2 y 4: tipo A de 30 mA como mínimo.',
+    criterio: 'Modo 3: tipo B, o tipo A de 30 mA más detección CC de 6 mA. Modos 1, 2 y 4: al menos tipo A (o de tipo superior, como el B) de 30 mA.',
   },
 };
 

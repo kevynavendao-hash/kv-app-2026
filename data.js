@@ -221,7 +221,7 @@ export const TIPO_DUCTO = {
     items: [
       'En ambientes húmedos, con agentes químicos o en zona costera, la tubería metálica debe tener protección alta interior y exterior (código 4) (notas de las tablas 4.23 y 4.27).',
       'Conductores aptos para humedad y UV: THWN-2, RV-K o RZ1-K (tabla 4.2).',
-      'Cajas, enchufes, interruptores y luminarias IP44 bajo alero e IP54 expuestos a la lluvia (RIC N°10, 5.2.4).',
+      'Cajas, enchufes, interruptores y luminarias IP44 bajo alero e IP54 expuestos a la lluvia (RIC N°10, 5.2.4, sección de viviendas; en otros recintos es analogía).',
       'Tubería flexible al aire solo para alimentar máquinas: máximo 4 m, desde 2 m de altura y hasta 16 mm² (7.16.6.3).',
     ],
     ref: 'RIC N°04, puntos 7.16.3.2 c), 7.16.6 y tablas 4.23 y 4.27',

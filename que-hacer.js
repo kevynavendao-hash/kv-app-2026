@@ -312,7 +312,7 @@ export function qhRecintos(recintos = [], esc = (x) => x, local = null) {
   return caja({
     que: 'hay recintos con menos centros o enchufes que el mínimo del RIC para ese tipo de recinto. La SEC observa la instalación y además se terminan usando alargadores y zapatillas.',
     pasos,
-    ref: 'Mínimos por recinto: RIC N°10, puntos 5.2.3 (viviendas) y 5.3 (oficinas y locales); RIC N°11, 4.3.3 (salas de clases).',
+    ref: 'Mínimos por recinto: RIC N°10, puntos 5.2.2 (viviendas) y 5.3 (oficinas y locales); RIC N°11, 4.3.3 (salas de clases).',
   });
 }
 

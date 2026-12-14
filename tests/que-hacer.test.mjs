@@ -166,8 +166,8 @@ test('verificación inicial y puesta a tierra medida: explica cada valor fuera d
 });
 
 test('recintos bajo el mínimo: dice cuántos agregar y dónde', () => {
-  const h = txt(QH.qhRecintos([{ nombre: 'Cocina', nC: 1, nE: 1, min: { centros: 1, enchufes: 3, ref: 'RIC N°10, 5.2.3' } }]));
-  assert.match(h, /Cocina: agrega 2 enchufes \(RIC N°10, 5\.2\.3\)/);
+  const h = txt(QH.qhRecintos([{ nombre: 'Cocina', nC: 1, nE: 1, min: { centros: 1, enchufes: 3, ref: 'RIC N°10, 5.2.2' } }]));
+  assert.match(h, /Cocina: agrega 2 enchufes \(RIC N°10, 5\.2\.2\)/);
 });
 
 test('cada pantalla con resultados "no cumple" muestra el recuadro', () => {

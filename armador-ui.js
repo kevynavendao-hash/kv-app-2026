@@ -59,7 +59,7 @@ export function itemsCotizacion(as) {
   const items = [];
   for (const a of as) {
     for (const m of A.materiales(a)) items.push({ grupo: 'mat', desc: as.length > 1 ? `${m.desc} · ${a.nombre}` : m.desc, unidad: m.unidad, cant: m.cant, precio: '', origen: 'tablero' });
-    items.push({ grupo: 'mo', desc: `Armado, conexionado y rotulado del ${a.nombre} (${a.circuitos.length} circuitos, RIC N°02)`, unidad: 'un', cant: 1, precio: '', tarifa: 'tablero_armado', origen: 'tablero' });
+    items.push({ grupo: 'mo', desc: `Armado, conexionado y rotulado del ${a.nombre} (${(() => { const nc = a.circuitos.length; const ns = (a.bloques || []).filter((b) => b.tipo === 'sub').length; const pc = `${nc} circuito${nc === 1 ? '' : 's'}`; const ps = `${ns} salida${ns === 1 ? '' : 's'} a tablero${ns === 1 ? '' : 's'}`; return ns && nc ? `${pc} y ${ps}` : ns ? ps : pc; })()}, RIC N°02)`, unidad: 'un', cant: 1, precio: '', tarifa: 'tablero_armado', origen: 'tablero' });
   }
   return items;
 }

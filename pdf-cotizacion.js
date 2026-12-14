@@ -128,10 +128,16 @@ export async function generarPDF(c, perfil = {}) {
     if (img && u.pie) figura(img, String(u.titulo).toUpperCase(), u.pie, w0 * 0.4);
     else if (img) figura(img, String(u.titulo || 'Diagrama unilineal').toUpperCase(), fv ? 'Diagrama unilineal referencial del sistema fotovoltaico: paneles, strings, protecciones de CC y CA, inversor y conexión a la instalación.' : 'Diagrama unilineal referencial del proyecto (RIC N°18, 6.3.14 y 6.3.15): protecciones, conductores y circuitos de cada tablero.');
   }
+  // Salidas a otros tableros (subalimentadores): no son circuitos, pero ocupan el riel
+  const contenidoTablero = (a) => {
+    const nc = a.circuitos.length; const ns = (a.bloques || []).filter((b) => b.tipo === 'sub').length;
+    const pc = `${nc} circuito${nc === 1 ? '' : 's'}`; const ps = `${ns} salida${ns === 1 ? '' : 's'} a tablero${ns === 1 ? '' : 's'}`;
+    return ns && nc ? `${pc} y ${ps}` : ns ? ps : pc;
+  };
   for (const a of c.tableros || []) {
     let img = null;
     try { img = await svgADataUrl(svgArmado(a, { fondo: '#ffffff' }), 2, 'image/jpeg', 0.85); } catch (err) { console.error(err); }
-    if (img) figura(img, `TABLERO: ${String(a.nombre || '').toUpperCase()}`, `${a.circuitos.length} circuitos · ${a.filas} riel${a.filas > 1 ? 'es' : ''} de ${a.porFila} módulos, ${String(a.libre).replace('.', ',')} libres de reserva · gabinete aprox. ${a.dims.ancho} x ${a.dims.alto} mm. Dibujo referencial del armado; cables según RIC N°04 (fase 1 azul, fase 2 negro, fase 3 rojo, neutro blanco, protección verde/amarillo).`);
+    if (img) figura(img, `TABLERO: ${String(a.nombre || '').toUpperCase()}`, `${contenidoTablero(a)} · ${a.filas} riel${a.filas > 1 ? 'es' : ''} de ${a.porFila} módulos, ${String(a.libre).replace('.', ',')} libres de reserva · gabinete aprox. ${a.dims.ancho} x ${a.dims.alto} mm. Dibujo referencial del armado; cables según RIC N°04 (fase 1 azul, fase 2 negro, fase 3 rojo, neutro blanco, protección verde/amarillo).`);
   }
   if (((c.tableros || []).length || (c.unilineales || []).length) && y > 240) { doc.addPage(); y = M; }
 
@@ -142,7 +148,7 @@ export async function generarPDF(c, perfil = {}) {
     const n = doc.getNumberOfPages();
     for (let i = 1; i <= n; i++) {
       doc.setPage(i); doc.setFontSize(7.5); doc.setTextColor(120); doc.setFont('helvetica', 'normal');
-      texto(`Cotización N° ${c.numero} · ${perfil.empresa || perfil.nombre || ''}`, M, 289);
+      texto(`Cotización N° ${c.numero}${perfil.empresa || perfil.nombre ? ` · ${perfil.empresa || perfil.nombre}` : ''}`, M, 289);
       texto(`Página ${i} de ${n}`, W - M, 289, { align: 'right' });
     }
   };

@@ -105,7 +105,7 @@ export function protecciones(c, m, r, ik) {
   }
 }
 
-// RIC N°18, 6.2.3.2.8.1
+// RIC N°18, 6.2.3.2.8 n.º 1
 export function selectividad(c, m, r, ik) {
   const sel = R.selectividadTableros(r, ik);
   if (!sel.length && !m.selectividadNota) return;
@@ -176,7 +176,7 @@ export function distancias(c, m) {
   if (m.distNota) c.p(m.distNota);
 }
 
-// RIC N°18, 6.2.3.2.8.2
+// RIC N°18, 6.2.3.2.8 n.º 2
 export function iluminacion(c, m) {
   const l = R.iluminacionRecintos(m.iluminacion || []);
   if (!l.length) return;
@@ -187,7 +187,7 @@ export function iluminacion(c, m) {
     [0.22, 0.07, 0.07, 0.08, 0.06, 0.06, 0.05, 0.1, 0.08, 0.08, 0.13], { size: 7 });
 }
 
-// Registro de la medición de resistividad (RIC N°18, 6.2.3.2.8.3)
+// Registro de la medición de resistividad (RIC N°18, 6.2.3.2.8 n.º 3)
 export function registroResistividad(c, m) {
   const t = m.tierra || {};
   c.kv([

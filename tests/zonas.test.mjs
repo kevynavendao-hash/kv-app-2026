@@ -156,3 +156,47 @@ test('textos corregidos contra el pliego', () => {
   assert.match(Z.VOLUMENES_BANO[3].mecanismos, /automático bipolar/);
   assert.match(Z.zonaPorId('fuente').zonas[1].donde, /figura 11\.5\.3/);
 });
+
+test('ferias: lo que exige la sección 17 del RIC N°11 no queda fuera ni recortado', () => {
+  const f = Z.zonaPorId('feria');
+  const todo = [...f.reglas, ...f.zonas.flatMap((x) => x.permite)].join(' ');
+  assert.match(todo, /20 Ω \(17\.4\.2\.3\)/); // tierra de protección exigida, no buena práctica
+  assert.match(todo, /todas las fases y el neutro/); // 17.4.1.7
+  assert.match(todo, /17\.4\.2\.4/); // termomagnéticas: polos activos y tierra de servicio
+  assert.match(todo, /tipo A o tipo B/); // 17.4.2.5: las dos opciones, no solo tipo A
+  // 17.4.5.8: toda unión o derivación en caja IP45, no solo a la intemperie
+  assert.ok(f.reglas.some((r) => /Toda unión o derivación.*IP45.*estén o no a la intemperie.*17\.4\.5\.8/.test(r)));
+  assert.ok(!f.zonas.find((x) => x.nombre === 'Intemperie').permite.some((p) => /^Uniones y derivaciones en cajas IP45/.test(p)));
+  const prov = Z.zonaPorId('provisional').reglas.join(' ');
+  assert.match(prov, /corte omnipolar en carga \(16\.4\.3\.7\)/);
+});
+
+test('ferias: portátiles a la intemperie con 10 mA o tensión extra baja (RIC N°11, 5.6.1 y 5.6.2)', () => {
+  const f = Z.zonaPorId('feria');
+  const intemperie = f.zonas.find((x) => x.nombre === 'Intemperie').permite.join(' ');
+  assert.match(intemperie, /portátiles a la intemperie: diferencial tipo A o tipo B de 10 mA como máximo, o tensión extra baja \(RIC N°11, 5\.6\.1/);
+  assert.ok(f.reglas.some((r) => /17\.4\.2\.5\); los de aparatos móviles o portátiles a la intemperie, de 10 mA \(5\.6\.1\)/.test(r)));
+});
+
+test('ferias: selector de diferencial (RIC N°11, 17.3.1, 17.4.2.5 y 5.6.1)', () => {
+  const d = (o) => Z.diferencialFeria(o);
+  // Portátil a la intemperie: 10 mA obligatorio; 30 mA no cumple
+  assert.equal(d({ uso: 'portatil', lugar: 'ext', mA: '30' }).max, 10);
+  assert.equal(d({ uso: 'portatil', lugar: 'ext', mA: '30' }).elegido.cumple, false);
+  assert.equal(d({ uso: 'portatil', lugar: 'ext', mA: '10' }).elegido.cumple, true);
+  // Bajo techo, 30 mA cumple; elegir 10 mA también cumple y explica para qué es ideal
+  assert.equal(d({ uso: 'portatil', lugar: 'int', mA: '30' }).elegido.cumple, true);
+  assert.match(d({ uso: 'portatil', lugar: 'int', mA: '10' }).elegido.ideal.join(' '), /5\.6\.1/);
+  // Enchufes a la intemperie: 30 mA solo si no se conectan portátiles
+  const e = d({ uso: 'enchufe', lugar: 'ext', mA: '30' });
+  assert.equal(e.elegido.aviso, true);
+  assert.match(e.condicion, /10 mA/);
+  // Tipo A o B según la componente continua (17.4.2.5)
+  assert.equal(d({ cc: 'no' }).tipo, 'A');
+  assert.equal(d({ cc: 'si' }).tipo, 'B');
+  assert.equal(d({ cc: 'nose' }).tipo, 'A o B');
+  assert.ok(d({ uso: 'ilum' }).exige.some((x) => /tipo A o tipo B de 30 mA.*17\.4\.2\.5/.test(x)));
+  // Lo que no es texto del pliego va marcado como criterio
+  for (const t of [...Z.IDEAL_DIF_FERIA[30], ...Z.IDEAL_DIF_FERIA[10]]) assert.ok(/\(\d|RIC N°|^Criterio:/.test(t), t);
+  assert.equal(Z.zonaPorId('feria').herramienta, 'diferencial');
+});

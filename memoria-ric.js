@@ -214,7 +214,7 @@ export function barrasTableros(r, ik = ikTableros(r)) {
   });
 }
 
-// ---------- Iluminación (RIC N°18, 6.2.3.2.8.2; niveles del RIC N°10, anexo 10.1) ----------
+// ---------- Iluminación (RIC N°18, 6.2.3.2.8 n.º 2; niveles del RIC N°10, anexo 10.1) ----------
 export function iluminacionRecintos(filas = []) {
   return filas.map((f) => {
     const rc = recinto(f.recinto);
@@ -349,15 +349,15 @@ export function contenidoExigido(m = {}, r = null) {
   if (sobre20) {
     const motivo = s.mt ? 'empalme en MT' : 'sobre 20 kW';
     const sel = selectividadTableros(r, ik);
-    add('selectividad', `Estudio de coordinación y selectividad (${motivo})`, 'RIC N°18, 6.2.3.2.8.1', sel.length > 0 || (tab?.tableros.length === 1 && !!m.selectividadNota), { nota: sel.length ? '' : 'Con un solo tablero, describe la selectividad entre la general y los circuitos.' });
-    add('ilum', `Cálculos de iluminación (${motivo})`, 'RIC N°18, 6.2.3.2.8.2', iluminacionRecintos(m.iluminacion || []).length > 0);
+    add('selectividad', `Estudio de coordinación y selectividad (${motivo})`, 'RIC N°18, 6.2.3.2.8 n.º 1', sel.length > 0 || (tab?.tableros.length === 1 && !!m.selectividadNota), { nota: sel.length ? '' : 'Con un solo tablero, describe la selectividad entre la general y los circuitos.' });
+    add('ilum', `Cálculos de iluminación (${motivo})`, 'RIC N°18, 6.2.3.2.8 n.º 2', iluminacionRecintos(m.iluminacion || []).length > 0);
     const t = m.tierra || {};
-    add('pt-registro', 'Registro de medición de resistividad: fecha y método (Schlumberger o Wenner)', 'RIC N°18, 6.2.3.2.8.3', !!(ti?.med?.length && t.fechaMed));
-    add('pt-capas', 'Configuración geoeléctrica: estratos, espesores y resistividades', 'RIC N°18, 6.2.3.2.8.3', (t.capas || []).length > 0);
-    add('pt-curva', 'Curva patrón con los puntos de medición', 'RIC N°18, 6.2.3.2.8.3', (ti?.med?.length || 0) >= 2 && (t.capas || []).length > 0);
-    add('pt-rhoeq', 'Resistividad equivalente del terreno', 'RIC N°18, 6.2.3.2.8.3', !!ti?.rho);
-    add('pt-diseno', 'Cálculo y diseño de la puesta a tierra', 'RIC N°18, 6.2.3.2.8.3; RIC N°06', ti?.R != null);
-    add('pt-rpt', 'Valores y curva de la resistencia de puesta a tierra medida (caída de potencial)', 'RIC N°18, 6.2.3.2.8.3; RIC N°06, anexo 6.3', medicionRPT({ filas: t.rpt, dC: t.rptC }).R != null);
+    add('pt-registro', 'Registro de medición de resistividad: fecha y método (Schlumberger o Wenner)', 'RIC N°18, 6.2.3.2.8 n.º 3', !!(ti?.med?.length && t.fechaMed));
+    add('pt-capas', 'Configuración geoeléctrica: estratos, espesores y resistividades', 'RIC N°18, 6.2.3.2.8 n.º 3', (t.capas || []).length > 0);
+    add('pt-curva', 'Curva patrón con los puntos de medición', 'RIC N°18, 6.2.3.2.8 n.º 3', (ti?.med?.length || 0) >= 2 && (t.capas || []).length > 0);
+    add('pt-rhoeq', 'Resistividad equivalente del terreno', 'RIC N°18, 6.2.3.2.8 n.º 3', !!ti?.rho);
+    add('pt-diseno', 'Cálculo y diseño de la puesta a tierra', 'RIC N°18, 6.2.3.2.8 n.º 3; RIC N°06', ti?.R != null);
+    add('pt-rpt', 'Valores y curva de la resistencia de puesta a tierra medida (caída de potencial)', 'RIC N°18, 6.2.3.2.8 n.º 3; RIC N°06, anexo 6.3', medicionRPT({ filas: t.rpt, dC: t.rptC }).R != null);
   } else {
     add('pt-diseno', 'Cálculo de la puesta a tierra', 'RIC N°06', ti?.R != null);
   }

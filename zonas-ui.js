@@ -77,7 +77,7 @@ function herramienta(cont, tipo) {
 
 const TITULOS = {
   bano: '📍 ¿En qué volumen queda este punto?', lavamanos: '📍 ¿Queda dentro del volumen 2 del lavaplatos?', piscina: '📍 ¿En qué zona queda este punto?', fuente: '📍 ¿En qué volumen queda este punto?',
-  tablero: '📏 Espacio de trabajo frente al tablero', subestacion: '📏 Distancias de la subestación', isla: '📍 ¿En qué zona queda este punto?', alcance: '✋ ¿Está al alcance de la mano?',
+  tablero: '📏 Espacio de trabajo frente al tablero', subestacion: '📏 Distancias de la subestación', isla: '📍 ¿En qué zona queda este punto?', alcance: '✋ ¿Está al alcance de la mano?', diferencial: '🛡️ Elegir el diferencial del circuito',
 };
 const DEFECTOS = {
   bano: { tipo: 'banera', d: '0,4', h: '1,2', techo: '2,4', hR: '0,5' },
@@ -88,6 +88,7 @@ const DEFECTOS = {
   subestacion: { kV: '13,2' },
   isla: { r: '1,5' },
   alcance: { h: '2', l: '0,5' },
+  diferencial: { uso: 'portatil', lugar: 'ext', hasta32: 'si', cc: 'no', mA: '30' },
 };
 
 const FORMS = {
@@ -109,6 +110,12 @@ const FORMS = {
     ${seg('frente', '¿Hay partes energizadas descubiertas al frente del tablero?', [['no', 'No'], ['si', 'Sí']])}`,
   subestacion: ({ campo }) => campo('kV', 'Tensión nominal (kV)', 'Por ejemplo 13,2 o 23.'),
   isla: ({ campo }) => campo('r', 'Distancia al punto superior de la tapa de registro, boca de carga o extremo del venteo (m)'),
+  diferencial: ({ v, seg }) => `${seg('uso', 'Qué alimenta el circuito', Z.USOS_DIF_FERIA)}
+    ${seg('lugar', 'Dónde está', [['ext', 'A la intemperie'], ['int', 'Bajo techo, sin lluvia ni salpicaduras']])}
+    ${v.uso === 'enchufe' || v.uso === 'portatil' ? seg('hasta32', 'Protección del circuito', [['si', '32 A o menos'], ['no', 'Más de 32 A']]) : ''}
+    ${seg('cc', '¿Tiene componente continua?', [['no', 'No'], ['si', 'Sí'], ['nose', 'No sé']])}
+    <p class="note"><span class="zs-tag cri">Criterio</span> La producen rectificadores trifásicos, como variadores de frecuencia trifásicos, cargadores de vehículos o inversores. Luces, hervidores, refrigeradores y motores sin variador no la producen.</p>
+    ${seg('mA', 'Diferencial que quieres usar', [['30', '30 mA'], ['10', '10 mA']])}`,
   alcance: ({ campo }) => `${campo('h', 'Altura de la parte energizada sobre la superficie donde está la persona (m)', 'Negativa si está más abajo (por ejemplo, bajo una pasarela).')}
     ${campo('l', 'Distancia horizontal desde el borde de esa superficie (m)', '0 si está sobre o dentro de la superficie.')}`,
 };
@@ -168,6 +175,17 @@ const RESULTADOS = {
     return `<div class="big">${r.zona == null ? 'Fuera de las esferas' : `Zona ${r.zona}`} ${badgeZona(r.zona, r.zona == null ? 'sin clasificar por esta fuente' : `equipo apto zona ${r.zona}`)}</div>
       <p class="note">${esc(r.texto)}.</p>${svgIsla(num(v.r))}
       ${ref('RIC N°12, 12.2.2.4.7 y anexo 12.1.')}`;
+  },
+  diferencial(v) {
+    const r = Z.diferencialFeria(v);
+    const e = r.elegido;
+    return `<div class="big">${e.mA} mA tipo ${r.tipo} <span class="badge ${!e.cumple ? 'bad' : e.aviso ? 'warn' : 'ok'}">${!e.cumple ? 'no cumple' : e.aviso ? 'revisar' : 'cumple'}</span></div>
+      <p class="${e.cumple ? 'note' : 'warn'}">${esc(e.motivo)}</p>
+      <h4>Lo que exige el RIC para este circuito</h4>
+      <ul>${r.exige.map((x) => `<li>${esc(x)}</li>`).join('')}${r.condicion ? `<li>${esc(r.condicion)}</li>` : ''}<li>${esc(r.tipoTxt)}</li></ul>
+      <h4>El de ${e.mA} mA es ideal para</h4>
+      <ul>${e.ideal.map((x) => `<li>${item(x)}</li>`).join('')}</ul>
+      ${ref('RIC N°11, 5.1, 5.6.1, 5.6.2, 17.3.1 y 17.4.2.5.')}`;
   },
   alcance(v) {
     const r = Z.alAlcance({ h: num(v.h), l: num(v.l) });

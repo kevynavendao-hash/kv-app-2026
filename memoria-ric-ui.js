@@ -113,7 +113,7 @@ export function htmlDistancias(h) {
 export function htmlIluminacion(h) {
   const l = h.m().iluminacion || [];
   const recs = RECINTOS_LUX.map((x) => [x[0], `${x[1]} (${x[2]} lx)`]);
-  return h.det('ilum', 'Iluminación', `<p class="tref">RIC N°18, 6.2.3.2.8.2 (sobre 20 kW o en MT). Método de los lúmenes con los niveles del RIC N°10, anexo 10.1. Para más detalle usa la calculadora <a href="#/iluminacion">Iluminación</a>.</p>
+  return h.det('ilum', 'Iluminación', `<p class="tref">RIC N°18, 6.2.3.2.8 n.º 2 (sobre 20 kW o en MT). Método de los lúmenes con los niveles del RIC N°10, anexo 10.1. Para más detalle usa la calculadora <a href="#/iluminacion">Iluminación</a>.</p>
     ${l.map((f, j) => `<div class="item"><div class="rec-h"><input data-p="iluminacion.${j}.nombre" value="${h.esc(f.nombre)}" placeholder="Recinto" autocomplete="off"><button type="button" class="del" data-del="iluminacion.${j}" aria-label="Quitar">✕</button></div>
       ${h.sel('Tipo de recinto', `iluminacion.${j}.recinto`, recs)}
       <div class="g2 g3c">${h.inp('Largo (m)', `iluminacion.${j}.a`)}${h.inp('Ancho (m)', `iluminacion.${j}.b`)}${h.inp('Altura (m)', `iluminacion.${j}.h`)}

@@ -310,21 +310,26 @@ export const ZONAS = [
     ref: 'RIC N°11, 3.3, 3.4.4, 3.7 a 3.9 y anexos 11.3.1 y 11.3.2.',
   },
   {
-    id: 'feria', grupo: 'especial', icon: '🎪', titulo: 'Ferias, eventos y recintos móviles', sub: 'Carros de comida, carpas y juegos · RIC N°11 secciones 16 y 17',
+    id: 'feria', grupo: 'especial', icon: '🎪', herramienta: 'diferencial', titulo: 'Ferias, eventos y recintos móviles', sub: 'Carros de comida, carpas y juegos · RIC N°11 secciones 16 y 17',
     aplica: 'Carnavales, circos, ferias, eventos masivos y parques de entretenciones, con máquinas y estructuras que se montan de forma temporal o repetida (17.1.1). Los pliegos RIC no tienen una sección para carros de comida (food truck) ni recintos móviles: lo marcado como analogía son reglas de otras secciones que la app aplica por similitud.',
     zonas: [
       { nombre: 'Juegos y atracciones', color: '#e07a5f', donde: '4 m en cualquier dirección de los cables aéreos de 600 V o menos (salvo los que los alimentan) (17.3.4).', permite: ['Alimentación subterránea a 20 cm de profundidad como mínimo (17.3.4).'] },
       { nombre: 'Cables por el suelo', color: '#f6c445', donde: 'Pasillos, zonas de público y de vehículos.', permite: ['Prohibido tender cables directo sobre el suelo: van en pasacables o canalización apropiada (17.4.5.9).', 'Cables enterrados protegidos y señalizados a intervalos (17.4.5.7).'] },
-      { nombre: 'Intemperie', color: '#4fa3c7', donde: 'Equipos, enchufes y uniones expuestos a lluvia.', permite: ['Uniones y derivaciones en cajas IP45 como mínimo (17.4.5.8).', 'Analogía: en faenas provisionales todo equipo a la intemperie es IP45 como mínimo (16.3.5); en ferias el RIC solo lo pide a las cajas de uniones.'] },
+      { nombre: 'Intemperie', color: '#4fa3c7', donde: 'Equipos, enchufes y cables expuestos a lluvia o sol.', permite: ['Aparatos móviles o portátiles a la intemperie: diferencial tipo A o tipo B de 10 mA como máximo, o tensión extra baja (RIC N°11, 5.6.1, 5.6.2 y 17.4.2.5). Con 10 mA se cumple también el «no superior a 30 mA» del 17.4.2.5.', 'Tableros a prueba de lluvia (17.4.1.5). Cordones flexibles para uso extrapesado y, en exteriores, aprobados para lugares mojados y resistentes a la luz solar (17.3.6).', 'Analogía: en faenas provisionales todo equipo a la intemperie es IP45 como mínimo (16.3.5); en ferias el RIC pide IP45 a las cajas de uniones (17.4.5.8), estén o no a la intemperie.'] },
     ],
     reglas: [
-      'Todo circuito con diferencial de cabecera de 30 mA como máximo (17.3.1).',
+      'Todo circuito con diferencial de cabecera de 30 mA como máximo (17.3.1). Iluminación, enchufes de hasta 32 A y equipos portátiles de 32 A o menos llevan además diferencial tipo A o tipo B de 30 mA como máximo, según la componente continua del circuito (17.4.2.5); los de aparatos móviles o portátiles a la intemperie, de 10 mA (5.6.1).',
+      'Puesta a tierra de protección de resistencia medida no superior a 20 Ω (17.4.2.3), según los RIC N°05 y N°06 (17.3.15). Con suministro TN, solo TN-S (17.4.2.6.1).',
+      'Los dispositivos de desconexión cortan todas las fases y el neutro, y cada stand, cabina o juego tiene su propia desconexión, protección de sobrecorriente y diferencial (17.4.1.7). Las termomagnéticas cortan a la vez sus polos activos y la tierra de servicio (17.4.2.4).',
+      'Tableros en cajas metálicas a prueba de lluvia, accesibles solo a personal calificado y con parada de emergencia en la tapa (17.4.1.3 a 17.4.1.5). Conexiones con enchufes tipo toma industrial (17.3.16).',
       'Prohibidos los conductores desnudos y los monopolares bajo 10 mm²; se permiten cordones (17.3.2). Cables temporales multipolares, salvo circuitos sobre 125 A (17.4.5.6).',
+      'Toda unión o derivación en cables o cordones, solo dentro de cajas IP45 o más, estén o no a la intemperie (17.4.5.8).',
       'Cables aéreos a la altura del RIC N°04, 7.3.5 (4 m sobre el suelo, más en paso de camiones) (17.3.3).',
       'Luminarias y guirnaldas sujetas a la estructura, no colgando del cable (17.4.6.1).',
-      'Analogía: en carros de comida, canalizaciones a 0,6 m de las tuberías de gas y nunca en un espacio cerrado común con ellas (RIC N°04, 5.47), a 0,15 m de ductos calientes (RIC N°04, 5.46), el lavaplatos como volumen 2 (ficha Cocina), y lo que queda a la intemperie como local mojado con 30 mA e IPX4 (RIC N°11, 5.6).',
+      'Analogía: en carros de comida, canalizaciones a 0,6 m de las tuberías de gas y nunca en un espacio cerrado común con ellas (RIC N°04, 5.47), a 0,15 m de ductos calientes (RIC N°04, 5.46), y el lavaplatos como volumen 2 (ficha Cocina).',
+      'Lo que queda a la intemperie es local mojado (RIC N°11, 5.1 y 5.6.2): diferencial de 30 mA en todo circuito y de 10 mA, o tensión extra baja, en los que alimentan aparatos móviles o portátiles (5.6.1); canalizaciones estancas, uniones y artefactos IPX4 como mínimo (5.6.3 y 5.6.5).',
     ],
-    ref: 'RIC N°11, 16.3.5 y sección 17; RIC N°04, 5.46, 5.47 y 7.3.5.',
+    ref: 'RIC N°11, 16.3.5 y sección 17 (17.3 y 17.4); RIC N°04, 5.46, 5.47 y 7.3.5.',
   },
   {
     id: 'provisional', grupo: 'especial', icon: '🚧', titulo: 'Faenas provisionales', sub: 'Obras de construcción · RIC N°11 sección 16',
@@ -332,8 +337,8 @@ export const ZONAS = [
     zonas: [
       { nombre: 'Intemperie', color: '#4fa3c7', donde: 'Todo equipo, aparato o artefacto expuesto.', permite: ['IP45 como mínimo (16.3.5).'] },
     ],
-    reglas: ['Proyecto técnicamente concebido (16.3.3) e iluminación de emergencia para evacuar según la obra (16.3.4).', 'Todos los circuitos con diferencial; los de enchufes y equipos portátiles de 32 A o menos, de 30 mA (16.4.3.4 y 16.4.3.5).', 'En esquema TT, tensión límite convencional de 24 V ca o 60 V cc (16.4.3.3).'],
-    ref: 'RIC N°11, 16.2, 16.3 y 16.4.3.',
+    reglas: ['Proyecto técnicamente concebido (16.3.3) e iluminación de emergencia para evacuar según la obra (16.3.4).', 'Todos los circuitos con diferencial; los de enchufes y equipos portátiles de 32 A o menos, de 30 mA (16.4.3.4 y 16.4.3.5); enchufes sobre 32 A, hasta 300 mA (16.4.3.6).', 'En la alimentación de cada sector, seccionamiento y corte omnipolar en carga (16.4.3.7), con el seccionador bloqueable en abierto (16.4.3.8).', 'Tableros móviles con parada de emergencia en la tapa que corte todo el tablero y sus enchufes (16.4.2.4).', 'En esquema TT, tensión límite convencional de 24 V ca o 60 V cc (16.4.3.3).'],
+    ref: 'RIC N°11, 16.2, 16.3, 16.4.2 y 16.4.3.',
   },
   {
     id: 'muelle', grupo: 'especial', icon: '⚓', titulo: 'Muelles y marinas', sub: 'Conexiones sobre la plataforma · RIC N°11 sección 15',
@@ -391,6 +396,48 @@ export const ZONAS = [
 ];
 
 export const zonaPorId = (id) => ZONAS.find((z) => z.id === id) || null;
+
+// ---------- Diferencial en ferias, eventos y carros de comida ----------
+// Qué sensibilidad y qué tipo pide el RIC N°11 para un circuito, y para qué sirve el que elige el usuario.
+export const USOS_DIF_FERIA = [
+  ['ilum', 'Iluminación'], ['enchufe', 'Enchufes'], ['portatil', 'Aparato portátil o móvil'], ['fijo', 'Equipo fijo'], ['juego', 'Juego electromecánico'],
+];
+// Para qué conviene cada sensibilidad. Lo que no es texto del pliego va con «Criterio:».
+export const IDEAL_DIF_FERIA = {
+  30: [
+    'Iluminación, enchufes y equipos fijos, bajo techo o a la intemperie (17.3.1, 17.4.2.5 y 5.6.1).',
+    'Aparatos portátiles bajo techo, sin lluvia ni salpicaduras (17.4.2.5).',
+  ],
+  10: [
+    'Aparatos móviles o portátiles a la intemperie: es lo que exige el RIC N°11, 5.6.1 (o tensión extra baja).',
+    'Criterio: también como protección extra donde se manipulan equipos con las manos o el piso mojados (lavaplatos, hervidores, máquinas de jugo o de lavado), aunque estén bajo techo.',
+    'Criterio: con varios equipos o cables largos, las fugas normales pueden hacerlo disparar sin falla. Conviene un diferencial de 10 mA por equipo o por pocos equipos.',
+  ],
+};
+export function diferencialFeria({ uso = 'enchufe', lugar = 'ext', hasta32 = 'si', cc = 'no', mA = '30' } = {}) {
+  const exige = ['Diferencial de cabecera de 30 mA como máximo en todo circuito (RIC N°11, 17.3.1).'];
+  let max = 30;
+  const finalAdicional = uso === 'ilum' || ((uso === 'enchufe' || uso === 'portatil') && hasta32 === 'si');
+  if (finalAdicional) exige.push('Además, diferencial tipo A o tipo B de 30 mA como máximo, según la componente continua del circuito (17.4.2.5).');
+  if (uso === 'juego') exige.push('El juego lleva un diferencial de cabecera en su propio tablero de control, comando y protección (17.4.2.5).');
+  const ext = lugar === 'ext';
+  if (ext) {
+    exige.push('A la intemperie es local mojado (5.1 y 5.6.2): 30 mA como máximo en todo circuito (5.6.1).');
+    if (uso === 'portatil') { max = 10; exige.push('Los circuitos de aparatos móviles o portátiles van con 10 mA como máximo, o con tensión extra baja (5.6.1).'); }
+  }
+  // Enchufes a la intemperie: si alimentan aparatos portátiles, rige el 10 mA del 5.6.1
+  const condicion = ext && uso === 'enchufe' ? 'Si en esos enchufes se conectan aparatos portátiles (hervidores, máquinas, extensiones), el circuito los alimenta y va con 10 mA como máximo, o con tensión extra baja (5.6.1).' : null;
+  const tipo = cc === 'si' ? 'B' : cc === 'nose' ? 'A o B' : 'A';
+  const tipoTxt = cc === 'si' ? 'Tipo B: el circuito tiene componente continua (17.4.2.5).'
+    : cc === 'nose' ? 'Tipo A si no hay componente continua y tipo B si la hay (17.4.2.5).'
+    : 'Tipo A: sin componente continua (17.4.2.5).';
+  const n = Number(mA) === 10 ? 10 : 30;
+  const cumple = n <= max;
+  const motivo = cumple
+    ? (condicion && n === 30 ? 'Cumple solo si en esos enchufes no se conectan aparatos portátiles.' : `Cumple: el máximo para este circuito es ${max} mA.`)
+    : `No cumple: este circuito pide ${max} mA como máximo, o tensión extra baja (RIC N°11, 5.6.1).`;
+  return { max, exige, condicion, tipo, tipoTxt, elegido: { mA: n, cumple, aviso: !!(condicion && n === 30), motivo, ideal: IDEAL_DIF_FERIA[n] } };
+}
 
 const sinTildes = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 // Búsqueda simple por palabras en título, aplicación, zonas y reglas
