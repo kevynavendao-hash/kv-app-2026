@@ -87,7 +87,7 @@ export function minimosRecinto(tipoInst, r) {
     if (['dormitorio', 'living', 'comedor', 'estar'].includes(r.tipo)) out.enchufes = perim ? Math.ceil(perim / 8) : 0;
     if (r.tipo === 'cocina') out.enchufes = 3;
     if (r.tipo === 'lavadero') out.enchufes = 1;
-    out.ref = 'RIC N°10, 5.2.3';
+    out.ref = 'RIC N°10, 5.2.2';
   } else {
     out.lux = luxRecinto(tipoInst, r.tipo);
     if (r.tipo === 'oficina' || (tipoInst === 'oficina' && ['local', 'sala', 'estar'].includes(r.tipo))) {
@@ -106,7 +106,9 @@ export function minimosRecinto(tipoInst, r) {
     }
   }
   if (r.tipo === 'bano') out.notas.push('Respeta los volúmenes 0 a 3 del baño: sin enchufes ni interruptores en volúmenes 0, 1 y 2, y equipos IPX4 en volúmenes 1 y 2 (RIC N°11, sección 6).');
-  if (r.tipo === 'exterior') out.notas.push('Equipos exteriores IP44 bajo alero e IP54 expuestos a la lluvia, con protección UV si les da el sol (RIC N°10, 5.2.4).');
+  if (r.tipo === 'exterior') out.notas.push(tipoInst === 'vivienda'
+    ? 'Equipos exteriores IP44 bajo alero e IP54 expuestos a la lluvia, con protección UV si les da el sol (RIC N°10, 5.2.4).'
+    : 'Analogía: equipos exteriores IP44 bajo alero e IP54 expuestos a la lluvia, con protección UV si les da el sol (RIC N°10, 5.2.4, que está en la sección de viviendas). Los tableros sí lo exigen en todo recinto (RIC N°02, 6.1.21.3).');
   return out;
 }
 
@@ -157,7 +159,7 @@ export function materiales({ tipo, canalizaciones = [], costero = false }) {
     items: [
       'Tubería metálica galvanizada, o PVC marcada en forma indeleble como apta para radiación solar. El PVC común no puede quedar expuesto al sol (RIC N°04, 7.16.3.2 c).',
       'Conductores aptos para ambientes húmedos: THWN-2, RV-K o RZ1-K, y resistentes a UV si quedan expuestos (tabla 4.2 y 7.7.2).',
-      'Enchufes, interruptores, luminarias y tableros IP44 bajo alero e IP54 expuestos a lluvia (RIC N°10, 5.2.4).',
+      'Tableros IP44 bajo techo e IP54 a la intemperie (RIC N°02, 6.1.21.3). Enchufes, interruptores y luminarias IP44 bajo alero e IP54 expuestos a lluvia (RIC N°10, 5.2.4, sección de viviendas; en otros recintos es analogía).',
       costero ? 'Zona costera o ambiente agresivo: canalización metálica con protección a la corrosión alta, código 4 (notas de las tablas 4.23 y 4.27).' : 'En zona costera o con agentes químicos, la canalización metálica debe tener protección alta contra la corrosión (código 4).',
     ],
   });

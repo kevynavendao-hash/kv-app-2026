@@ -156,3 +156,17 @@ test('textos corregidos contra el pliego', () => {
   assert.match(Z.VOLUMENES_BANO[3].mecanismos, /automático bipolar/);
   assert.match(Z.zonaPorId('fuente').zonas[1].donde, /figura 11\.5\.3/);
 });
+
+test('ferias: lo que exige la sección 17 del RIC N°11 no queda fuera ni recortado', () => {
+  const f = Z.zonaPorId('feria');
+  const todo = [...f.reglas, ...f.zonas.flatMap((x) => x.permite)].join(' ');
+  assert.match(todo, /20 Ω \(17\.4\.2\.3\)/); // tierra de protección exigida, no buena práctica
+  assert.match(todo, /todas las fases y el neutro/); // 17.4.1.7
+  assert.match(todo, /17\.4\.2\.4/); // termomagnéticas: polos activos y tierra de servicio
+  assert.match(todo, /tipo A o tipo B/); // 17.4.2.5: las dos opciones, no solo tipo A
+  // 17.4.5.8: toda unión o derivación en caja IP45, no solo a la intemperie
+  assert.ok(f.reglas.some((r) => /Toda unión o derivación.*IP45.*estén o no a la intemperie.*17\.4\.5\.8/.test(r)));
+  assert.ok(!f.zonas.find((x) => x.nombre === 'Intemperie').permite.some((p) => /^Uniones y derivaciones en cajas IP45/.test(p)));
+  const prov = Z.zonaPorId('provisional').reglas.join(' ');
+  assert.match(prov, /corte omnipolar en carga \(16\.4\.3\.7\)/);
+});

@@ -144,9 +144,9 @@ export const PLANTILLAS = {
     { titulo: 'Circuitos y protecciones', items: [
       ['Circuito exclusivo e individual para cada SAVE o PCS', 'RIC N°15 12.1 y 12.2'],
       ['Conductores de 2,5 mm² o más, protegidos por su protección de sobrecorriente', 'RIC N°15 12.3 y 12.4'],
-      ['Modo 1 y 2: diferencial tipo A de 30 mA o menos', 'RIC N°15 12.5.2 y 12.5.3'],
+      ['Modo 1 y 2: diferencial al menos tipo A (o de tipo superior, como el B) de 30 mA o menos', 'RIC N°15 12.5.2 y 12.5.3'],
       ['Modo 3: diferencial tipo B, o tipo A de 30 mA más detección de fuga CC de 6 mA (en el cargador o aparte)', 'RIC N°15 12.5.4 y 12.5.5'],
-      ['Modo 4: diferencial tipo A de 30 mA (hasta 300 mA sobre 100 kW)', 'RIC N°15 12.5.6'],
+      ['Modo 4: diferencial al menos tipo A (o de tipo superior, como el B) de 30 mA (hasta 300 mA sobre 100 kW)', 'RIC N°15 12.5.6'],
       ['Protección general del tablero de la IRVE con corte omnipolar', 'RIC N°15 13.3.2'],
     ] },
     { titulo: 'Puesta a tierra', items: [
@@ -355,7 +355,7 @@ const stringsMalos = (d) => (d.strings || []).filter((x) => evaluarString(x, d.v
 export const DIF_IRVE = { A: 'Tipo A 30 mA', A6: 'Tipo A 30 mA + detección CC 6 mA', B: 'Tipo B 30 mA' };
 export function difIRVE(modo, tipo) {
   if (modo === '3') return tipo === 'B' || tipo === 'A6' ? { ok: true, txt: 'Cumple 12.5.4' } : { ok: false, txt: 'En modo 3 el tipo A solo sirve si el cargador o un equipo aparte detecta fuga CC de 6 mA (12.5.4)' };
-  return { ok: true, txt: `Modo ${modo}: tipo A de 30 mA como mínimo (${modo === '4' ? '12.5.6' : '12.5.2 y 12.5.3'})` };
+  return { ok: true, txt: `Modo ${modo}: al menos tipo A (o de tipo superior, como el B) de 30 mA (${modo === '4' ? '12.5.6' : '12.5.2 y 12.5.3'})` };
 }
 
 // Puesta a tierra: valor final, límites y si cumple

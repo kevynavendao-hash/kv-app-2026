@@ -45,9 +45,16 @@ export const MANUAL = [
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.60.0)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.60.1)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
-    <h3>Nuevo en la versión 1.60.0: zonas de seguridad</h3>
+    <h3>Versión 1.60.1: correcciones de la revisión completa</h3>
+    ${lista([
+      `<b>Ferias y carros de comida:</b> la ficha de ${ver('zonas', 'Zonas de seguridad')} agrega lo que exige el RIC N°11 en la sección 17: tierra de protección medida de 20 Ω como máximo (17.4.2.3), desconexión de fases y neutro (17.4.1.7), termomagnéticas que cortan polos activos y tierra de servicio (17.4.2.4), diferencial tipo A o tipo B de 30 mA (17.4.2.5), y cajas IP45 para toda unión de cables, no solo a la intemperie (17.4.5.8). Faenas provisionales agrega el corte omnipolar por sector (16.4.3.7).`,
+      '<b>Cargadores de vehículos:</b> en modos 1, 2 y 4 el RIC N°15 pide un diferencial «al menos tipo A» (12.5.2, 12.5.3 y 12.5.6): la app ya no dice solo «tipo A».',
+      '<b>Citas:</b> centros y enchufes de vivienda son el RIC N°10, 5.2.2 (antes decía 5.2.3, que es el de baños). IP44 e IP54 del 5.2.4 se marcan como analogía fuera de viviendas. El ejemplo del local comercial considera 250 W por enchufe (RIC N°10, 5.1.4.6); antes usaba 150 W.',
+      '<b>Pantallas:</b> los accesos de Catástrofe ya no se salen de la pantalla, las tablas caben en teléfonos de 360 px y el PDF de la cotización dice «3 salidas a tableros» en vez de «0 circuitos» en el tablero general.',
+    ])}
+    <h3>Versión 1.60.0: zonas de seguridad</h3>
     ${lista([
       `<b>Zonas de seguridad para cada tipo de instalación:</b> baños y duchas, cocina y gas, colegios, locales húmedos y mojados, piscinas, fuentes, tableros y salas eléctricas, subestaciones, ambientes explosivos, islas de combustible, construcciones agrícolas, recintos asistenciales, ferias y carros de comida, faenas provisionales, muelles, lugares públicos, carga de vehículos eléctricos, alcance de la mano y líneas aéreas. Cada ficha dice dónde está cada zona y qué se permite, con el punto del RIC. Ver ${ver('zonas', 'Zonas de seguridad')}.`,
       '<b>¿En qué zona queda este punto?:</b> con la distancia y la altura, la app dice el volumen del baño, la zona de la piscina o fuente, la zona alrededor de una tapa o venteo de combustible, o si una parte queda al alcance de la mano, y lo marca en un esquema.',
@@ -273,7 +280,7 @@ export const MANUAL = [
     ])}
     <h3>Qué obtienes</h3>
     ${lista([
-      'Mínimos por recinto del RIC N°10 y la demanda (RIC N°03). En vivienda, centros y enchufes mínimos (5.2.3); en locales y oficinas, el nivel de iluminación de cada recinto (5.3 y anexo 10.1) y, en locales comerciales, los enchufes del local completo.',
+      'Mínimos por recinto del RIC N°10 y la demanda (RIC N°03). En vivienda, centros y enchufes mínimos (5.2.2); en locales y oficinas, el nivel de iluminación de cada recinto (5.3 y anexo 10.1) y, en locales comerciales, los enchufes del local completo.',
       'Circuitos propuestos con automático (polos, corriente y curva), diferencial, conductor, ducto y caída de tensión.',
       'Tablero de ejemplo con reserva del 25 %, alimentador, diagrama unilineal y lista de materiales.',
       '<b>Diferenciales según el RIC N°02, 6.2.6:</b> cada uno con su In igual o mayor que la general, o que la suma de los automáticos que protege, con ✅ o ❌. En el unilineal los circuitos de un mismo diferencial cuelgan de su peine, y el tablero lleva luces piloto con protección de 10 A (salvo una vivienda de hasta 3 circuitos).',
@@ -378,7 +385,7 @@ export const MANUAL = [
       '<b>Diagrama unilineal:</b> en el resumen se dibuja el unilineal de todos los tableros, con sus diferenciales y peines, las luces piloto, y el banco como salida del tablero general cuando lo lleva. Se guarda con <b>🖼️ Guardar como imagen</b> y también va en el PDF.',
       '<b>Diferenciales (RIC N°02, 6.2.6):</b> en cada circuito eliges Diferencial (Automático pone 30 mA a los monofásicos y nada a los trifásicos; también 30 mA, 300 mA o Sin diferencial) y Grupo dif. (mismo número = mismo diferencial). La In la propone la app: el diferencial más chico que es igual o mayor que la general del tablero o que la suma de sus automáticos. Si escribes una In menor, queda ❌ y en rojo en el unilineal.',
       '<b>Revisión del RIC N°02</b> bajo cada tablero (lo que cumple, no cumple y debe llevar) y del tablero general (6.5.1 y 6.5.2). En Datos generales marca el edificio del punto 6.6.4 (aeropuerto, hotel grande, espectáculos, centro comercial, gran altura o ambiente explosivo) para agregar el diferencial general de 300 mA en cada tablero de distribución.',
-      '<b>Selectividad:</b> sobre 20 kW o con media tensión revisa la protección de cada tablero contra la del tablero que lo alimenta (RIC N°18, 6.2.3.2.8.1).',
+      '<b>Selectividad:</b> sobre 20 kW o con media tensión revisa la protección de cada tablero contra la del tablero que lo alimenta (RIC N°18, 6.2.3.2.8 n.º 1).',
       '<b>Esfuerzos en barras</b> para tableros de más de 500 A (RIC N°02, 6.2.8).',
       '<b>Puesta a tierra:</b> resistividad por Schlumberger o Wenner con el gráfico del sondeo (mediciones, modelo, capas y la curva patrón que corresponde), malla, resistencia medida por caída de potencial con su curva y la meseta al 61,8 % (RIC N°06, anexo 6.3), y paso y contacto si hay subestación propia.',
       '<b>Distancias de seguridad</b> según el tipo de instalación (tableros, canalizaciones, baños, recinto de empalmes, zonas peligrosas y subestación).',

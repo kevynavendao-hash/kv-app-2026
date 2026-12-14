@@ -315,16 +315,21 @@ export const ZONAS = [
     zonas: [
       { nombre: 'Juegos y atracciones', color: '#e07a5f', donde: '4 m en cualquier dirección de los cables aéreos de 600 V o menos (salvo los que los alimentan) (17.3.4).', permite: ['Alimentación subterránea a 20 cm de profundidad como mínimo (17.3.4).'] },
       { nombre: 'Cables por el suelo', color: '#f6c445', donde: 'Pasillos, zonas de público y de vehículos.', permite: ['Prohibido tender cables directo sobre el suelo: van en pasacables o canalización apropiada (17.4.5.9).', 'Cables enterrados protegidos y señalizados a intervalos (17.4.5.7).'] },
-      { nombre: 'Intemperie', color: '#4fa3c7', donde: 'Equipos, enchufes y uniones expuestos a lluvia.', permite: ['Uniones y derivaciones en cajas IP45 como mínimo (17.4.5.8).', 'Analogía: en faenas provisionales todo equipo a la intemperie es IP45 como mínimo (16.3.5); en ferias el RIC solo lo pide a las cajas de uniones.'] },
+      { nombre: 'Intemperie', color: '#4fa3c7', donde: 'Equipos, enchufes y cables expuestos a lluvia o sol.', permite: ['Tableros a prueba de lluvia (17.4.1.5). Cordones flexibles para uso extrapesado y, en exteriores, aprobados para lugares mojados y resistentes a la luz solar (17.3.6).', 'Analogía: en faenas provisionales todo equipo a la intemperie es IP45 como mínimo (16.3.5); en ferias el RIC pide IP45 a las cajas de uniones (17.4.5.8), estén o no a la intemperie.'] },
     ],
     reglas: [
-      'Todo circuito con diferencial de cabecera de 30 mA como máximo (17.3.1).',
+      'Todo circuito con diferencial de cabecera de 30 mA como máximo (17.3.1). Iluminación, enchufes de hasta 32 A y equipos portátiles de 32 A o menos llevan además diferencial tipo A o tipo B de 30 mA como máximo, según la componente continua del circuito (17.4.2.5).',
+      'Puesta a tierra de protección de resistencia medida no superior a 20 Ω (17.4.2.3), según los RIC N°05 y N°06 (17.3.15). Con suministro TN, solo TN-S (17.4.2.6.1).',
+      'Los dispositivos de desconexión cortan todas las fases y el neutro, y cada stand, cabina o juego tiene su propia desconexión, protección de sobrecorriente y diferencial (17.4.1.7). Las termomagnéticas cortan a la vez sus polos activos y la tierra de servicio (17.4.2.4).',
+      'Tableros en cajas metálicas a prueba de lluvia, accesibles solo a personal calificado y con parada de emergencia en la tapa (17.4.1.3 a 17.4.1.5). Conexiones con enchufes tipo toma industrial (17.3.16).',
       'Prohibidos los conductores desnudos y los monopolares bajo 10 mm²; se permiten cordones (17.3.2). Cables temporales multipolares, salvo circuitos sobre 125 A (17.4.5.6).',
+      'Toda unión o derivación en cables o cordones, solo dentro de cajas IP45 o más, estén o no a la intemperie (17.4.5.8).',
       'Cables aéreos a la altura del RIC N°04, 7.3.5 (4 m sobre el suelo, más en paso de camiones) (17.3.3).',
       'Luminarias y guirnaldas sujetas a la estructura, no colgando del cable (17.4.6.1).',
-      'Analogía: en carros de comida, canalizaciones a 0,6 m de las tuberías de gas y nunca en un espacio cerrado común con ellas (RIC N°04, 5.47), a 0,15 m de ductos calientes (RIC N°04, 5.46), el lavaplatos como volumen 2 (ficha Cocina), y lo que queda a la intemperie como local mojado con 30 mA e IPX4 (RIC N°11, 5.6).',
+      'Analogía: en carros de comida, canalizaciones a 0,6 m de las tuberías de gas y nunca en un espacio cerrado común con ellas (RIC N°04, 5.47), a 0,15 m de ductos calientes (RIC N°04, 5.46), y el lavaplatos como volumen 2 (ficha Cocina).',
+      'Lo que queda a la intemperie es local mojado (RIC N°11, 5.1 y 5.6.2): diferencial de 30 mA en todo circuito y de 10 mA, o tensión extra baja, en los que alimentan aparatos móviles o portátiles (5.6.1); canalizaciones estancas, uniones y artefactos IPX4 como mínimo (5.6.3 y 5.6.5).',
     ],
-    ref: 'RIC N°11, 16.3.5 y sección 17; RIC N°04, 5.46, 5.47 y 7.3.5.',
+    ref: 'RIC N°11, 16.3.5 y sección 17 (17.3 y 17.4); RIC N°04, 5.46, 5.47 y 7.3.5.',
   },
   {
     id: 'provisional', grupo: 'especial', icon: '🚧', titulo: 'Faenas provisionales', sub: 'Obras de construcción · RIC N°11 sección 16',
@@ -332,8 +337,8 @@ export const ZONAS = [
     zonas: [
       { nombre: 'Intemperie', color: '#4fa3c7', donde: 'Todo equipo, aparato o artefacto expuesto.', permite: ['IP45 como mínimo (16.3.5).'] },
     ],
-    reglas: ['Proyecto técnicamente concebido (16.3.3) e iluminación de emergencia para evacuar según la obra (16.3.4).', 'Todos los circuitos con diferencial; los de enchufes y equipos portátiles de 32 A o menos, de 30 mA (16.4.3.4 y 16.4.3.5).', 'En esquema TT, tensión límite convencional de 24 V ca o 60 V cc (16.4.3.3).'],
-    ref: 'RIC N°11, 16.2, 16.3 y 16.4.3.',
+    reglas: ['Proyecto técnicamente concebido (16.3.3) e iluminación de emergencia para evacuar según la obra (16.3.4).', 'Todos los circuitos con diferencial; los de enchufes y equipos portátiles de 32 A o menos, de 30 mA (16.4.3.4 y 16.4.3.5); enchufes sobre 32 A, hasta 300 mA (16.4.3.6).', 'En la alimentación de cada sector, seccionamiento y corte omnipolar en carga (16.4.3.7), con el seccionador bloqueable en abierto (16.4.3.8).', 'Tableros móviles con parada de emergencia en la tapa que corte todo el tablero y sus enchufes (16.4.2.4).', 'En esquema TT, tensión límite convencional de 24 V ca o 60 V cc (16.4.3.3).'],
+    ref: 'RIC N°11, 16.2, 16.3, 16.4.2 y 16.4.3.',
   },
   {
     id: 'muelle', grupo: 'especial', icon: '⚓', titulo: 'Muelles y marinas', sub: 'Conexiones sobre la plataforma · RIC N°11 sección 15',
