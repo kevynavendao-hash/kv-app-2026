@@ -171,6 +171,19 @@ test('ferias: lo que exige la sección 17 del RIC N°11 no queda fuera ni recort
   assert.match(prov, /corte omnipolar en carga \(16\.4\.3\.7\)/);
 });
 
+test('ferias: tubería según el código del RIC N°04 (anexos 4.11 y 4.12), no por nombre', () => {
+  const r = Z.zonaPorId('feria').reglas;
+  const tuberia = r.find((x) => x.startsWith('Tuberías a la vista'));
+  assert.ok(tuberia);
+  assert.match(tuberia, /432211542010/); // metálica rígida sobrepuesta (anexo 4.12)
+  assert.match(tuberia, /432211544010 \(RIC N°04, anexo 4\.12\)/); // exterior húmedo con químicos o costa
+  assert.match(tuberia, /electrozincada.*galvanizado en caliente.*\(anexo 4\.11\)/);
+  assert.ok(r.some((x) => /mismo tubo \(RIC N°04, 7\.16\.2\.1\)/.test(x)));
+  // La elección EMT / galvanizada es criterio de la app, no texto del pliego
+  assert.ok(r.some((x) => x.startsWith('Criterio:') && /EMT/.test(x) && /galvanizada/.test(x)));
+  assert.ok(!r.some((x) => !x.startsWith('Criterio:') && /\bEMT\b/.test(x) && !/no pide «EMT»/.test(x)));
+});
+
 test('ferias: portátiles a la intemperie con 10 mA o tensión extra baja (RIC N°11, 5.6.1 y 5.6.2)', () => {
   const f = Z.zonaPorId('feria');
   const intemperie = f.zonas.find((x) => x.nombre === 'Intemperie').permite.join(' ');

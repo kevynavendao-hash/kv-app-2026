@@ -328,8 +328,11 @@ export const ZONAS = [
       'Luminarias y guirnaldas sujetas a la estructura, no colgando del cable (17.4.6.1).',
       'Analogía: en carros de comida, canalizaciones a 0,6 m de las tuberías de gas y nunca en un espacio cerrado común con ellas (RIC N°04, 5.47), a 0,15 m de ductos calientes (RIC N°04, 5.46), y el lavaplatos como volumen 2 (ficha Cocina).',
       'Lo que queda a la intemperie es local mojado (RIC N°11, 5.1 y 5.6.2): diferencial de 30 mA en todo circuito y de 10 mA, o tensión extra baja, en los que alimentan aparatos móviles o portátiles (5.6.1); canalizaciones estancas, uniones y artefactos IPX4 como mínimo (5.6.3 y 5.6.5).',
+      'Tuberías a la vista: el RIC no pide «EMT» ni «galvanizada» por nombre, sino un código mínimo impreso en la tubería (RIC N°04, 7.16.1.9 y 7.16.4.1). Metálica rígida sobrepuesta: 432211542010; en el exterior en ambientes húmedos o mojados con agentes químicos activos, o en zonas costeras, 432211544010 (RIC N°04, anexo 4.12). El 9.º dígito es la corrosión: 2 es protección media (el pliego da como ejemplo la placa electrozincada) y 4 es alta (galvanizado en caliente o acero inoxidable) (anexo 4.11).',
+      'Tubería metálica: todos los conductores del circuito, neutro incluido, en el mismo tubo (RIC N°04, 7.16.2.1); conectada a tierra con continuidad asegurada y sin usarla como conductor de protección ni de neutro (7.16.2.4 y 7.16.2.5); con salida para el agua de condensación (7.16.2.3) y soportes a 1,5 m como máximo (7.16.4.4).',
+      'Criterio: en carros de comida, tubería galvanizada en caliente afuera del carro y bajo el chasis; adentro sirve EMT si su código impreso cumple y se arma con uniones de compresión estancas, porque las de tornillo no llegan a la protección contra salpicaduras que pide el 8.º dígito (4). En la costa, galvanizada también adentro. Por dentro del tubo va cable multiconductor (17.3.2). El RIC no trata la vibración en tuberías: la conexión final a cada equipo, con tubería metálica flexible estanca conectada a tierra (RIC N°04, 7.16.2.4 y 7.16.2.6).',
     ],
-    ref: 'RIC N°11, 16.3.5 y sección 17 (17.3 y 17.4); RIC N°04, 5.46, 5.47 y 7.3.5.',
+    ref: 'RIC N°11, 16.3.5 y sección 17 (17.3 y 17.4); RIC N°04, 5.46, 5.47, 7.3.5, 7.16 y anexos 4.11 y 4.12.',
   },
   {
     id: 'provisional', grupo: 'especial', icon: '🚧', titulo: 'Faenas provisionales', sub: 'Obras de construcción · RIC N°11 sección 16',
