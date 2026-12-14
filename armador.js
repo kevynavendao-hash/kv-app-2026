@@ -15,6 +15,7 @@
 //  - 6.3.2: alimentación por arriba (contactos fijos). 6.1.22: mandos entre 0,45 m y 2,0 m del piso.
 // Reparte los circuitos monofásicos entre las fases. Se ajusta a mano (módulos, rieles, orden, fase). Funciones puras.
 import { servicioDe, barraPara } from './ric02.js';
+import { TIPOS_INSTALACION } from './instalacion.js';
 import { SECCIONES, AMPACIDAD } from './data.js';
 
 export const MOD_MM = 18; // ancho de un módulo DIN (DIN 43880)
@@ -71,7 +72,7 @@ export function tablerosDesdeMemoria(m, r, prot = []) {
       const pc = p.circuitos?.[j] || {};
       const df = pc.dif;
       return { key: `${t.id}~${j}`, nombre: c.nombre || `Circuito ${j + 1}`, tri: !!c.tri, In: pc.In ?? inSugerido(c.I), curva: pc.curva || 'C', cant: c.cant || 1,
-        kW: ((c.P || 0) * (c.cant || 1)) / 1000, dif: df ? { key: `${t.id}-${df.n}`, nombre: df.nombre ?? String(df.n), In: df.In, sens: df.sens, polos: df.polos } : null };
+        kW: ((c.P || 0) * (c.cant || 1)) / 1000, dif: df ? { key: `${t.id}-${df.n}`, nombre: df.nombre ?? String(df.n), In: df.In, sens: df.sens, polos: df.polos, tipoDif: df.tipoDif || null } : null };
     });
     for (const h of hijos) {
       const ph = P.get(h.id) || {};
@@ -83,6 +84,8 @@ export function tablerosDesdeMemoria(m, r, prot = []) {
       modeloG: p.modelo?.nombre || '', familiaG: p.modelo?.sel || '', modeloC: p.modeloCirc?.nombre || '', familiaC: p.modeloCirc?.sel || '',
       pilotos: !(m?.tipo === 'vivienda' && nC <= 3 && !hijos.length), instrumentos: (t.alim?.Id || 0) >= 100,
       difGeneral: m?.datos?.ric02especial && t.circ.length ? 300 : null, S: t.alim?.S ?? null, icuMin: p.pdcMin ?? null, salidas,
+      // Memoria que viene de una feria, evento o carro de comida: las termomagnéticas cortan fase y neutro (RIC N°11, 17.4.2.4)
+      ...(TIPOS_INSTALACION[m?.tipoInstalacion]?.provisorio === 'feria' ? { cortaNeutro: true } : {}),
     };
   });
 }
@@ -115,14 +118,16 @@ export function tablerosDesdeInstalacion(r, p = {}) {
   const salidas = r.circuitos.map((c, j) => ({
     key: c.id || `C${j + 1}`, nombre: c.nombre || (c.tipo === 'Equipo dedicado' && c.partes?.[0]?.nombre) || c.tipo || `Circuito ${j + 1}`,
     tri: !!c.trifasico && tri, In: c.In ?? null, curva: c.curva || 'C', cant: 1, kW: (c.W || 0) / 1000, fase: tri ? c.fase || null : null,
-    dif: c.dif ? { key: `inst-${c.dif.n}`, nombre: String(c.dif.n), In: c.dif.In, sens: c.dif.sens || 30, polos: c.dif.polos } : null,
+    dif: c.dif ? { key: `inst-${c.dif.n}`, nombre: String(c.dif.n), In: c.dif.In, sens: c.dif.sens || 30, polos: c.dif.polos, tipoDif: c.dif.tipoDif || null } : null,
   }));
+  // Ferias, eventos y carros de comida: las termomagnéticas cortan fases y neutro (RIC N°11, 17.4.2.4)
+  const cortaNeutro = TIPOS_INSTALACION[p.tipo]?.provisorio === 'feria';
   if (r.banco?.prot) salidas.push({ key: 'banco', nombre: `Banco de condensadores ${r.banco.kvar} kvar`, tri: true, In: r.banco.prot, curva: 'D', cant: 1, kW: 0, dif: null });
   const In = r.InGeneral ?? null;
   return [{
     id: 'inst', nombre: 'T.D.A.', tri, In, tipoGeneral: In > 125 ? 'mccb' : 'mcb', curva: 'C', modeloG: '', familiaG: '', modeloC: '', familiaC: '',
     pilotos: !(p.tipo === 'vivienda' && r.circuitos.length <= 3), instrumentos: (In || 0) >= 100, difGeneral: null,
-    S: r.alimentador?.Smm ?? null, icuMin: null, salidas,
+    S: r.alimentador?.Smm ?? null, icuMin: null, salidas, cortaNeutro,
   }];
 }
 
@@ -132,7 +137,7 @@ export function tablerosDesdeInstalacion(r, p = {}) {
 // diferencial y cada salida a subtablero. rep: bloques que llevan repartidor (barra de distribución modular).
 function bloquesDe(t, aj = {}, rep = new Set(), disp = 'grupos') {
   const fasesTab = t.tri ? ['L1', 'L2', 'L3'] : ['L'];
-  const polosMono = aj.polosMono === 2 ? 2 : 1;
+  const polosMono = aj.polosMono === 2 || t.cortaNeutro ? 2 : 1;
   const wC = anchoPolo(t.familiaC);
   const bloques = [];
   const condGeneral = [...fasesTab, 'N'];
@@ -167,7 +172,7 @@ function bloquesDe(t, aj = {}, rep = new Set(), disp = 'grupos') {
       const tri = !!sa.tri && t.tri;
       const n = sa.sub ? null : ++nCirc;
       const subMccb = sa.sub && sa.tipo === 'mccb';
-      const cond = sa.sub ? (tri ? ['L1', 'L2', 'L3', 'N'] : ['F', 'N']) : tri ? ['L1', 'L2', 'L3'] : polosM === 2 ? ['F', 'N'] : ['F'];
+      const cond = sa.sub ? (tri ? ['L1', 'L2', 'L3', 'N'] : ['F', 'N']) : tri ? (t.cortaNeutro ? ['L1', 'L2', 'L3', 'N'] : ['L1', 'L2', 'L3']) : polosM === 2 ? ['F', 'N'] : ['F'];
       mcbs.push({ tipo: subMccb ? 'mccb' : 'mcb', polos: cond.length, cond, mod: subMccb ? (tri ? 6 : 4) : cond.length * (sa.sub ? anchoPolo(sa.familia) : wC),
         et1: sa.In ? (subMccb ? `${sa.In} A` : `${sa.curva || 'C'}${sa.In}`) : '–', et2: sa.sub ? `→ ${sa.nombre}` : (cant > 1 ? `${sa.nombre} ${i + 1}` : sa.nombre),
         rol: sa.sub ? 'sub' : 'circuito', n, nombre: sa.nombre + (cant > 1 ? ` (${i + 1}/${cant})` : ''), In: sa.In, curva: sa.curva, tri, kW: (sa.kW || 0) / cant, key: sa.key, servicio });
@@ -177,7 +182,7 @@ function bloquesDe(t, aj = {}, rep = new Set(), disp = 'grupos') {
       if (!b) {
         const tri = mcbs.some((x) => x.tri) || sa.dif.polos === 4;
         const cond = tri ? ['L1', 'L2', 'L3', 'N'] : ['F', 'N'];
-        b = { id: `d:${sa.dif.key}`, tipo: 'dif', nombre: `Diferencial ${sa.dif.nombre}`, servicios: {}, faseDato: sa.fase || null, devs: [{ tipo: 'dif', polos: cond.length, cond, mod: cond.length, et1: sa.dif.In ? `${sa.dif.In} A` : '–', et2: `${sa.dif.sens} mA`, rol: 'dif', In: sa.dif.In, sens: sa.dif.sens, nombre: sa.dif.nombre, grupoDif: `d:${sa.dif.key}` }] };
+        b = { id: `d:${sa.dif.key}`, tipo: 'dif', nombre: `Diferencial ${sa.dif.nombre}`, servicios: {}, faseDato: sa.fase || null, devs: [{ tipo: 'dif', polos: cond.length, cond, mod: cond.length, et1: sa.dif.In ? `${sa.dif.In} A` : '–', et2: `${sa.dif.sens} mA`, rol: 'dif', In: sa.dif.In, sens: sa.dif.sens, tipoDif: sa.dif.tipoDif || null, nombre: sa.dif.nombre, grupoDif: `d:${sa.dif.key}` }] };
         // Termomagnética propia antes del diferencial (RIC N°02, 6.2.6): va primero y llega al diferencial por cable (6.2.4.1)
         if (Number(sa.dif.tm) > 0) b.devs.unshift({ tipo: 'mcb', polos: cond.length, cond: [...cond], mod: cond.length * wC, et1: `${t.curva || 'C'}${sa.dif.tm}`, et2: 'Antes dif.', rol: 'difTM', In: Number(sa.dif.tm), curva: t.curva || 'C', grupoDif: `d:${sa.dif.key}` });
         porDif.set(sa.dif.key, b); bloques.push(b);
@@ -503,13 +508,14 @@ function resultado(t, aj, x) {
     porFila, filas: nFilas, usado, capacidad, libre, reservaOk, reservas, reservaPct: usado > 0 ? (libre / usado) * 100 : 100,
     auto: !(aj.porFila || aj.filas || aj.orden?.length || Object.keys(aj.nueva || {}).length || Object.keys(aj.fase || {}).length || aj.polosMono === 2 || aj.secciones || Object.keys(aj.inSeccion || {}).length || aj.disposicion),
     dims: { ancho, alto }, S: t.S ?? null, icu, secciones, seccionesAplica: aplica, conSeccion, gruposRiel: grupos,
-    rieles: filas.map((f) => f.map(({ bloque, tipo, polos, cond, mod, et1, et2, rol, n, x: px, fase, In, curva, sens, servicio, fuente, grupoDif }) => ({ bloque, tipo, polos, cond, mod, et1, et2, rol, n, x: px, fase, In: In ?? null, curva: curva ?? null, sens: sens ?? null, servicio: servicio ?? null, fuente: fuente ?? null, grupoDif: grupoDif ?? null }))),
+    rieles: filas.map((f) => f.map(({ bloque, tipo, polos, cond, mod, et1, et2, rol, n, x: px, fase, In, curva, sens, tipoDif, servicio, fuente, grupoDif }) => ({ bloque, tipo, polos, cond, mod, et1, et2, rol, n, x: px, fase, In: In ?? null, curva: curva ?? null, sens: sens ?? null, ...(tipoDif ? { tipoDif } : {}), servicio: servicio ?? null, fuente: fuente ?? null, grupoDif: grupoDif ?? null }))),
     bloques: bloques.map((b) => ({ id: b.id, tipo: b.tipo, nombre: b.nombre, mod: b.mod, fase: b.fase || null, faseManual: !!b.faseManual, servicio: b.servicio || null, fuente: b.fuente, grupo: b.grupo,
       nueva: !!aj.nueva?.[b.id], fila: devs.find((d) => d.bloque === b.id)?.fila ?? 0 })),
     circuitos: circuitos.map((c) => ({ n: c.n, nombre: c.nombre, In: c.In, curva: c.curva, polos: c.polos, fases: c.cond.filter((k) => k !== 'N'), kW: c.kW, servicio: c.servicio,
       dif: (() => { const b = bloques.find((y) => y.id === c.bloque); const df = b?.tipo === 'dif' ? difDe(b) : null; return df ? { nombre: df.nombre, In: df.In, sens: df.sens } : null; })() })),
     fasesKW, deseq, regletas, bandejas, barraN, nPE, peinesDif, peinesFuente, repartidores: rep.size, disposicion: x.disposicion, cables, avisos,
     modelos: { general: t.modeloG, circuitos: t.modeloC },
+    ...(t.cortaNeutro ? { cortaNeutro: true } : {}),
   };
 }
 
@@ -528,13 +534,13 @@ export function materiales(a) {
     else if (d.rol === 'repartidor') sum(`Repartidor modular ${d.polos}P (barra de distribución) de ${d.In || '…'} A o más, con tapa`);
     else if (d.rol === 'difTM') sum(aut(d, '', ` (antes del diferencial)${mc}`));
     else if (d.rol === 'difGeneral') sum(`Protector diferencial general ${d.polos}P ${d.In ? `${d.In} A ` : ''}${d.sens} mA`);
-    else if (d.rol === 'dif') sum(`Protector diferencial ${d.polos}P ${d.In ? `${d.In} A ` : ''}${d.sens} mA`);
+    else if (d.rol === 'dif') sum(`Protector diferencial ${d.polos}P ${d.In ? `${d.In} A ` : ''}${d.sens} mA${d.tipoDif ? ` tipo ${d.tipoDif}` : ''}`);
     else if (d.rol === 'pilotoProt') sum(aut(d, '', ` (luces piloto)${mc}`));
     else if (d.rol === 'piloto') sum('Luz piloto modular 230 V');
     else if (d.rol === 'medidor') { sum('Multimedidor modular de tensión y corriente por fase'); if ((a.rieles.flat().find((x) => x.rol === 'general')?.In || 0) > 63) sum('Transformador de corriente para el multimedidor', a.tri ? 3 : 1); }
     else if (d.rol === 'circuito' || d.rol === 'sub') sum(aut(d, '', d.tipo === 'mccb' ? '' : mc));
   }
-  sum(`Gabinete modular ${a.filas} × ${a.porFila} módulos (aprox. ${a.dims.ancho} × ${a.dims.alto} mm), con puerta, cubierta cubreequipos y placa`);
+  sum(`Gabinete modular ${a.filas} × ${a.porFila} módulos (aprox. ${a.dims.ancho} × ${a.dims.alto} mm), con puerta, cubierta cubreequipos y placa${a.cortaNeutro ? ', metálico a prueba de lluvia y que se abra con llave o herramienta (RIC N°11, 17.4.1.5 y 17.4.5.4)' : ''}`);
   sum('Riel DIN 35 mm', a.filas);
   const peines = a.peinesDif + a.peinesFuente;
   if (peines) sum('Peine de conexión con sus tapas y accesorios (RIC N°02, 6.2.4)', peines);

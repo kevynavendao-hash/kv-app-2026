@@ -49,6 +49,7 @@ export function agruparDiferenciales(circs = [], { InArriba = null, max = 3 } = 
   const porNombre = new Map();
   let actual = null;
   const nuevo = (c, manual) => { const g = { circuitos: [], sens: c.sens, manual, nombre: manual ? String(c.grupo) : '' }; grupos.push(g); return g; };
+  // Tipo del diferencial (A, B…): el primero que venga escrito en sus circuitos (RIC N°11, 17.4.2.5)
   for (const c of circs) {
     if (!(c.sens > 0)) { actual = null; continue; }
     const n = c.n || 1;
@@ -75,7 +76,7 @@ export function agruparDiferenciales(circs = [], { InArriba = null, max = 3 } = 
     const v = verificarDiferencial({ In, InArriba: arriba, InAbajo });
     const nCirc = InAbajo.length;
     return {
-      n: i + 1, nombre: g.nombre || String(i + 1), manual: g.manual, sens: g.sens, In, escrito: escrito > 0, tm: tm > 0 ? tm : null,
+      n: i + 1, nombre: g.nombre || String(i + 1), manual: g.manual, sens: g.sens, tipoDif: g.circuitos.find((c) => c.tipoDif)?.tipoDif || null, In, escrito: escrito > 0, tm: tm > 0 ? tm : null,
       polos: g.circuitos.some((c) => c.tri) ? 4 : 2, keys: g.circuitos.map((c) => c.key), nCirc,
       masDe3: nCirc > max, ...v, ok: In == null ? false : v.ok,
     };

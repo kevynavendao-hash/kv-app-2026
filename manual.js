@@ -45,8 +45,15 @@ export const MANUAL = [
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.61.1)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.62.0)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
+    <h3>Versión 1.62.0: suministros provisorios</h3>
+    ${lista([
+      `<b>Food truck, ferias, eventos y faenas:</b> en ${ver('instalacion', 'Nueva instalación')} el tipo de consumidor trae cuatro instalaciones provisorias: carro de comida, stand o puesto de feria o fonda, evento masivo o circo, y faena de construcción. Las tres primeras se arman con el RIC N°11 sección 17 y la faena con la sección 16. Hay un ejemplo de food truck.`,
+      '<b>Protecciones:</b> en ferias, eventos y carros los automáticos salen de 2 polos (fase y neutro), porque todas las termomagnéticas cortan los polos activos y el neutro (RIC N°11, 17.4.2.4). Diferenciales de 30 mA tipo A o B según la componente continua (17.4.2.5) y, a la intemperie, de 10 mA en los circuitos de enchufes y de equipos portátiles, uno por circuito (5.6.1).',
+      '<b>Lo que pide el RIC:</b> un recuadro con el tablero metálico a prueba de lluvia y su parada de emergencia, la tierra de protección de 20 Ω o menos (17.4.2.3), cable multiconductor (17.3.2), cajas IP45 (17.4.5.8), tubería según el código del anexo 4.12, distancias al gas (RIC N°04, 5.47) y cómo declarar el TE1 provisorio. Lo que viene de otra sección va como analogía y la lectura de la app como criterio.',
+      `<b>Cotizaciones:</b> nuevo tipo de trabajo «Suministro provisorio» y dos plantillas de materiales, una para food truck, stand o feria y otra para faena de construcción. Ver ${ver('cotizaciones', 'Cotizaciones')}.`,
+    ])}
     <h3>Versión 1.61.1: tuberías en ferias y carros de comida</h3>
     ${lista([
       `<b>¿EMT o galvanizada?</b> La ficha de ferias y carros de comida en ${ver('zonas', 'Zonas de seguridad')} explica que el RIC no pide ninguna por nombre, sino un código mínimo impreso en la tubería. Para tubería metálica rígida a la vista es 432211542010, y en el exterior en ambientes húmedos o mojados con agentes químicos activos, o en zonas costeras, 432211544010 (RIC N°04, anexo 4.12). El 9.º dígito es la corrosión: 2 es protección media (placa electrozincada) y 4 es alta (galvanizado en caliente o acero inoxidable) (anexo 4.11).`,

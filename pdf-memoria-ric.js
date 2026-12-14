@@ -138,7 +138,7 @@ export function tablerosRIC02(c, m, r, ik) {
     c.h2(p.nombre);
     if (p.difs?.length) {
       c.tabla(['Diferencial', 'Circuitos', 'Suma In A', 'General A', 'In dif. A', '6.2.6'],
-        p.difs.map((g) => [`${g.nombre} · ${g.polos}P ${g.sens} mA`, g.keys.map((j) => `${p.circuitos[j]?.cant > 1 ? `${p.circuitos[j].cant} x ` : ''}${p.circuitos[j]?.nombre || ''}`).join(', '), c.fmt(g.suma, 0), g.InArriba ?? '-', g.In ?? '-', g.ok ? 'Cumple' : 'No cumple']),
+        p.difs.map((g) => [`${g.nombre} · ${g.polos}P ${g.sens} mA${g.tipoDif ? ` tipo ${g.tipoDif}` : ''}`, g.keys.map((j) => `${p.circuitos[j]?.cant > 1 ? `${p.circuitos[j].cant} x ` : ''}${p.circuitos[j]?.nombre || ''}`).join(', '), c.fmt(g.suma, 0), g.InArriba ?? '-', g.In ?? '-', g.ok ? 'Cumple' : 'No cumple']),
         [0.18, 0.4, 0.1, 0.1, 0.1, 0.12], { izq: [1] });
     }
     const orden = { no: 0, ok: 1, exige: 2, info: 3 };

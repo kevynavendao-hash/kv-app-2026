@@ -1,5 +1,5 @@
 // Interfaz del asistente "Nueva instalación"
-import { TIPOS_INSTALACION, RECINTOS, CANALIZACIONES, minimosRecinto, estimarCentros, SUPUESTOS_LUX, calcularInstalacion, manualDesdeAutomaticos, moverCarga, textoParte } from './instalacion.js';
+import { TIPOS_INSTALACION, provisorioDe, RECINTOS, CANALIZACIONES, minimosRecinto, estimarCentros, SUPUESTOS_LUX, calcularInstalacion, manualDesdeAutomaticos, moverCarga, textoParte } from './instalacion.js';
 import { diagramaUnilineal } from './unilineal.js';
 import { htmlVerificacion } from './ric02.js';
 import { montarPlano } from './plano-ui.js';
@@ -9,6 +9,7 @@ import { exportarSvgPng } from './exportar-svg.js';
 import { pestanasInstalacion } from './fv-ui.js';
 import { qhRecintos, qhLux } from './que-hacer.js';
 import { cotizarInstalacion, crearCotizacionCon } from './cotizaciones.js';
+import { tipoTrabajoDe } from './cotizacion.js';
 import { tablerosDesdeInstalacion } from './armador.js';
 import { htmlArmador, clickArmador, cambioArmador, itemsCotizacion, unilinealInstalacion } from './armador-ui.js';
 import { botonEjemplo, marcarEjemplo } from './ejemplos-ui.js';
@@ -52,6 +53,15 @@ export const EJEMPLOS_INSTALACION = {
       largoAlimentador: '25', largoCircuito: '20', temp: '30',
       recintos: [{ tipo: 'local', area: '65', centros: '12', wCentro: '36' }, { tipo: 'bodega', area: '12', centros: '2', wCentro: '36', enchufes: '1' }, { tipo: 'bano', area: '3', centros: '1', wCentro: '24' }],
       equipos: [{ nombre: 'Vitrina refrigerada', W: '1800', motor: true }, { nombre: 'Caja registradora y PC', W: '400' }],
+    },
+  },
+  carro: {
+    txt: 'Carro de comida (food truck) a la intemperie, con freidora y plancha enchufadas y un refrigerador, alimentado desde el tablero de la feria a 25 m.',
+    datos: {
+      tipo: 'carro', sistema: 'mono', canalizaciones: ['vista', 'intemperie'], canalAlimentador: 'intemperie', costero: false, intemperie: true, cc: 'no',
+      largoAlimentador: '25', largoCircuito: '6', temp: '30',
+      recintos: [{ tipo: 'cocina', nombre: 'Cocina del carro', area: '8', centros: '3', wCentro: '18', enchufes: '3' }, { tipo: 'exterior', nombre: 'Mesón de atención', area: '4', centros: '2', wCentro: '20' }],
+      equipos: [{ nombre: 'Freidora', W: '2500', portatil: true }, { nombre: 'Plancha', W: '2000', portatil: true }, { nombre: 'Refrigerador', W: '300', motor: true }],
     },
   },
   reunion: {
@@ -100,7 +110,8 @@ export function paramsDesdeEstado(s) {
     tipo: s.tipo, sistema: s.sistema, canalizaciones: s.canalizaciones?.length ? s.canalizaciones : ['embutido'], canalAlimentador: s.canalAlimentador,
     costero: s.costero, edificio: !!s.edificio, explosivo: !!s.explosivo, mt: !!s.mt, largoAlimentador: num(s.largoAlimentador), largoCircuito: num(s.largoCircuito), temp: num(s.temp) || 30,
     recintos: (s.recintos || []).map((r) => ({ id: r.id, tipo: r.tipo, nombre: r.nombre, area: num(r.area) ?? superficie(r), ancho: num(r.ancho), largo: num(r.largo), centros: num(r.centros), wCentro: num(r.wCentro), enchufes: num(r.enchufes), wEnchufe: num(r.wEnchufe) })),
-    equipos: (s.equipos || []).map((e) => ({ id: e.id, nombre: e.nombre, W: num(e.W), motor: !!e.motor })),
+    equipos: (s.equipos || []).map((e) => ({ id: e.id, nombre: e.nombre, W: num(e.W), motor: !!e.motor, portatil: !!e.portatil })),
+    intemperie: s.intemperie !== false, cc: s.cc || 'no',
     bancoKvar: num(s.bancoKvar),
     circuitosManual: Array.isArray(s.circuitos) ? { lista: s.circuitos, libres: s.circLibres || {} } : null,
   };
@@ -122,6 +133,7 @@ export function vistaAsistente(app, state, save, setTitle) {
   let ultimo = null; // último resultado, para editar los circuitos sobre él
 
   const render = () => {
+    const prov = provisorioDe(s.tipo);
     const recHTML = s.recintos.map((r, i) => {
       const info = infoMinimos(s.tipo, recNum(r)); const { min } = info;
       return `<div class="rec" data-i="${i}">
@@ -145,15 +157,21 @@ export function vistaAsistente(app, state, save, setTitle) {
         <label><span>Equipo</span><input data-k="nombre" value="${esc(e.nombre)}" placeholder="Ej: horno, calefón, aire acondicionado"></label>
         <label><span>Potencia (W)</span><input data-k="W" inputmode="decimal" value="${esc(e.W)}"></label></div>
         <div class="rec-h"><label class="chk"><input type="checkbox" data-k="motor" ${e.motor ? 'checked' : ''}> Tiene motor o compresor</label>
+        ${prov ? `<label class="chk"><input type="checkbox" data-k="portatil" ${e.portatil ? 'checked' : ''}> Portátil (se enchufa)</label>` : ''}
         <button type="button" class="del" data-del="eq" aria-label="Quitar">✕</button></div></div>`).join('');
 
     app.innerHTML = `${pestanasInstalacion('consumo')}
       <p class="intro">Responde lo que sepas. Con eso armo una propuesta de circuitos, protecciones, tablero y materiales según los pliegos RIC, y te digo qué datos faltan.</p>
-      <div class="actions ej3">${[['casa', 'Ejemplo casa'], ['local', 'Ejemplo local'], ['reunion', 'Ejemplo restaurante']].map(([k, t]) => botonEjemplo(k, t, s._ej === k, `data-ej="${k}"`)).join('')}</div>
+      <div class="actions ej3">${[['casa', 'Ejemplo casa'], ['local', 'Ejemplo local'], ['reunion', 'Ejemplo restaurante'], ['carro', 'Ejemplo food truck']].map(([k, t]) => botonEjemplo(k, t, s._ej === k, `data-ej="${k}"`)).join('')}</div>
       <form class="calc wiz" autocomplete="off">
         <h3>1. Tipo de instalación</h3>
         <label class="field"><span>Tipo de consumidor</span><select data-g="tipo">${Object.entries(TIPOS_INSTALACION).map(([k, v]) => `<option value="${k}" ${s.tipo === k ? 'selected' : ''}>${v.nombre}</option>`).join('')}</select>
-          ${TIPOS_INSTALACION[s.tipo].reunion ? '<small class="warn-s">Se considera lugar de reunión de personas: materiales libres de halógenos (RIC N°04, 5.5).</small>' : ''}</label>
+          ${TIPOS_INSTALACION[s.tipo].reunion ? '<small class="warn-s">Se considera lugar de reunión de personas: materiales libres de halógenos (RIC N°04, 5.5).</small>' : ''}
+          ${prov ? `<small class="warn-s">Suministro provisorio: se arma con el RIC N°11 sección ${prov === 'feria' ? '17 (ferias, eventos y stands; en carros de comida, por el aviso de la SEC)' : '16 (faenas)'}, canalización a la vista, cable multiconductor y declaración TE1 provisoria. Revisa también la ficha <a href="#/zonas/${prov === 'feria' ? 'feria' : 'provisional'}">${prov === 'feria' ? 'Ferias, eventos y recintos móviles' : 'Faenas provisionales'}</a>.</small>` : ''}</label>
+        ${prov ? `<div class="field"><span>Suministro provisorio</span>
+          <label class="chk"><input type="checkbox" data-g="intemperie" ${s.intemperie !== false ? 'checked' : ''}> Se instala a la intemperie (local mojado, RIC N°11 5.6.2): 10 mA en circuitos de enchufes y portátiles</label>
+          ${prov === 'feria' ? `<label class="field"><span>¿Algún equipo con componente continua? (variadores trifásicos, cargadores, inversores)</span><select data-g="cc">${[['no', 'No: diferenciales tipo A'], ['si', 'Sí: diferenciales tipo B'], ['nose', 'No sé: tipo A o B']].map(([k, l]) => `<option value="${k}" ${(s.cc || 'no') === k ? 'selected' : ''}>${l}</option>`).join('')}</select><small>RIC N°11, 17.4.2.5 y RIC N°05, 7.8.3.</small></label>` : ''}
+        </div>` : ''}
         <label class="field"><span>Empalme</span><div class="seg">${[['mono', 'Monofásico 220 V'], ['tri', 'Trifásico 380 V']].map(([k, l]) => `<button type="button" data-seg="sistema" data-val="${k}" class="${s.sistema === k ? 'on' : ''}">${l}</button>`).join('')}</div></label>
         <div class="field"><span>¿Cómo irán las canalizaciones? (marca todas las que apliquen)</span>
           ${Object.entries(CANALIZACIONES).map(([k, l]) => `<label class="chk"><input type="checkbox" data-canal="${k}" ${s.canalizaciones.includes(k) ? 'checked' : ''}> ${l}</label>`).join('')}
@@ -212,7 +230,7 @@ export function vistaAsistente(app, state, save, setTitle) {
         const ctxArm = {
           store: () => (s.armador ??= {}), tableros, guardar: () => { save(); pintar(); },
           cotizar: (as) => {
-            const id = crearCotizacionCon({ tipoTrabajo: 'Instalación eléctrica nueva',
+            const id = crearCotizacionCon({ tipoTrabajo: tipoTrabajoDe(p),
               descripcion: 'Suministro, armado y conexionado del tablero de distribución (T.D.A.) según el RIC N°02, con el dibujo del armado y el diagrama unilineal en el PDF.',
               items: itemsCotizacion(as), tableros: as, unilineales: [unilinealInstalacion(r, p)] });
             location.hash = `#/cotizaciones/${id}`;
@@ -272,8 +290,15 @@ export function vistaAsistente(app, state, save, setTitle) {
       const rec = t.closest('[data-i]'); const eq = t.closest('[data-e]');
       if (t.dataset.canal) {
         s.canalizaciones = t.checked ? [...new Set([...s.canalizaciones, t.dataset.canal])] : s.canalizaciones.filter((x) => x !== t.dataset.canal);
-      } else if (t.dataset.g) s[t.dataset.g] = t.type === 'checkbox' ? t.checked : t.value;
-      else if (rec) s.recintos[rec.dataset.i][t.dataset.k] = t.value;
+      } else if (t.dataset.g) {
+        const antes = provisorioDe(s.tipo);
+        s[t.dataset.g] = t.type === 'checkbox' ? t.checked : t.value;
+        // Al pasar a un suministro provisorio, lo embutido pasa a la vista (RIC N°11, 16.4.4.1 y 17.4.5.1)
+        if (t.dataset.g === 'tipo' && !antes && provisorioDe(s.tipo)) {
+          if (s.canalizaciones.includes('embutido')) s.canalizaciones = [...new Set(s.canalizaciones.map((x) => (x === 'embutido' ? 'vista' : x)).concat('intemperie'))];
+          if (s.canalAlimentador === 'embutido') s.canalAlimentador = 'intemperie';
+        }
+      } else if (rec) s.recintos[rec.dataset.i][t.dataset.k] = t.value;
       else if (eq) s.equipos[eq.dataset.e][t.dataset.k] = t.type === 'checkbox' ? t.checked : t.value;
       else return;
       s._ej = null; marcarEjemplo(app, null); save();
@@ -399,6 +424,20 @@ function htmlExigencias(r, p) {
   </div>`;
 }
 
+// ---------- Suministro provisorio: lo que pide el RIC N°11 (sección 17 o 16) ----------
+function htmlProvisorio(r) {
+  const x = r.provisorio;
+  if (!x) return '';
+  return `<div class="result" id="provisorio">
+    <h3>Suministro provisorio</h3>
+    <p>${esc(x.alcance)}</p>
+    ${x.secciones.map((sc) => `<h4>${esc(sc.titulo)}</h4><ul>${sc.items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>`).join('')}
+    <h4>Declaración TE1 provisoria</h4>
+    <ul>${x.te1.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
+    <p class="ref">📘 ${esc(x.ref)} Lo marcado «Analogía:» viene de otra sección; «Criterio:», de la lectura de la app; «En la app:», de cómo se arma la propuesta.</p>
+  </div>`;
+}
+
 // ---------- Circuitos: propuesta de la app o edición manual ----------
 const ICONO = { luz: '💡', ench: '🔌', eq: '⚙️' };
 const plural = (n, a) => `${n} ${a}${n === 1 ? '' : 's'}`;
@@ -407,7 +446,7 @@ const plural = (n, a) => `${n} ${a}${n === 1 ? '' : 's'}`;
 function referenciaCirc(c) {
   const d = c.dif;
   return `<p class="ref-aut">Automático de referencia: <b>${c.polos || 1}P ${c.In} A curva ${c.curva}</b>`
-    + `${d ? ` · Diferencial ${d.n}: <b>${d.polos}P ${d.In} A ${d.sens} mA</b>${d.con.length ? ` (compartido con ${d.con.join(' y ')})` : ''}` : ''}`
+    + `${d ? ` · Diferencial ${d.n}: <b>${d.polos}P ${d.In} A ${d.sens} mA${d.tipoDif ? ` tipo ${d.tipoDif}` : ''}</b>${d.con.length ? ` (compartido con ${d.con.join(' y ')})` : ''}` : ''}`
     + ` · Conductor <b>${sec(c.S)}</b></p>`;
 }
 const chipsCirc = (c) => `<div class="chips"><span>${esc(c.conductor)}</span>${c.ducto ? `<span>Ducto Ø ${c.ducto.d} mm</span>` : ''}<span>${fmt(c.W, 0)} W</span><span>Ib ${fmt(c.Ib, 1)} A</span><span class="${c.caida > 5 - 3 ? 'bad-t' : ''}">ΔV ${fmt(c.caida)} %</span></div>`;
@@ -415,7 +454,7 @@ const avisosCirc = (lista) => (lista?.length ? `<ul class="avisos-c">${lista.map
 const tituloCirc = (c) => `<b>${c.id}</b> ${c.nombre ? `${esc(c.nombre)} <span class="mute">· ${esc(c.tipo)}</span>` : esc(c.tipo)}${c.fase ? ` · ${c.fase}` : ''}`;
 
 function htmlCircuitos(r) {
-  const nota = `<p class="note">Cada circuito lleva fase, neutro y tierra en su propio ducto (tabla 4.17 o 4.19). Si juntas varios circuitos en un mismo ducto, usa la calculadora de llenado de ducto y aplica el factor fn de la tabla 4.6 cuando haya más de 3 conductores activos. Iluminación en 10 A con 1,5 mm² y enchufes en 16 A con 2,5 mm² (RIC N°04, 5.4). Cada circuito se carga hasta el 90% de su automático (RIC N°10, 5.1.4.4). La caída de los circuitos se limita a ${fmt(5 - 3)}% para que, sumada al 3% del alimentador, no pase del 5%. Curvas de referencia: B para iluminación, C para enchufes y D para equipos con motor (RIC N°10, 5.1.4.2).</p>
+  const nota = `<p class="note">${r.provisorio ? `Cada circuito va en un cable multiconductor o cordón con fase, neutro y tierra (${r.provisorio.tipo === 'feria' ? 'RIC N°11, 17.3.2 y 17.4.5.6' : 'en faenas, los de acometidas e instalaciones exteriores, RIC N°11 16.4.4.3; Criterio: la app lo usa también adentro'}). Si va en tubería, el llenado sale de la tabla 4.21 del RIC N°04 (7.16.1.14).` : 'Cada circuito lleva fase, neutro y tierra en su propio ducto (tabla 4.17 o 4.19). Si juntas varios circuitos en un mismo ducto, usa la calculadora de llenado de ducto y aplica el factor fn de la tabla 4.6 cuando haya más de 3 conductores activos.'} Iluminación en 10 A con 1,5 mm² y enchufes en 16 A con 2,5 mm² (RIC N°04, 5.4). Cada circuito se carga hasta el 90% de su automático (RIC N°10, 5.1.4.4). La caída de los circuitos se limita a ${fmt(5 - 3)}% para que, sumada al 3% del alimentador, no pase del 5%. Curvas de referencia: B para iluminación, C para enchufes y D para equipos con motor (RIC N°10, 5.1.4.2).</p>
     ${r.fases ? `<p>Reparto por fase: L1 ${fmt(r.fases.L1, 0)} W · L2 ${fmt(r.fases.L2, 0)} W · L3 ${fmt(r.fases.L3, 0)} W</p>` : ''}`;
   if (!r.manual) {
     return `<div class="result" id="circuitos">
@@ -513,6 +552,8 @@ function resultado(r, p, ej) {
     <p class="ref">📘 RIC N°03 tabla 3.1: el factor se aplica a iluminación y enchufes; los equipos se suman al 100%.</p>
   </div>
 
+  ${htmlProvisorio(r)}
+
   ${htmlExigencias(r, p)}
 
   ${r.faltantes.length ? `<div class="result falt"><h3>Datos que faltan</h3><ul>${r.faltantes.map((f) => `<li>${esc(f)}</li>`).join('')}</ul></div>` : ''}
@@ -536,7 +577,7 @@ function resultado(r, p, ej) {
     <h3>Diagrama unilineal de referencia</h3>
     <div class="unifilar-wrap">${diagramaUnilineal(r, p)}</div>
     ${r.circuitos.length > 3 ? '<p class="min">Desliza el diagrama hacia el lado para verlo completo.</p>' : ''}
-    <p class="note">Desde el empalme hasta cada circuito: medidor e interruptor del empalme, puesta a tierra de protección (T.P.) y de servicio (T.S.), alimentador, protección general, diferenciales de 30 mA (máximo 3 circuitos cada uno), automáticos y la sección de cada circuito. Las rayas sobre cada línea indican la cantidad de conductores. Antes de presentarlo, completa el poder de ruptura (kA), las marcas y modelos, el tipo de diferencial y el valor medido de la puesta a tierra.</p>
+    <p class="note">Desde el empalme hasta cada circuito: medidor e interruptor del empalme, puesta a tierra de protección (T.P.) y de servicio (T.S.), alimentador, protección general, diferenciales de ${r.diferenciales.some((d) => d.sens === 10) ? '30 o 10' : '30'} mA (máximo 3 circuitos cada uno), automáticos y la sección de cada circuito. Las rayas sobre cada línea indican la cantidad de conductores. Antes de presentarlo, completa el poder de ruptura (kA), las marcas y modelos, el tipo de diferencial y el valor medido de la puesta a tierra.</p>
     <div class="actions"><button type="button" id="unifilar-img" class="ghost">🖼 Guardar o compartir imagen</button></div>
     <p id="unifilar-msg" class="note"></p>
     <p class="ref">📘 RIC N°18, 6.3.14 y 6.3.15 (contenido del diagrama unilineal), anexo 18.3 (simbología) y anexo 18.5 (ejemplo de diagrama).</p>
@@ -548,12 +589,13 @@ function resultado(r, p, ej) {
     <h3>Tablero de ejemplo</h3>
     <ul class="tab">
       <li><b>Protección general</b>: termomagnético ${r.tablero.general.polos}P ${r.InGeneral ?? '–'} A curva ${curvaGeneral}, corte omnipolar.</li>
-      ${r.diferenciales.map((d, i) => `<li><b>Diferencial ${i + 1}</b>${d.fase ? ` (${d.fase})` : ''}: ${d.polos}P ${d.In ?? '–'} A, 30 mA ${d.ok ? `✅ ${d.porArriba ? `≥ general ${d.InArriba} A` : `≥ suma ${d.suma} A`}` : '❌ no cumple el RIC N°02, 6.2.6'}
+      ${r.diferenciales.map((d, i) => `<li><b>Diferencial ${i + 1}</b>${d.fase ? ` (${d.fase})` : ''}: ${d.polos}P ${d.In ?? '–'} A, ${d.sens} mA${d.tipoDif ? ` tipo ${d.tipoDif}` : ''} ${d.ok ? `✅ ${d.porArriba ? `≥ general ${d.InArriba} A` : `≥ suma ${d.suma} A`}` : '❌ no cumple el RIC N°02, 6.2.6'}
         <ul>${d.circuitos.map((c) => `<li>${c.id}: termomagnético ${c.polos || 1}P ${c.In} A curva ${c.curva} → ${c.nombre ? `${esc(c.nombre)} (${c.tipo.toLowerCase()})` : c.tipo.toLowerCase()}, ${sec(c.S)}</li>`).join('')}</ul></li>`).join('')}
       <li>Barra de neutro y barra de tierra de protección. En esquema TN-S (neutralización) se unen solo en este tablero, antes de los diferenciales; aguas abajo el neutro y la tierra no se vuelven a tocar.</li>
       <li><b>Gabinete</b>: ${r.tablero.modulos} módulos usados + 25% de reserva = ${r.tablero.modulosConReserva} → gabinete de ${r.tablero.gabinete} módulos.</li>
     </ul>
     <p class="note">Máximo 3 circuitos por diferencial, sin que uno solo cubra toda la instalación, y el diferencial debe ser mayor o igual a la protección de arriba o a la suma de los automáticos que alimenta. La curva de la general se define con el estudio de selectividad (RIC N°10 indica D o K como referencia).</p>
+    ${r.provisorio?.tipo === 'feria' ? '<p class="note">Puesta a tierra de protección de resistencia medida no superior a 20 Ω en toda instalación de feria, evento o carro, también con generador (RIC N°11, 17.4.2.3).</p>' : ''}
     <p class="note">Tierra de servicio: máximo 20 Ω. Con TN-S se acepta hasta 80 Ω si la instalación es de 10 kW o menos, la general corta fase y neutro, el alimentador tiene un diferencial de 300 mA (selectivo, tipo S) y todos los circuitos tienen 30 mA (RIC N°06, 6.2.1).</p>
     ${htmlVerificacion(r.ric02 || [], esc)}
     <p class="ref">📘 RIC N°10, 5.1.3.5 a 5.1.3.7, 5.1.4.2 y 5.2 f. RIC N°05, 6.4.3. RIC N°06, 6.1 y 6.2. RIC N°02, 6.1.16.3 (reserva de 25%) y 6.2.6 (diferencial protegido por la termomagnética).</p>

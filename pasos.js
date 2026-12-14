@@ -190,9 +190,9 @@ export function proteccionesTableros(m, r, ik = ikTableros(r)) {
     const difs = agruparDiferenciales(t.circ.map((c, j) => {
       const cm = (fuente.circuitos || [])[j] || {};
       const sens = cm.dif === 'no' ? null : n(cm.dif) > 0 ? n(cm.dif) : c.tri ? null : 30;
-      return { key: j, In: circuitos[j].In, n: c.cant || 1, tri: c.tri, sens, grupo: String(cm.difG ?? '').trim(), difIn: n(cm.difIn) };
+      return { key: j, In: circuitos[j].In, n: c.cant || 1, tri: c.tri, sens, grupo: String(cm.difG ?? '').trim(), difIn: n(cm.difIn), tipoDif: cm.difTipo || null };
     }), { InArriba: a.Id });
-    difs.forEach((g) => { for (const j of g.keys) circuitos[j].dif = { n: g.n, nombre: g.nombre, In: g.In, sens: g.sens, ok: g.ok, polos: g.polos }; });
+    difs.forEach((g) => { for (const j of g.keys) circuitos[j].dif = { n: g.n, nombre: g.nombre, In: g.In, sens: g.sens, tipoDif: g.tipoDif, ok: g.ok, polos: g.polos }; });
     const ric02 = verificarTablero({
       nombre: t.nombre, In: a.Id, tri: String(T.fases ?? '3') !== '1', nCirc: t.circ.reduce((s, c) => s + (c.cant || 1), 0), domiciliario: m.tipo === 'vivienda',
       hijos: (t.hijos || []).length, circuitos: t.circ.map((c) => ({ nombre: c.nombre, tri: c.tri, n: c.cant || 1 })), difs, especial: !!m.datos?.ric02especial, S: a.S,
@@ -403,7 +403,7 @@ export function unilinealDesdeMemoria(m, r, prot = proteccionesTableros(m, r)) {
       const pc = p.circuitos?.[j] || {};
       const df = pc.dif;
       nodos.push({ id, padre: t.id, nombre: `${c.cant > 1 ? `${c.cant}× ` : ''}${c.nombre || 'Circuito'}`, tipo: 'circuito', fases: c.tri ? 'tri' : 'mono',
-        L: c.L, S: c.Sc || 0, material: 'cu', kW: (c.P * c.cant) / 1000, In: pc.In, curva: pc.curva || 'C', cant: c.cant, dif: df?.sens || null });
+        L: c.L, S: c.Sc || 0, material: 'cu', kW: (c.P * c.cant) / 1000, In: pc.In, curva: pc.curva || 'C', cant: c.cant, dif: df?.sens || null, difTipo: df?.tipoDif || null });
       res[id] = { total: c.pctTotal ?? null, P: (c.P * c.cant) / 1000, uni: df ? { difG: `${t.id}-${df.n}`, difIn: df.In, difOk: df.ok, difPolos: df.polos } : undefined };
     });
   }
