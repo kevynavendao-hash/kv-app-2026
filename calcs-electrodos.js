@@ -3,6 +3,7 @@
 import * as E from './electrodos.js';
 import * as D from './data.js';
 import { caja } from './que-hacer.js';
+import { diagramaElectrodo } from './diagramas.js';
 
 const fila = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
 
@@ -48,7 +49,7 @@ export function calcsElectrodos({ fmt, ok, ref }) {
       { id: 'n', label: 'Cantidad de barras', def: '3', show: (v) => barras(v) && v.forma !== 'barra' },
       { id: 'L', label: 'Largo de cada barra (m)', def: '3', show: barras },
       { id: 'dBarra', label: 'Diámetro de la barra (mm)', def: '16', hint: 'Copperweld de 5/8" = 16 mm; de 3/4" = 19 mm.', show: barras },
-      { id: 's', label: 'Separación entre barras (m)', def: '6', hint: 'Al menos el largo de la barra; idealmente el doble.', show: (v) => v.forma === 'linea' || v.forma === 'circulo' },
+      { id: 's', label: 'Separación entre barras (m)', def: '6', hint: 'Como mínimo el doble del largo de cada barra (RIC N°06, 8.3.2).', show: (v) => v.forma === 'linea' || v.forma === 'circulo' },
       { id: 'A', label: 'Largo del rectángulo (m)', def: '10', show: (v) => v.forma === 'rectangulo' },
       { id: 'B', label: 'Ancho del rectángulo (m)', def: '6', show: (v) => v.forma === 'rectangulo' },
       { id: 'Lb', label: 'Largo (m)', def: '10', hint: 'Recto: largo total. L, estrella y cruz: largo de cada brazo. Anillo: diámetro.', show: (v) => !barras(v) },
@@ -77,7 +78,7 @@ export function calcsElectrodos({ fmt, ok, ref }) {
           filas.push(fila('Una barra sola', `${fmt(r.R1, 1)} Ω`));
           filas.push(fila(`${r.n} barras unidas`, `<b>${fmt(r.R, 1)} Ω</b>`));
           filas.push(fila('Rendimiento del grupo (R1 / n · R)', `${fmt(r.eficiencia * 100, 0)} %`));
-          filas.push(fila('Separación mínima', `${fmt(r.sMin, 2)} m ${ok(r.sMin >= v.L, 'Bien', 'Muy juntas')}`));
+          filas.push(fila('Separación mínima (RIC N°06, 8.3.2: 2 × largo)', `${fmt(r.sMin, 2)} m ${ok(r.sMin >= 2 * v.L - 1e-9, 'Cumple', 'Muy juntas')}`));
           filas.push(fila('Conductor de unión (aprox.)', `${fmt(r.largoCond, 1)} m`));
         }
         if (r.rhoInfo) filas.push(fila('Capas que atraviesa la barra', r.rhoInfo.tramos.map((t) => `${fmt(t.l, 2)} m en ${fmt(t.rho)} Ω·m`).join(' · ')));
@@ -85,11 +86,12 @@ export function calcsElectrodos({ fmt, ok, ref }) {
       if (v.Robj) filas.push(fila(`Objetivo ≤ ${fmt(v.Robj)} Ω`, ok(r.R <= v.Robj)));
       filas.push(fila('Tierra de servicio ≤ 20 Ω', ok(r.R <= 20)));
       out.push(`<table class="kv">${filas.join('')}</table>`);
+      out.push(diagramaElectrodo({ forma: v.forma, n: r.n ?? 1, L: v.L, s: r.sMin ?? v.s, h: d.h }));
       if (v.Robj && r.R > v.Robj) {
         const mas = E.barrasParaLlegar(d, v.Robj);
         const pasos = [];
         if (mas) pasos.push(`Con <b>${mas.n} barras</b> en la misma forma y separación llegas a ${fmt(mas.R, 1)} Ω.`);
-        if (r.tipo === 'barras' && r.n > 1 && r.sMin < 2 * v.L) pasos.push(`Sepáralas más: con ${fmt(2 * v.L, 1)} m (dos veces su largo) cada barra rinde más.`);
+        if (r.tipo === 'barras' && r.n > 1 && r.sMin < 2 * v.L) pasos.push(`Sepáralas más: el RIC pide al menos ${fmt(2 * v.L, 1)} m (dos veces su largo, RIC N°06, 8.3.2), y así cada barra rinde más.`);
         if (r.tipo === 'barras') pasos.push('Usa barras más largas o barras acoplables para llegar a una capa de menor resistividad.');
         else pasos.push('Alarga el conductor, pasa a una cruz o un anillo, o agrega barras en los extremos de los brazos.');
         pasos.push('Si no se logra, calcula una malla en <a href="#/paso-contacto">Tensiones de paso y contacto</a> o en la memoria de cálculo, o mejora el terreno con aditivos certificados.');

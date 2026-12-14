@@ -45,8 +45,17 @@ export const MANUAL = [
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.60.1)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.61.0)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
+    <h3>Nuevo en la versión 1.61.0: diagramas con las medidas del RIC</h3>
+    ${lista([
+      `<b>Zanja dibujada:</b> en ${ver('calculadoras', 'Ducto y llenado')} (ducto enterrado) y en la partida de zanja de ¿Cuánto cobrar?, el corte con la profundidad de 0,45 m u 0,80 m, el mortero coloreado, la cinta y la arena, el cruce con agua, gas o alcantarillado y las distancias entre cámaras (RIC N°04, 7.9).`,
+      '<b>Corte del ducto:</b> los conductores dibujados dentro del tubo con su porcentaje de ocupación.',
+      '<b>TN-S y TT:</b> en Diferencial y tierra, el esquema con la unión N–PE, las bajadas independientes, el diferencial aguas abajo y el camino que sigue la corriente de falla (RIC N°05, 6.4 y 6.5).',
+      '<b>Electrodos de tierra en corte:</b> camarilla, profundidad, largo de las barras y separación. Corregido: la separación mínima entre barras es el doble de su largo (RIC N°06, 8.3.2); antes se aceptaba una vez el largo.',
+      `<b>Empalmes:</b> en ${ver('normativa', 'Empalmes por distribuidora')}, el semicírculo de 15 m desde la puerta de acceso y las alturas de 0,80 a 2,10 m de las cajas en recintos y armarios (RIC N°01).`,
+      `<b>Distancias de aproximación:</b> en ${ver('seguridad', 'Seguridad eléctrica')}, los límites limitado y restringido dibujados alrededor de la parte energizada (NFPA 70E, 130.4).`,
+    ])}
     <h3>Versión 1.60.1: correcciones de la revisión completa</h3>
     ${lista([
       `<b>Ferias y carros de comida:</b> la ficha de ${ver('zonas', 'Zonas de seguridad')} agrega lo que exige el RIC N°11 en la sección 17: tierra de protección medida de 20 Ω como máximo (17.4.2.3), desconexión de fases y neutro (17.4.1.7), termomagnéticas que cortan polos activos y tierra de servicio (17.4.2.4), diferencial tipo A o tipo B de 30 mA (17.4.2.5) y de 10 mA para aparatos portátiles a la intemperie (5.6.1), y cajas IP45 para toda unión de cables, no solo a la intemperie (17.4.5.8). Faenas provisionales agrega el corte omnipolar por sector (16.4.3.7).`,

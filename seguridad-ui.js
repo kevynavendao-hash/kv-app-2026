@@ -2,6 +2,7 @@
 // energía incidente por arco, categoría de EPP por tabla, límites de aproximación, checklist de trabajo
 // seguro y EPP. Mismo formato que CALCS y REFS de app.js.
 import * as S from './seguridad.js';
+import { diagramaDistancias } from './diagramas.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const AVISO_NFPA = 'La NFPA 70E es una norma de EE.UU. que en Chile se usa como referencia técnica: no es obligatoria. Lo exigible es el RIC N°17 (programa de seguridad eléctrica y 5 reglas de oro), la Ley 16.744 y el DS 44 de 2024. Primero siempre se busca desenergizar.';
@@ -133,6 +134,7 @@ export function calcsSeguridad({ fmt, ok, ref }) {
           <tr><td>Límite restringido</td><td>${metro(l.restringido)}</td></tr>
           ${g ? `<tr><td>Guantes aislantes mínimos</td><td>Clase ${g[0]} · etiqueta ${g[3].toLowerCase()}</td></tr>` : ''}
           </table>
+          ${diagramaDistancias(l)}
           <h4>Qué significa cada límite</h4>
           <ul><li><b>Límite limitado:</b> una persona no calificada no puede pasarlo sola. Solo entra avisada y acompañada todo el tiempo por una persona calificada (130.4(F)).</li>
           <li><b>Límite restringido:</b> solo personas calificadas, con guantes y mangas aislantes u otra aislación, y con un permiso de trabajo energizado. Nadie no calificado lo cruza (130.4(G)).</li>

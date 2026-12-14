@@ -39,6 +39,7 @@ import { calcsCalidad } from './calcs-calidad.js';
 import { calcsCctv } from './calcs-cctv.js';
 import { calcsElectrodos } from './calcs-electrodos.js';
 import { calcsBandejas } from './calcs-bandejas.js';
+import * as DG from './diagramas.js';
 import { calcsAutomatizacion, refsAutomatizacion } from './automatizacion-ui.js';
 import { calcsFundamentos, refsFundamentos } from './fundamentos-ui.js';
 import { refsTableros } from './tableros-ui.js';
@@ -345,6 +346,7 @@ const CALCS = [
           <table class="kv"><tr><td>Tensión de contacto RA × Ia</td><td>${fmt(r.Ut)} V</td></tr>
           <tr><td>RA máxima admisible</td><td>${fmt(r.RAmax, 1)} Ω</td></tr></table>
           ${QH.qhTT({ RA: v.RA, Ia: v.Ia / 1000, UL: Number(v.UL) || 50 })}
+          ${DG.diagramaEsquemaTierra({ esquema: 'tt' })}
           <p class="note">En TT las masas van a una tierra separada de la del neutro, y la protección contra contactos indirectos la dan los diferenciales de 30 mA o menos (8.7.7.4). Las viviendas no usan TT: usan TN-S (RIC N°10, 5.2 f).</p>
           ${tabla}${ref('RIC N°05, puntos 5.8, 6.5 y 8.7.7. Tensión de seguridad 50 V CA en lugares secos y 24 V CA en húmedos.')}`;
       }
@@ -361,7 +363,7 @@ const CALCS = [
           <tr><td>Corriente proyectada Ipcc = 220 × 1,06 / Zs (RIC N°19, informativa)</td><td>${fmt((220 * 1.06) / v.Zs, 0)} A</td></tr></table>
           ${QH.qhTNaut({ Zs: v.Zs, curva: v.curva || 'C', In: v.In })}
           <p class="note">Mide Zs en la última toma de cada circuito (RIC N°19, procedimiento de impedancia de bucle). Si no cumple, revisa conexiones y sección del conductor de protección; el diferencial de 30 mA del circuito sigue siendo obligatorio (RIC N°10, 5.2 c).</p>
-          ${nota}${tabla}${ref('RIC N°19, 7.6.2, 7.6.6 y tabla 19.2.1. RIC N°05, 6.4 y 8.7.6. RIC N°10, 5.2 f.')}`;
+          ${nota}${DG.diagramaEsquemaTierra({ esquema: 'tns' })}${tabla}${ref('RIC N°19, 7.6.2, 7.6.6 y tabla 19.2.1. RIC N°05, 6.4 y 8.7.6. RIC N°10, 5.2 f.')}`;
       }
       if (!v.Ia) return null;
       const Ia = v.Ia / 1000;
@@ -373,6 +375,7 @@ const CALCS = [
         ${r.Ipcc ? `<tr><td>Corriente de falla fase–tierra Ipcc = 220 × 1,06 / Zs</td><td>${fmt(r.Ipcc, 0)} A</td></tr>` : ''}</table>
         ${QH.qhTNdif({ Zs: v.Zs, Ia, UL: Number(v.UL) || 50 })}
         ${nota}
+        ${DG.diagramaEsquemaTierra({ esquema: 'tns' })}
         ${tabla}${ref('RIC N°05, puntos 6.4, 6.7.1.2 y 8.7.6. RIC N°10, 5.2 f. RIC N°19, 7.6.2 y 7.6.6.')}`;
     },
   },
@@ -765,6 +768,7 @@ const CALCS = [
       { id: 'S2', label: 'Otra sección, opcional (mm²)', type: 'select', options: [['', 'Ninguna'], ...Object.keys(D.DUCTOS.dom.filas).map((k) => [k, `${k.replace('.', ',')} mm²`])], def: '', show: (v) => v.modo === 'tabla' },
       { id: 'n2', label: 'Cantidad de esa otra sección', show: (v) => v.modo === 'tabla' && v.S2 },
       { id: 'cond', label: '¿Cómo irá el ducto?', type: 'select', options: Object.entries(D.TIPO_DUCTO).map(([k, t]) => [k, t.nombre]), def: 'embutido', show: (v) => v.modo === 'tabla' },
+      { id: 'transito', label: '¿Qué pasa sobre la zanja?', type: 'seg', options: [['peatonal', 'Personas o jardín'], ['vehicular', 'Vehículos']], def: 'peatonal', show: (v) => v.modo === 'tabla' && v.cond === 'subterraneo' },
       { id: 'dDucto', label: 'Diámetro interior del ducto (mm)', show: (v) => v.modo === 'manual' },
       { id: 'c1', label: 'Cantidad de conductores tipo 1', show: (v) => v.modo === 'manual' }, { id: 'd1', label: 'Diámetro exterior tipo 1 (mm)', hint: 'Con aislación. Ver ficha del fabricante o tablas 4.17 a 4.20.', show: (v) => v.modo === 'manual' },
       { id: 'c2', label: 'Cantidad de conductores tipo 2, opcional', show: (v) => v.modo === 'manual' }, { id: 'd2', label: 'Diámetro exterior tipo 2 (mm)', show: (v) => v.modo === 'manual' },
@@ -789,6 +793,9 @@ const CALCS = [
           <h4>Tipo de ducto: ${td.nombre.toLowerCase()}</h4>
           <p>${td.ducto}</p>
           <ul>${td.items.map((x) => `<li>${x}</li>`).join('')}</ul>
+          ${DG.svgCorteDucto({ Dint: r.d * 0.82, conductores: cables.map((c) => ({ cantidad: c.n, diametro: D.DUCTOS[sub ? 'fuerza' : c.familia].filas[c.S][0] })), pct: (100 * r.area) / (Math.PI * (r.d * 0.82) ** 2 / 4) })}
+          <p class="note">${DG.etiqueta('cri')} El corte es ilustrativo: toma el Ø interior como 0,82 veces el nominal y los diámetros exteriores de la tabla. El diámetro del ducto lo da la tabla, no el dibujo.</p>
+          ${sub ? DG.diagramaZanja({ transito: v.transito || 'peatonal', dMm: r.d }) : ''}
           <p class="note">Diámetro nominal del ducto. ${activos > 3 ? 'Con más de 3 conductores activos en el mismo ducto aplica el factor fn de la tabla 4.6 (0,8 de 4 a 6 conductores) a la capacidad de cada conductor. El neutro de un circuito trifásico y la tierra no se cuentan como activos. ' : ''}En lugares de reunión de personas, la tubería no metálica debe ser libre de halógenos (5.5).</p>
           ${ref(`${td.ref}; ${tabla}.`)}`;
       }
@@ -799,6 +806,7 @@ const CALCS = [
       return `<div class="big">${fmt(r.pct, 1)} % ${ok(r.cumple)}</div>
         <table class="kv"><tr><td>Conductores</td><td>${r.n}</td></tr><tr><td>Área ocupada</td><td>${fmt(r.Acond, 1)} mm²</td></tr>
         <tr><td>Área del ducto</td><td>${fmt(r.Aducto, 1)} mm²</td></tr><tr><td>Límite</td><td>${r.limite} %</td></tr></table>
+        ${DG.svgCorteDucto({ Dint: v.dDucto, conductores: cond, pct: r.pct, limite: r.limite })}
         <p class="note">Incluye el conductor de tierra. En tuberías de unión de tableros de hasta 1 m se acepta 60%. Sobre 3 conductores activos aplica fn (tabla 4.6).</p>
         ${QH.qhDucto({ Acond: r.Acond, pct: r.pct, limite: r.limite, dDucto: v.dDucto })}
         ${ref('RIC N°04, punto 7.16.1.14 y tabla 4.21.')}`;

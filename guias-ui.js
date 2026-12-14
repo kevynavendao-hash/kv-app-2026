@@ -6,6 +6,7 @@ import { abrirExterno } from './nativo.js';
 import { planDeclaracion, DESTINOS, GIROS, TRAMITES_TE, PAGINA_EDECLARADOR, INGRESO_EDECLARADOR, CORREO_TE1, DOCS_EDECLARADOR, CHECKLISTS_SEC, CHECK_HABITACIONAL, totalItemsHabitacional, AJUSTES_RI_MT, RECONEXION_RI } from './declarar.js';
 import { CHECKS_TE4, totalItemsTE4 } from './check-te4.js';
 import { planConexion, revisarExpeditivo, capacidadInstalada, TIPOS_SOLICITUD, CASOS, PASOS, EXPEDITIVO, VIGENCIA_SC, PODER_SIMPLE, PORTAL_GC } from './conexion-nb.js';
+import { diagramaEmpalme } from './diagramas.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (x, d = 1) => (Number.isFinite(x) ? x.toLocaleString('es-CL', { maximumFractionDigits: d }) : '—');
@@ -156,6 +157,7 @@ export function vistaEmpalmes(app, setTitle) {
   app.replaceChildren(host);
   host.innerHTML = `<p class="intro">Según el RIC N°01, punto 5.1, el empalme se construye según las normas vigentes y, donde no existan, según el estándar constructivo de cada distribuidora, que debe ser de libre acceso en su sitio web y en sus oficinas. Elige tu distribuidora para abrir su estándar oficial (siempre la versión vigente).</p>
     <form class="calc" onsubmit="return false"><label class="field"><span>Buscar distribuidora</span><input id="dq" type="search" placeholder="Ej: CGE, Enel, Frontel"></label></form>
+    <details class="dg-det"><summary>📐 Dónde va la caja de empalme y a qué altura (RIC N°01)</summary>${diagramaEmpalme()}</details>
     <div class="dist-lista" id="dl"></div>
     <p class="disclaimer">Enlaces tomados de la <a href="${PAGINA_EMPALMES_SEC}" data-ext>página de la SEC</a>. Si alguno no abre, revisa ahí el enlace actualizado.</p>`;
   const lista = host.querySelector('#dl'); const q = host.querySelector('#dq');
