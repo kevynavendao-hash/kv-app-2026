@@ -170,3 +170,10 @@ test('ferias: lo que exige la sección 17 del RIC N°11 no queda fuera ni recort
   const prov = Z.zonaPorId('provisional').reglas.join(' ');
   assert.match(prov, /corte omnipolar en carga \(16\.4\.3\.7\)/);
 });
+
+test('ferias: portátiles a la intemperie con 10 mA o tensión extra baja (RIC N°11, 5.6.1 y 5.6.2)', () => {
+  const f = Z.zonaPorId('feria');
+  const intemperie = f.zonas.find((x) => x.nombre === 'Intemperie').permite.join(' ');
+  assert.match(intemperie, /portátiles a la intemperie: diferencial tipo A o tipo B de 10 mA como máximo, o tensión extra baja \(RIC N°11, 5\.6\.1/);
+  assert.ok(f.reglas.some((r) => /17\.4\.2\.5\); los de aparatos móviles o portátiles a la intemperie, de 10 mA \(5\.6\.1\)/.test(r)));
+});
