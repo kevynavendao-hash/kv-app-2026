@@ -609,5 +609,9 @@ body.sin-scroll{overflow:hidden}
 .zs-svg .zs-muro{stroke:#333;stroke-width:5}
 .zs-svg .zs-cielo{stroke:#888;stroke-width:2;stroke-dasharray:6 4}
 .zs-svg .zs-cota{stroke:#444;stroke-width:1.5}
+.zs-svg .dg-b{font-weight:700}
+.zs-svg.dg .zs-c{font-size:13px}
+.zs-svg.dg-chico svg,.zs-svg.dg-ducto svg{max-width:520px;margin:0 auto}
+.dg-notas{padding-left:18px;margin:6px 0 12px}.dg-notas li{margin:3px 0}
 .zs-tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;vertical-align:1px;color:#fff}
 .zs-tag.ana{background:#b45309}.zs-tag.cri{background:#1d4ed8}.zs-tag.app{background:#6b7280}

@@ -209,6 +209,7 @@ export const PARTIDAS = [
       A.add('automatico_1p', 1, { desc: `Automático 1P ${protSiguiente(Math.max(I * 1.1, 10)) || 10} A curva B o C` }); A.add('diferencial_2p', 1);
       return {
         cant: L, unidad: 'm',
+        diagrama: { tipo: 'zanja', transito: v.zona === 'vehicular' ? 'vehicular' : 'peatonal', dMm: d },
         tecnico: [
           ['Profundidad de la zanja', `${coma(prof)} m: ducto a ${coma(cub)} m bajo la superficie${v.zona === 'vehicular' ? ', con protección mecánica' : ''}, sobre cama de arena y con pendiente de 0,25% hacia las cámaras`, 'RIC N°04 7.9.7.2 y 7.9.7.3'],
           ['Ducto', `${d} mm subterráneo, mínimo 25 mm, resistente a 750 N`, 'RIC N°04 tabla 4.29 y 7.9.7.1'],

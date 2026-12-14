@@ -45,9 +45,18 @@ export const MANUAL = [
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.60.0)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.61.0)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
-    <h3>Nuevo en la versión 1.60.0: zonas de seguridad</h3>
+    <h3>Nuevo en la versión 1.61.0: diagramas con las medidas del RIC</h3>
+    ${lista([
+      `<b>Zanja dibujada:</b> en ${ver('calculadoras', 'Ducto y llenado')} (ducto enterrado) y en la partida de zanja de ¿Cuánto cobrar?, el corte con la profundidad de 0,45 m u 0,80 m, el mortero coloreado, la cinta y la arena, el cruce con agua, gas o alcantarillado y las distancias entre cámaras (RIC N°04, 7.9).`,
+      '<b>Corte del ducto:</b> los conductores dibujados dentro del tubo con su porcentaje de ocupación.',
+      '<b>TN-S y TT:</b> en Diferencial y tierra, el esquema con la unión N–PE, las bajadas independientes, el diferencial aguas abajo y el camino que sigue la corriente de falla (RIC N°05, 6.4 y 6.5).',
+      '<b>Electrodos de tierra en corte:</b> camarilla, profundidad, largo de las barras y separación. Corregido: la separación mínima entre barras es el doble de su largo (RIC N°06, 8.3.2); antes se aceptaba una vez el largo.',
+      `<b>Empalmes:</b> en ${ver('normativa', 'Empalmes por distribuidora')}, el semicírculo de 15 m desde la puerta de acceso y las alturas de 0,80 a 2,10 m de las cajas en recintos y armarios (RIC N°01).`,
+      `<b>Distancias de aproximación:</b> en ${ver('seguridad', 'Seguridad eléctrica')}, los límites limitado y restringido dibujados alrededor de la parte energizada (NFPA 70E, 130.4).`,
+    ])}
+    <h3>Versión 1.60.0: zonas de seguridad</h3>
     ${lista([
       `<b>Zonas de seguridad para cada tipo de instalación:</b> baños y duchas, cocina y gas, colegios, locales húmedos y mojados, piscinas, fuentes, tableros y salas eléctricas, subestaciones, ambientes explosivos, islas de combustible, construcciones agrícolas, recintos asistenciales, ferias y carros de comida, faenas provisionales, muelles, lugares públicos, carga de vehículos eléctricos, alcance de la mano y líneas aéreas. Cada ficha dice dónde está cada zona y qué se permite, con el punto del RIC. Ver ${ver('zonas', 'Zonas de seguridad')}.`,
       '<b>¿En qué zona queda este punto?:</b> con la distancia y la altura, la app dice el volumen del baño, la zona de la piscina o fuente, la zona alrededor de una tapa o venteo de combustible, o si una parte queda al alcance de la mano, y lo marca en un esquema.',

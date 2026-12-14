@@ -2,6 +2,7 @@
 import { PARTIDAS, calcularPartida } from './partidas.js';
 import { pesos } from './cotizacion.js';
 import { crearCotizacionCon } from './cotizaciones.js';
+import { diagramaZanja } from './diagramas.js';
 
 const TIPO = { zanja: 'Canalización subterránea', puntos: 'Instalación eléctrica nueva', circuito: 'Ampliación o modificación', tablero: 'Cambio o normalización de tablero', empalme: 'Empalme y medidor', tramites: 'Regularización y declaración TE1 (SEC)', ev: 'Cargador de vehículo eléctrico (RIC N°15)', fv: 'Sistema fotovoltaico (TE4)', spt: 'Puesta a tierra', motor: 'Motores y bombas', mantencion: 'Mantención preventiva', regularizar: 'Regularización y declaración TE1 (SEC)', generador: 'Generador de respaldo' };
 export const KEY_PARTIDAS = 'ric-partidas-v1';
@@ -57,6 +58,7 @@ function partida(app, p, ctx) {
       </section>
       <h3>Según el reglamento</h3>
       <section class="result pt-norma">${r.tecnico.map(([t, d, ref]) => `<div class="pt-n"><b>${esc(t)}</b><span>${esc(d)}</span>${ref ? `<small class="min">📘 ${esc(ref)}</small>` : ''}</div>`).join('')}</section>
+      ${r.diagrama?.tipo === 'zanja' ? `<details class="dg-det"><summary>📐 Ver la zanja dibujada, el cruce con otros servicios y las cámaras</summary>${diagramaZanja(r.diagrama)}</details>` : ''}
       <h3>Detalle</h3>
       <div class="pt-tabla"><table class="grid"><tr><th>Ítem</th><th>Cant.</th><th>P. unit.</th><th>Total</th></tr>
         ${r.mo ? `<tr class="pt-g"><td colspan="4">Mano de obra</td></tr>${filas(['mo'])}` : ''}
