@@ -582,6 +582,9 @@ export function memoriaDesdeInstalacion(p, r, est = null, nombres = {}) {
     return {
       id: `i${c.id}`, nombre: nombreCirc(c), cant: '1', centros: '1', W: String(Math.round(c.W)), fp: motor ? '0.85' : '1', eta: '1', fases: '1',
       L: String(pl?.masLejano || p.largoCircuito || 15), S: c.S != null ? String(c.S) : '',
+      // Suministros provisorios: el mismo diferencial de Nueva instalación (10 o 30 mA, tipo A o B y su grupo),
+      // para que la memoria no los vuelva a juntar de a 3 con 30 mA (RIC N°11, 5.6.1 y 17.4.2.5)
+      ...(r.provisorio && c.dif ? { dif: String(c.dif.sens), difG: String(c.dif.n), difTipo: c.dif.tipoDif || '' } : {}),
     };
   });
   const al = r.alimentador;
@@ -603,7 +606,7 @@ export function memoriaDesdeInstalacion(p, r, est = null, nombres = {}) {
   }
   return {
     info: { proyecto: nombres.tipo ? `Nueva instalación: ${nombres.tipo}` : 'Nueva instalación', cliente: '', direccion: '', autor: '' },
-    origen: 'instalacion',
+    origen: 'instalacion', tipoInstalacion: p.tipo || '',
     exigencias: { reunion: !!nombres.reunion, edificio: !!p.edificio, explosivo: !!p.explosivo, mt: !!p.mt },
     datos: { ...DATOS_DEFECTO, fpObj: '0.93', banco: p.bancoKvar > 0 && tri },
     tableros: [{

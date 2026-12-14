@@ -9,6 +9,7 @@ import { exportarSvgPng } from './exportar-svg.js';
 import { pestanasInstalacion } from './fv-ui.js';
 import { qhRecintos, qhLux } from './que-hacer.js';
 import { cotizarInstalacion, crearCotizacionCon } from './cotizaciones.js';
+import { tipoTrabajoDe } from './cotizacion.js';
 import { tablerosDesdeInstalacion } from './armador.js';
 import { htmlArmador, clickArmador, cambioArmador, itemsCotizacion, unilinealInstalacion } from './armador-ui.js';
 import { botonEjemplo, marcarEjemplo } from './ejemplos-ui.js';
@@ -229,7 +230,7 @@ export function vistaAsistente(app, state, save, setTitle) {
         const ctxArm = {
           store: () => (s.armador ??= {}), tableros, guardar: () => { save(); pintar(); },
           cotizar: (as) => {
-            const id = crearCotizacionCon({ tipoTrabajo: 'Instalación eléctrica nueva',
+            const id = crearCotizacionCon({ tipoTrabajo: tipoTrabajoDe(p),
               descripcion: 'Suministro, armado y conexionado del tablero de distribución (T.D.A.) según el RIC N°02, con el dibujo del armado y el diagrama unilineal en el PDF.',
               items: itemsCotizacion(as), tableros: as, unilineales: [unilinealInstalacion(r, p)] });
             location.hash = `#/cotizaciones/${id}`;

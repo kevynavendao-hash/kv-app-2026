@@ -22,6 +22,7 @@ import { montarVistaMalla, geometriaDesdeMemoria } from './malla-vista.js';
 import * as AR from './armador.js';
 import * as AU from './armador-ui.js';
 import { crearCotizacionCon } from './cotizaciones.js';
+import { tipoTrabajoDe } from './cotizacion.js';
 
 const fmt = (x, d = 2) => (x == null || Number.isNaN(x) || !Number.isFinite(x) ? '–' : Number(x).toLocaleString('es-CL', { maximumFractionDigits: d, minimumFractionDigits: 0 }));
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -74,14 +75,16 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
   let mas500 = '';
   const ids500 = () => (ultimo?.tab?.tableros || []).filter((t) => (t.alim.Id || 0) > 500).map((t) => t.id).join(',');
 
-  const DIF_OPC = [['', 'Automático'], ['30', '30 mA'], ['300', '300 mA'], ['no', 'Sin diferencial']];
+  const DIF_OPC = [['', 'Automático'], ['10', '10 mA'], ['30', '30 mA'], ['300', '300 mA'], ['no', 'Sin diferencial']];
+  // Tipo del diferencial según la componente continua del circuito (RIC N°11, 17.4.2.5; RIC N°05, 7.8.3)
+  const TIPO_DIF_OPC = [['', 'Sin indicar'], ['A', 'A'], ['B', 'B'], ['A o B', 'A o B']];
   // RIC N°02 de un tablero: sus diferenciales (6.2.6) y la lista de lo que cumple, no cumple y debe llevar
   function htmlRic02Tablero(id) {
     const p = prots().find((x) => x.id === id);
     if (!p) return '';
     const difs = p.difs || [];
     const tabla = difs.length ? `<table class="grid memo-t"><tr><th>Diferencial</th><th>Circuitos</th><th>Σ In aut. A</th><th>General A</th><th>In dif. A</th><th>6.2.6</th></tr>
-      ${difs.map((g) => `<tr><td>${g.nombre}${g.manual ? '' : '*'} · ${g.polos}P ${g.sens} mA</td><td>${g.keys.map((j) => esc(p.circuitos[j]?.nombre || '')).join(', ')}${g.masDe3 ? ' ⚠️' : ''}</td><td>${fmt(g.suma, 0)}</td><td>${g.InArriba ?? '–'}</td><td>${g.In ?? '–'}${g.escrito ? '' : '*'}</td><td>${g.ok ? '✅' : '❌'}</td></tr>`).join('')}</table>
+      ${difs.map((g) => `<tr><td>${g.nombre}${g.manual ? '' : '*'} · ${g.polos}P ${g.sens} mA${g.tipoDif ? ` tipo ${esc(g.tipoDif)}` : ''}</td><td>${g.keys.map((j) => esc(p.circuitos[j]?.nombre || '')).join(', ')}${g.masDe3 ? ' ⚠️' : ''}</td><td>${fmt(g.suma, 0)}</td><td>${g.InArriba ?? '–'}</td><td>${g.In ?? '–'}${g.escrito ? '' : '*'}</td><td>${g.ok ? '✅' : '❌'}</td></tr>`).join('')}</table>
       <p class="tref">* Propuesto por la app. Cumple si la In del diferencial es igual o mayor que la general de arriba, o que la suma de los automáticos que dependen de él (RIC N°02, 6.2.6). Máximo 3 circuitos por diferencial (RIC N°10, 5.1.3.7). El diferencial, el grupo y su In se cambian en cada circuito.</p>` : '';
     return `<h4>Diferenciales y RIC N°02</h4>${tabla}${htmlVerificacion(p.ric02, esc, { titulo: `Revisión del RIC N°02: ${p.nombre}` })}`;
   }
@@ -104,7 +107,7 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
         const sug = rc ? PS.inSugerido(rc.I) : null;
         const pd = prots().find((x) => x.id === t.id)?.circuitos[j]?.dif;
         return `<div class="item memo-c"><p class="pp-c">${cant}${nom}${rc ? ` <small>· Ib ${fmt(rc.I, 1)} A</small>` : ''}</p><div class="g2">${inp('Automático In (A)', `${q}.In`, { ph: sug ? `${sug} (sugerido)` : '' })}${sel('Curva', `${q}.curva`, (FB.modelo(t.modeloCirc)?.curvas || ['C', 'B', 'D']).map((x) => [x, x]))}</div>
-          <div class="g2 g3c">${sel('Diferencial', `${q}.dif`, DIF_OPC)}${inp('Grupo dif.', `${q}.difG`, { ph: pd ? `${pd.nombre} (auto)` : '–' })}${inp('In dif. (A)', `${q}.difIn`, { ph: pd?.In ? `${pd.In} (6.2.6)` : '' })}</div></div>`;
+          <div class="g2 g3c">${sel('Diferencial', `${q}.dif`, DIF_OPC)}${inp('Grupo dif.', `${q}.difG`, { ph: pd ? `${pd.nombre} (auto)` : '–' })}${inp('In dif. (A)', `${q}.difIn`, { ph: pd?.In ? `${pd.In} (6.2.6)` : '' })}${sel('Tipo dif.', `${q}.difTipo`, TIPO_DIF_OPC)}</div></div>`;
       }
       return `<div class="item memo-c">
         <div class="rec-h"><input data-p="${q}.nombre" value="${esc(c.nombre)}" placeholder="Circuito o equipo" autocomplete="off"><button type="button" class="del" data-del-c="${i}.${j}" aria-label="Quitar circuito">✕</button></div>
@@ -386,7 +389,7 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
   const ctxArm = {
     store: () => (m().armador ??= {}), tableros: tablerosArm, guardar: () => { save(); actualizar(); },
     cotizar: (as) => {
-      const id = crearCotizacionCon({ tipoTrabajo: 'Instalación eléctrica nueva',
+      const id = crearCotizacionCon({ tipoTrabajo: tipoTrabajoDe({ tipo: m().tipoInstalacion }),
         descripcion: `${m().info?.proyecto ? `${m().info.proyecto}. ` : ''}Suministro, armado y conexionado de ${as.length > 1 ? `${as.length} tableros` : `el ${as[0].nombre}`} según el RIC N°02, con el dibujo del armado y el diagrama unilineal en el PDF.`,
         items: AU.itemsCotizacion(as), tableros: as, unilineales: [AU.unilinealMemoria(m(), ultimo)] });
       location.hash = `#/cotizaciones/${id}`;

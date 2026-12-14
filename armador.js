@@ -72,7 +72,7 @@ export function tablerosDesdeMemoria(m, r, prot = []) {
       const pc = p.circuitos?.[j] || {};
       const df = pc.dif;
       return { key: `${t.id}~${j}`, nombre: c.nombre || `Circuito ${j + 1}`, tri: !!c.tri, In: pc.In ?? inSugerido(c.I), curva: pc.curva || 'C', cant: c.cant || 1,
-        kW: ((c.P || 0) * (c.cant || 1)) / 1000, dif: df ? { key: `${t.id}-${df.n}`, nombre: df.nombre ?? String(df.n), In: df.In, sens: df.sens, polos: df.polos } : null };
+        kW: ((c.P || 0) * (c.cant || 1)) / 1000, dif: df ? { key: `${t.id}-${df.n}`, nombre: df.nombre ?? String(df.n), In: df.In, sens: df.sens, polos: df.polos, tipoDif: df.tipoDif || null } : null };
     });
     for (const h of hijos) {
       const ph = P.get(h.id) || {};
@@ -84,6 +84,8 @@ export function tablerosDesdeMemoria(m, r, prot = []) {
       modeloG: p.modelo?.nombre || '', familiaG: p.modelo?.sel || '', modeloC: p.modeloCirc?.nombre || '', familiaC: p.modeloCirc?.sel || '',
       pilotos: !(m?.tipo === 'vivienda' && nC <= 3 && !hijos.length), instrumentos: (t.alim?.Id || 0) >= 100,
       difGeneral: m?.datos?.ric02especial && t.circ.length ? 300 : null, S: t.alim?.S ?? null, icuMin: p.pdcMin ?? null, salidas,
+      // Memoria que viene de una feria, evento o carro de comida: las termomagnéticas cortan fase y neutro (RIC N°11, 17.4.2.4)
+      ...(TIPOS_INSTALACION[m?.tipoInstalacion]?.provisorio === 'feria' ? { cortaNeutro: true } : {}),
     };
   });
 }

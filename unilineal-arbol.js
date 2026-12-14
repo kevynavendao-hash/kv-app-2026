@@ -143,7 +143,7 @@ export function unilinealArbol(d, r, opciones = {}) {
       const mal = h0.difOk === false;
       const col = mal ? ' fill="#c62828"' : '';
       L.push(txt(xd - 10, yD + 15, `${pDif}×${h0.difIn ?? '…'} A`, `font-size="6.5" font-weight="700" text-anchor="end"${col}`));
-      L.push(txt(xd - 10, yD + 23, `${h0.dif} mA${mal ? ' ✗6.2.6' : ''}`, `font-size="6.5" text-anchor="end"${col}`));
+      L.push(txt(xd - 10, yD + 23, `${h0.dif} mA${h0.difTipo ? ` tipo ${h0.difTipo}` : ''}${mal ? ' ✗6.2.6' : ''}`, `font-size="6.5" text-anchor="end"${col}`));
       L.push(`<line x1="${xd}" y1="${yD + 30}" x2="${xd}" y2="${ySubB}"/>`);
       if (g.ss.length > 1) {
         L.push(`<line x1="${g.ss[0].xc}" y1="${ySubB}" x2="${g.ss[g.ss.length - 1].xc}" y2="${ySubB}" stroke-width="2"/>`);
@@ -168,7 +168,7 @@ export function unilinealArbol(d, r, opciones = {}) {
         L.push(`<line x1="${s.xc}" y1="${yB}" x2="${s.xc}" y2="${yy}"/>`);
         if (h.dif) {
           L.push(diferencial(s.xc, yy));
-          L.push(txt(s.xc - 10, yy + 9, `${h.difIn ? `${h.difIn} A · ` : ''}${h.dif} mA`, 'font-size="6.5" text-anchor="end"'));
+          L.push(txt(s.xc - 10, yy + 9, `${h.difIn ? `${h.difIn} A · ` : ''}${h.dif} mA${h.difTipo ? ` ${h.difTipo}` : ''}`, 'font-size="6.5" text-anchor="end"'));
           yy += 22;
           L.push(`<line x1="${s.xc}" y1="${yy}" x2="${s.xc}" y2="${yy + 4}"/>`);
           yy += 4;

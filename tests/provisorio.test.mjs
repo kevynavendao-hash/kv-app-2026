@@ -114,3 +114,31 @@ test('cotización: tipo de trabajo y plantillas de suministro provisorio', () =>
   assert.ok(desc.some((d) => /Parada de emergencia/.test(d)));
   assert.ok(!desc.some((d) => /^Tubería Ø/.test(d)));
 });
+
+test('memoria de cálculo: toma los 10 mA, el tipo A/B y los grupos de Nueva instalación', async () => {
+  const M = await import('../memoria.js');
+  const PS = await import('../pasos.js');
+  const { unilinealArbol } = await import('../unilineal-arbol.js');
+  const p = paramsDesdeEstado(structuredClone(EJEMPLOS_INSTALACION.carro.datos));
+  const r = calcularInstalacion(p);
+  const m = M.memoriaDesdeInstalacion(p, r, null, { tipo: r.tipoInfo.nombre });
+  assert.equal(m.tipoInstalacion, 'carro');
+  const res = M.calcularMemoria(m);
+  const [t] = PS.proteccionesTableros(m, res);
+  // mismos diferenciales que en Nueva instalación: sensibilidad, tipo y cantidad de circuitos
+  const esperado = r.diferenciales.map((d) => [d.sens, d.tipoDif, d.circuitos.length]);
+  assert.deepEqual(t.difs.map((g) => [g.sens, g.tipoDif, g.nCirc]), esperado);
+  assert.ok(t.difs.some((g) => g.sens === 10));
+  // el armado del tablero de la memoria corta fase y neutro y lleva el tipo
+  const [ta] = A.tablerosDesdeMemoria(m, res, PS.proteccionesTableros(m, res));
+  assert.equal(ta.cortaNeutro, true);
+  const mats = A.materiales(A.armar(ta)).map((x) => x.desc);
+  assert.ok(mats.some((d) => /10 mA tipo A/.test(d)));
+  // y el unilineal de la memoria muestra el tipo
+  const u = PS.unilinealDesdeMemoria(m, res, PS.proteccionesTableros(m, res));
+  assert.match(unilinealArbol(u.d, u.r), /10 mA/);
+  // una vivienda no cambia: sin grupo ni sensibilidad escritos
+  const pv = paramsDesdeEstado(structuredClone(EJEMPLOS_INSTALACION.casa.datos));
+  const mv = M.memoriaDesdeInstalacion(pv, calcularInstalacion(pv), null, {});
+  assert.ok(mv.tableros[0].circuitos.every((c) => c.dif == null && c.difG == null));
+});
