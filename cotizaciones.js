@@ -1,6 +1,6 @@
 // Interfaz de la sección "Cotizaciones": historial, editor, mis datos y lista de precios.
 import {
-  GRUPOS, UNIDADES, TIPOS_TRABAJO, ESTADOS, MODALIDADES, PLANTILLAS, CONDICIONES_DEFECTO, RETENCION_DEFECTO, actualizarRetencion,
+  GRUPOS, UNIDADES, TIPOS_TRABAJO, tipoTrabajoDe, ESTADOS, MODALIDADES, PLANTILLAS, CONDICIONES_DEFECTO, RETENCION_DEFECTO, actualizarRetencion,
   totales, pesos, validarRut, formatearRut, limpiarRut, nuevaCotizacion, nuevoId, materialesDesdeInstalacion, aplicarPrecios,
   CATEGORIAS_MO, TARIFAS_MO, RECARGOS_DEFECTO, VALOR_HORA_DEFECTO, valorHora, brutoParaLiquido, preciosDesdeTarifas,
   CATEGORIAS_MAT, catDe, agregarComunes, coincideMaterial,
@@ -538,6 +538,7 @@ function editor(app, c, ctx) {
       const pl = PLANTILLAS[k];
       c.items.push(...conPrecios(structuredClone(pl.items)));
       if (!c.descripcion) c.descripcion = pl.descripcion;
+      if (pl.tipoTrabajo && c.tipoTrabajo === TIPOS_TRABAJO[0]) c.tipoTrabajo = pl.tipoTrabajo;
       guardar(); keep(render); msg(`Se agregaron ${pl.items.length} ítems de "${pl.nombre}". Completa los precios.`);
     };
     app.querySelector('#tabproy').onclick = () => {
@@ -568,7 +569,7 @@ function editor(app, c, ctx) {
       }
       c.items.push(...conPrecios(x.items));
       if (!c.descripcion) c.descripcion = x.descripcion;
-      c.tipoTrabajo = 'Instalación eléctrica nueva';
+      c.tipoTrabajo = tipoTrabajoDe(pr);
       guardar(); keep(render); msg(`Se importaron ${x.items.length} ítems con cantidades estimadas${plano ? ' (cable y canalización según el plano)' : ''}${x.tableros.length ? ', con el armado del tablero y el diagrama unilineal en el PDF' : ''}. La mano de obra usa tus tarifas por punto. Revisa cantidades y completa los precios de materiales.`);
     };
     const elegir = app.querySelector('#elegircl');
@@ -774,7 +775,7 @@ export function cotizarInstalacion(r, pr, plano = null, inst = null) {
   const { items, descripcion, tableros, unilineal } = conTableroDeInstalacion(inst, r, pr, plano);
   const c = nuevaCotizacion(db.perfil, db.perfil.siguiente || 1);
   db.perfil.siguiente = (db.perfil.siguiente || 1) + 1;
-  Object.assign(c, { tipoTrabajo: 'Instalación eléctrica nueva', descripcion, items: conPrecios(items) });
+  Object.assign(c, { tipoTrabajo: tipoTrabajoDe(pr), descripcion, items: conPrecios(items) });
   if (tableros.length) { c.tableros = structuredClone(tableros); if (unilineal) c.unilineales = [unilineal]; }
   db.cotizaciones.push(c); guardar();
   return c.id;

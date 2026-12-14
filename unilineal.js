@@ -166,7 +166,7 @@ export function diagramaUnilineal(r, p = {}, opciones = {}) {
       const col = g.ok === false ? ' fill="#c62828"' : '';
       L.push(diferencial(xc, yDif));
       L.push(txt(xc + 12, yDif + 8, `${g.polos}×${g.In ?? '…'} A${g.ok === false ? ' ✗ 6.2.6' : ''}`, `font-size="8" font-weight="700"${col}`));
-      L.push(txt(xc + 12, yDif + 18, `${g.sens ?? 30} mA · tipo …${g.fase ? ` · ${g.fase}` : ''}`, 'font-size="7.5"'));
+      L.push(txt(xc + 12, yDif + 18, `${g.sens ?? 30} mA · tipo ${g.tipoDif || '…'}${g.fase ? ` · ${g.fase}` : ''}`, 'font-size="7.5"'));
     }
     L.push(`<line x1="${xc}" y1="${yDif + 22}" x2="${xc}" y2="${ySub}"/>`);
     if (xs.length > 1) {

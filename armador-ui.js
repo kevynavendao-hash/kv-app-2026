@@ -101,7 +101,7 @@ export function htmlArmador(tableros, store = {}, { cotizar = true } = {}) {
     <div class="g3 arm-aj">
       <label class="lbl">Módulos por riel${opc('porFila', [['', `Automático (${a.porFila})`], ...A.ANCHOS.map((w) => [w, `${w}`])], aj.porFila)}</label>
       <label class="lbl">Rieles${opc('filas', [['', `Automático (${a.filas})`], ...Array.from({ length: A.FILAS_MAX }, (_, k) => [k + 1, `${k + 1}`])], aj.filas)}</label>
-      <label class="lbl">Automáticos monofásicos${opc('polosMono', [['1', '1 polo'], ['2', '2 polos (fase y neutro)']], aj.polosMono || 1)}</label>
+      ${tab.cortaNeutro ? '<p class="lbl">Automáticos de 2 polos (fase y neutro), o de 4 en trifásico: en ferias, eventos y carros de comida todas las termomagnéticas cortan los polos activos y el neutro (RIC N°11, 17.4.2.4).</p>' : `<label class="lbl">Automáticos monofásicos${opc('polosMono', [['1', '1 polo'], ['2', '2 polos (fase y neutro)']], aj.polosMono || 1)}</label>`}
       ${a.tri ? '' : `<label class="lbl">Color de la fase${opc('faseMono', [['L1', 'Azul'], ['L2', 'Negro'], ['L3', 'Rojo']], a.faseMono)}</label>`}
       <label class="lbl">Diferenciales${opc('disposicion', [['', `Automático (${a.disposicion === 'peine' ? 'juntos en un peine' : 'cada uno con sus automáticos'})`], ['grupos', 'Cada uno con sus automáticos'], ['peine', 'Juntos en un peine']], aj.disposicion)}</label>
       ${a.seccionesAplica || aj.secciones ? `<label class="lbl">Secciones por servicio (6.6.3)${opc('secciones', [['', `Automático (${a.secciones ? 'sí' : 'no'})`], ['si', 'Sí'], ['no', 'No']], aj.secciones)}</label>` : ''}

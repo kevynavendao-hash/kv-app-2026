@@ -1,5 +1,5 @@
 // Cotizaciones: lógica pura (totales, RUT, plantillas, importación desde "Nueva instalación").
-import { CANALIZACIONES } from './instalacion.js';
+import { CANALIZACIONES, provisorioDe } from './instalacion.js';
 
 export const IVA = 0.19;
 // Retención de boletas de honorarios por año de emisión (Ley 21.133, alza gradual hasta 17 % en 2028)
@@ -21,11 +21,14 @@ export const RETENCION_DEFECTO = retencionVigente(); // Editable en "Mis datos".
 export const GRUPOS = { mat: 'Materiales', mo: 'Mano de obra', otros: 'Otros (traslados, trámites, arriendo de equipos)' };
 export const UNIDADES = ['un', 'm', 'm²', 'm³', 'gl', 'hr', 'día', 'kit', 'rollo', 'caja', 'módulo', 'kW', 'kWp', 'Wp'];
 export const TIPOS_TRABAJO = [
-  'Instalación eléctrica nueva', 'Ampliación o modificación', 'Mantención preventiva', 'Reparación de falla',
+  'Instalación eléctrica nueva', 'Suministro provisorio (food truck, ferias, eventos, faenas)', 'Ampliación o modificación', 'Mantención preventiva', 'Reparación de falla',
   'Regularización y declaración TE1 (SEC)', 'Cambio o normalización de tablero', 'Puesta a tierra',
   'Cargador de vehículo eléctrico (RIC N°15)', 'Sistema fotovoltaico (TE4)', 'Iluminación', 'Canalización subterránea',
   'Empalme y medidor', 'Motores y bombas', 'Generador de respaldo', 'Otro',
 ];
+export const TRABAJO_PROVISORIO = TIPOS_TRABAJO[1];
+// Tipo de trabajo de una cotización hecha desde «Nueva instalación»
+export const tipoTrabajoDe = (p) => (provisorioDe(p?.tipo) ? TRABAJO_PROVISORIO : TIPOS_TRABAJO[0]);
 export const ESTADOS = { borrador: 'Borrador', enviada: 'Enviada', aceptada: 'Aceptada', rechazada: 'Rechazada' };
 export const MODALIDADES = {
   factura: 'Factura (neto + IVA 19%)',
@@ -238,6 +241,54 @@ export const PLANTILLAS = {
       it('otros', 'Trámite de declaración TE1 ante la SEC', 'gl'),
     ],
   },
+  provisorio: {
+    nombre: 'Suministro provisorio: food truck, stand o feria', tipoTrabajo: TRABAJO_PROVISORIO,
+    descripcion: 'Instalación eléctrica provisoria para carro de comida (food truck), stand o puesto de feria, según el RIC N°11 sección 17: tablero metálico a prueba de lluvia con parada de emergencia, protecciones que cortan fase y neutro, diferenciales de 30 mA tipo A o B y de 10 mA en los circuitos de aparatos portátiles a la intemperie, cordón multiconductor, cajas IP45, puesta a tierra de protección de 20 Ω o menos y declaración TE1 provisoria ante la SEC.',
+    items: [
+      it('mat', 'Tablero en caja metálica a prueba de lluvia, que se abra con llave o herramienta (RIC N°11, 17.4.1.5 y 17.4.5.4)', 'un'),
+      it('mat', 'Parada de emergencia en la tapa del tablero (RIC N°11, 17.4.1.4)', 'un'),
+      it('mat', 'Interruptor termomagnético general 2P, corta fase y neutro (RIC N°11, 17.4.1.7)', 'un'),
+      it('mat', 'Interruptor termomagnético 2P 10 A curva B, corta fase y neutro (RIC N°11, 17.4.2.4)', 'un'),
+      it('mat', 'Interruptor termomagnético 2P 16 A curva C, corta fase y neutro (RIC N°11, 17.4.2.4)', 'un', 2),
+      it('mat', 'Protector diferencial 2P 25 A 30 mA tipo A o B según la componente continua (RIC N°11, 17.3.1 y 17.4.2.5)', 'un'),
+      it('mat', 'Protector diferencial 2P 25 A 10 mA para circuitos de aparatos portátiles a la intemperie (RIC N°11, 5.6.1)', 'un', 2),
+      it('mat', 'Enchufe tipo toma industrial 16 A con caja, IPX4 o más a la intemperie (RIC N°11, 17.3.16 y 5.6.4)', 'un', 3),
+      it('mat', 'Base macho empotrada tipo toma industrial para la entrada de energía (por ejemplo IEC 60309 2P+T 16 A)', 'un'),
+      it('mat', 'Cordón multiconductor H07RN-F 3×2,5 mm² para circuitos (RIC N°11, 17.3.2 y 17.3.6)', 'm', 30),
+      it('mat', 'Cordón multiconductor H07RN-F para la alimentación, sección según corriente y caída de tensión', 'm', 15),
+      it('mat', 'Tubería metálica rígida con el código impreso del RIC N°04 anexo 4.12 (EMT adentro, galvanizada en caliente afuera)', 'm', 10),
+      it('mat', 'Caja de derivación IP45 o más (RIC N°11, 17.4.5.8)', 'un', 4),
+      it('mat', 'Pasacables de piso para cruces (compresión e impacto «muy fuerte», RIC N°11, 17.4.5.3)', 'm', 3),
+      it('mat', 'Puesta a tierra de protección: barra Copperweld con conector, para 20 Ω o menos medidos (RIC N°11, 17.4.2.3)', 'kit'),
+      itT('tablero_armado'),
+      itT('punto_vista', 6),
+      itT('puesta_tierra'),
+      itT('mediciones'),
+      itT('te1'),
+    ],
+  },
+  faena: {
+    nombre: 'Suministro provisorio: faena de construcción', tipoTrabajo: TRABAJO_PROVISORIO,
+    descripcion: 'Instalación provisional de faena de construcción según el RIC N°11 sección 16: tablero con parada de emergencia y seccionador bloqueable por sector, diferencial en todos los circuitos (30 mA en enchufes y portátiles de hasta 32 A, 10 mA en portátiles a la intemperie), cable 450/750 V con cubierta de policloropreno, equipos a la intemperie IP45, iluminación de emergencia y declaración TE1 provisoria ante la SEC.',
+    items: [
+      it('mat', 'Tablero de faena con parada de emergencia en la tapa (RIC N°11, 16.4.2.4)', 'un'),
+      it('mat', 'Seccionador de corte omnipolar en carga, bloqueable en abierto, por sector (RIC N°11, 16.4.3.7 y 16.4.3.8)', 'un'),
+      it('mat', 'Interruptor termomagnético general', 'un'),
+      it('mat', 'Interruptor termomagnético 16 A curva C', 'un', 3),
+      it('mat', 'Protector diferencial 30 mA para enchufes y portátiles de hasta 32 A (RIC N°11, 16.4.3.5)', 'un'),
+      it('mat', 'Protector diferencial 10 mA para circuitos de aparatos portátiles a la intemperie (RIC N°11, 5.6.1)', 'un', 2),
+      it('mat', 'Enchufe tipo industrial IP45 o más para la intemperie (RIC N°11, 16.3.5)', 'un', 4),
+      it('mat', 'Cable H07RN-F 450/750 V con cubierta de policloropreno, apto para servicio móvil (RIC N°11, 16.4.4.3)', 'm', 50),
+      it('mat', 'Catenaria de acero y amarras para tendido aéreo a 2,50 m o más (RIC N°11, 16.4.4.2)', 'm', 20),
+      it('mat', 'Luminaria de emergencia para evacuación, según la obra (RIC N°11, 16.3.4)', 'un', 2),
+      it('mat', 'Puesta a tierra: barra Copperweld, conector y camarilla de registro', 'kit'),
+      itT('tablero_armado'),
+      itT('alimentador', 20),
+      itT('puesta_tierra'),
+      itT('mediciones'),
+      itT('te1'),
+    ],
+  },
   ve: {
     nombre: 'Cargador de vehículo eléctrico',
     descripcion: 'Instalación de punto de carga para vehículo eléctrico con circuito exclusivo y protecciones según RIC N°15.',
@@ -265,13 +316,14 @@ export function materialesDesdeInstalacion(r, p, tarifas = TARIFAS_MO, est = nul
   const canal = p.canalizaciones?.[0] || 'embutido';
   const L = p.largoCircuito || 15;
   const tri = p.sistema === 'tri';
+  const prov = provisorioDe(p.tipo);
 
   // Tablero y protecciones
   if (tablero) {
-    add('mat', `Gabinete de tablero ${r.tablero.gabinete} módulos con riel DIN, barra de neutro y barra de tierra`, 'un', 1);
+    add('mat', `Gabinete de tablero ${r.tablero.gabinete} módulos con riel DIN, barra de neutro y barra de tierra${prov === 'feria' ? ', metálico a prueba de lluvia y que se abra con llave o herramienta (RIC N°11, 17.4.1.5 y 17.4.5.4)' : ''}`, 'un', 1);
     if (r.InGeneral) add('mat', `Interruptor termomagnético general ${r.tablero.general.polos}P ${r.InGeneral} A`, 'un', 1);
     const dif = {};
-    for (const d of r.diferenciales) { const k = `Protector diferencial ${d.polos}P ${d.In} A 30 mA`; dif[k] = (dif[k] || 0) + 1; }
+    for (const d of r.diferenciales) { const k = `Protector diferencial ${d.polos}P ${d.In} A ${d.sens || 30} mA${d.tipoDif ? ` tipo ${d.tipoDif}` : ''}`; dif[k] = (dif[k] || 0) + 1; }
     for (const [k, n] of Object.entries(dif)) add('mat', k, 'un', n);
     const aut = {};
     for (const c of r.circuitos) { const k = `Interruptor termomagnético ${c.polos || 1}P ${c.In} A curva ${c.curva}`; aut[k] = (aut[k] || 0) + 1; }
@@ -284,8 +336,10 @@ export function materialesDesdeInstalacion(r, p, tarifas = TARIFAS_MO, est = nul
   for (const c of r.circuitos) {
     const e = est?.porCircuito?.[c.id];
     const conPlano = e && e.puntos > 0;
-    const kc = `Conductor ${c.conductor} ${fmtS(c.S)} mm²`;
-    cond[kc] = (cond[kc] || 0) + (conPlano ? e.cable : 3 * L * 1.2);
+    // Multiconductor (provisorios): un solo cable de 3 conductores por circuito
+    const multi = !!prov;
+    const kc = multi ? `${c.conductor} ${c.polos === 4 ? 5 : 3}×${fmtS(c.S)} mm²` : `Conductor ${c.conductor} ${fmtS(c.S)} mm²`;
+    cond[kc] = (cond[kc] || 0) + (conPlano ? (multi ? e.cable / 3 : e.cable) : (multi ? 1 : 3) * L * 1.2);
     if (!c.ducto?.d) continue;
     const kd = (tipo) => `Tubería Ø ${c.ducto.d} mm (${CANALIZACIONES[tipo].toLowerCase()})`;
     if (conPlano && e.porTipo) { // separada en tramos embutidos y sobrepuestos según el plano
@@ -296,10 +350,15 @@ export function materialesDesdeInstalacion(r, p, tarifas = TARIFAS_MO, est = nul
   const al = r.alimentador;
   if (al?.Smm && p.largoAlimentador) {
     const La = p.largoAlimentador * 1.1;
-    const kf = `Conductor ${al.conductor} ${fmtS(al.Smm)} mm² (alimentador)`;
-    cond[kf] = (cond[kf] || 0) + (tri ? 4 : 2) * La;
-    const kt = `Conductor de protección ${fmtS(al.SpeMm)} mm² (alimentador)`;
-    cond[kt] = (cond[kt] || 0) + La;
+    if (prov) { // cable multiconductor con fases, neutro y protección de la misma sección
+      const kf = `${al.conductor} ${tri ? 5 : 3}×${fmtS(al.Smm)} mm² (alimentación)`;
+      cond[kf] = (cond[kf] || 0) + La;
+    } else {
+      const kf = `Conductor ${al.conductor} ${fmtS(al.Smm)} mm² (alimentador)`;
+      cond[kf] = (cond[kf] || 0) + (tri ? 4 : 2) * La;
+      const kt = `Conductor de protección ${fmtS(al.SpeMm)} mm² (alimentador)`;
+      cond[kt] = (cond[kt] || 0) + La;
+    }
     if (al.ducto?.d) { const kd = `Tubería Ø ${al.ducto.d} mm para alimentador (${CANALIZACIONES[p.canalAlimentador || canal].toLowerCase()})`; duct[kd] = (duct[kd] || 0) + La; }
   }
   for (const [k, m] of Object.entries(cond)) add('mat', k, 'm', red5(m));
@@ -316,7 +375,18 @@ export function materialesDesdeInstalacion(r, p, tarifas = TARIFAS_MO, est = nul
   // Interruptores: los del plano si se usa; si no, uno por recinto con centros
   const recCentros = est?.interruptores ?? r.recintos.filter((x) => x.nC > 0).length;
   const ct = est?.cajasTipo;
-  if (ct) { // con plano: artefactos y cajas por separado, embutidas o sobrepuestas según el tramo que llega a cada una
+  if (prov) {
+    // Suministro provisorio: lo que pide el RIC N°11 (sección 17 en ferias y carros, 16 en faenas)
+    const feria = prov === 'feria';
+    add('mat', feria ? 'Parada de emergencia en la tapa del tablero, que corte todo el tablero y sus enchufes (RIC N°11, 17.4.1.4)' : 'Parada de emergencia en la tapa del tablero móvil, que corte todo el tablero y sus enchufes (RIC N°11, 16.4.2.4)', 'un', 1);
+    if (!feria) add('mat', 'Seccionador de corte omnipolar en carga, bloqueable en abierto (RIC N°11, 16.4.3.7 y 16.4.3.8)', 'un', 1);
+    add('mat', feria ? 'Enchufe tipo toma industrial 16 A con caja, IPX4 o más a la intemperie (RIC N°11, 17.3.16 y 5.6.4)' : 'Enchufe tipo industrial con caja, IP45 o más a la intemperie (RIC N°11, 16.3.5)', 'un', enchufes);
+    add('mat', 'Interruptor de iluminación con caja, IPX4 o más a la intemperie (revisar según comandos)', 'un', recCentros);
+    add('mat', 'Caja de derivación IP45 o más para uniones y derivaciones (RIC N°11, 17.4.5.8)', 'un', Math.max(centros, r.circuitos.length));
+    if (feria) add('mat', 'Base macho empotrada tipo toma industrial para la entrada de energía (por ejemplo IEC 60309)', 'un', 1);
+    add('mat', 'Tubería metálica rígida con el código impreso del RIC N°04 anexo 4.12 (diámetro según tabla 4.21)', 'm', red5(L * 1.1 * r.circuitos.length));
+    add('mat', 'Pasacables de piso para cruces (compresión e impacto «muy fuerte», RIC N°11, 17.4.5.3 y 16.4.4.5)', 'm', 5);
+  } else if (ct) { // con plano: artefactos y cajas por separado, embutidas o sobrepuestas según el tramo que llega a cada una
     add('mat', 'Enchufe doble o triple 10/16 A', 'un', enchufes);
     add('mat', 'Interruptor de iluminación (revisar según comandos)', 'un', recCentros);
     const caja = (desc, g) => { add('mat', `${desc} embutida`, 'un', ct[g].embutido); add('mat', `${desc} sobrepuesta`, 'un', ct[g].vista); };
@@ -328,14 +398,14 @@ export function materialesDesdeInstalacion(r, p, tarifas = TARIFAS_MO, est = nul
     add('mat', 'Interruptor de iluminación con caja (revisar según comandos)', 'un', recCentros);
     add('mat', 'Caja de derivación para centro de iluminación', 'un', centros);
   }
-  add('mat', 'Puesta a tierra: barra Copperweld, conector y camarilla de registro', 'kit', 1);
+  add('mat', prov === 'feria' ? 'Puesta a tierra de protección: barra Copperweld y conector, para 20 Ω o menos medidos (RIC N°11, 17.4.2.3)' : 'Puesta a tierra: barra Copperweld, conector y camarilla de registro', 'kit', 1);
   add('mat', 'Fijaciones, terminales, huincha aislante y misceláneos', 'gl', 1);
 
   // Mano de obra según tus tarifas (cantidades orientativas). Se cobra por punto: centros, enchufes e interruptores.
   const T = (id, cant) => { if (cant > 0) items.push(itT(id, cant, tarifas)); };
   const pt = est?.lista?.reduce((a, x) => ({ embutido: a.embutido + (x.puntosTipo?.embutido || 0), vista: a.vista + (x.puntosTipo?.vista || 0) }), { embutido: 0, vista: 0 });
   if (pt && pt.embutido + pt.vista > 0) { T('punto_embutido', pt.embutido); T('punto_vista', pt.vista); } // según los tramos del plano
-  else T(canal === 'embutido' ? 'punto_embutido' : 'punto_vista', centros + enchufes + recCentros);
+  else T(canal === 'embutido' && !prov ? 'punto_embutido' : 'punto_vista', centros + enchufes + recCentros);
   T('tablero_armado', 1);
   if (p.largoAlimentador) {
     T('alimentador', Math.ceil(p.largoAlimentador));
@@ -345,7 +415,7 @@ export function materialesDesdeInstalacion(r, p, tarifas = TARIFAS_MO, est = nul
   T('mediciones', 1);
   T('te1', 1);
 
-  const descripcion = `${r.tipoInfo.nombre}: ${r.circuitos.length} circuitos, demanda de ${(r.kWdem).toLocaleString('es-CL', { maximumFractionDigits: 2 })} kW, protección general de ${r.InGeneral ?? '–'} A, según pliegos técnicos RIC.${est ? ' Metros de cable y canalización estimados desde el plano (aproximado).' : ''}`;
+  const descripcion = `${r.tipoInfo.nombre}: ${r.circuitos.length} circuitos,${prov ? ` según el RIC N°11 sección ${prov === 'feria' ? 17 : 16} y declaración TE1 provisoria,` : ''} demanda de ${(r.kWdem).toLocaleString('es-CL', { maximumFractionDigits: 2 })} kW, protección general de ${r.InGeneral ?? '–'} A, según pliegos técnicos RIC.${est ? ' Metros de cable y canalización estimados desde el plano (aproximado).' : ''}`;
   return { items, descripcion };
 }
 
