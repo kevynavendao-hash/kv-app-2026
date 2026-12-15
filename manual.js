@@ -28,7 +28,7 @@ export const MANUAL = [
     html: `<p>Calculadoras RIC reúne lo que necesitas para proyectar, calcular, verificar y cobrar instalaciones de consumo según los pliegos RIC de la SEC. <b>Funciona sin internet</b>: todo se calcula y se guarda en tu teléfono.</p>
     <h3>La pantalla de inicio</h3>
     ${lista([
-      '<b>Buscador de arriba:</b> escribe una duda (por ejemplo "altura del tablero") y la app te muestra los puntos del pliego que la responden.',
+      '<b>Buscador de arriba:</b> escribe lo que necesitas y, mientras escribes, aparecen las calculadoras y pantallas, acciones como <b>Nueva cotización</b> o <b>Nuevo cliente</b>, tus clientes (por nombre, RUT, comuna o teléfono) y tus cotizaciones (por número o cliente). No importan las tildes ni un error de tipeo, y entiende palabras de terreno como «voltaje» o «breaker». Enter abre el primer resultado. Si escribes una pregunta, por ejemplo "¿a qué altura va el tablero?", la primera opción busca en los pliegos.',
       '<b>Secciones:</b> Proyectar, Calculadoras, Motores y transformadores, Automatización, Terreno y verificación, Seguridad eléctrica, Trámites SEC, Normativa, Mi negocio y Aprender. Se abren y cierran con un toque y la app recuerda cuáles dejaste abiertas.',
       '<b>Avisos en las tarjetas:</b> la de Bodega muestra el stock bajo y la de Calendario de mantenimiento las tareas vencidas o que vencen en 15 días.',
       '<b>Tarjetas:</b> cada una abre una pantalla. Debajo del nombre verás qué hace.',
@@ -45,8 +45,14 @@ export const MANUAL = [
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.62.0)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.63.0)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
+    <h3>Versión 1.63.0: buscador general</h3>
+    ${lista([
+      `<b>Busca cualquier cosa desde el inicio:</b> escribe «caída de tensión» y aparece la calculadora; «nueva cotización» la crea al tocarla; el nombre, RUT o teléfono de un cliente abre su ficha, y el número de una cotización la abre. Ver ${ver('primeros-pasos', 'Primeros pasos')}.`,
+      '<b>Sin tildes y con errores:</b> «caida de tenison», «cortosircuito» o «selectibidad» igual encuentran la calculadora, y entiende sinónimos como voltaje, breaker, presupuesto o jabalina.',
+      '<b>Preguntas al RIC:</b> siempre está la opción de buscar lo escrito en los pliegos. Si escribes una pregunta, va primero.',
+    ])}
     <h3>Versión 1.62.0: suministros provisorios</h3>
     ${lista([
       `<b>Food truck, ferias, eventos y faenas:</b> en ${ver('instalacion', 'Nueva instalación')} el tipo de consumidor trae cuatro instalaciones provisorias: carro de comida, stand o puesto de feria o fonda, evento masivo o circo, y faena de construcción. Las tres primeras se arman con el RIC N°11 sección 17 y la faena con la sección 16. Hay un ejemplo de food truck.`,

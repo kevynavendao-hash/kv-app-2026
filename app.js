@@ -13,7 +13,8 @@ import * as QH from './que-hacer.js';
 import { vistaBiblioteca } from './biblioteca.js';
 import { vistaHistorial, guardarEnHistorial, detalleDatos } from './historial.js';
 import { montarGuardarFicha } from './ficha-ui.js';
-import { rutaClientes } from './cotizaciones.js';
+import { rutaClientes, datosParaBuscar } from './cotizaciones.js';
+import { indice as indiceBuscar, buscarEnApp, TITULOS_GRUPO } from './buscar-app.js';
 import { vistaFV } from './fv-ui.js';
 import { vistaRespaldo } from './respaldo.js';
 import * as MF from './modelos-fv.js';
@@ -1592,19 +1593,51 @@ function home() {
     return `<details class="sec-inicio" data-sec="${s.id}"${ab.includes(s.id) ? ' open' : ''}><summary><span class="grupo-h">${s.titulo}</span><small>${n}</small></summary>${cuerpo}</details>`;
   }).join('');
   app.innerHTML = `<div id="aviso-app"></div>
-    <form class="buscar-inicio" role="search"><input type="search" name="q" placeholder="Pregunta al RIC, ej: altura de la canalización" aria-label="Buscar en los pliegos RIC" enterkeyhint="search"><button type="submit">Buscar</button></form>
-    ${secciones}
+    <form class="buscar-inicio" role="search"><input type="search" name="q" placeholder="Buscar: caída de tensión, un cliente, nueva cotización…" aria-label="Buscar en la app: calculadoras, clientes, cotizaciones o una pregunta al RIC" enterkeyhint="search" autocomplete="off"><button type="submit">Buscar</button></form>
+    <section id="busq-res" class="busq-res" hidden></section>
+    <div id="inicio-secs">${secciones}</div>
     <p class="disclaimer">Herramienta de apoyo. Los resultados, diagramas, planos y PDF son referenciales y pueden tener errores: compruébalos siempre. No reemplazan el proyecto firmado por un instalador autorizado ni la revisión del pliego vigente.</p>`;
-  $('.buscar-inicio', app).onsubmit = (e) => {
-    e.preventDefault();
-    const q = e.target.q.value.trim();
-    location.hash = q ? `#/preguntas?q=${encodeURIComponent(q)}` : '#/preguntas';
-  };
+  montarBuscadorInicio(todos);
   app.querySelectorAll('.sec-inicio').forEach((d) => d.addEventListener('toggle', () => {
     const lista = [...app.querySelectorAll('.sec-inicio[open]')].map((x) => x.dataset.sec);
     try { localStorage.setItem(ABIERTAS, JSON.stringify(lista)); } catch { /* sin espacio */ }
   }));
   avisoVersion();
+}
+
+// Buscador general del inicio (buscar-app.js): mientras se escribe muestra calculadoras, acciones, clientes y
+// cotizaciones, y siempre la opción de preguntar a los pliegos. Enter abre el primer resultado.
+let ultimaBusqueda = '';
+function montarBuscadorInicio(todos) {
+  const form = $('.buscar-inicio', app);
+  const input = form.q;
+  const caja = $('#busq-res', app);
+  const secs = $('#inicio-secs', app);
+  let items = null;
+  let res = [];
+  const pintar = () => {
+    const q = input.value.trim();
+    ultimaBusqueda = input.value;
+    caja.hidden = !q; secs.hidden = !!q;
+    if (!q) { caja.innerHTML = ''; res = []; return; }
+    items ??= indiceBuscar({ pantallas: [...todos.values()], ...datosParaBuscar() });
+    res = buscarEnApp(items, q);
+    let grupo = '';
+    caja.innerHTML = res.map((r, i) => {
+      const h = r.tipo !== grupo ? `<h3 class="grupo">${TITULOS_GRUPO[r.tipo]}</h3>` : '';
+      grupo = r.tipo;
+      return `${h}<a class="busq-item${i === 0 ? ' primero' : ''}" href="${escH(r.ruta)}"><span class="ic">${escH(r.icon)}</span><span><b>${escH(r.titulo)}</b>${r.sub ? `<small>${escH(r.sub)}</small>` : ''}</span></a>`;
+    }).join('') + (res.length === 1 ? '<p class="note">No encontré una calculadora, cliente o cotización con esas palabras.</p>' : '');
+  };
+  input.addEventListener('input', pintar);
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    if (!input.value.trim()) { location.hash = '#/preguntas'; return; }
+    pintar();
+    if (res[0]) location.hash = res[0].ruta;
+  };
+  // Al volver al inicio con la flecha ‹ se recupera lo que se estaba buscando
+  if (ultimaBusqueda.trim()) { input.value = ultimaBusqueda; pintar(); }
 }
 
 // Ajustes: Mis datos, apariencia, respaldo y la suscripción de Google Play

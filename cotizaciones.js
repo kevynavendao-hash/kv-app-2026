@@ -68,6 +68,7 @@ export function rutaCotizaciones(app, sub, ctx) {
   if (sub === 'perfil') return perfil(app, ctx);
   if (sub === 'precios') return precios(app, ctx);
   if (sub === 'tarifas') return tarifas(app, ctx);
+  if (sub === 'nueva') { const c = crearNueva(); location.replace(`#/cotizaciones/${c.id}`); return; } // desde el buscador del inicio
   const c = db.cotizaciones.find((x) => x.id === sub);
   if (!c) { location.hash = '#/cotizaciones'; return; }
   return editor(app, c, ctx);
@@ -96,13 +97,16 @@ function lista(app, ctx) {
       }).join('') : '<p class="placeholder">Aún no tienes cotizaciones.</p>'}
     </section>
     <p class="disclaimer">Las cotizaciones se guardan solo en este equipo. Para no perderlas, haz un <a href="#/respaldo">respaldo</a> de tus datos y guárdalo en el PC o en Drive.</p>`;
-  app.querySelector('#nueva').onclick = () => {
-    const c = nuevaCotizacion(db.perfil, db.perfil.siguiente || 1);
-    db.perfil.siguiente = (db.perfil.siguiente || 1) + 1;
-    db.cotizaciones.push(c); guardar();
-    location.hash = `#/cotizaciones/${c.id}`;
-  };
+  app.querySelector('#nueva').onclick = () => { location.hash = `#/cotizaciones/${crearNueva().id}`; };
 }
+function crearNueva() {
+  const c = nuevaCotizacion(db.perfil, db.perfil.siguiente || 1);
+  db.perfil.siguiente = (db.perfil.siguiente || 1) + 1;
+  db.cotizaciones.push(c); guardar();
+  return c;
+}
+// Clientes y cotizaciones guardados, para el buscador del inicio
+export function datosParaBuscar() { const d = iniciar(cargar()); return { clientes: d.clientes, cotizaciones: d.cotizaciones }; }
 
 // ---------- Mis datos ----------
 function perfil(app, ctx) {
