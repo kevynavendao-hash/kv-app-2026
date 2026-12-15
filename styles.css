@@ -174,7 +174,7 @@ textarea{width:100%;font:inherit;font-size:15px;padding:10px 12px;border-radius:
 /* Grupos del inicio, atajos e historial */
 .bar h1{flex:1}
 #perfil{background:none;border:0;color:#fff;font-size:20px;line-height:1;padding:4px 2px 4px 8px;cursor:pointer}
-#hist{background:none;border:0;color:#fff;font-size:22px;line-height:1;padding:4px 2px 4px 8px;cursor:pointer}
+#fav{background:none;border:0;color:#fff;font-size:22px;line-height:1;padding:4px 2px 4px 8px;cursor:pointer;display:grid;place-items:center}#fav[hidden]{display:none}#fav svg{width:22px;height:22px}#fav.on{color:#ffc94d}#fav.on svg{fill:currentColor}
 .grupo-h{font-size:16px;margin:20px 2px 10px;color:var(--pri)}
 .atajos{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:2px 0 4px}
 .atajos a{display:flex;flex-direction:column;align-items:center;text-align:center;gap:1px;padding:12px 6px;border-radius:var(--r);background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none}
@@ -623,3 +623,23 @@ body.sin-scroll{overflow:hidden}
 .dg-notas{padding-left:18px;margin:6px 0 12px}.dg-notas li{margin:3px 0}
 .zs-tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;vertical-align:1px;color:#fff}
 .zs-tag.ana{background:#b45309}.zs-tag.cri{background:#1d4ed8}.zs-tag.app{background:#6b7280}
+/* Pestañas de abajo (Inicio, Calcular, Terreno, Norma y Negocio) */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+.tabbar[hidden],html.teclado .tabbar{display:none}
+.tabbar a{flex:1;max-width:130px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:2px 0;color:var(--mute);text-decoration:none;font-size:11.5px;font-weight:600;-webkit-tap-highlight-color:transparent}
+.tabbar svg{width:24px;height:24px}
+.tabbar a.on{color:var(--pri)}
+html.con-pestanas main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+html.prueba-activa .tabbar{bottom:31px}
+/* Inicio: accesos rápidos, favoritos y recientes */
+.atajos.cuatro{grid-template-columns:repeat(4,1fr);margin:2px 0 6px}
+.atajos.cuatro b{font-size:12px;line-height:1.2}
+.ini-hint{margin:6px 2px 0;font-size:12.5px}
+#inicio-secs>.tiles{margin-bottom:4px}
+/* Calcular: filtros de un toque */
+.pest-chips{display:flex;gap:6px;overflow-x:auto;margin:-4px -14px 4px;padding:2px 14px 6px;scrollbar-width:none}
+.pest-chips::-webkit-scrollbar{display:none}
+.pchip{flex:none;font:inherit;font-size:13.5px;font-weight:600;padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+html .pchip.on{background:var(--pri);border-color:var(--pri);color:var(--pri-ink,#fff)}
+#pest-lista>.grupo-h:first-child{margin-top:8px}
+@media (min-width:600px){.pest-chips{flex-wrap:wrap;overflow:visible;margin:-4px 0 4px;padding:2px 0 6px}}

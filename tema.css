@@ -21,9 +21,9 @@ html[data-tema] [data-color=pink]{--hue:var(--c-pink)}html[data-tema] [data-colo
 /* Barra superior */
 html[data-tema] .bar{background:var(--bar-bg);color:var(--bar-ink);box-shadow:none;border-bottom:.5px solid var(--bar-line);-webkit-backdrop-filter:saturate(180%) blur(18px);backdrop-filter:saturate(180%) blur(18px)}
 html[data-tema] .bar h1{font-family:var(--font-t);font-size:17px;font-weight:650;letter-spacing:-.02em}
-html[data-tema] #back,html[data-tema] #hist,html[data-tema] #perfil{color:var(--pri);display:grid;place-items:center;padding:4px;width:36px;height:36px}
-html[data-tema] #back[hidden],html[data-tema] #hist[hidden],html[data-tema] #perfil[hidden]{display:none}
-html[data-tema] #back svg{width:26px;height:26px}html[data-tema] #hist svg,html[data-tema] #perfil svg{width:22px;height:22px}
+html[data-tema] #back,html[data-tema] #fav,html[data-tema] #perfil{color:var(--pri);display:grid;place-items:center;padding:4px;width:36px;height:36px}
+html[data-tema] #back[hidden],html[data-tema] #fav[hidden],html[data-tema] #perfil[hidden]{display:none}
+html[data-tema] #back svg{width:26px;height:26px}html[data-tema] #fav svg,html[data-tema] #perfil svg{width:22px;height:22px}
 html[data-tema] main{padding:10px 16px calc(30px + env(safe-area-inset-bottom))}
 html[data-tema] .intro{font-size:15px;margin:6px 4px 16px}
 
@@ -100,7 +100,7 @@ html[data-tema=material]{color-scheme:light;--font-t:"Google Sans",Roboto,var(--
 
 /* ---------- 4. Obra: grafito con amarillo de seguridad ---------- */
 html[data-tema=obra]{color-scheme:dark;--font-t:"Arial Black","Segoe UI",var(--font);--bg:#16181b;--card:#22262b;--ink:#f1f1ee;--mute:#a3a8ae;--pri:#ffc400;--pri-ink:#16181b;--line:#363b42;--field:#2c3137;--seg-on:#ffc400;--seg-on-ink:#16181b;--r:8px;--r-in:6px;--ic-r:6px;--ok:#46c16f;--bad:#ff5b4f;--acc:#ffc400;--bar-bg:#ffc400;--bar-ink:#16181b;--bar-line:#000;--hero-gap:8px;--card-bd:#363b42}
-html[data-tema=obra] #back,html[data-tema=obra] #hist,html[data-tema=obra] #perfil{color:#16181b}
+html[data-tema=obra] #back,html[data-tema=obra] #fav,html[data-tema=obra] #perfil{color:#16181b}
 html[data-tema=obra] .bar h1,html[data-tema=obra] .grupo-h{text-transform:uppercase;letter-spacing:.02em}
 html[data-tema=obra] .hero{border-left:4px solid var(--pri)!important}
 
@@ -110,7 +110,7 @@ html[data-tema=mono] .grupo-h{font-size:13px;text-transform:uppercase;letter-spa
 
 /* ---------- 6. Azul técnico: barra azul marino, tarjetas con sombra ---------- */
 html[data-tema=tecnico]{color-scheme:light;--bg:#eef2f6;--card:#fff;--ink:#0f2233;--mute:#5a6b7b;--pri:#0f4c81;--line:#d8e0e8;--field:#f3f6f9;--field-bd:#d8e0e8;--r:12px;--r-in:8px;--ic-r:8px;--shadow:0 1px 2px #0f22330f,0 4px 14px #0f22330d;--ok:#1d7a46;--bad:#b3261e;--acc:#0f4c81;--bar-bg:#0f2f4f;--bar-ink:#fff;--bar-line:#0f2f4f;--hero-gap:10px}
-html[data-tema=tecnico] #back,html[data-tema=tecnico] #hist,html[data-tema=tecnico] #perfil{color:#fff}
+html[data-tema=tecnico] #back,html[data-tema=tecnico] #fav,html[data-tema=tecnico] #perfil{color:#fff}
 
 /* ---------- 7. Cristal: degradado violeta-azul con tarjetas translúcidas ---------- */
 html[data-tema=cristal]{color-scheme:dark;--bg:#1b1640;--card:rgba(255,255,255,.10);--ink:#fff;--mute:rgba(255,255,255,.72);--pri:#8fd3ff;--pri-ink:#101030;--line:rgba(255,255,255,.16);--field:rgba(255,255,255,.10);--card-bd:rgba(255,255,255,.18);--seg-on:rgba(255,255,255,.28);--seg-on-ink:#fff;--r:20px;--r-in:12px;--ic-r:12px;--ok:#6ff2a8;--bad:#ff8a9a;--acc:#8fd3ff;--bar-bg:rgba(27,22,64,.55);--bar-line:rgba(255,255,255,.12);--hero-gap:10px}
@@ -228,3 +228,11 @@ html[data-tema=tecnico] #ayuda{color:#fff}
 .man-nav .btn{font-size:13px}
 .man-pie{text-align:center;margin:14px 0 30px}
 .man-res small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
+/* Pestañas de abajo y estrella de favoritos */
+html[data-tema] .tabbar{background:color-mix(in srgb,var(--card) 94%,transparent);border-top:.5px solid var(--line);-webkit-backdrop-filter:saturate(180%) blur(18px);backdrop-filter:saturate(180%) blur(18px)}
+html[data-tema] .atajos.cuatro{grid-template-columns:repeat(4,1fr)}
+html[data-tema] #fav{display:grid}html[data-tema] #fav[hidden]{display:none}
+html[data-tema] #fav.on{color:var(--c-yellow)}
+html[data-tema=obra] #fav.on{color:#16181b}
+html[data-tema=tecnico] #fav.on{color:#ffc94d}
+html[data-tema=cristal] .tabbar{background:#1b1640f2}

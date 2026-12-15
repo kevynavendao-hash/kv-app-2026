@@ -48,6 +48,8 @@ import { calcsSeguridad, refsSeguridad } from './seguridad-ui.js';
 import { calcsCompensacion } from './compensacion-ui.js';
 import { rutaPermisos } from './permisos-ui.js';
 import { vistaManual, seccionAyuda } from './manual.js';
+import * as INI from './inicio.js';
+import { svgIcono } from './iconos.js';
 import { vistaSEV } from './sev-ui.js';
 import { botonEjemplo, marcarEjemplo } from './ejemplos-ui.js';
 import { vistaAlumbrado, vistaNormaAplica, vistaEmpalmes, vistaCatastrofe, vistaDeclarar, vistaConexionNB } from './guias-ui.js';
@@ -1540,39 +1542,47 @@ const PANTALLAS = [
   { id: 'compras', icon: '🛒', titulo: 'Facturas de compra', sub: 'Compras, IVA crédito y precios' },
 ];
 
-// Secciones del inicio: se abren y cierran con un toque y la app recuerda cuáles quedaron abiertas.
-// Cada sección tiene una lista de accesos o subgrupos con su propia lista.
+// Secciones de la app. Cada pestaña de abajo (inicio.js, PESTANAS) muestra algunas de ellas.
+// Cada sección tiene una lista de accesos o subgrupos con su propia lista. corto: nombre del filtro (chip)
+// en la pestaña Calcular; chips: 'grupos' pone un filtro por cada grupo de la sección.
 const SECCIONES_INICIO = [
-  { id: 'proyectar', titulo: '🏗️ Proyectar', ids: ['paso-a-paso', 'instalacion', 'instalacion-fv', 'arbol-tableros', 'memoria'] },
-  { id: 'calculadoras', titulo: '🧮 Calculadoras', grupos: [
-    { titulo: 'Básicos', ids: ['basicos', 'ohm'] },
-    { titulo: 'Conductores y ductos', ids: ['demanda', 'conductor', 'cableprot', 'caida', 'ducto', 'bandeja'] },
-    { titulo: 'Protecciones', ids: ['proteccion', 'cortocircuito', 'selectividad', 'tt', 'dps', 'aislamiento'] },
-    { titulo: 'Tableros, calidad y eficiencia', ids: ['balance-fases', 'armonicos', 'compensacion', 'ric14'] },
-    { titulo: 'Puesta a tierra · RIC N°06', ids: ['tierra', 'electrodos', 'sev', 'paso-contacto'] },
-    { titulo: 'Respaldo y emergencia · RIC N°08', ids: ['grupo-electrogeno', 'iluminacion-emergencia'] },
-    { titulo: 'Otras instalaciones', ids: ['iluminacion', 'ev-cargador', 'clima', 'cctv'] },
-    { titulo: 'Solar y baterías · RGR N°02 y N°06', ids: ['fv-paneles', 'fv-angulo', 'fv-caida', 'fv-prot', 'fv-inversor', 'bess', 'bess-plomo'] },
-    { titulo: 'Referencias rápidas', ids: ['ip', 'colores', 'awg', 'tuberias'] },
+  { id: 'proyectar', titulo: '🏗️ Proyectar', corto: 'Proyectar', ids: ['paso-a-paso', 'instalacion', 'instalacion-fv', 'arbol-tableros', 'memoria'] },
+  { id: 'calculadoras', titulo: '🧮 Calculadoras', chips: 'grupos', grupos: [
+    { titulo: 'Básicos', corto: 'Básicos', ids: ['basicos', 'ohm'] },
+    { titulo: 'Conductores y ductos', corto: 'Conductores', ids: ['demanda', 'conductor', 'cableprot', 'caida', 'ducto', 'bandeja'] },
+    { titulo: 'Protecciones', corto: 'Protecciones', ids: ['proteccion', 'cortocircuito', 'selectividad', 'tt', 'dps', 'aislamiento'] },
+    { titulo: 'Tableros, calidad y eficiencia', corto: 'Calidad', ids: ['balance-fases', 'armonicos', 'compensacion', 'ric14'] },
+    { titulo: 'Puesta a tierra · RIC N°06', corto: 'Tierra', ids: ['tierra', 'electrodos', 'sev', 'paso-contacto'] },
+    { titulo: 'Respaldo y emergencia · RIC N°08', corto: 'Respaldo', ids: ['grupo-electrogeno', 'iluminacion-emergencia'] },
+    { titulo: 'Otras instalaciones', corto: 'Otras', ids: ['iluminacion', 'ev-cargador', 'clima', 'cctv'] },
+    { titulo: 'Solar y baterías · RGR N°02 y N°06', corto: 'Solar', ids: ['fv-paneles', 'fv-angulo', 'fv-caida', 'fv-prot', 'fv-inversor', 'bess', 'bess-plomo'] },
   ] },
-  { id: 'motores', titulo: '⚙️ Motores y transformadores', ids: ['comandos', 'motor', 'motor-partida', 'motor-conexiones', 'motor-velocidad', 'motor-fp', 'motor-mono', 'motor-desbalance', 'motor-megger', 'motor-eficiencia', 'motor-checklist', 'transformador'] },
-  { id: 'automatizacion', titulo: '🤖 Automatización', grupos: [
+  { id: 'motores', titulo: '⚙️ Motores y transformadores', corto: 'Motores', ids: ['comandos', 'motor', 'motor-partida', 'motor-conexiones', 'motor-velocidad', 'motor-fp', 'motor-mono', 'motor-desbalance', 'motor-megger', 'motor-eficiencia', 'motor-checklist', 'transformador'] },
+  { id: 'automatizacion', titulo: '🤖 Automatización', corto: 'Automatización', grupos: [
     { titulo: 'Instrumentación', ids: ['senal-analogica', 'lazo-corriente', 'sensor-temp', 'isa'] },
     { titulo: 'PLC y comunicaciones', ids: ['plc', 'redes-ip', 'redes'] },
     { titulo: 'Neumática e hidráulica', ids: ['cilindros', 'neumatica'] },
   ] },
   { id: 'terreno', titulo: '📋 Terreno y verificación', ids: ['fallas-casa', 'verificacion', 'iviv', 'mant-plan', 'mant-calendario', 'termografia'] },
   { id: 'seguridad', titulo: '🦺 Seguridad eléctrica', ids: ['zonas', 'trabajo-seguro', 'permisos', 'arco-energia', 'arco-categoria', 'distancias-aprox', 'epp-arco'] },
+  { id: 'normativa', titulo: '📚 Normativa', grupos: [
+    { titulo: 'Preguntas y documentos', ids: ['preguntas', 'biblioteca', 'norma-aplica', 'empalmes'] },
+    { titulo: 'Tablas rápidas', ids: ['ip', 'colores', 'awg', 'tuberias'] },
+  ] },
   { id: 'tramites', titulo: '📜 Trámites SEC', ids: ['declarar', 'ev-te6', 'conexion-nb', 'alumbrado', 'catastrofe'] },
-  { id: 'normativa', titulo: '📚 Normativa', ids: ['preguntas', 'biblioteca', 'norma-aplica', 'empalmes'] },
-  { id: 'negocio', titulo: '💼 Mi negocio', ids: ['cotizaciones', 'partidas', 'clientes', 'cobros', 'compras', 'bodega'] },
   { id: 'aprender', titulo: '🎓 Aprender', grupos: [
     { titulo: 'Circuitos CC y CA', ids: ['leyes', 'ficha-cc', 'ficha-ca', 'serie-paralelo', 'codigo-colores', 'rlc', 'estrella-triangulo', 'kirchhoff', 'joule', 'faraday'] },
   ] },
+  { id: 'negocio', titulo: '💼 Mi negocio', ids: ['cotizaciones', 'partidas', 'clientes', 'cobros', 'compras', 'bodega'] },
 ];
-const ABIERTAS = 'inicio-abiertas';
-const abiertas = () => { try { return JSON.parse(localStorage.getItem(ABIERTAS)) || ['proyectar']; } catch { return ['proyectar']; } };
-const tile = (c) => `<a class="tile" href="#/${c.id}"><span class="ic">${c.icon}</span><b>${c.titulo}</b><small>${c.id === 'bodega' ? subBodega() : c.id === 'compras' ? subCompras() : c.id === 'mant-calendario' ? subCalendario(state) : c.sub}</small></a>`;
+// Fin de SECCIONES_INICIO (las pruebas del manual leen hasta aquí)
+
+// Todas las pantallas con tarjeta (calculadoras, referencias y pantallas propias), por id
+const TODOS = new Map([...CALCS, ...REFS, ...PANTALLAS].map((x) => [x.id, x]));
+// Descripción de una pantalla: Bodega, Compras y Calendario muestran su estado
+const subDe = (c) => (c.id === 'bodega' ? subBodega() : c.id === 'compras' ? subCompras() : c.id === 'mant-calendario' ? subCalendario(state) : c.sub);
+const tile = (c) => `<a class="tile" href="#/${c.id}"><span class="ic">${c.icon}</span><b>${c.titulo}</b><small>${subDe(c)}</small></a>`;
+const fila = (c) => `<a class="hero" href="#/${c.id}"><span class="ic">${c.icon}</span><span><b>${c.titulo}</b><small>${subDe(c)}</small></span></a>`;
 // La tarjeta de Bodega avisa si hay materiales con stock bajo (solo con la bodega activa)
 function subBodega() {
   const b = leerBodega();
@@ -1581,29 +1591,145 @@ function subBodega() {
   return n ? `<span class="warn">⚠️ ${n} material${n > 1 ? 'es' : ''} con stock bajo</span>` : `${b.materiales.length} material${b.materiales.length === 1 ? '' : 'es'} en bodega`;
 }
 
+// ---------- Pestañas de abajo ----------
+// Favoritos, recientes y el último filtro de Calcular se guardan en localStorage (entran en el respaldo).
+let inicioDatos = INI.leerInicio(localStorage);
+const guardarInicioDatos = () => INI.guardarInicio(localStorage, inicioDatos);
+// Pestaña desde la que se abrió la pantalla actual: la flecha ‹ vuelve a ella.
+let pestanaOrigen = 'inicio';
+
+const barraPestanas = (() => {
+  const nav = document.createElement('nav');
+  nav.id = 'pestanas';
+  nav.className = 'tabbar';
+  nav.setAttribute('aria-label', 'Secciones de la app');
+  nav.innerHTML = INI.PESTANAS.map((p) => `<a href="#/${p.ruta}" data-pest="${p.id}">${svgIcono(p.icono)}<span>${p.nombre}</span></a>`).join('');
+  nav.addEventListener('click', (e) => {
+    const a = e.target.closest('a[data-pest]');
+    // Tocar la pestaña en la que ya se está sube al comienzo de la lista
+    if (a && a.classList.contains('on')) { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  });
+  document.body.appendChild(nav);
+  return nav;
+})();
+
+function mostrarPestanas(id) {
+  barraPestanas.hidden = !id;
+  document.documentElement.classList.toggle('con-pestanas', !!id);
+  barraPestanas.querySelectorAll('a').forEach((a) => {
+    const on = a.dataset.pest === id;
+    a.classList.toggle('on', on);
+    if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+}
+
+// Con el teclado abierto la barra de abajo se esconde, para que no tape el campo que se está llenando.
+document.addEventListener('focusin', (e) => { if (e.target.matches?.('input, textarea, select')) document.documentElement.classList.add('teclado'); });
+document.addEventListener('focusout', () => document.documentElement.classList.remove('teclado'));
+
+// Pestaña Inicio: buscador, accesos rápidos, avisos, favoritos y lo usado hace poco
+const ATAJOS = [
+  ['#/instalacion', '🏗️', 'Nueva instalación'],
+  ['#/cotizaciones/nueva', '🧾', 'Nueva cotización'],
+  ['#/verificacion', '📋', 'Informe de verificación'],
+  ['#/preguntas', '💬', 'Preguntar al RIC'],
+];
 function home() {
   $('#title').textContent = 'Calculadoras RIC';
   $('#back').hidden = true;
-  const todos = new Map([...CALCS, ...REFS, ...PANTALLAS].map((x) => [x.id, x]));
-  const tiles = (ids) => `<div class="tiles">${ids.map((i) => todos.get(i)).filter(Boolean).map(tile).join('')}</div>`;
-  const ab = abiertas();
-  const secciones = SECCIONES_INICIO.map((s) => {
-    const n = s.ids ? s.ids.length : s.grupos.reduce((a, g) => a + g.ids.length, 0);
-    const cuerpo = s.ids ? tiles(s.ids) : s.grupos.map((g) => `<h3 class="grupo">${g.titulo}</h3>${tiles(g.ids)}`).join('');
-    return `<details class="sec-inicio" data-sec="${s.id}"${ab.includes(s.id) ? ' open' : ''}><summary><span class="grupo-h">${s.titulo}</span><small>${n}</small></summary>${cuerpo}</details>`;
-  }).join('');
+  const avisos = ['bodega', 'mant-calendario'].map((i) => TODOS.get(i)).filter((c) => c && /class="warn"/.test(subDe(c)));
+  const favs = inicioDatos.fav.map((i) => TODOS.get(i)).filter(Boolean);
+  // Lo que ya está en favoritos no se repite en «Usados hace poco»
+  const recs = inicioDatos.rec.filter((i) => !inicioDatos.fav.includes(i)).map((i) => TODOS.get(i)).filter(Boolean).slice(0, 5);
   app.innerHTML = `<div id="aviso-app"></div>
     <form class="buscar-inicio" role="search"><input type="search" name="q" placeholder="Buscar: caída de tensión, un cliente, nueva cotización…" aria-label="Buscar en la app: calculadoras, clientes, cotizaciones o una pregunta al RIC" enterkeyhint="search" autocomplete="off"><button type="submit">Buscar</button></form>
     <section id="busq-res" class="busq-res" hidden></section>
-    <div id="inicio-secs">${secciones}</div>
+    <div id="inicio-secs">
+      <nav class="atajos cuatro" aria-label="Accesos rápidos">${ATAJOS.map(([h, ic, t]) => `<a href="${h}"><span class="ic">${ic}</span><b>${t}</b></a>`).join('')}</nav>
+      ${avisos.length ? `<h2 class="grupo-h">⚠️ Avisos</h2>${avisos.map(fila).join('')}` : ''}
+      <h2 class="grupo-h">⭐ Favoritos</h2>
+      ${favs.length ? `<div class="tiles">${favs.map(tile).join('')}</div>` : ''}
+      <p class="note ini-hint">Toca la ☆ de arriba en cualquier calculadora o pantalla para ${favs.length ? 'agregarla o quitarla de aquí' : 'tenerla aquí'}.</p>
+      <h2 class="grupo-h">🕘 Usados hace poco</h2>
+      ${recs.length ? recs.map(fila).join('') : '<p class="note">Aquí aparecen las últimas calculadoras y pantallas que abras.</p>'}
+      <a class="hero" href="#/historial"><span class="ic">🕘</span><span><b>Historial de cálculos</b><small>Los cálculos que guardaste con 🕘 Guardar en historial</small></span></a>
+    </div>
     <p class="disclaimer">Herramienta de apoyo. Los resultados, diagramas, planos y PDF son referenciales y pueden tener errores: compruébalos siempre. No reemplazan el proyecto firmado por un instalador autorizado ni la revisión del pliego vigente.</p>`;
-  montarBuscadorInicio(todos);
-  app.querySelectorAll('.sec-inicio').forEach((d) => d.addEventListener('toggle', () => {
-    const lista = [...app.querySelectorAll('.sec-inicio[open]')].map((x) => x.dataset.sec);
-    try { localStorage.setItem(ABIERTAS, JSON.stringify(lista)); } catch { /* sin espacio */ }
-  }));
+  montarBuscadorInicio(TODOS);
   avisoVersion();
 }
+
+// Pestañas Calcular, Terreno, Norma y Negocio: lista de pantallas por sección. Calcular tiene filtros de un
+// toque (chips) y un campo para filtrar por nombre.
+let filtroCalcular = '';
+function vistaPestana(p) {
+  $('#title').textContent = p.nombre;
+  $('#back').hidden = true;
+  const bloques = INI.bloquesDe(p, SECCIONES_INICIO);
+  const chips = p.filtro ? INI.chipsDe(p, SECCIONES_INICIO) : [];
+  if (!chips.some((c) => c.id === inicioDatos.chip)) inicioDatos.chip = '';
+  app.innerHTML = `${p.filtro ? `<form class="buscar-inicio" role="search" id="pest-f"><input type="search" name="q" placeholder="Filtrar: caída, motor, tierra…" aria-label="Filtrar calculadoras" enterkeyhint="search" autocomplete="off" value="${escH(filtroCalcular)}"></form>
+    <div class="pest-chips" role="group" aria-label="Filtros">${[{ id: '', txt: 'Todas' }, ...chips].map((c) => `<button type="button" class="pchip" data-chip="${c.id}" aria-pressed="false">${escH(c.txt)}</button>`).join('')}</div>` : ''}
+    <div id="pest-lista"></div>`;
+  const lista = $('#pest-lista', app);
+  const pintar = () => {
+    const q = p.filtro ? filtroCalcular : '';
+    const chip = q ? '' : inicioDatos.chip;
+    let seccion = '';
+    let html = '';
+    for (const b of bloques) {
+      if (chip && b.chip !== chip) continue;
+      const items = b.ids.map((i) => TODOS.get(i)).filter((c) => c && INI.calzaFiltro(c, q));
+      if (!items.length) continue;
+      if (b.seccion !== seccion) { html += `<h2 class="grupo-h">${b.tituloSeccion}</h2>`; seccion = b.seccion; }
+      html += `${b.titulo ? `<h3 class="grupo">${b.titulo}</h3>` : ''}<div class="filas">${items.map(fila).join('')}</div>`;
+    }
+    lista.innerHTML = html || `<p class="note">No hay calculadoras con «${escH(q)}». Prueba el buscador de Inicio, que también busca en los pliegos.</p>`;
+    app.querySelectorAll('.pchip').forEach((c) => {
+      const on = !q && c.dataset.chip === inicioDatos.chip;
+      c.classList.toggle('on', on);
+      c.setAttribute('aria-pressed', String(on));
+    });
+  };
+  pintar();
+  if (!p.filtro) return;
+  // El filtro elegido queda a la vista aunque esté al final de la fila
+  const chipOn = app.querySelector('.pchip.on');
+  if (chipOn) chipOn.parentNode.scrollLeft += chipOn.getBoundingClientRect().left - chipOn.parentNode.getBoundingClientRect().left - 40;
+  const f = $('#pest-f', app);
+  f.q.addEventListener('input', () => { filtroCalcular = f.q.value; pintar(); });
+  f.onsubmit = (e) => { e.preventDefault(); f.q.blur(); };
+  app.querySelector('.pest-chips').addEventListener('click', (e) => {
+    const c = e.target.closest('.pchip');
+    if (!c) return;
+    inicioDatos.chip = c.dataset.chip;
+    guardarInicioDatos();
+    filtroCalcular = ''; f.q.value = '';
+    pintar();
+  });
+}
+
+// Botón ☆ de arriba: agrega o quita la pantalla actual de los favoritos de Inicio
+const botonFav = $('#fav');
+function mostrarFav(id) {
+  const puede = TODOS.has(id);
+  botonFav.hidden = !puede;
+  if (!puede) return;
+  const on = INI.esFavorito(inicioDatos, id);
+  botonFav.dataset.id = id;
+  botonFav.classList.toggle('on', on);
+  botonFav.setAttribute('aria-pressed', String(on));
+  botonFav.title = on ? 'Quitar de favoritos' : 'Agregar a favoritos';
+  botonFav.setAttribute('aria-label', botonFav.title);
+}
+botonFav.innerHTML = svgIcono('star');
+botonFav.onclick = () => {
+  const id = botonFav.dataset.id;
+  if (!id) return;
+  inicioDatos = INI.alternarFavorito(inicioDatos, id);
+  guardarInicioDatos();
+  mostrarFav(id);
+};
 
 // Buscador general del inicio (buscar-app.js): mientras se escribe muestra calculadoras, acciones, clientes y
 // cotizaciones, y siempre la opción de preguntar a los pliegos. Enter abre el primer resultado.
@@ -1899,7 +2025,11 @@ function route() {
   const setTitle = (x) => { $('#title').textContent = x; };
   const calc = CALCS.find((c) => c.id === id);
   const refv = REFS.find((r) => r.id === id);
-  $('#hist').hidden = id === 'historial';
+  const pest = INI.pestanaDeRuta(id);
+  if (pest) pestanaOrigen = pest.id;
+  mostrarPestanas(pest?.id || '');
+  mostrarFav(id);
+  if (TODOS.has(id)) { inicioDatos = INI.anotarReciente(inicioDatos, id); guardarInicioDatos(); }
   $('#perfil').hidden = id === 'ajustes';
   $('#ayuda').hidden = id === 'ayuda';
   if (id.startsWith('cotizaciones')) { $('#back').hidden = false; rutaCotizaciones(app, id.split('/')[1], { state, setTitle }); }
@@ -1932,7 +2062,9 @@ function route() {
   else if (id === 'respaldo') { $('#back').hidden = false; vistaRespaldo(app, setTitle); }
   else if (id === 'instalacion-fv') { $('#back').hidden = false; vistaFV(app, state, save, setTitle); }
   else if (refv) vistaRef(refv);
-  else calc ? view(calc) : home();
+  else if (calc) view(calc);
+  else if (pest && pest.id !== 'inicio') vistaPestana(pest);
+  else home();
   window.scrollTo(0, 0);
   repintar();
 }
@@ -1961,11 +2093,11 @@ function atras() {
     if (h.startsWith('#/ayuda?s=') && h !== ayudaDirecta) return '#/ayuda';
     const v = origenAyuda; origenAyuda = ''; ayudaDirecta = ''; return v.startsWith('#/ayuda') ? '' : v;
   }
-  return '';
+  // Lo demás vuelve a la pestaña desde la que se abrió
+  return pestanaOrigen === 'inicio' ? '' : `#/${pestanaOrigen}`;
 }
 
 $('#back').onclick = () => { const d = atras(); if (d != null) location.hash = d; };
-$('#hist').onclick = () => { location.hash = '#/historial'; };
 // Botón de arriba ⚙ Ajustes (Mis datos, Apariencia, Respaldo y suscripción): se abre desde cualquier
 // pantalla y la flecha ‹ vuelve a donde estaba
 let volverPerfil = null;
@@ -1974,7 +2106,7 @@ $('#perfil').onclick = () => { origenAjustes = location.hash || ''; location.has
 // Botón ? de arriba: abre el manual en la sección que explica la pantalla actual. La flecha ‹ vuelve a esa pantalla.
 let origenAyuda = '';
 let ayudaDirecta = '';
-const grupoDe = (id) => SECCIONES_INICIO.find((s) => (s.ids || s.grupos.flatMap((g) => g.ids)).includes(id))?.id || '';
+const grupoDe = (id) => SECCIONES_INICIO.find((s) => INI.idsDe(s).includes(id))?.id || '';
 $('#ayuda').onclick = () => {
   const h = location.hash || '';
   const ruta = h.replace(/^#\/?/, '').split('?')[0];
@@ -2020,8 +2152,14 @@ window.addEventListener('hashchange', () => {
 });
 route();
 
-// Botón atrás de Android: hace lo mismo que la flecha ‹ y, en el inicio, minimiza la app
-iniciarNativo({ atras: (salir) => { const b = $('#back'); if (!b.hidden) b.click(); else salir(); } });
+// Botón atrás de Android: hace lo mismo que la flecha ‹ y, en Inicio, minimiza la app
+// En las pestañas Calcular, Terreno, Norma y Negocio el botón atrás lleva a Inicio
+iniciarNativo({ atras: (salir) => {
+  const b = $('#back');
+  if (!b.hidden) b.click();
+  else if (INI.pestanaDeRuta(rutaDe(location.hash).split('?')[0])?.id !== 'inicio') location.hash = '';
+  else salir();
+} });
 // Revisa si hay versión nueva al abrir la app y cada vez que vuelve a primer plano.
 avisoVersion();
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { versionWeb = undefined; avisoVersion(); } });

@@ -5,7 +5,7 @@ import { MANUAL, GRUPOS_MANUAL, buscarManual, seccionAyuda, pantallasDe, normal 
 
 const appSrc = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 // Ids de las secciones del inicio y de sus pantallas, leídos de SECCIONES_INICIO en app.js
-const bloque = appSrc.slice(appSrc.indexOf('const SECCIONES_INICIO'), appSrc.indexOf('const ABIERTAS'));
+const bloque = appSrc.slice(appSrc.indexOf('const SECCIONES_INICIO'), appSrc.indexOf('// Fin de SECCIONES_INICIO'));
 const seccionesInicio = [...bloque.matchAll(/\{ id: '([a-z-]+)', titulo/g)].map((m) => m[1]);
 const idsPantallas = [...bloque.matchAll(/ids: \[([^\]]*)\]/g)].flatMap((m) => [...m[1].matchAll(/'([a-z0-9-]+)'/g)].map((x) => x[1]));
 
