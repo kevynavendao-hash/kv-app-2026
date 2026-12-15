@@ -26,27 +26,44 @@ export const MANUAL = [
   {
     id: 'primeros-pasos', icon: '🏠', titulo: 'Primeros pasos', rutas: [''],
     html: `<p>Calculadoras RIC reúne lo que necesitas para proyectar, calcular, verificar y cobrar instalaciones de consumo según los pliegos RIC de la SEC. <b>Funciona sin internet</b>: todo se calcula y se guarda en tu teléfono.</p>
-    <h3>La pantalla de inicio</h3>
+    <h3>Las pestañas de abajo</h3>
+    ${lista([
+      '<b>🏠 Inicio:</b> el buscador, cuatro accesos rápidos (Nueva instalación, Nueva cotización, Informe de verificación y Preguntar al RIC), los avisos, tus favoritos y lo que usaste hace poco.',
+      '<b>🧮 Calcular:</b> Proyectar, todas las calculadoras, Motores y transformadores y Automatización. Arriba hay filtros de un toque (Conductores, Protecciones, Tierra, Solar, Motores…) y un campo para filtrar por nombre. La app recuerda el último filtro que elegiste.',
+      '<b>🔧 Terreno:</b> fallas domiciliarias, informes de verificación, IVIV, mantenimiento, termografía y seguridad eléctrica (zonas, trabajo seguro, permisos y arco).',
+      '<b>📚 Norma:</b> Preguntas RIC, biblioteca, tablas rápidas (grado IP, colores, AWG y tuberías), trámites SEC y Aprender.',
+      '<b>💼 Negocio:</b> cotizaciones, ¿Cuánto cobrar?, clientes, cobros, facturas de compra y bodega.',
+      'Al abrir una pantalla la barra de abajo se esconde para darle todo el espacio; la flecha ‹ (o el botón atrás de Android) vuelve a la pestaña desde donde la abriste.',
+    ])}
+    <h3>Inicio</h3>
     ${lista([
       '<b>Buscador de arriba:</b> escribe lo que necesitas y, mientras escribes, aparecen las calculadoras y pantallas, acciones como <b>Nueva cotización</b> o <b>Nuevo cliente</b>, tus clientes (por nombre, RUT, comuna o teléfono) y tus cotizaciones (por número o cliente). No importan las tildes ni un error de tipeo, y entiende palabras de terreno como «voltaje» o «breaker». Enter abre el primer resultado. Si escribes una pregunta, por ejemplo "¿a qué altura va el tablero?", la primera opción busca en los pliegos.',
-      '<b>Secciones:</b> Proyectar, Calculadoras, Motores y transformadores, Automatización, Terreno y verificación, Seguridad eléctrica, Trámites SEC, Normativa, Mi negocio y Aprender. Se abren y cierran con un toque y la app recuerda cuáles dejaste abiertas.',
-      '<b>Avisos en las tarjetas:</b> la de Bodega muestra el stock bajo y la de Calendario de mantenimiento las tareas vencidas o que vencen en 15 días.',
-      '<b>Tarjetas:</b> cada una abre una pantalla. Debajo del nombre verás qué hace.',
+      '<b>⭐ Favoritos:</b> en cualquier calculadora o pantalla toca la <b>☆</b> de arriba y queda en Inicio; tócala de nuevo para quitarla. La app parte con Caída de tensión, Sección de conductor, Protecciones y Puesta a tierra.',
+      '<b>🕘 Usados hace poco:</b> las últimas cinco pantallas que abriste (sin repetir las favoritas) y, al final, el Historial de cálculos.',
+      '<b>⚠️ Avisos:</b> aparecen solo cuando hay algo pendiente: materiales con stock bajo en Bodega o tareas de mantenimiento vencidas o que vencen en 15 días.',
     ])}
     <h3>La barra de arriba</h3>
     ${lista([
       '<b>‹ Volver:</b> regresa a la pantalla anterior (el botón atrás de Android hace lo mismo).',
+      '<b>☆ Favorito:</b> agrega la pantalla donde estás a los favoritos de Inicio (se pone amarilla). Tócala otra vez para quitarla.',
       '<b>? Ayuda:</b> abre este manual en la parte que explica la pantalla donde estás.',
       `<b>⚙ Ajustes:</b> tus datos, la apariencia, la bodega, el respaldo y la suscripción. Ver ${ver('ajustes', 'Ajustes')}.`,
-      `<b>🕘 Historial:</b> los cálculos que guardaste. Ver ${ver('historial', 'Historial')}.`,
     ])}
     <h3>Antes de usar un resultado</h3>
     <p>Los resultados, diagramas, planos y PDF son <b>referenciales</b>: compruébalos siempre con el pliego vigente. La app no reemplaza el proyecto firmado por un instalador autorizado.</p>
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.63.0)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.64.0)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
+    <h3>Versión 1.64.0: pestañas abajo</h3>
+    ${lista([
+      `<b>Cinco pestañas fijas abajo:</b> Inicio, Calcular, Terreno, Norma y Negocio, como en las apps del teléfono. Ver ${ver('primeros-pasos', 'Primeros pasos')}.`,
+      '<b>Inicio nuevo:</b> accesos rápidos a Nueva instalación, Nueva cotización, Informe de verificación y Preguntar al RIC, avisos de bodega y mantenimiento, tus favoritos y lo que usaste hace poco.',
+      '<b>Favoritos:</b> toca la ☆ de arriba en cualquier calculadora o pantalla para tenerla en Inicio.',
+      '<b>Calcular con filtros:</b> un toque en Conductores, Protecciones, Tierra, Solar, Motores… muestra solo ese grupo, y puedes filtrar escribiendo.',
+      '<b>Tablas rápidas</b> (grado IP, colores, AWG y tuberías) pasan a la pestaña Norma. El Historial de cálculos está al final de Inicio.',
+    ])}
     <h3>Versión 1.63.0: buscador general</h3>
     ${lista([
       `<b>Busca cualquier cosa desde el inicio:</b> escribe «caída de tensión» y aparece la calculadora; «nueva cotización» la crea al tocarla; el nombre, RUT o teléfono de un cliente abre su ficha, y el número de una cotización la abre. Ver ${ver('primeros-pasos', 'Primeros pasos')}.`,
@@ -235,7 +252,7 @@ export const MANUAL = [
     html: `<p>Todo lo que guardas queda <b>solo en este teléfono</b>. Si lo pierdes, lo cambias o borras la app, se pierde. Por eso conviene respaldar seguido, por ejemplo cada semana.</p>
     <h3>Guardar un respaldo</h3>
     ${pasos([
-      'Abre ⚙ Ajustes › <b>Respaldo</b> (o la tarjeta 💾 del inicio).',
+      'Abre ⚙ Ajustes › <b>Respaldo</b>.',
       'Toca <b>💾 Guardar en el teléfono</b> (en el computador: <b>Descargar respaldo</b>). Se crea un archivo <i>respaldo-calculadoras-ric-AAAA-MM-DD.json</i>.',
       'Toca <b>Enviar al PC o a Drive</b> para mandarlo a tu correo, Google Drive o WhatsApp. Así queda fuera del teléfono.',
     ])}
@@ -453,7 +470,7 @@ export const MANUAL = [
     ${ir('arbol-tableros', 'Abrir Árbol de tableros')}`,
   },
   {
-    id: 'calculadoras', icon: '🧮', titulo: 'Calculadoras', inicio: 'calculadoras',
+    id: 'calculadoras', icon: '🧮', titulo: 'Calculadoras', inicio: 'calculadoras', rutas: ['calcular'],
     html: `<p>Todas las calculadoras funcionan igual:</p>
     ${pasos([
       'Completa los datos. El resultado aparece apenas están todos; no hay que tocar un botón para calcular.',
@@ -607,7 +624,7 @@ export const MANUAL = [
   },
   {
     id: 'historial', icon: '🕘', titulo: 'Historial de cálculos', rutas: ['historial'],
-    html: `<p>Cada calculadora tiene <b>🕘 Guardar en historial</b>. El botón 🕘 de arriba muestra todo lo que guardaste, por fecha, con un resumen de los datos. Tócalo para volver a abrir la calculadora con esos mismos datos.</p>
+    html: `<p>Cada calculadora tiene <b>🕘 Guardar en historial</b>. En Inicio, al final de «Usados hace poco», <b>🕘 Historial de cálculos</b> muestra todo lo que guardaste, por fecha, con un resumen de los datos. Tócalo para volver a abrir la calculadora con esos mismos datos.</p>
     <p>El historial entra en el ${ver('respaldo', 'respaldo')}.</p>
     ${ir('historial', 'Abrir Historial')}`,
   },
@@ -639,7 +656,7 @@ export const MANUAL = [
     ])}`,
   },
   {
-    id: 'normativa', icon: '📚', titulo: 'Normativa y preguntas RIC', inicio: 'normativa', rutas: ['preguntas', 'biblioteca', 'norma-aplica', 'empalmes'],
+    id: 'normativa', icon: '📚', titulo: 'Normativa y preguntas RIC', inicio: 'normativa', rutas: ['norma', 'preguntas', 'biblioteca', 'norma-aplica', 'empalmes'],
     html: `<h3>Preguntas RIC</h3>
     <p>Escribe tu duda con palabras simples (por ejemplo "altura enchufes baño") y la app busca en el texto de los 19 pliegos RIC y las instrucciones RGR, sin internet. Muestra el pliego y el número de punto; toca <b>Ver punto completo</b> para leerlo entero. También puedes buscar desde el inicio.</p>
     <h3>Biblioteca</h3>
@@ -647,17 +664,19 @@ export const MANUAL = [
     <h3>¿NCh 4/2003 o RIC?</h3>
     <p>Responde las preguntas sobre el permiso de edificación y la app te dice qué norma aplica a la obra.</p>
     <h3>Empalmes por distribuidora</h3>
-    <p>Estándares de empalme de cada distribuidora (RIC N°01).</p>`,
+    <p>Estándares de empalme de cada distribuidora (RIC N°01).</p>
+    <h3>Tablas rápidas</h3>
+    <p>Grado IP, colores de conductores, tabla AWG vs mm² y diámetros de tuberías, para consultar en terreno. Están en la pestaña 📚 Norma.</p>`,
   },
   {
-    id: 'terreno', icon: '🔧', titulo: 'Terreno y mantenimiento', inicio: 'terreno', rutas: ['fallas-casa', 'mant-plan', 'mant-calendario', 'termografia'],
+    id: 'terreno', icon: '🔧', titulo: 'Terreno y mantenimiento', inicio: 'terreno', rutas: ['terreno', 'fallas-casa', 'mant-plan', 'mant-calendario', 'termografia'],
     html: `<h3>Fallas domiciliarias</h3>
     <p>Elige el síntoma (salta el diferencial, parte de la casa sin luz, enchufe caliente u olor a quemado, la tensión baja…) y la app te muestra las causas probables, cómo medir con multímetro o pinza, la solución y qué dice el RIC. Empieza siempre por las indicaciones de seguridad.</p>
     <p><b>📄 Informe para el cliente:</b> arma un PDF con tus datos y logo, el cliente, el problema informado, los pasos que marcaste en la guía, la medición de tensión con carga y su análisis, la causa encontrada, el trabajo realizado y las recomendaciones. Puedes guardarlo en la ficha del cliente.</p>
     <h3>Plan de mantenimiento</h3>
     <p>Rutinas por equipo (tablero, puesta a tierra, emergencia, motor, transformador y FV) con frecuencia y checklist que queda guardado.</p>
     <h3>Calendario de mantenimiento</h3>
-    <p>Anota cada tarea periódica (ensayo de guantes, medición de tierra, prueba de emergencia, termografía…) con su frecuencia en meses y la fecha en que se hizo. La app calcula la próxima fecha, ordena por urgencia y te avisa en la tarjeta del inicio cuando hay tareas vencidas o que vencen en 15 días. Toca <b>✓ Hecha hoy</b> al terminar una.</p>
+    <p>Anota cada tarea periódica (ensayo de guantes, medición de tierra, prueba de emergencia, termografía…) con su frecuencia en meses y la fecha en que se hizo. La app calcula la próxima fecha, ordena por urgencia y te avisa en Inicio cuando hay tareas vencidas o que vencen en 15 días. Toca <b>✓ Hecha hoy</b> al terminar una.</p>
     <h3>Termografía</h3>
     <p>Con la diferencia de temperatura que mediste, la app te dice qué tan grave es la falla y qué hacer.</p>
     ${tip(`Los informes con PDF están en ${ver('informes', 'Informes de verificación')} e ${ver('iviv', 'Informe visual IVIV')}.`)}`,
@@ -675,7 +694,7 @@ export const MANUAL = [
     ])}
     <h3>Cómo se usa</h3>
     ${pasos([
-      'Inicio › 🦺 Seguridad eléctrica › <b>Zonas de seguridad</b>. Busca por palabra (ducha, gas, polvo, food truck, 10 mA) o toca una ficha.',
+      'Pestaña 🔧 Terreno › Seguridad eléctrica › <b>Zonas de seguridad</b>. Busca por palabra (ducha, gas, polvo, food truck, 10 mA) o toca una ficha.',
       'En baños, lavaplatos, piscinas, fuentes, islas de combustible y alcance de la mano, escribe la distancia y la altura del punto (por ejemplo, donde quieres poner un enchufe): la app dice en qué zona queda, qué se permite ahí y lo marca en el esquema.',
       'En tableros y subestaciones eliges la condición o la tensión y la app da el espacio libre, la zona alcanzable y la distancia de las barreras.',
       'En ferias y carros de comida eliges qué alimenta el circuito, dónde está y el diferencial que quieres usar (30 o 10 mA). La app dice qué pide el RIC, si cumple y para qué casos es ideal: los portátiles a la intemperie van con 10 mA o tensión extra baja (RIC N°11, 5.6.1).',
@@ -783,7 +802,7 @@ export const MANUAL = [
     ${tip('Estas guías resumen la normativa. Revisa siempre la versión vigente en la SEC antes de declarar.')}`,
   },
   {
-    id: 'negocio', icon: '💼', titulo: 'Mi negocio', inicio: 'negocio',
+    id: 'negocio', icon: '💼', titulo: 'Mi negocio', inicio: 'negocio', rutas: ['negocio'],
     html: `<p>Todo lo administrativo de tu trabajo: cotizar, cobrar, controlar materiales y compras.</p>
     ${lista([
       `${ver('cotizaciones', 'Cotizaciones')}: arma presupuestos con PDF.`,
@@ -830,7 +849,7 @@ export const MANUAL = [
       '<b>= Contar:</b> deja el stock en lo que contaste físicamente.',
       'Las cotizaciones <b>Aceptadas</b> descuentan solas.',
     ])}
-    <p>La tarjeta de Bodega en el inicio muestra ⚠️ cuántos materiales tienen stock bajo. En <b>Movimientos</b> ves cada entrada y salida con su motivo.</p>
+    <p>Cuando hay materiales con stock bajo, Inicio muestra un aviso ⚠️ con cuántos son. En <b>Movimientos</b> ves cada entrada y salida con su motivo.</p>
     ${tip('Si no tienes bodega, déjala apagada: así no hay alertas ni descuentos.')}
     ${ir('bodega', 'Abrir Bodega')}`,
   },
