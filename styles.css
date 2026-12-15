@@ -352,6 +352,14 @@ details.falla summary{font-size:15px;color:var(--ink)}
 .buscar-inicio{display:flex;gap:8px;margin:4px 0 12px}
 .buscar-inicio input{flex:1;min-width:0;padding:12px 14px;border-radius:var(--r);border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px}
 .buscar-inicio button{padding:0 16px;border-radius:var(--r)}
+.busq-res{margin:0 0 14px}
+.busq-res .grupo{margin:12px 2px 6px}
+.busq-item{display:flex;gap:12px;align-items:center;padding:10px 12px;margin-bottom:6px;border-radius:var(--r);background:var(--card);color:var(--ink);text-decoration:none;border:1px solid var(--line)}
+.busq-item.primero{border-color:var(--pri);box-shadow:0 0 0 1px var(--pri) inset}
+.busq-item .ic{font-size:22px;width:28px;text-align:center;flex:none}
+.busq-item .ic svg{width:22px;height:22px}
+.busq-item b{display:block;font-size:15px}
+.busq-item small{display:block;color:var(--mute);font-size:12px;margin-top:1px}
 .sec-inicio{margin:0 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}
 .sec-inicio>summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;padding:6px 2px;user-select:none}
 .sec-inicio>summary::-webkit-details-marker{display:none}
