@@ -62,6 +62,10 @@ export const MANUAL = [
       '<b>Edita el circuito tocando el esquema:</b> agrega un elemento al lado de otro, cambia su tipo o valor, quítalo o usa <b>Mover</b> para cambiarlo de lugar.',
       'El resultado muestra el paso a paso con números complejos y la tensión, corriente (con su ángulo) y potencia de cada elemento.',
     ])}
+    <h3>Corregido en la versión 1.64.1</h3>
+    ${lista([
+      '<b>Guardar PDF de la memoria de cálculo:</b> con varios tableros (por ejemplo el del taller) el PDF pesaba más de 60 MB por el diagrama unilineal y el teléfono no lo alcanzaba a guardar ni compartir («No se pudo guardar el PDF»). Ahora el diagrama va comprimido y el PDF del ejemplo queda en unos 2 MB.',
+    ])}
     <h3>Versión 1.64.0: pestañas abajo</h3>
     ${lista([
       `<b>Cinco pestañas fijas abajo:</b> Inicio, Calcular, Terreno, Norma y Negocio, como en las apps del teléfono. Ver ${ver('primeros-pasos', 'Primeros pasos')}.`,
