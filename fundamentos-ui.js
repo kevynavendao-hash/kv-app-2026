@@ -47,6 +47,67 @@ function rlcEsquema(v) {
   return circuitoSVG(arbol, v.V > 0 ? { tipo: 'ca', texto: `${fmt(v.V)} V` } : null);
 }
 
+// ---------- Circuito RLC mixto: armador con R, L y C juntos ----------
+const UNIDAD_RLC = { R: 'Ω', L: 'mH', C: 'µF' };
+const NOMBRE_RLC = { R: 'resistencia', L: 'bobina', C: 'condensador' };
+function rlcMixto(v, fmt) {
+  const f = v.f > 0 ? v.f : 50;
+  const arbol = FU.leerRLC(v.expr);
+  const tipo = ['R', 'L', 'C'].includes(this._tipo) ? this._tipo : 'R';
+  const todas = arbol && !arbol.error ? (function hj(x) { return x.h ? x.h.flatMap(hj) : [x]; })(arbol) : [];
+  const nombre = (id) => { const h = todas.find((x) => x.id === id); return h ? `${h.t}${h.n}` : ''; };
+  const sel = todas.some((x) => x.id === Number(this._sel)) ? Number(this._sel) : 0;
+  const mover = todas.some((x) => x.id === Number(this._mover)) && todas.length > 1 ? Number(this._mover) : 0;
+  const dest = mover && todas.some((x) => x.id === Number(this._dest)) ? Number(this._dest) : 0;
+  const valTxt = (x) => (x.t === 'R' ? conPrefijo(fmt, x.v) : `${fmt(x.v, 3)} ${UNIDAD_RLC[x.t]}`);
+  const zTxt = (z) => (z ? `${fmt(z.re, 2)} ${z.im >= 0 ? '+' : '−'} j${fmt(Math.abs(z.im), 2)} Ω` : '∞ (abierto)');
+  const zPolar = (z) => (z ? `${conPrefijo(fmt, z.mod)} ∠ ${fmt(z.ang, 1)}°` : '∞ (abierto)');
+  let armador;
+  if (mover) {
+    const d = dest ? nombre(dest) : '';
+    armador = `<div class="armador">
+      <p class="note">Moviendo <b>${nombre(mover)}</b>. ${dest ? `Va junto a <b>${d}</b>. Elige cómo:` : 'Toca en el esquema el elemento junto al que lo quieres poner, o ponlo con todo el resto.'}</p>
+      <div class="seg arm-bot"><button type="button" data-op="mover-serie">En serie con ${d || 'todo el resto'}</button><button type="button" data-op="mover-paralelo">En paralelo con ${d || 'todo el resto'}</button><button type="button" data-op="cancelar">Cancelar</button></div></div>`;
+  } else {
+    const s = sel ? nombre(sel) : '';
+    const botones = !todas.length ? '<button type="button" data-op="serie">＋ Agregar</button>'
+      : sel ? `<button type="button" data-op="serie">＋ En serie con ${s}</button><button type="button" data-op="paralelo">＋ En paralelo con ${s}</button><button type="button" data-op="cambiar">Cambiar ${s}</button>${todas.length > 1 ? `<button type="button" data-op="mover">Mover ${s}</button>` : ''}<button type="button" data-op="quitar">Quitar ${s}</button>`
+        : '<button type="button" data-op="serie">＋ En serie con todo</button><button type="button" data-op="paralelo">＋ En paralelo con todo</button>';
+    armador = `<div class="armador">
+      <p class="note">${todas.length ? (sel ? `Seleccionado: <b>${s}</b>. Toca otro en el esquema para cambiar, o tócalo de nuevo para soltarlo.` : 'Toca un elemento del esquema para agregarle otro al lado, cambiarlo, moverlo de lugar o quitarlo.') : 'Elige el tipo, escribe el valor del primer elemento y toca Agregar.'}</p>
+      <div class="seg">${['R', 'L', 'C'].map((k) => `<button type="button" data-tipo-el="${k}" class="${tipo === k ? 'on' : ''}">${k === 'R' ? 'Resistencia R' : k === 'L' ? 'Bobina L' : 'Condensador C'}</button>`).join('')}</div>
+      <label class="lbl" for="arm-v">Valor de la ${NOMBRE_RLC[tipo] === 'condensador' ? 'capacidad' : NOMBRE_RLC[tipo] === 'bobina' ? 'inductancia' : 'resistencia'} (${UNIDAD_RLC[tipo]})</label><input id="arm-v" type="text" inputmode="decimal" placeholder="${tipo === 'R' ? 'Ej. 30 o 4,7k' : tipo === 'L' ? 'Ej. 127' : 'Ej. 40'}" value="${esc(this._val || '')}">
+      <div class="seg arm-bot">${botones}${todas.length ? '<button type="button" data-op="nuevo">Empezar de cero</button>' : ''}</div></div>`;
+  }
+  if (arbol?.error) return `<p class="warn">${esc(arbol.error)}. Escribe cada elemento con su letra (R30, L127, C40), + para serie, // para paralelo y paréntesis.</p>${armador}`;
+  if (!arbol) return armador;
+  const marcar = (x) => (x.h ? { ...x, h: x.h.map(marcar) } : { ...x, etiqueta: valTxt(x), toque: true, sel: x.id === (mover || sel) || (dest && x.id === dest) });
+  const esquema = circuitoSVG(marcar(arbol), v.V > 0 ? { tipo: 'ca', texto: `${fmt(v.V, 2)} V` } : null);
+  const r = FU.resolverRLC(arbol, v.V, f);
+  const pasos = FU.pasosRLC(arbol, f);
+  const conexion = `Conexión: ${(function txt(x, raiz) { if (!x.h) return `${x.t}${x.n}`; const t = x.h.map((c) => txt(c, false)).join(x.t === 'S' ? ' + ' : ' ∥ '); return raiz ? t : `(${t})`; })(arbol, true)}<br><small>+ es serie y ∥ es paralelo · ZR = R · ZL = jXL = j2πfL · ZC = −jXC = −j / (2πfC)</small>`;
+  if (r.corto) return `${esquema}${armador}<div class="big">Z = 0 Ω</div><p class="warn">A ${fmt(f, 2)} Hz el circuito queda en cortocircuito: hay una bobina y un condensador ideales en serie en resonancia (XL = XC) sin resistencia que limite la corriente. Agrega la resistencia de la bobina o cambia los valores.</p><p class="formula">${conexion}</p>`;
+  const Z = r.Z;
+  const tipoCarga = !Z ? 'abierto' : Math.abs(Z.ang) < 0.05 ? 'resistivo' : Z.ang > 0 ? 'inductivo' : 'capacitivo';
+  const tot = `<table class="kv">
+    <tr><td>Forma rectangular</td><td>${zTxt(Z)}</td></tr>
+    ${Z ? `<tr><td>Factor de potencia cos φ</td><td>${fmt(Math.cos((Z.ang * Math.PI) / 180), 3)} (${tipoCarga})</td></tr>` : ''}
+    ${r.ramas ? `<tr><td>Corriente de la red</td><td>${conPrefijo(fmt, r.I, 'A')}</td></tr><tr><td>P · Q · S</td><td>${fmt(r.P, 1)} W · ${fmt(r.Q, 1)} VAr · ${fmt(r.S, 1)} VA</td></tr>` : ''}</table>`;
+  const tabla = r.ramas ? `<h4>Cada elemento</h4><table class="grid"><tr><th></th><th>Valor</th><th>Z</th><th>V</th><th>I</th><th>P o Q</th></tr>${r.ramas.map((x) => `<tr><td><b>${x.t}${x.n}</b></td><td>${valTxt(x)}</td><td>${conPrefijo(fmt, x.Z.mod)}</td><td>${fmt(x.V.mod, 2)} V</td><td>${conPrefijo(fmt, x.I.mod, 'A')} ∠ ${fmt(x.I.ang, 1)}°</td><td>${x.t === 'R' ? `${fmt(x.P, 1)} W` : `${fmt(x.Q, 1)} VAr`}</td></tr>`).join('')}</table>
+    <p class="note">El ángulo de cada corriente se mide respecto a la tensión de la red (0°). Las tensiones y corrientes se suman como vectores (fasores), no como números: por eso en un paralelo la corriente de la red puede ser menor que la de una rama. Las Q de bobinas (+) y condensadores (−) se restan.</p>
+    ${r.ramas.some((x) => x.t !== 'R' && x.V.mod > v.V * 1.001) ? '<p class="warn">Hay una bobina o un condensador con más tensión que la red (cerca de la resonancia serie pasa esto): elige condensadores con tensión nominal suficiente.</p>' : ''}`
+    : '<p class="note">Escribe la tensión aplicada para ver la tensión, la corriente y la potencia de cada elemento.</p>';
+  return `${esquema}${armador}
+    <div class="big">Z = ${zPolar(Z)}</div>
+    <p class="formula">${conexion}</p>
+    ${tot}
+    ${pasos.length > 1 ? `<h4>Paso a paso (a ${fmt(f, 2)} Hz)</h4><ol class="pasos">${pasos.map((p) => `<li>${p.partes.join(p.tipo === 'serie' ? ' + ' : ' ∥ ')} (${p.tipo}) → <b>${p.nombre} = ${zTxt(p.z)}</b>${p.z ? `<br><small>${zPolar(p.z)}</small>` : ''}</li>`).join('')}</ol>
+      <p class="note">En serie se suman las impedancias (parte real con real, imaginaria con imaginaria). En paralelo se suman los inversos: 1 / Z = 1 / Z1 + 1 / Z2 + …</p>` : ''}
+    ${tabla}
+    ${!Z ? '<p class="warn">Impedancia infinita: la red no entrega corriente. Puede ser una bobina y un condensador ideales en paralelo en resonancia, sin resistencia.</p>' : ''}
+    <p class="note">Se suponen elementos ideales: bobinas sin resistencia propia (agrégala como una R en serie) y sin acoplamiento magnético entre ellas.</p>`;
+}
+
 // ---------- Red armada por el usuario (Kirchhoff y Thévenin) ----------
 const NODOS = ['A', 'B', 'C', 'D', 'E', 'F', 'tierra'];
 const nodoNom = (n) => (n === 'tierra' ? '0 V' : n);
@@ -219,18 +280,20 @@ export function calcsFundamentos({ fmt, ok }) {
       },
     },
     {
-      id: 'rlc', grupo: 'teoria', icon: '〰️', titulo: 'Impedancia y circuitos RLC', sub: 'XL, XC, Z, ángulo, potencias y resonancia',
+      id: 'rlc', grupo: 'teoria', icon: '〰️', titulo: 'Impedancia y circuitos RLC', sub: 'XL, XC, Z, potencias y resonancia · arma circuitos RLC mixtos',
       fields: [
-        { id: 'conexion', label: 'Conexión', type: 'seg', options: [['serie', 'Serie'], ['paralelo', 'Paralelo']], def: 'serie' },
-        { id: 'R', label: 'Resistencia R (Ω)' },
-        { id: 'L', label: 'Inductancia L (mH)' },
-        { id: 'C', label: 'Capacidad C (µF)' },
+        { id: 'conexion', label: 'Conexión', type: 'seg', options: [['serie', 'Serie'], ['paralelo', 'Paralelo'], ['mixto', 'Mixto (armar)']], def: 'serie' },
+        { id: 'R', label: 'Resistencia R (Ω)', show: (v) => v.conexion !== 'mixto' },
+        { id: 'L', label: 'Inductancia L (mH)', show: (v) => v.conexion !== 'mixto' },
+        { id: 'C', label: 'Capacidad C (µF)', show: (v) => v.conexion !== 'mixto' },
+        { id: 'expr', label: 'Circuito', type: 'text', def: '(R30 + L127) // C40', placeholder: 'R30 + (L127 // C40)', hint: 'Ármalo con los botones bajo el esquema, o escríbelo: cada elemento con su letra (R en Ω, L en mH, C en µF), + es serie, // es paralelo y los paréntesis agrupan.', show: (v) => v.conexion === 'mixto' },
         { id: 'f', label: 'Frecuencia (Hz)', def: '50' },
         { id: 'V', label: 'Tensión aplicada (V rms), opcional', def: '220' },
       ],
-      nota: 'Deja en blanco el elemento que no está. La reactancia de la bobina sube con la frecuencia y la del condensador baja.',
+      nota: 'Deja en blanco el elemento que no está. La reactancia de la bobina sube con la frecuencia y la del condensador baja. Con Mixto (armar) puedes combinar varias R, L y C en serie y en paralelo, y cambiar de lugar cada elemento.',
       ejemplo: { conexion: 'serie', R: '30', L: '127', C: '', f: '50', V: '220' }, ejemploTxt: 'Bobina de 127 mH con 30 Ω de resistencia (como un motor pequeño) a 220 V.',
       calc(v) {
+        if (v.conexion === 'mixto') return rlcMixto.call(this, v, fmt);
         const r = FU.rlc({ R: v.R || 0, L: (v.L || 0) / 1000, C: (v.C || 0) / 1e6, f: v.f || 50, V: v.V, conexion: v.conexion });
         if (!r) return null;
         if (r.tipo === 'resonancia') {
@@ -250,6 +313,42 @@ export function calcsFundamentos({ fmt, ok }) {
           <p class="formula">${v.conexion === 'serie' ? 'Z = √(R² + (XL − XC)²)' : '1/Z = √((1/R)² + (1/XC − 1/XL)²)'}<br>φ = arctan(X / R) · cos φ = R / Z</p>
           ${r.VR != null && (r.VL > (v.V || 0) || r.VC > (v.V || 0)) ? '<p class="warn">En serie, cerca de la resonancia la tensión en la bobina o el condensador puede ser mayor que la de la red: elige condensadores con tensión suficiente.</p>' : ''}
           <p class="note">Ángulo positivo: la corriente se atrasa (carga inductiva, como motores y transformadores). Negativo: se adelanta (capacitiva). Para corregir el factor de potencia usa Corriente y potencia o Condensador para el motor.</p>`;
+      },
+      despues(res, raw, rerender) {
+        if (raw.conexion !== 'mixto') return;
+        const calc = this;
+        const valor = () => res.querySelector('#arm-v')?.value || '';
+        res.querySelectorAll('.circuito [data-n]').forEach((el) => {
+          el.addEventListener('click', () => {
+            const n = Number(el.dataset.n);
+            if (calc._mover) calc._dest = calc._mover === n ? 0 : (calc._dest === n ? 0 : n);
+            else {
+              calc._sel = calc._sel === n ? 0 : n;
+              // al elegir un elemento, el tipo y el valor quedan listos para cambiarlo
+              const a = FU.leerRLC(raw.expr);
+              const h = a && !a.error && calc._sel ? (function hj(x) { return x.h ? x.h.flatMap(hj) : [x]; })(a).find((x) => x.id === n) : null;
+              if (h) { calc._tipo = h.t; calc._val = FU.valorTexto(h.v); rerender(); return; }
+            }
+            calc._val = valor(); rerender();
+          });
+        });
+        res.querySelectorAll('.armador [data-tipo-el]').forEach((b) => { b.onclick = () => { calc._tipo = b.dataset.tipoEl; calc._val = valor(); rerender(); }; });
+        res.querySelectorAll('.armador [data-op]').forEach((b) => {
+          b.onclick = () => {
+            const op = b.dataset.op; const txt = valor();
+            const listo = (r) => { if (!r) return; raw.expr = FU.arbolATexto(r.arbol, false, true); raw._ej = false; calc._sel = r.sel; calc._mover = 0; calc._dest = 0; rerender(); };
+            if (op === 'nuevo') { raw.expr = ''; calc._sel = 0; calc._mover = 0; calc._dest = 0; raw._ej = false; rerender(); return; }
+            if (op === 'cancelar') { calc._mover = 0; calc._dest = 0; rerender(); return; }
+            const arbol = FU.leerRLC(raw.expr);
+            const a = arbol && !arbol.error ? arbol : null;
+            if (op === 'mover') { calc._mover = Number(calc._sel) || 0; calc._dest = 0; calc._val = txt; rerender(); return; }
+            if (op === 'mover-serie' || op === 'mover-paralelo') { listo(FU.moverArbol(a, calc._mover, op.slice(6), Number(calc._dest) || 0)); return; }
+            const val = FU.leerValor(txt);
+            if (op !== 'quitar' && !(val > 0)) { const i = res.querySelector('#arm-v'); i.focus(); i.placeholder = 'Primero escribe un valor'; return; }
+            calc._val = op === 'quitar' ? '' : txt;
+            listo(FU.editarArbol(a, op, Number(calc._sel) || 0, val, calc._tipo || 'R'));
+          };
+        });
       },
     },
     {
