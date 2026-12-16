@@ -19,7 +19,7 @@ function elemento(x, x0, y) {
   } else {
     cuerpo = `<line x1="${x0}" y1="${y}" x2="${cx - 20}" y2="${y}"/><rect x="${cx - 20}" y="${y - 7}" width="40" height="14" rx="2"/><line x1="${cx + 20}" y1="${y}" x2="${x0 + ANCHO}" y2="${y}"/>`;
   }
-  const hit = x.toque ? `<rect data-n="${x.n}" x="${x0 + 4}" y="${y - ALTO / 2}" width="${ANCHO - 8}" height="${ALTO}" rx="6" fill="rgba(0,0,0,0)" stroke="none" style="cursor:pointer"/>` : '';
+  const hit = x.toque ? `<rect data-n="${x.id ?? x.n}" x="${x0 + 4}" y="${y - ALTO / 2}" width="${ANCHO - 8}" height="${ALTO}" rx="6" fill="rgba(0,0,0,0)" stroke="none" style="cursor:pointer"/>` : '';
   return `<g${x.sel ? ' class="sel"' : ''}>${x.sel ? `<rect x="${x0 + 4}" y="${y - ALTO / 2 + 1}" width="${ANCHO - 8}" height="${ALTO - 2}" rx="6" class="marca"/>` : ''}${cuerpo}<text x="${cx}" y="${y - (x.t === 'C' ? 14 : 12)}" class="n">${nombre}</text>${x.etiqueta ? `<text x="${cx}" y="${y + 21}">${x.etiqueta}</text>` : ''}${hit}</g>`;
 }
 

@@ -54,8 +54,14 @@ export const MANUAL = [
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.64.1)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.65.0)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
+    <h3>Versión 1.65.0: circuitos RLC mixtos</h3>
+    ${lista([
+      `<b>Impedancia y circuitos RLC</b> ahora tiene <b>Mixto (armar)</b>: combina resistencias, bobinas y condensadores en serie y en paralelo en el mismo circuito, por ejemplo un motor con su condensador en paralelo. Ver ${ver('circuitos', 'Circuitos y leyes')}.`,
+      '<b>Edita el circuito tocando el esquema:</b> agrega un elemento al lado de otro, cambia su tipo o valor, quítalo o usa <b>Mover</b> para cambiarlo de lugar.',
+      'El resultado muestra el paso a paso con números complejos y la tensión, corriente (con su ángulo) y potencia de cada elemento.',
+    ])}
     <h3>Corregido en la versión 1.64.1</h3>
     ${lista([
       '<b>Guardar PDF de la memoria de cálculo:</b> con varios tableros (por ejemplo el del taller) el PDF pesaba más de 60 MB por el diagrama unilineal y el teléfono no lo alcanzaba a guardar ni compartir («No se pudo guardar el PDF»). Ahora el diagrama va comprimido y el PDF del ejemplo queda en unos 2 MB.',
@@ -603,6 +609,15 @@ export const MANUAL = [
       'Si escribes la tensión aplicada, ves cómo se reparte en cada elemento: tensión, corriente y potencia en resistencias; carga y energía en condensadores; reactancia a 50 Hz en bobinas.',
     ])}
     <p>El resultado trae el esquema dibujado, el equivalente y el <b>paso a paso</b> de la reducción. Por ejemplo, 100 + (220 // 330) da 132 Ω en el paralelo y 232 Ω en total.</p>
+    <h3>Impedancia y circuitos RLC mixtos</h3>
+    ${pasos([
+      'En <b>Serie</b> o <b>Paralelo</b> escribe R, L y C (deja en blanco el que no está).',
+      'Para combinar varias R, L y C toca <b>Mixto (armar)</b>. Elige <b>Resistencia R</b>, <b>Bobina L</b> o <b>Condensador C</b>, escribe el valor y toca <b>＋ Agregar</b>.',
+      'Toca un elemento del esquema para agregarle otro <b>en serie</b> o <b>en paralelo</b>, <b>Cambiar</b> su tipo o valor, o <b>Quitar</b>lo. Sin nada seleccionado, el elemento nuevo va con todo el circuito.',
+      'Para cambiar un elemento de lugar, selecciónalo y toca <b>Mover</b>. Después toca el elemento junto al que va y elige <b>En serie con…</b> o <b>En paralelo con…</b> (o ponlo con todo el resto).',
+      'También puedes escribirlo: cada elemento con su letra (R en Ω, L en mH, C en µF), + es serie, // es paralelo y los paréntesis agrupan. Por ejemplo, (R30 + L127) // C40.',
+    ])}
+    <p>El resultado trae la impedancia en forma polar y rectangular, el factor de potencia, la corriente, P, Q y S, el paso a paso con números complejos y la tensión, corriente (con su ángulo) y potencia de cada elemento. Con el ejemplo, un motor pequeño (30 Ω y 127 mH, cos φ 0,6) con un condensador de 40 µF en paralelo a 220 V queda en 79,857 Ω ∠ 16° con cos φ 0,961, y la corriente de la red baja de 4,407 A a 2,755 A.</p>
     <h3>Kirchhoff, superposición y Thévenin</h3>
     <p>Con <b>Armar mi circuito</b> resuelves cualquier red de resistencias y fuentes, aunque tenga varias mallas:</p>
     ${pasos([
@@ -622,7 +637,7 @@ export const MANUAL = [
     <h3>Ley de Faraday</h3>
     <p><b>Espiras de una bobina:</b> con la tensión, la frecuencia, la sección del núcleo y la inducción B calcula cuántas espiras lleva (220 V, 50 Hz, 10 cm² y 1,2 T dan 826 espiras). <b>Relación de un transformador:</b> con las espiras del primario y del secundario calcula la tensión y la corriente del otro lado.</p>
     <h3>Otras de esta sección</h3>
-    <p><b>Código de colores</b> de resistencias de 4 y 5 bandas, <b>Impedancia y circuitos RLC</b> (Z, ángulo, potencias y resonancia) y <b>Estrella y triángulo</b> (conversión Y-Δ y cargas trifásicas).</p>
+    <p><b>Código de colores</b> de resistencias de 4 y 5 bandas y <b>Estrella y triángulo</b> (conversión Y-Δ y cargas trifásicas).</p>
     ${tip('Estas calculadoras usan elementos ideales y circuitos lineales. Para la caída de tensión y el cortocircuito de una instalación real usa las calculadoras de esas secciones.')}
     ${ir('leyes', 'Abrir Leyes de la electricidad')}`,
   },

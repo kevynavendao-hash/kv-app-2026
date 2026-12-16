@@ -202,7 +202,7 @@ export function leerMixto(txt) {
     if (tok === '(') { const e = suma(); if (tokens[i++] !== ')') throw new Error('Falta cerrar un paréntesis'); return e; }
     const v = leerValor(tok ?? '');
     if (!(v > 0)) throw new Error(tok == null ? 'La expresión está incompleta' : `No entiendo "${tok}"`);
-    return { t: 'R', v, n: ++n };
+    return { t: 'R', v, n: ++n, id: n };
   }
   function paralelo() { let a = factor(); while (tokens[i] === '//') { i++; a = unir('P', a, factor()); } return a; }
   function suma() { let a = paralelo(); while (tokens[i] === '+') { i++; a = unir('S', a, paralelo()); } return a; }
@@ -255,36 +255,51 @@ export function valorTexto(v) {
   const [d, s] = v >= 1e6 ? [v / 1e6, 'M'] : v >= 1e3 ? [v / 1e3, 'k'] : [v, ''];
   return `${String(Math.round(d * 1000) / 1000).replace('.', ',')}${s}`;
 }
-export function arbolATexto(a, dentro = false) {
+// conTipo: antepone la letra del elemento (R30, L127, C47) para el circuito RLC mixto
+export function arbolATexto(a, dentro = false, conTipo = false) {
   if (!a) return '';
-  if (a.t === 'R') return valorTexto(a.v);
-  const t = a.h.map((x) => arbolATexto(x, true)).join(a.t === 'S' ? ' + ' : ' // ');
+  if (!a.h) return `${conTipo ? a.t : ''}${valorTexto(a.v)}`;
+  const t = a.h.map((x) => arbolATexto(x, true, conTipo)).join(a.t === 'S' ? ' + ' : ' // ');
   return dentro ? `(${t})` : t;
 }
+const esHoja = (a) => !a.h;
 const aplanar = (a) => {
-  if (a.t === 'R') return a;
+  if (esHoja(a)) return a;
   const h = a.h.map(aplanar).flatMap((x) => (x.t === a.t ? x.h : [x]));
   return h.length === 1 ? h[0] : { t: a.t, h };
 };
-const hojas = (a) => (a.t === 'R' ? [a] : a.h.flatMap(hojas));
+const hojas = (a) => (esHoja(a) ? [a] : a.h.flatMap(hojas));
+// Numera los elementos de izquierda a derecha: id es el número único (para tocarlo en el esquema) y n
+// el número dentro de su tipo (R1, L1, C1, R2…). Si todos son del mismo tipo, n e id coinciden.
+function numerar(raiz) {
+  const cuenta = {}; let sel = 0;
+  hojas(raiz).forEach((h, k) => { h.id = k + 1; h.n = (cuenta[h.t] = (cuenta[h.t] || 0) + 1); if (h.nuevo) { sel = k + 1; delete h.nuevo; } });
+  return sel;
+}
+// Camino hasta el elemento id: [[padre, índice], …]
+function camino(a, id) {
+  const c = [];
+  const buscar = (x) => { if (esHoja(x)) return (x.id ?? x.n) === id; for (let i = 0; i < x.h.length; i++) { c.push([x, i]); if (buscar(x.h[i])) return true; c.pop(); } return false; };
+  return buscar(a) ? c : null;
+}
 
-// Arma el circuito paso a paso. op: 'serie' | 'paralelo' (junto a la resistencia n, o a todo el circuito si n es 0),
-// 'cambiar', 'quitar'. Devuelve { arbol, sel } con sel = número de la resistencia nueva o editada.
-export function editarArbol(arbol, op, n, v) {
-  if (!arbol) return op === 'serie' || op === 'paralelo' ? (v > 0 ? { arbol: { t: 'R', v, n: 1 }, sel: 1 } : null) : null;
+// Arma el circuito paso a paso. op: 'serie' | 'paralelo' (junto al elemento n, o a todo el circuito si n es 0),
+// 'cambiar', 'quitar'. tipo: 'R' (por omisión), 'L' o 'C' del elemento nuevo o cambiado.
+// Devuelve { arbol, sel } con sel = número (id) del elemento nuevo o editado.
+export function editarArbol(arbol, op, n, v, tipo = 'R') {
+  if (!arbol) return op === 'serie' || op === 'paralelo' ? (v > 0 ? { arbol: { t: tipo, v, n: 1, id: 1 }, sel: 1 } : null) : null;
   const a = structuredClone(arbol);
-  const nuevo = { t: 'R', v, nuevo: true };
+  const nuevo = { t: tipo, v, nuevo: true };
   let raiz = a;
   if ((op === 'serie' || op === 'paralelo') && !(v > 0)) return null;
   if (op === 'cambiar' && !(v > 0)) return null;
   if (!n && (op === 'serie' || op === 'paralelo')) raiz = { t: op === 'serie' ? 'S' : 'P', h: [a, nuevo] };
   else {
-    const camino = [];
-    const buscar = (x) => { if (x.t === 'R') return x.n === n; for (let i = 0; i < x.h.length; i++) { camino.push([x, i]); if (buscar(x.h[i])) return true; camino.pop(); } return false; };
-    if (!buscar(a)) return null;
-    const [padre, i] = camino[camino.length - 1] || [];
+    const c = camino(a, n);
+    if (!c) return null;
+    const [padre, i] = c[c.length - 1] || [];
     const hoja = padre ? padre.h[i] : a;
-    if (op === 'cambiar') { hoja.v = v; hoja.nuevo = true; }
+    if (op === 'cambiar') { hoja.v = v; hoja.t = tipo; hoja.nuevo = true; }
     else if (op === 'quitar') {
       if (!padre) return { arbol: null, sel: 0 };
       padre.h.splice(i, 1);
@@ -296,9 +311,38 @@ export function editarArbol(arbol, op, n, v) {
     }
   }
   raiz = aplanar(raiz);
-  let sel = 0;
-  hojas(raiz).forEach((h, k) => { h.n = k + 1; if (h.nuevo) { sel = k + 1; delete h.nuevo; } });
-  return { arbol: raiz, sel };
+  return { arbol: raiz, sel: numerar(raiz) };
+}
+
+// Cambia de lugar un elemento: saca el elemento id y lo pone en serie o en paralelo con el elemento destino
+// (o con todo lo que queda si destino es 0). Devuelve { arbol, sel } como editarArbol.
+export function moverArbol(arbol, id, op, destino) {
+  if (!arbol || id === destino || !(op === 'serie' || op === 'paralelo')) return null;
+  const a = structuredClone(arbol);
+  const c = camino(a, id);
+  if (!c || !c.length) return null; // no existe o es el único elemento
+  const [padre, i] = c[c.length - 1];
+  const [hoja] = padre.h.splice(i, 1);
+  if (destino) { const d = camino(a, destino); if (!d) return null; const [pd, j] = d[d.length - 1] || []; (pd ? pd.h[j] : a).destino = true; }
+  let raiz = aplanar(a);
+  const t = op === 'serie' ? 'S' : 'P';
+  const movido = { ...hoja, nuevo: true };
+  if (!destino) raiz = { t, h: [raiz, movido] };
+  else {
+    const buscar = (x, pad, k) => {
+      if (esHoja(x)) return x.destino ? [pad, k] : null;
+      for (let q = 0; q < x.h.length; q++) { const r = buscar(x.h[q], x, q); if (r) return r; }
+      return null;
+    };
+    const [pd, j] = buscar(raiz, null, 0);
+    const dest = pd ? pd.h[j] : raiz;
+    delete dest.destino;
+    if (pd && pd.t === t) pd.h.splice(j + 1, 0, movido);
+    else if (pd) pd.h[j] = { t, h: [dest, movido] };
+    else raiz = { t, h: [dest, movido] };
+  }
+  raiz = aplanar(raiz);
+  return { arbol: raiz, sel: numerar(raiz) };
 }
 
 // Reducción paso a paso: junta primero los grupos más internos.
@@ -316,6 +360,110 @@ export function pasosReq(arbol, tipo = 'R') {
     letra++;
     pasos.push({ tipo: x.t === 'S' ? 'serie' : 'paralelo', partes: h.map((c) => [nombre(c), c.v]), nombre: nom, v: valor });
     return { t: 'R', v: valor, nombre: nom };
+  })(arbol);
+  return pasos;
+}
+
+// ---------- Circuito RLC mixto (impedancias complejas) ----------
+// "R30 + (L127 // C47)": cada elemento lleva su letra. R en Ω, L en mH y C en µF; + es serie y // paralelo.
+// Devuelve el mismo árbol que leerMixto, con t = 'R' | 'L' | 'C' en cada elemento.
+export function leerRLC(txt) {
+  const s = String(txt || '').replace(/∥|\|\||\|/g, '//');
+  const tokens = s.match(/\/\/|\+|\(|\)|[^\s+()/]+/g) || [];
+  let i = 0;
+  const unir = (t, a, b) => ({ t, h: [...(a.t === t ? a.h : [a]), ...(b.t === t ? b.h : [b])] });
+  function factor() {
+    const tok = tokens[i++];
+    if (tok === '(') { const e = suma(); if (tokens[i++] !== ')') throw new Error('Falta cerrar un paréntesis'); return e; }
+    if (tok == null) throw new Error('La expresión está incompleta');
+    const m = tok.match(/^([RLCrlc])(.+)$/);
+    if (!m) throw new Error(`Falta la letra en "${tok}" (R, L o C)`);
+    const v = leerValor(m[2]);
+    if (!(v > 0)) throw new Error(`No entiendo "${tok}"`);
+    return { t: m[1].toUpperCase(), v };
+  }
+  function paralelo() { let a = factor(); while (tokens[i] === '//') { i++; a = unir('P', a, factor()); } return a; }
+  function suma() { let a = paralelo(); while (tokens[i] === '+') { i++; a = unir('S', a, paralelo()); } return a; }
+  try {
+    if (!tokens.length) return null;
+    const arbol = suma();
+    if (i < tokens.length) throw new Error(`Sobra "${tokens[i]}"`);
+    numerar(arbol);
+    return arbol;
+  } catch (e) { return { error: e.message }; }
+}
+
+// Números complejos [re, im]. INF es un circuito abierto (impedancia infinita).
+const INF = [Infinity, 0];
+const esInf = (z) => !Number.isFinite(z[0]) || !Number.isFinite(z[1]);
+const cmod = (z) => Math.hypot(z[0], z[1]);
+const cmul = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
+const cdiv = (a, b) => { const d = b[0] * b[0] + b[1] * b[1]; return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d]; };
+const cinv = (z) => (esInf(z) ? [0, 0] : cmod(z) === 0 ? INF : cdiv([1, 0], z));
+// Suma que vuelve exactamente 0 cuando los términos se anulan (por ejemplo, XL = XC en resonancia)
+function csuma(zs) {
+  if (zs.some(esInf)) return INF;
+  const s = zs.reduce((a, z) => [a[0] + z[0], a[1] + z[1]], [0, 0]);
+  const ref = Math.max(...zs.map(cmod), 0);
+  return [Math.abs(s[0]) <= 1e-9 * ref ? 0 : s[0], Math.abs(s[1]) <= 1e-9 * ref ? 0 : s[1]];
+}
+// Impedancia de un elemento a la frecuencia f: R en Ω, L en mH, C en µF
+export function zElemento(x, f = 50) {
+  const w = 2 * Math.PI * f;
+  if (x.t === 'L') return [0, (w * x.v) / 1000];
+  if (x.t === 'C') return [0, -1 / (w * x.v * 1e-6)];
+  return [x.v, 0];
+}
+export function zRLC(a, f = 50) {
+  if (!a.h) return zElemento(a, f);
+  const zs = a.h.map((x) => zRLC(x, f));
+  return a.t === 'S' ? csuma(zs) : cinv(csuma(zs.map(cinv)));
+}
+const polar = (z) => ({ re: z[0], im: z[1], mod: cmod(z), ang: (Math.atan2(z[1], z[0]) * 180) / Math.PI });
+
+// Resuelve el circuito con la tensión V (rms, ángulo 0°). Por elemento: Z, tensión, corriente (con su ángulo
+// respecto a la tensión de la red), P y Q. Totales: Z equivalente, I, P, Q, S y factor de potencia.
+export function resolverRLC(arbol, V, f = 50) {
+  if (!arbol || arbol.error || !(f > 0)) return null;
+  const Z = zRLC(arbol, f);
+  const out = { Z: esInf(Z) ? null : polar(Z), abierto: esInf(Z), corto: !esInf(Z) && cmod(Z) === 0 };
+  if (!(V > 0) || out.corto) return { ...out, ramas: null };
+  const ramas = [];
+  // Vx: tensión en el bloque; Ix: corriente que lo atraviesa (fasores)
+  (function rep(x, Vx, Ix) {
+    if (!x.h) {
+      const z = zElemento(x, f);
+      const S = cmul(Vx, [Ix[0], -Ix[1]]);
+      return ramas.push({ id: x.id, t: x.t, n: x.n, v: x.v, Z: polar(z), V: polar(Vx), I: polar(Ix), P: S[0], Q: S[1] });
+    }
+    const zs = x.h.map((h) => zRLC(h, f));
+    if (x.t === 'S') {
+      // Misma corriente en todos. Si el bloque está abierto (corriente 0), la tensión queda en lo que está abierto.
+      const abiertos = zs.filter(esInf).length;
+      x.h.forEach((h, k) => rep(h, abiertos ? (esInf(zs[k]) ? [Vx[0] / abiertos, Vx[1] / abiertos] : [0, 0]) : cmul(Ix, zs[k]), abiertos ? [0, 0] : Ix));
+    } else {
+      // Misma tensión en todos. Si una rama es un cortocircuito, se lleva toda la corriente.
+      const cortos = zs.filter((z) => !esInf(z) && cmod(z) === 0).length;
+      x.h.forEach((h, k) => rep(h, Vx, cortos ? (!esInf(zs[k]) && cmod(zs[k]) === 0 ? [Ix[0] / cortos, Ix[1] / cortos] : [0, 0]) : cdiv(Vx, zs[k])));
+    }
+  })(arbol, [V, 0], esInf(Z) ? [0, 0] : cdiv([V, 0], Z));
+  const P = ramas.reduce((s, r) => s + r.P, 0); const Q = ramas.reduce((s, r) => s + r.Q, 0);
+  const I = esInf(Z) ? 0 : V / cmod(Z);
+  const S = V * I;
+  return { ...out, ramas, I, P, Q, S, fp: S > 0 ? P / S : null };
+}
+
+// Reducción paso a paso con impedancias complejas: Za, Zb… desde los grupos más internos.
+export function pasosRLC(arbol, f = 50) {
+  const pasos = []; let letra = 0;
+  (function red(x) {
+    if (!x.h) return { nombre: `${x.t}${x.n}`, z: zElemento(x, f) };
+    const h = x.h.map(red);
+    const z = x.t === 'S' ? csuma(h.map((c) => c.z)) : cinv(csuma(h.map((c) => cinv(c.z))));
+    const nombre = `Z${letra < 26 ? String.fromCharCode(97 + letra) : letra + 1}`;
+    letra++;
+    pasos.push({ tipo: x.t === 'S' ? 'serie' : 'paralelo', partes: h.map((c) => c.nombre), nombre, z: esInf(z) ? null : polar(z) });
+    return { nombre, z };
   })(arbol);
   return pasos;
 }

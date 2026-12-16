@@ -125,3 +125,49 @@ test('red armada: nodos, Kirchhoff y Thévenin', () => {
   assert.ok(FU.resolverRed([{ tipo: 'R', a: 'A', b: 'B', valor: 5 }]).error); // sin referencia
   assert.ok(FU.resolverRed([{ tipo: 'V', a: 'A', b: 'tierra', valor: 5 }, { tipo: 'V', a: 'A', b: 'tierra', valor: 6 }]).error); // fuentes en paralelo
 });
+
+test('circuito RLC mixto: lectura, impedancia compleja y reparto', () => {
+  const a = FU.leerRLC('(R30 + L127) // C40');
+  assert.equal(FU.arbolATexto(a, false, true), '(R30 + L127) // C40');
+  assert.deepEqual(a.h[0].h.map((x) => [x.t, x.n, x.id]), [['R', 1, 1], ['L', 1, 2]]);
+  // referencia a mano: Y = 1/(30 + j·2π50·0,127) + j·2π50·40e-6
+  const w = 2 * Math.PI * 50; const XL = w * 0.127;
+  const d = 30 * 30 + XL * XL; const G = 30 / d; const B = -XL / d + w * 40e-6;
+  const Zmod = 1 / Math.hypot(G, B);
+  const r = FU.resolverRLC(a, 220, 50);
+  near(r.Z.mod, Zmod, 1e-9);
+  near(r.I, 220 / Zmod, 1e-9);
+  const [R1, L1, C1] = r.ramas;
+  near(R1.I.mod, L1.I.mod, 1e-12); // serie: misma corriente
+  near(C1.V.mod, 220, 1e-12); // paralelo: tensión de la red
+  near(r.P, R1.I.mod ** 2 * 30, 1e-9); // la potencia activa solo la consume la R
+  near(r.Q, L1.Q + C1.Q, 1e-9);
+  near(r.S, Math.hypot(r.P, r.Q), 1e-6);
+  assert.deepEqual(FU.pasosRLC(a).map((p) => [p.nombre, p.tipo, p.partes.join(',')]), [['Za', 'serie', 'R1,L1'], ['Zb', 'paralelo', 'Za,C1']]);
+  assert.ok(FU.leerRLC('30 + L1').error); // falta la letra
+  assert.ok(FU.leerRLC('R30 + (L1').error);
+  // L y C ideales en paralelo en resonancia: abierto. En serie: cortocircuito.
+  const C0 = 1e6 / (w * w * 0.1);
+  assert.ok(FU.resolverRLC(FU.leerRLC(`L100 // C${C0}`), 220).abierto);
+  assert.ok(FU.resolverRLC(FU.leerRLC(`L100 + C${C0}`), 220).corto);
+});
+
+test('circuito RLC mixto: armar, cambiar y mover elementos', () => {
+  let e = FU.editarArbol(null, 'serie', 0, 30, 'R');
+  e = FU.editarArbol(e.arbol, 'serie', 1, 127, 'L');
+  e = FU.editarArbol(e.arbol, 'paralelo', 0, 40, 'C');
+  assert.equal(FU.arbolATexto(e.arbol, false, true), '(R30 + L127) // C40');
+  assert.equal(e.sel, 3);
+  e = FU.editarArbol(e.arbol, 'cambiar', 3, 22, 'C');
+  assert.equal(FU.arbolATexto(e.arbol, false, true), '(R30 + L127) // C22');
+  // mover la R: de la rama de la bobina a la del condensador
+  e = FU.moverArbol(e.arbol, 1, 'serie', 3);
+  assert.equal(FU.arbolATexto(e.arbol, false, true), 'L127 // (C22 + R30)');
+  assert.equal(e.sel, 3); // la R movida queda seleccionada
+  // mover la bobina (ahora L1, id 1) en serie con todo el resto
+  e = FU.moverArbol(e.arbol, 1, 'serie', 0);
+  assert.equal(FU.arbolATexto(e.arbol, false, true), 'C22 + R30 + L127');
+  assert.equal(FU.moverArbol(e.arbol, 2, 'serie', 2), null);
+  // lo que escribe el armador se vuelve a leer igual
+  near(FU.resolverRLC(FU.leerRLC(FU.arbolATexto(e.arbol, false, true)), 220).Z.mod, FU.resolverRLC(e.arbol, 220).Z.mod, 1e-12);
+});
