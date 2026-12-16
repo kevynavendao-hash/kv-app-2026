@@ -215,14 +215,18 @@ export async function generarPDFMemoria(m, r) {
   // ---------- Diagrama unilineal (el mismo de la pantalla, con diferenciales, peines y luces piloto) ----------
   try {
     const u = unilinealDesdeMemoria(m, r);
-    const img = await svgADataUrl(unilinealArbol(u.d, u.r, { origen: 'la memoria de cálculo', tinta: '#14202b', fondo: '#ffffff', escala: 1 }));
+    const svg = unilinealArbol(u.d, u.r, { origen: 'la memoria de cálculo', tinta: '#14202b', fondo: '#ffffff', escala: 1 });
+    // Como en la cotización: JPEG y a no más de 2600 px de ancho. En PNG, jsPDF lo guarda sin comprimir y con
+    // 6 tableros el PDF pasaba de 60 MB, más de lo que el teléfono alcanza a guardar o compartir.
+    const w0 = Number(/\swidth="([\d.]+)"/.exec(svg || '')?.[1]) || 800;
+    const img = await svgADataUrl(svg, Math.min(2.5, 2600 / w0), 'image/jpeg', 0.88);
     if (img) {
       let w = ANCHO; let h = (img.h / img.w) * w;
       const maxH = H - 16 - M - 14;
       if (h > maxH) { h = maxH; w = (img.w / img.h) * h; }
       espacio(h + 14); // el título va en la misma página que el dibujo
       h1('Diagrama unilineal');
-      doc.addImage(img.url, 'PNG', M, y, w, h);
+      doc.addImage(img.url, 'JPEG', M, y, w, h);
       y += h + 3;
       p('Diagrama referencial generado desde esta memoria. Completar marcas, tipo de diferencial y valores medidos (RIC N°18, 6.3.15).', { gris: true, size: 8 });
     }

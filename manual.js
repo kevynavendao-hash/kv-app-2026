@@ -54,8 +54,12 @@ export const MANUAL = [
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.64.0)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.64.1)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
+    <h3>Corregido en la versión 1.64.1</h3>
+    ${lista([
+      '<b>Guardar PDF de la memoria de cálculo:</b> con varios tableros (por ejemplo el del taller) el PDF pesaba más de 60 MB por el diagrama unilineal y el teléfono no lo alcanzaba a guardar ni compartir («No se pudo guardar el PDF»). Ahora el diagrama va comprimido y el PDF del ejemplo queda en unos 2 MB.',
+    ])}
     <h3>Versión 1.64.0: pestañas abajo</h3>
     ${lista([
       `<b>Cinco pestañas fijas abajo:</b> Inicio, Calcular, Terreno, Norma y Negocio, como en las apps del teléfono. Ver ${ver('primeros-pasos', 'Primeros pasos')}.`,
