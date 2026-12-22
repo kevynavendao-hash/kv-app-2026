@@ -1,10 +1,12 @@
 // Historial de cálculos: guarda los datos y el resultado de una calculadora para volver a abrirlos.
+import { copiar } from './filas.js';
+
 export const MAX_HISTORIAL = 200;
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 export function guardarEnHistorial(state, { calc, titulo, icon, valores, resumen, detalle }, ahora = new Date()) {
   state.historial ??= [];
-  const e = { id: `h${ahora.getTime().toString(36)}${Math.random().toString(36).slice(2, 6)}`, fecha: ahora.toISOString(), calc, titulo, icon, valores: { ...valores }, resumen, detalle };
+  const e = { id: `h${ahora.getTime().toString(36)}${Math.random().toString(36).slice(2, 6)}`, fecha: ahora.toISOString(), calc, titulo, icon, valores: copiar(valores), resumen, detalle };
   delete e.valores._ej;
   state.historial.unshift(e);
   if (state.historial.length > MAX_HISTORIAL) state.historial.length = MAX_HISTORIAL;
@@ -18,6 +20,7 @@ export function detalleDatos(calc, raw, max = 5) {
     if (f.show && !f.show(raw)) continue;
     const v = raw[f.id];
     if (v == null || v === '') continue;
+    if (f.type === 'filas') { if (v.length) out.push(`${f.label}: ${v.length}`); if (out.length >= max) break; continue; }
     let txt = String(v);
     const opts = typeof f.options === 'function' ? f.options(raw) : f.options;
     if (opts && (f.type === 'select' || f.type === 'seg')) {
@@ -74,7 +77,7 @@ export function vistaHistorial(app, state, save, setTitle, calcs) {
     if (b.dataset.abrir) {
       const h = state.historial.find((x) => x.id === b.dataset.abrir);
       if (!h) return;
-      state[h.calc] = { ...h.valores, _ej: false };
+      state[h.calc] = { ...copiar(h.valores), _ej: false };
       save();
       location.hash = `#/${h.calc}`;
     } else if (b.dataset.quitar) {

@@ -295,12 +295,50 @@ export function protectorSobrecarga({ In, fs115 = true }) {
   const f = fs115 ? 1.25 : 1.15;
   return { factor: f, Imax: In * f };
 }
-// Grupo de motores en régimen permanente (RIC N°07, 5.5.5)
-export function grupoMotores(corrientes) {
-  if (!corrientes.length) return null;
-  const max = Math.max(...corrientes);
-  const suma = corrientes.reduce((a, b) => a + b, 0);
-  return { Imayor: max, Idis: suma + 0.25 * max };
+// Alimentador de un grupo de motores (RIC N°07, 5.5.5 a 5.5.7).
+// motores: [{ n, I, PkW, regimen, periodo, enclav, kp }]
+//   n: cantidad de motores iguales. I: corriente de plena carga de cada uno (A). PkW: potencia (opcional).
+//   enclav: '' o el nombre de un grupo; los motores de grupos distintos nunca funcionan a la vez (5.5.7).
+//   kp: veces su corriente que toma cada uno en la partida.
+// otras: las demás cargas del alimentador (A).
+// combos: una por grupo enclavado (o una sola). I: la mayor corriente para el conductor; suma: la mayor corriente
+// con todo funcionando a plena carga; Iarr: la mayor corriente al partir un motor con los demás en marcha.
+export function alimentadorMotores({ motores = [], otras = 0 } = {}) {
+  const ms = motores.filter((m) => m.n > 0 && m.I > 0).map((m) => {
+    const f = FACTORES_MOTOR[m.regimen]?.f[m.periodo || 0] ?? null;
+    return { ...m, perm: f == null, f: f ?? 1 }; // sin factor en la tabla 7.1 se toma como permanente (5.5.10)
+  });
+  if (!ms.length) return null;
+  const mas = otras > 0 ? otras : 0;
+  const total = (lista, valor) => lista.reduce((a, m) => a + m.n * valor(m), 0);
+  const grupos = [...new Set(ms.map((m) => m.enclav).filter(Boolean))].sort();
+  const combos = (grupos.length ? grupos : ['']).map((g) => {
+    const lista = ms.filter((m) => !m.enclav || m.enclav === g);
+    // Motor de mayor potencia; si falta alguna potencia se compara la corriente
+    const tam = lista.every((m) => m.PkW > 0) ? (m) => m.PkW : (m) => m.I;
+    const mayor = lista.reduce((a, b) => (tam(b) > tam(a) || (tam(b) === tam(a) && b.I * b.f > a.I * a.f) ? b : a));
+    const n = total(lista, () => 1);
+    const perm = total(lista.filter((m) => m.perm), (m) => m.I);
+    const noPerm = total(lista.filter((m) => !m.perm), (m) => m.I * m.f);
+    // Un solo motor no permanente lleva solo su factor (5.5.3); el 25 % es de los permanentes y de los grupos
+    const extra = n === 1 && !mayor.perm ? 0 : 0.25 * mayor.I * mayor.f;
+    const suma = total(lista, (m) => m.I) + mas;
+    return { grupo: g, n, mayor, perm, noPerm, extra, otras: mas, I: perm + noPerm + extra + mas, suma, Iarr: suma + Math.max(...lista.map((m) => m.I * ((m.kp || 1) - 1))) };
+  });
+  const max = (k) => Math.max(...combos.map((c) => c[k]));
+  return { combos, elegida: combos.find((c) => c.I === max('I')), I: max('I'), suma: max('suma'), Iarr: max('Iarr') };
+}
+// Menor sección que lleva la corriente I y deja sitio para una protección que no pase de su capacidad (RIC N°03,
+// 5.2.2). suma: corriente con todo funcionando, que la protección tiene que dejar pasar. capacidad(S): A corregidos.
+export function seccionConProteccion({ I, suma = I, Smin = 0, lista = SECCIONES, capacidad, calibres = PROTECCIONES }) {
+  for (const S of lista.filter((x) => x >= Smin - 1e-9)) {
+    const Iz = capacidad(S);
+    if (!(Iz >= I - 1e-9)) continue;
+    const caben = calibres.filter((x) => x <= Iz + 1e-9);
+    const In = caben.find((x) => x >= Math.max(I, suma) - 1e-9) ?? [...caben].reverse().find((x) => x >= suma - 1e-9);
+    if (In) return { S, Iz, In };
+  }
+  return null;
 }
 
 // ---------- Ductos (RIC N°04, Tabla N°4.21) ----------

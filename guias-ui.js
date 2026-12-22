@@ -344,6 +344,7 @@ export function vistaConexionNB(app, setTitle) {
         <h4>Antecedentes de la NC (art. 27)</h4><ul>${p.adjuntosNC.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
         <p class="note">💰 ${esc(p.pago)}</p>
         <p class="min"><a href="#/declarar">🗂️ Preparar el TE4</a></p>
+        <p class="min"><a href="#/v2g">🔁 Si el que inyecta es un vehículo eléctrico (V2G)</a></p>
       </section>
     </form>
     <details><summary><b>Etapas del proceso</b></summary><ol class="note">${PASOS.map(([k, t, x]) => `<li><b>${esc(k)} · ${esc(t)}.</b> ${esc(x)}</li>`).join('')}</ol></details>

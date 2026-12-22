@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as Z from '../zonas.js';
-import { svgBano, svgPiscina, svgTablero, svgIsla, svgAlcance } from '../zonas-ui.js';
+import { svgBano, svgPiscina, svgTablero, svgIsla, svgAlcance, svgCerco } from '../zonas-ui.js';
 import { seccionAyuda, buscarManual } from '../manual.js';
 
 test('baño con bañera: volúmenes 0 a 3 según distancia y altura (RIC N°11, 6.4.1)', () => {
@@ -95,7 +95,7 @@ test('alcance de la mano: 2,5 m arriba y 1,25 m al lado (RIC N°05, anexo 5.1)',
 test('cada ficha tiene zonas con dónde, qué se permite y referencia al RIC', () => {
   const ids = Z.ZONAS.map((z) => z.id);
   assert.equal(new Set(ids).size, ids.length);
-  assert.ok(Z.ZONAS.length >= 18);
+  assert.ok(Z.ZONAS.length >= 30);
   const grupos = new Set(Z.GRUPOS_ZONAS.map((g) => g.id));
   for (const z of Z.ZONAS) {
     assert.ok(grupos.has(z.grupo), z.id);
@@ -212,4 +212,96 @@ test('ferias: selector de diferencial (RIC N°11, 17.3.1, 17.4.2.5 y 5.6.1)', ()
   // Lo que no es texto del pliego va marcado como criterio
   for (const t of [...Z.IDEAL_DIF_FERIA[30], ...Z.IDEAL_DIF_FERIA[10]]) assert.ok(/\(\d|RIC N°|^Criterio:/.test(t), t);
   assert.equal(Z.zonaPorId('feria').herramienta, 'diferencial');
+});
+
+test('todas las secciones de recintos del RIC N°11 (3 a 22) tienen ficha', () => {
+  const DE = { 3: 'medico', 4: 'educacional', 5: 'humedo', 6: 'bano', 7: 'grua', 8: 'ascensor', 9: 'datacenter', 10: 'prefabricada', 11: 'agricola', 12: 'cerco', 13: 'mineria', 14: 'flotante', 15: 'muelle', 16: 'provisional', 17: 'feria', 18: 'teatro', 19: 'publico', 20: 'letrero', 21: 'deportivo', 22: 'inteligente' };
+  for (const [n, id] of Object.entries(DE)) {
+    const z = Z.zonaPorId(id);
+    assert.ok(z, id);
+    assert.match(z.ref, new RegExp(`RIC N°11,[^;]*\\b${n}(\\.\\d|\\b)`), `${id}: sección ${n}`);
+  }
+  // Las secciones nuevas se citan por su número en el subtítulo de la ficha
+  for (const n of [7, 8, 9, 10, 12, 13, 14, 18, 20, 21, 22]) assert.match(Z.zonaPorId(DE[n]).sub, new RegExp(`RIC N°11 sección ${n}$`));
+  const ui = fs.readFileSync(new URL('../zonas-ui.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(ui, /no tienen ficha/);
+});
+
+test('las herramientas y las calculadoras de cada ficha existen', () => {
+  const ui = fs.readFileSync(new URL('../zonas-ui.js', import.meta.url), 'utf8');
+  const bloque = (n) => ui.slice(ui.indexOf(`const ${n} = {`), ui.indexOf('\n};', ui.indexOf(`const ${n} = {`)));
+  for (const { herramienta: h } of Z.ZONAS.filter((z) => z.herramienta)) {
+    for (const n of ['TITULOS', 'DEFECTOS', 'FORMS']) assert.match(bloque(n), new RegExp(`\\b${h}: `), `${n}.${h}`);
+    assert.match(bloque('RESULTADOS'), new RegExp(`\\n  ${h}(\\(|: )`), `RESULTADOS.${h}`);
+  }
+  const fuentes = fs.readdirSync(new URL('..', import.meta.url)).filter((f) => f === 'app.js' || /^calcs-.*\.js$/.test(f)).map((f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')).join('\n');
+  const conCalcs = Z.ZONAS.filter((z) => z.calcs);
+  assert.ok(conCalcs.length >= 6);
+  for (const z of conCalcs) for (const [id, texto] of z.calcs) { assert.ok(texto); assert.match(fuentes, new RegExp(`\\bid: '${id}',[^\\n]*titulo: '`), `${z.id} → ${id}`); }
+});
+
+test('ascensores: factor de demanda de la tabla 11.1 y alimentador (RIC N°11, 8.5.2.4 y 8.6.1)', () => {
+  assert.deepEqual(Z.FACTORES_ASCENSOR, [1, 0.95, 0.9, 0.85, 0.82, 0.79, 0.77, 0.75, 0.73, 0.72]);
+  const r = Z.alimentadorAscensores({ grupos: [[3, 25]] });
+  assert.equal(r.suma, 75); assert.equal(r.factor, 0.9); assert.equal(Math.round(r.I * 100) / 100, 67.5);
+  // Más de diez: el factor queda en 0,72. Las otras cargas no se reducen (criterio de la app)
+  const m = Z.alimentadorAscensores({ grupos: [[8, 20], [4, 30]], otras: 12 });
+  assert.equal(m.n, 12); assert.equal(m.factor, 0.72); assert.equal(m.sinFactor, 292);
+  assert.equal(Math.round(m.I * 100) / 100, 213.6);
+  assert.equal(Z.alimentadorAscensores({ grupos: [[1, 25]] }).factor, 1);
+  assert.equal(Z.alimentadorAscensores({ grupos: [[0, 25], [null, null]] }), null);
+});
+
+test('cerco eléctrico cerca de una línea: tabla 11.2, franja de 3 m de alto y cruces (RIC N°11, 12.4)', () => {
+  const c = (o) => Z.cercoLinea(o);
+  assert.deepEqual([0.38, 0.99, 1, 13.2, 32.9, 33, 66].map((kV) => c({ kV, d: 20, h: 2 }).min), [3, 3, 4, 4, 4, 8, 8]);
+  assert.deepEqual([0.38, 1, 13.2].map((kV) => c({ kV, d: 20, h: 2 }).franja), [2, 2, 15]);
+  // Con la altura de la línea se usa la distancia real
+  const bt = c({ kV: 0.38, d: 1, h: 2.4, H: 6 });
+  assert.equal(bt.distancia, 3.74); assert.equal(bt.cumple, true);
+  assert.equal(c({ kV: 23, d: 0, h: 2.5, H: 6.4 }).cumple, false); // 3,9 m bajo una línea de 23 kV
+  // Sin ella no se asegura nada si la horizontal no alcanza
+  const falta = c({ kV: 13.2, d: 3, h: 2.8 });
+  assert.equal(falta.distOk, null); assert.equal(falta.cumple, null);
+  assert.equal(c({ kV: 13.2, d: 5, h: 2.8 }).cumple, true);
+  // En la franja, 3 m de alto como máximo; fuera de ella no rige ese límite
+  assert.equal(c({ kV: 13.2, d: 10, h: 3.2 }).cumple, false);
+  assert.equal(c({ kV: 13.2, d: 15.1, h: 3.2 }).cumple, true);
+  assert.equal(c({ kV: 0.38, d: 0, h: 7, H: 6 }).porArriba, true); // nunca por arriba de la línea
+  assert.equal(c({ kV: 0, d: 1, h: 2 }), null);
+  for (const o of [{ kV: 13.2, d: 5, h: 2.8 }, { kV: 33, d: 9, h: 3, H: 12 }, { kV: 0.38, d: 0, h: 2.4, H: 6 }]) {
+    const s = svgCerco({ ...o, ...c(o) });
+    assert.match(s, /<svg/); assert.match(s, /cerco</); assert.doesNotMatch(s, /NaN|undefined|Infinity/);
+  }
+});
+
+test('cerco eléctrico: letreros cada 10 m como máximo y en cada acceso (RIC N°11, 12.5.9)', () => {
+  assert.deepEqual(Z.letrerosCerco({ largo: 120, accesos: 2 }), { tramos: 12, accesos: 2, total: 14 });
+  assert.equal(Z.letrerosCerco({ largo: 81 }).tramos, 9);
+  assert.equal(Z.letrerosCerco({ largo: 0 }), null);
+});
+
+test('fichas nuevas: las cifras del pliego y lo que no es texto literal va marcado', () => {
+  const todo = (id) => { const z = Z.zonaPorId(id); return [z.aplica, ...(z.reglas || []), ...z.zonas.flatMap((x) => [x.donde, ...x.permite])].join('\n'); };
+  assert.match(todo('ascensor'), /30 mA tipo A \(8\.18\.4 y 8\.18\.5\)/);
+  assert.match(todo('ascensor'), /400 V entre conductores como máximo \(8\.3\.1\)/);
+  assert.match(todo('datacenter'), /tipo A, tipo B o monitor de corriente residual \(RCM\).*\(9\.5\.3\.1\)/); // las tres opciones
+  assert.match(todo('datacenter'), /IEC 62606 \(9\.5\.3\.5\)/);
+  assert.match(todo('grua'), /50 % de la suma.*corta duración.*75 %.*\(7\.4\.4\)/);
+  assert.match(todo('mineria'), /120 minutos.*\(13\.5\.14\)/);
+  assert.match(todo('mineria'), /1,5 s como máximo.*\(13\.6\.1\)/);
+  assert.match(todo('flotante'), /diferencial de cabecera de 30 mA como máximo \(14\.3\.2\.1\)/);
+  assert.match(todo('flotante'), /Cada circuito con su propio diferencial.*\(14\.3\.2\.5\)/);
+  assert.match(todo('teatro'), /diferenciales y con un detector de falla de arco IEC 62606 \(18\.4\.11\)/);
+  assert.match(todo('letrero'), /corte omnipolar\) \(20\.5\.1\)/);
+  assert.match(todo('letrero'), /20 A como máximo.*\(20\.3\.3\).*30 A.*\(20\.3\.4\)/);
+  assert.match(todo('deportivo'), /lugar de reunión de personas \(21\.4\.2\)/);
+  assert.match(todo('inteligente'), /50 V en corriente alterna o 120 V en continua/);
+  assert.match(todo('prefabricada'), /casas rodantes.*\(10\.3\.7\)/);
+  assert.match(todo('cerco'), /2,5 m entre sus alambres.*\(12\.4\.2\)/);
+  assert.match(todo('cerco'), /100 mm por 200 mm.*25 mm.*\(12\.5\.10\)/);
+  // El RIC escribe IK44 en los lugares públicos, un grado que la escala IK no tiene: se muestra y se advierte
+  assert.match(todo('publico'), /Criterio: el pliego escribe IK44/);
+  // Los números que calcula la app a partir del texto del pliego van como criterio
+  for (const [id, re] of [['datacenter', /3 × 1,5 mm²/], ['mineria', /11 kΩ/], ['flotante', /tipo S/]]) assert.ok(todo(id).split('\n').filter((x) => re.test(x)).every((x) => x.startsWith('Criterio:')), id);
 });

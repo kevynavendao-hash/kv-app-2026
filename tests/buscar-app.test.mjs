@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { buscarEnApp, indice, normalizar, distancia, CLAVES, ACCIONES, esPregunta } from '../buscar-app.js';
+import { buscarEnApp, indice, normalizar, distancia, CLAVES, CLAVES_FICHAS, ACCIONES, esPregunta } from '../buscar-app.js';
+import { ZONAS } from '../zonas.js';
 
 // Pantallas reales de la app, leídas de las fuentes (id, ícono, título y subtítulo)
 const fuentes = fs.readdirSync(new URL('..', import.meta.url)).filter((f) => f.endsWith('.js'));
@@ -21,7 +22,7 @@ const cotizaciones = [
   { id: 'c1', numero: '0015', fecha: '2026-12-01', cliente: { nombre: 'Juan Pérez', rut: '12.345.678-5' }, tipoTrabajo: 'Instalación eléctrica nueva', estado: 'enviada' },
   { id: 'c2', numero: '0016', fecha: '2026-12-10', cliente: { nombre: 'Ferretería Muñoz Ltda.' }, tipoTrabajo: 'Mantención', estado: 'borrador' },
 ];
-const idx = indice({ pantallas, clientes, cotizaciones });
+const idx = indice({ pantallas, fichas: ZONAS, clientes, cotizaciones });
 const primero = (q) => buscarEnApp(idx, q)[0]?.ruta;
 const rutas = (q) => buscarEnApp(idx, q).map((r) => r.ruta);
 
@@ -53,6 +54,19 @@ test('lleva a la calculadora aunque falten tildes o haya errores de tipeo', () =
   assert.ok(rutas('baño').slice(0, 3).includes('#/zonas'));
   assert.ok(rutas('presupuesto').slice(0, 3).includes('#/cotizaciones'));
   assert.ok(rutas('ducto').slice(0, 2).includes('#/ducto'));
+});
+
+test('las fichas de Zonas de seguridad se encuentran por su nombre y por las palabras de terreno', () => {
+  // Cada ficha tiene sus palabras clave y no quedan claves de fichas que ya no existen
+  assert.deepEqual(Object.keys(CLAVES_FICHAS).sort(), ZONAS.map((z) => z.id).sort());
+  const casos = { ascensor: 'ascensor', montacargas: 'ascensor', 'puente grua': 'grua', 'puente grúa': 'grua', 'data center': 'datacenter', servidores: 'datacenter', mina: 'mineria', 'cerco electrico': 'cerco', gimnasio: 'deportivo', teatro: 'teatro', letrero: 'letrero', domotica: 'inteligente', 'casa modular': 'prefabricada', 'casa flotante': 'flotante', 'food truck': 'feria', bencinera: 'isla' };
+  for (const [q, id] of Object.entries(casos)) assert.equal(primero(q), `#/zonas/${id}`, q);
+  // Si una calculadora calza igual, va antes que la ficha
+  assert.equal(primero('tablero'), '#/arbol-tableros');
+  // Y las calculadoras de esta versión
+  for (const [q, id] of [['v2g', 'v2g'], ['auto que inyecta', 'v2g'], ['hospital', 'it-medico'], ['transformador de aislacion', 'it-medico'], ['varios motores', 'motor-grupo'], ['grupo de motores', 'motor-grupo']]) assert.equal(primero(q), `#/${id}`, q);
+  const una = idx.find((it) => it.ruta === '#/zonas/ascensor');
+  assert.equal(una.tipo, 'ficha'); assert.match(una.sub, /RIC N°11 sección 8/);
 });
 
 test('acciones: nueva cotización, nuevo cliente y respaldo', () => {

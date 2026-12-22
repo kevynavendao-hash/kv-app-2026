@@ -13,6 +13,8 @@ const item = (t) => {
   return k ? `<span class="zs-tag ${ETIQUETAS[k][0]}">${ETIQUETAS[k][1]}</span> ${esc(t.slice(k.length).trim())}` : esc(t);
 };
 
+const enlace = (id, txt) => `<a class="linkbtn" href="#/${id}">🧮 ${esc(txt)} ›</a>`;
+
 const STORE = 'zonas-v1';
 const st = (() => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; } })();
 const guardar = () => { try { localStorage.setItem(STORE, JSON.stringify(st)); } catch { /* sin almacenamiento */ } };
@@ -26,11 +28,11 @@ export function rutaZonas(app, sub, { setTitle }) {
 function indice(app, setTitle) {
   setTitle('Zonas de seguridad');
   const tarjeta = (z) => `<a class="tile zs-tile" href="#/zonas/${z.id}" data-id="${z.id}"><span class="ic">${z.icon}</span><b>${esc(z.titulo)}</b><small>${esc(z.sub)}</small></a>`;
-  app.innerHTML = `<p class="intro">Elige el tipo de instalación y verás sus zonas o volúmenes de seguridad según el RIC: dónde empieza y termina cada una, qué equipos, IP, interruptores, enchufes, canalizaciones y diferenciales se permiten, y el punto del pliego. En baños, piscinas, fuentes, tableros, subestaciones e islas de combustible puedes ubicar un punto y la app te dice en qué zona queda.</p>
-    <input id="zs-q" placeholder="Buscar, por ejemplo: ducha, gas, polvo, food truck, 10 mA" aria-label="Buscar zona de seguridad">
+  app.innerHTML = `<p class="intro">Elige el tipo de instalación y verás sus zonas o volúmenes de seguridad según el RIC: dónde empieza y termina cada una, qué equipos, IP, interruptores, enchufes, canalizaciones y diferenciales se permiten, y el punto del pliego. En baños, piscinas, fuentes, tableros, subestaciones e islas de combustible puedes ubicar un punto y la app te dice en qué zona queda. En ascensores calcula la corriente del alimentador, y en cercos eléctricos, la distancia a una línea.</p>
+    <input id="zs-q" placeholder="Buscar, por ejemplo: ducha, gas, ascensor, food truck, 10 mA" aria-label="Buscar zona de seguridad">
     <div id="zs-lista">${Z.GRUPOS_ZONAS.map((g) => `<section data-g="${g.id}"><h3 class="grupo">${esc(g.titulo)}</h3><div class="tiles">${Z.ZONAS.filter((z) => z.grupo === g.id).map(tarjeta).join('')}</div></section>`).join('')}</div>
     <p class="note" id="zs-nada" hidden>No hay fichas con esas palabras. Prueba con otra, o búscala en <a href="#/preguntas">Preguntas RIC</a>.</p>
-    <p class="note">El RIC N°11 también regula recintos que aquí no tienen ficha: grúas (sección 7), ascensores y escaleras mecánicas (8), data center (9), construcciones prefabricadas (10), cercos eléctricos (12), faenas mineras (13), construcciones flotantes (14), teatros y estudios (18), letreros publicitarios (20), recintos deportivos (21) e instalaciones inteligentes (22). Búscalos en <a href="#/preguntas">Preguntas RIC</a> o en la Biblioteca.</p>
+    <p class="note">Todos los recintos del RIC N°11 (secciones 3 a 22) tienen ficha. Para leer el texto completo de un punto, búscalo en <a href="#/preguntas">Preguntas RIC</a> o en la Biblioteca.</p>
     <p class="disclaimer">Resumen de apoyo. Las figuras y tablas completas están en los pliegos (Biblioteca): ante la duda manda el texto vigente del RIC.</p>`;
   app.querySelector('#zs-q').addEventListener('input', (ev) => {
     const ids = new Set(Z.buscarZonas(ev.target.value).map((z) => z.id));
@@ -50,6 +52,7 @@ function ficha(app, z, setTitle) {
     ${z.herramienta ? `<section class="result" id="zs-herr"></section>` : ''}
     <section class="result"><h4>Zonas y lo que se permite</h4>${zonas}</section>
     ${z.reglas?.length ? `<section class="result"><h4>Además</h4><ul>${z.reglas.map((r) => `<li>${item(r)}</li>`).join('')}</ul></section>` : ''}
+    ${z.calcs?.length ? `<p>${z.calcs.map(([id, txt]) => enlace(id, txt)).join('<br>')}</p>` : ''}
     <p class="note">Sin etiqueta: resumen del texto del RIC con su punto. <span class="zs-tag ana">Analogía</span> regla de otra sección aplicada por similitud. <span class="zs-tag cri">Criterio</span> interpretación o aproximación de la app. Ante la duda manda el pliego vigente.</p>
     ${ref(esc(z.ref))}
     <p class="note">Otras fichas: ${Z.ZONAS.filter((o) => o.id !== z.id && o.grupo === z.grupo).map((o) => `<a href="#/zonas/${o.id}">${o.icon} ${esc(o.titulo)}</a>`).join(' · ') || '<a href="#/zonas">todas</a>'} · <a href="#/zonas">ver todas</a></p>`;
@@ -79,6 +82,7 @@ function herramienta(cont, tipo) {
 const TITULOS = {
   bano: '📍 ¿En qué volumen queda este punto?', lavamanos: '📍 ¿Queda dentro del volumen 2 del lavaplatos?', piscina: '📍 ¿En qué zona queda este punto?', fuente: '📍 ¿En qué volumen queda este punto?',
   tablero: '📏 Espacio de trabajo frente al tablero', subestacion: '📏 Distancias de la subestación', isla: '📍 ¿En qué zona queda este punto?', alcance: '✋ ¿Está al alcance de la mano?', diferencial: '🛡️ Elegir el diferencial del circuito',
+  ascensor: '🧮 Corriente del alimentador de los ascensores', cerco: '📏 ¿A qué distancia de una línea aérea?',
 };
 const DEFECTOS = {
   bano: { tipo: 'banera', d: '0,4', h: '1,2', techo: '2,4', hR: '0,5' },
@@ -90,6 +94,8 @@ const DEFECTOS = {
   isla: { r: '1,5' },
   alcance: { h: '2', l: '0,5' },
   diferencial: { uso: 'portatil', lugar: 'ext', hasta32: 'si', cc: 'no', mA: '30' },
+  ascensor: { n1: '3', I1: '25', n2: '', I2: '', otras: '0' },
+  cerco: { kV: '13,2', d: '5', h: '2,8', H: '', largo: '80', accesos: '2' },
 };
 
 const FORMS = {
@@ -117,6 +123,17 @@ const FORMS = {
     ${seg('cc', '¿Tiene componente continua?', [['no', 'No'], ['si', 'Sí'], ['nose', 'No sé']])}
     <p class="note"><span class="zs-tag cri">Criterio</span> La producen rectificadores trifásicos, como variadores de frecuencia trifásicos, cargadores de vehículos o inversores. Luces, hervidores, refrigeradores y motores sin variador no la producen.</p>
     ${seg('mA', 'Diferencial que quieres usar', [['30', '30 mA'], ['10', '10 mA']])}`,
+  ascensor: ({ campo }) => `${campo('n1', 'Cantidad de ascensores iguales')}
+    ${campo('I1', 'Corriente de placa de cada uno (A)', 'La del controlador, o la del motor si el alimentador llega directo a él.')}
+    ${campo('n2', 'Otros ascensores, de otro tamaño (cantidad)', 'Opcional.')}
+    ${campo('I2', 'Corriente de placa de cada uno de esos (A)')}
+    ${campo('otras', 'Otras cargas del mismo alimentador (A)', 'Luz y clima de cabinas, bombas, escaleras mecánicas.')}`,
+  cerco: ({ campo }) => `${campo('kV', 'Tensión de la línea aérea (kV)', '0,38 en baja tensión; 12, 13,2, 15 o 23 en redes de media tensión.')}
+    ${campo('d', 'Distancia horizontal del cerco al conductor exterior de la línea (m)', 'Medida en el suelo, desde la vertical de ese conductor. 0 si el cerco pasa por debajo de la línea.')}
+    ${campo('h', 'Altura del alambre más alto del cerco (m)')}
+    ${campo('H', 'Altura del conductor más bajo de la línea (m), opcional', 'Con ella se calcula la distancia real, no solo la horizontal.')}
+    ${campo('largo', 'Perímetro del cerco (m)', 'Para contar los letreros.')}
+    ${campo('accesos', 'Puertas, portones y puntos de acceso')}`,
   alcance: ({ campo }) => `${campo('h', 'Altura de la parte energizada sobre la superficie donde está la persona (m)', 'Negativa si está más abajo (por ejemplo, bajo una pasarela).')}
     ${campo('l', 'Distancia horizontal desde el borde de esa superficie (m)', '0 si está sobre o dentro de la superficie.')}`,
 };
@@ -187,6 +204,39 @@ const RESULTADOS = {
       <h4>El de ${e.mA} mA es ideal para</h4>
       <ul>${e.ideal.map((x) => `<li>${item(x)}</li>`).join('')}</ul>
       ${ref('RIC N°11, 5.1, 5.6.1, 5.6.2, 17.3.1 y 17.4.2.5.')}`;
+  },
+  ascensor(v) {
+    const r = Z.alimentadorAscensores({ grupos: [[num(v.n1), num(v.I1)], [num(v.n2), num(v.I2)]], otras: num(v.otras) });
+    if (!r) return '<p class="note">Escribe la cantidad de ascensores y su corriente de placa.</p>';
+    return `<div class="big">${fmt(r.I, 1)} A como mínimo</div>
+      <table class="kv"><tr><td>Suma de las corrientes de placa</td><td>${fmt(r.suma, 1)}\u00a0A</td></tr>
+      <tr><td>Factor de demanda con ${r.n} ascensor${r.n === 1 ? '' : 'es'} (tabla 11.1)</td><td>${fmt(r.factor)}</td></tr>
+      <tr><td>Otras cargas</td><td>${fmt(r.otras, 1)}\u00a0A</td></tr>
+      ${r.n > 1 ? `<tr><td>Sin el factor (8.5.2.4)</td><td>${fmt(r.sinFactor, 1)}\u00a0A</td></tr>` : ''}</table>
+      ${r.n === 1 ? '<p class="note">Con un solo motor rige el 8.5.2.1: el conductor lleva al menos el porcentaje de la corriente de placa que da la sección 5.5 del RIC N°07. En servicio intermitente es el factor de la tabla 7.1: usa la calculadora de motores con ese régimen. Con un solo controlador, el conductor lleva su corriente de placa más las demás cargas (8.5.2.2), que es lo que muestra este resultado.</p>' : ''}
+      <p class="note"><span class="zs-tag cri">Criterio</span> El factor se aplica solo a los ascensores y las demás cargas van completas. Las escaleras mecánicas y los pasillos móviles son de servicio continuo (8.16.2): súmalos en las otras cargas.</p>
+      <p>${enlace('conductor', 'Sección del conductor con esa corriente')}<br>${enlace('caida', 'Caída de tensión del alimentador')}<br>${enlace('motor', 'Motor de un ascensor: cable y protecciones')}</p>
+      ${ref('RIC N°11, 8.5.2, 8.6.1 y tabla 11.1.')}`;
+  },
+  cerco(v) {
+    const p = { kV: num(v.kV), d: num(v.d), h: num(v.h), H: num(v.H) };
+    const r = Z.cercoLinea(p);
+    const l = Z.letrerosCerco({ largo: num(v.largo), accesos: num(v.accesos) });
+    const letreros = l ? `<h4>Letreros de advertencia</h4><table class="kv"><tr><td>A intervalos de 10 m como máximo</td><td>${l.tramos}</td></tr><tr><td>En puertas, portones y puntos de acceso</td><td>${l.accesos}</td></tr><tr><td>Total mínimo</td><td>${l.total}</td></tr></table>
+      <p class="note"><span class="zs-tag cri">Criterio</span> Cuenta un perímetro cerrado; un tramo abierto lleva uno más. Agrega uno junto a cada cartel que indique peligros a los servicios de emergencia (12.5.9.4).</p>` : '';
+    if (!r) return `<p class="note">Escribe la tensión de la línea, la distancia horizontal y la altura del cerco.</p>${letreros}`;
+    const si = (b) => (b == null ? '<span class="badge warn">falta un dato</span>' : b ? '<span class="badge ok">cumple</span>' : '<span class="badge bad">no cumple</span>');
+    return `<div class="big">Mínimo ${r.min} m a la línea${r.enFranja ? ' y máximo 3 m de alto' : ''} ${si(r.cumple)}</div>
+      <table class="kv"><tr><td>Distancia a la línea (tabla 11.2)</td><td>${r.distancia != null ? `${fmt(r.distancia)} m` : `${fmt(p.d)} m o más`} ${si(r.distOk)}</td></tr>
+      <tr><td>Altura del cerco</td><td>${fmt(p.h)} m ${r.enFranja ? `(máx. 3 m) ${si(r.alturaOk)}` : ''}</td></tr>
+      <tr><td>Franja donde rige el máximo de 3 m (12.4.9)</td><td>${r.franja} m a cada lado de la línea</td></tr></table>
+      ${r.porArriba ? '<p class="warn">⚠️ El cerco y sus cables conectores no cruzan por arriba de una línea eléctrica ni de comunicación (12.4.6).</p>' : ''}
+      ${r.cruce && !r.porArriba ? '<p class="warn">⚠️ Evita el cruce. Si no se puede, por debajo de la línea y lo más cerca posible del ángulo recto (12.4.7). Con conductores desnudos, el elemento metálico más alto del cerco va a tierra en 5 m como mínimo a cada lado del cruce (12.5.7).</p>' : ''}
+      ${r.distOk == null ? '<p class="note">La distancia horizontal no alcanza por sí sola: escribe la altura del conductor más bajo para calcular la distancia real.</p>' : ''}
+      ${svgCerco({ ...p, ...r })}
+      <p class="note"><span class="zs-tag cri">Criterio</span> La tabla 11.2 no da valor para 1.000 V ni para 33.000 V exactos: la app usa la distancia de la fila más exigente. Mide con el conductor en su posición más baja, porque baja con el calor y con la carga.</p>
+      ${letreros}
+      ${ref('RIC N°11, 12.4.6 a 12.4.9, 12.5.7, 12.5.9 y tabla 11.2.')}`;
   },
   alcance(v) {
     const r = Z.alAlcance({ h: num(v.h), l: num(v.l) });
@@ -304,4 +354,30 @@ export function svgAlcance(h, l) {
   const hh = Number(h); const ll = Math.max(0, Number(l) || 0);
   if (Number.isFinite(hh) && hh <= 2.9 && hh >= -1.4 && ll <= 2.2) c += punto(Xb + ll * S, Y0 - hh * S);
   return marco(Xb + R + 90, Y0 + R + 20, c, 'Volumen de accesibilidad');
+}
+
+// Corte del cerco y la línea: la franja con altura máxima de 3 m y la distancia mínima de la tabla 11.2
+export function svgCerco({ d, h, H, min, franja }) {
+  const conH = Number(H) > 0;
+  const izq = conH ? Math.max(1.5, min * 0.5) : 1.5;
+  const der = Math.max(franja + 1.5, Math.min(Number(d), franja * 1.6) + 1.5);
+  const alto = Math.max(4, (conH ? Number(H) : 0) + 1, Number(h) + 1);
+  const e = Math.min(340 / (izq + der), 230 / alto); // px por metro
+  const W = Math.max(340, (izq + der) * e) + 20; const Y0 = alto * e + 24;
+  const X = (m) => 10 + (izq + m) * e; const Y = (m) => Y0 - m * e;
+  let c = `<rect x="${X(0)}" y="${Y(3)}" width="${franja * e}" height="${3 * e}" fill="#f6c445" fill-opacity=".45"/>`;
+  c += t(X(franja) - 4, Y(3) - 5, `franja de ${franja} m: 3 m de alto`, 'class="zs-c" text-anchor="end"');
+  if (conH) {
+    c += `<circle cx="${X(0)}" cy="${Y(H)}" r="${min * e}" fill="#e07a5f" fill-opacity=".3" stroke="#e07a5f" stroke-dasharray="6 4"/>`;
+    c += t(X(0) + min * e * 0.35, Y(H) - 6, `${min} m`, 'class="zs-l"') + `<circle cx="${X(0)}" cy="${Y(H)}" r="5" fill="#12324f"/>`;
+  }
+  c += `<line x1="${X(0)}" y1="${conH ? Y(H) : 14}" x2="${X(0)}" y2="${Y0}" stroke="#12324f" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+  c += t(X(0) + 4, Y0 + 17, 'vertical del conductor exterior', 'class="zs-c"');
+  c += `<line x1="10" y1="${Y0}" x2="${W - 10}" y2="${Y0}" class="zs-piso"/>`;
+  if (Number(d) <= der - 0.5) {
+    const x = X(Number(d));
+    c += `<line x1="${x}" y1="${Y0}" x2="${x}" y2="${Y(h)}" stroke="#555" stroke-width="4"/>${[0.3, 0.5, 0.7, 0.9].map((k) => `<line x1="${x - 5}" y1="${Y(h * k)}" x2="${x + 5}" y2="${Y(h * k)}" stroke="#555" stroke-width="2"/>`).join('')}`;
+    c += `<circle cx="${x}" cy="${Y(h)}" r="6" fill="#d62828" stroke="#fff" stroke-width="2"/>${t(x + 9, Y(h) + 14, 'cerco', 'class="zs-p"')}`;
+  }
+  return marco(W, Y0 + 26, c, 'Corte del cerco eléctrico y la línea aérea');
 }

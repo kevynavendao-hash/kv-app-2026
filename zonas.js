@@ -1,7 +1,10 @@
-// Zonas de seguridad por tipo de instalación: volúmenes y zonas que fija el RIC (baños, piscinas, fuentes,
-// locales húmedos y mojados, ambientes explosivos, islas de combustible, tableros, salas eléctricas y
-// subestaciones, recintos asistenciales, educacionales, ferias y recintos móviles, muelles, faenas
-// provisionales, lugares públicos, carga de vehículos y líneas aéreas), con lo que se permite en cada una.
+// Zonas de seguridad por tipo de instalación: volúmenes y zonas que fija el RIC y lo que se permite en cada una.
+// Las secciones 3 a 22 del RIC N°11 tienen ficha (recintos asistenciales y educacionales, locales húmedos y
+// mojados, piscinas y fuentes, baños, grúas, ascensores, centros de datos, construcciones prefabricadas,
+// agrícolas y flotantes, cercos eléctricos, faenas mineras, muelles, faenas provisionales, ferias y recintos
+// móviles, teatros, lugares públicos, letreros, recintos deportivos e instalaciones inteligentes). Además:
+// ambientes explosivos e islas de combustible (RIC N°12), tableros y salas eléctricas (RIC N°02),
+// subestaciones (RIC N°13), carga de vehículos (RIC N°15), alcance de la mano (RIC N°05) y líneas (RIC N°04).
 // Solo datos y cálculos: la pantalla está en zonas-ui.js.
 // Regla de los textos: cada ítem de «permite» y «reglas» resume el RIC y termina con su punto entre paréntesis,
 // verificado contra el PDF del pliego. Lo que no es texto literal empieza con «Analogía:» (regla de otra
@@ -127,13 +130,60 @@ export function alAlcance({ h, l } = {}) {
   return { alcance, faltaArriba: h >= 0 && l < 1.25 ? r2(Math.max(0, 2.5 - h)) : 0, faltaLado: h >= 0 && h < 2.5 ? r2(Math.max(0, 1.25 - l)) : 0 };
 }
 
+// ---------- Ascensores (RIC N°11, 8.5.2.4, 8.6.1 y tabla 11.1) ----------
+// Factor de demanda del alimentador con 1, 2, 3… ascensores; el último vale para 10 o más.
+export const FACTORES_ASCENSOR = [1, 0.95, 0.9, 0.85, 0.82, 0.79, 0.77, 0.75, 0.73, 0.72];
+// grupos: [[cantidad, corriente de placa (A)], …], del motor o del controlador. otras: las demás cargas (A).
+// Criterio de la app: el factor se aplica solo a los ascensores; las demás cargas se suman completas.
+export function alimentadorAscensores({ grupos = [], otras = 0 } = {}) {
+  const gs = grupos.map(([n, I]) => [Math.round(Number(n) || 0), Number(I) || 0]).filter(([n, I]) => n > 0 && I > 0);
+  const n = gs.reduce((a, g) => a + g[0], 0);
+  if (!n) return null;
+  const suma = gs.reduce((a, [c, I]) => a + c * I, 0);
+  const factor = FACTORES_ASCENSOR[Math.min(n, FACTORES_ASCENSOR.length) - 1];
+  const mas = Math.max(0, Number(otras) || 0);
+  return { n, suma, factor, otras: mas, sinFactor: suma + mas, I: suma * factor + mas };
+}
+
+// ---------- Cercos eléctricos cerca de una línea aérea (RIC N°11, 12.4.6 a 12.4.9, 12.5.7 y tabla 11.2) ----------
+// kV: tensión nominal de la línea. d: distancia horizontal del cerco a la vertical del conductor exterior, en m
+// (0 = pasa por debajo). h: altura del alambre más alto. H: altura del conductor más bajo de la línea (opcional).
+// La tabla 11.2 no da valor para 1.000 V ni 33.000 V exactos: se usa la fila más exigente (criterio de la app).
+// distancia: null si falta H para saberla. cumple: null si no se puede asegurar con los datos dados.
+export function cercoLinea({ kV, d, h, H } = {}) {
+  kV = Number(kV); d = Number(d); h = Number(h);
+  if (!(kV > 0) || !(d >= 0) || !(h > 0)) return null;
+  const min = kV < 1 ? 3 : kV < 33 ? 4 : 8;
+  const franja = kV <= 1 ? 2 : 15; // 12.4.9.1 y 12.4.9.2
+  const enFranja = d <= franja + 1e-9;
+  const alturaOk = !enFranja || h <= 3 + 1e-9;
+  const cruce = d === 0;
+  const conH = Number(H) > 0;
+  const dist = conH ? Math.hypot(d, Number(H) - h) : null;
+  // Sin la altura de la línea, la distancia es al menos la horizontal
+  const distOk = conH ? dist >= min - 1e-9 : d >= min - 1e-9 ? true : null;
+  const porArriba = cruce && conH && h >= Number(H); // 12.4.6: nunca cruza por arriba
+  const cumple = !alturaOk || porArriba || distOk === false ? false : distOk;
+  return { min, franja, enFranja, alturaMax: enFranja ? 3 : null, alturaOk, cruce, porArriba, distancia: conH ? r2(dist) : null, distOk, cumple };
+}
+// Letreros de advertencia (12.5.9): uno cada 10 m como máximo y uno por puerta, portón o punto de acceso.
+// largo: perímetro cerrado en m (criterio de la app; un tramo abierto lleva uno más).
+export function letrerosCerco({ largo, accesos = 0 } = {}) {
+  const L = Number(largo);
+  if (!(L > 0)) return null;
+  const a = Math.max(0, Math.round(Number(accesos) || 0));
+  return { tramos: Math.ceil(L / 10 - 1e-9), accesos: a, total: Math.ceil(L / 10 - 1e-9) + a };
+}
+
 // ---------- Fichas por tipo de instalación ----------
 // zonas: nombre, color (para la franja), dónde está, qué se permite y qué se prohíbe.
 // herramienta: calculadora o dibujo que se muestra en la ficha.
+// calcs: [[pantalla, texto], …] calculadoras de la app que sirven para ese recinto.
 export const GRUPOS_ZONAS = [
   { id: 'casa', titulo: 'Viviendas, locales y oficinas' },
   { id: 'agua', titulo: 'Agua: húmedos, mojados, piscinas y fuentes' },
   { id: 'industria', titulo: 'Industria, salas eléctricas y combustibles' },
+  { id: 'edificio', titulo: 'Edificios, espectáculos y publicidad' },
   { id: 'especial', titulo: 'Recintos especiales y temporales' },
   { id: 'general', titulo: 'Para cualquier instalación' },
 ];
@@ -183,6 +233,46 @@ export const ZONAS = [
     ],
     reglas: ['Cumplen además lo de locales de reunión de personas (4.3.8).', 'Baños y duchas del colegio son «baños comunes»: IPX5 donde se limpian con chorro (nota 1 de la tabla del punto 6.4.3).'],
     ref: 'RIC N°11, 4.3.3 a 4.3.9.',
+  },
+  {
+    id: 'prefabricada', grupo: 'casa', icon: '🏠', titulo: 'Construcciones prefabricadas', sub: 'Módulos y paneles precableados · RIC N°11 sección 10',
+    aplica: 'Edificaciones construidas o ensambladas en fábrica, dentro o fuera de la obra, para instalarse en su sitio, y que no son viviendas móviles (10.2.1). La instalación queda dentro de los módulos o paneles y después no se puede inspeccionar sin desarmar, dañar o destruir la construcción (10.3.1).',
+    zonas: [
+      { nombre: 'En la fábrica', color: '#c8a46a', donde: 'Módulos y paneles que llegan con la instalación hecha.', permite: [
+        'Cualquiera de las canalizaciones de la sección 7 del RIC N°04, si el método es compatible con la prefabricación y no se daña durante el proceso (10.3.3).',
+        'Los paneles precableados traen los puentes de unión y la puesta a tierra de todas las piezas metálicas descubiertas que puedan quedar en contacto con partes activas (10.3.5).',
+        'Equipos y cables descubiertos protegidos durante la fabricación, el embalaje, el transporte y el ensamblaje en la obra (10.3.4).',
+        'Criterio: mide continuidad y aislamiento antes de cerrar cada panel, y guarda fotos y protocolos, porque después no se puede revisar sin desarmar.'] },
+      { nombre: 'En el terreno', color: '#9ccf6a', donde: 'La unión de los módulos y la conexión del inmueble.', permite: [
+        'Los conectores que quedan ocultos tras el ensamblaje se permiten si están ensayados, identificados y aprobados por normas aplicables, igualan al cableado en aislamiento, aumento de temperatura y resistencia a corrientes de falla, y soportan las vibraciones y los movimientos menores (10.3.6).',
+        'La ruta de la acometida, el alimentador y los medios de desconexión del inmueble se deja prevista (10.3.2).'] },
+    ],
+    reglas: [
+      'Las casas rodantes no son «prefabricadas», pero cumplen el reglamento si se van a conectar a una instalación de consumo (10.3.7).',
+      'Criterio: la sección 10 solo trata la prefabricación. Los circuitos, enchufes, diferenciales y baños siguen las reglas de cualquier vivienda o local (RIC N°10 y las demás fichas).',
+    ],
+    ref: 'RIC N°11, sección 10; RIC N°04, sección 7.',
+  },
+  {
+    id: 'inteligente', grupo: 'casa', icon: '📱', titulo: 'Instalaciones inteligentes', sub: 'Domótica e inmótica · RIC N°11 sección 22',
+    aplica: 'Sistemas que reciben información de sensores o mandos, la procesan y dan órdenes a actuadores para lograr confort, gestión y ahorro de energía o seguridad: domótica o inmótica, según el inmueble (22.2.1).',
+    zonas: [
+      { nombre: 'Señal por cable propio', color: '#9ccf6a', donde: 'Pares trenzados, cable paralelo, coaxial o fibra óptica (22.3.2).', permite: [
+        'Si va en la misma canalización que un circuito de baja tensión, el cable de señal lleva un nivel de aislamiento equivalente al de los cables de ese circuito (22.4.4).'] },
+      { nombre: 'Señal por la red eléctrica o por el aire', color: '#f6c445', donde: 'Corrientes portadoras por la instalación de baja tensión (22.3.1), o infrarrojo, radiofrecuencia, ultrasonidos y equipos conectados a la red de telecomunicaciones (22.3.3).', permite: [
+        'Se siguen las instrucciones que trae cada elemento para la seguridad y la compatibilidad electromagnética: tipo de cable, aislamiento mínimo, apantallamiento y filtros (22.4.1).'] },
+      { nombre: 'Extra baja tensión', color: '#4fa3c7', donde: 'Sistemas alimentados en extra baja tensión, o con nodos y sensores unidos en extra baja tensión (22.4.3).', permite: [
+        '50 V en corriente alterna o 120 V en continua, desde una fuente con aislación galvánica, sin poner el circuito a tierra ni unirlo a circuitos de más tensión, tampoco con conductores de protección (RIC N°11, 22.4.3 y RIC N°05, 8.6.2 a) y b)).',
+        'Sobre 24 V ca o 60 V cc se agrega una protección contra contactos directos (RIC N°05, 8.6.2 e)).',
+        'En los demás casos rigen los requisitos de instalación de las tensiones normales (22.4.3).'] },
+    ],
+    reglas: [
+      'Todo elemento trae instrucciones con sus condiciones de instalación y uso (22.4.1); si no necesita condiciones especiales, las instrucciones lo dicen expresamente (22.4.2).',
+      'Un sistema que combina varios tipos de señal cumple los requisitos de cada parte (22.3.4).',
+      'El tablero domótico es un tablero de uso especial (RIC N°02, 4.25.2.6).',
+      'Criterio: el módulo o relé inteligente no reemplaza al automático ni al diferencial del circuito. Va aguas abajo de ellos, con una corriente nominal que cubra la carga, y casi siempre necesita neutro en la caja del interruptor.',
+    ],
+    ref: 'RIC N°11, sección 22; RIC N°05, 8.6.2; RIC N°02, 4.25.2.6.',
   },
   {
     id: 'humedo', grupo: 'agua', icon: '💧', titulo: 'Locales húmedos y mojados', sub: 'IPX1, IPX4 y diferencial 30 mA · RIC N°11 5.5 y 5.6',
@@ -311,6 +401,205 @@ export const ZONAS = [
     ref: 'RIC N°11, 11.4.',
   },
   {
+    id: 'grua', grupo: 'industria', icon: '🏗️', titulo: 'Grúas, puentes-grúa y polipastos', sub: 'Desconexión, sobrecarga y tierra · RIC N°11 sección 7',
+    aplica: 'Equipos eléctricos y canalizaciones de las grúas (7.1.1): las máquinas con un aguilón sobre un eje vertical giratorio y una o más poleas para levantar pesos y llevarlos de un punto a otro (7.2.1). La sección también da reglas para puentes-grúa, monorrieles y polipastos.',
+    calcs: [['motor-grupo', 'Alimentador de un grupo de motores'], ['motor', 'Motor: cable y protecciones']],
+    zonas: [
+      { nombre: 'Conductores de contacto del carril', color: '#e07a5f', donde: 'A lo largo de carriles, puentes-grúa y monorrieles, entre la fuente de alimentación y la grúa.', permite: [
+        'Pueden ir desnudos, de cobre y en una forma rígida: alambre duro, en T, en ángulo o dentro de rieles en T (7.3.8). No alimentan equipos distintos de la grúa o el elevador para el que están diseñados (7.3.9).',
+        'Entre ellos y la fuente va una desconexión: interruptor del circuito del motor, termomagnético o caja moldeada (7.4.1). Es accesible y operable desde el piso, se puede enclavar en abierto, abre a la vez todos los conductores activos y el neutro, y queda a la vista de los conductores (7.4.1.1 a 7.4.1.4).'] },
+      { nombre: 'La grúa y su puesto de mando', color: '#f6c445', donde: 'El equipo, sus motores y el lugar desde donde se maneja.', permite: [
+        'Termomagnético o interruptor del circuito del motor en la alimentación de cada grúa y polipasto monorriel, bloqueable en abierto (7.4.2). En un polipasto monorriel o una grúa propulsada manual se puede omitir solo si se controla desde el piso, la desconexión de la fuente está a la vista y no hay plataforma fija de inspección y mantenimiento (7.4.2.1 a 7.4.2.3).',
+        'Si esa desconexión no es fácil de alcanzar desde el puesto de mando, en el puesto va un medio que abra los circuitos de todos los motores (7.4.3).',
+        'La corriente nominal de la desconexión que pide el 7.4.2 es al menos el 50 % de la suma de las corrientes de todos los motores de corta duración, y al menos el 75 % de la suma de los que se necesitan para cualquier movimiento (7.4.4).'] },
+      { nombre: 'Cables flexibles y botonera colgante', color: '#9ccf6a', donde: 'Los tramos que se mueven con la grúa y el mando suspendido.', permite: [
+        'Conductores en canalización, o cable armado con cubierta metálica flexible y conductor de tierra aislado (7.3.1).',
+        'Conexión flexible a los motores: conductores flexibles trenzados dentro de tubo metálico flexible (común o hermético a líquidos) o de tubo no metálico flexible hermético a líquidos, cable multiconductor, o una canalización no metálica aprobada (7.3.2).',
+        'Botonera suspendida con un soporte que proteja a los conductores de la tracción (7.3.3). El cordón de las partes móviles no sufre tensión mecánica y está protegido; donde pueda dañarse, es de un tipo aprobado para eso (7.3.4).',
+        'Cables o cordones flexibles, con carretes o enrolladores si hace falta (7.3.10). Los expuestos al calor o conectados a resistores llevan cubierta exterior o cinta aislante resistente al fuego (7.3.7).'] },
+    ],
+    reglas: [
+      'La protección del alimentador del carril no pasa de la corriente nominal o el ajuste de cualquier protección del circuito de alimentación, más la suma de las corrientes de placa de las demás cargas con los factores de demanda que correspondan (7.5.1).',
+      'Dos o más motores pueden compartir el alimentador si la derivación a cada uno tiene al menos un tercio de la capacidad del alimentador y cada motor lleva su protección de sobrecarga (7.5.2).',
+      'Sobrecarga de cada motor: relés en cada conductor activo, protegidos de cortocircuito por la protección del alimentador, o sensores térmicos en contacto con los devanados (7.6.1.1). Se puede omitir en polipastos y monorrieles que no sean parte de una grúa viajera elevada, si el motor mayor no supera 7,5 HP y todos se controlan manualmente (7.6.4.1).',
+      'Partes metálicas expuestas, también las botoneras colgantes, unidas mecánicamente y puestas a tierra (7.7.1, que remite a la sección 7 del RIC N°06). El trole y el puente no quedan a tierra a través de las ruedas y los rieles: llevan un conductor de unión separado (7.7.3).',
+      'Al pasar de una tubería o cable a cableado a la vista, caja o terminal con un agujero con boquilla o pasacables para cada conductor, sin empalmes adentro (7.3.5).',
+    ],
+    ref: 'RIC N°11, sección 7; RIC N°06, sección 7.',
+  },
+  {
+    id: 'datacenter', grupo: 'industria', icon: '🖥️', titulo: 'Centros de datos', sub: 'Diferencial o RCM, arco y sobretensiones · RIC N°11 sección 9',
+    aplica: 'Data center o centro de procesamiento de datos: el espacio donde se concentran los recursos para procesar la información de una organización (9.3.1). El RIC no fija un tamaño mínimo.',
+    zonas: [
+      { nombre: 'Sala de equipos', color: '#4fa3c7', donde: 'Los racks, los servidores y los circuitos que los alimentan.', permite: [
+        'Diferencial tipo A, tipo B o monitor de corriente residual (RCM): uno de ellos es obligatorio (9.5.3.1).',
+        'Todos los circuitos con detector de falla de arco IEC 62606 (9.5.3.5).',
+        'Si es crucial que no se corte el suministro: un equipo que vigile el aislamiento o, en su defecto, un RCM que detecte fallas en CA y CC (9.5.3.2).',
+        'Los equipos de conexión permanente usan los enchufes que indica o sugiere su fabricante; si no existen en el mercado nacional, el similar técnico disponible (9.5.1).',
+        'Cable multipolar para una carga puntual: la suma de las secciones de todos sus conductores no baja de 4,5 mm² en monofásico ni de 7,5 mm² en trifásico (9.5.2.1).',
+        'Criterio: esos valores equivalen a 3 × 1,5 mm² y 5 × 1,5 mm².',
+        'Conductores libres de halógenos, no propagantes de la llama y autoextinguibles (9.5.2.3, que remite al RIC N°04, 5.5).'] },
+      { nombre: 'Alimentación y puesta a tierra', color: '#f6c445', donde: 'Tableros, alimentadores y sistema de tierra del centro de datos.', permite: [
+        'Protección contra sobretensiones transitorias (IEC 61643-11) y permanentes (UNE-EN 50550) (9.5.3.3).',
+        'Puesta a tierra diseñada con ANSI/TIA/EIA-J-STD-607 o UNE-EN 50310 (9.5.3.4). Si la tierra va en un conductor independiente, su sección mínima se calcula con la J-STD-607 (9.5.2.2).',
+        'Neutro de alimentadores y circuitos trifásicos con cargas no lineales, como los sistemas informáticos: al menos 50 % mayor que la fase, salvo que haya filtros de armónicos instalados en la carga (RIC N°04, 5.3). Con filtros concentrados se mantiene el 50 %; con filtros distribuidos o en cada carga, al menos igual a la fase. Siempre soporta la corriente armónica de la carga (RIC N°03, 6.4.3).'] },
+    ],
+    reglas: [
+      'El diseño y la instalación cumplen además la norma ANSI/TIA-942 (9.4.1).',
+      'En salas de computación, donde la corriente diferencial puede no ser senoidal, el RIC N°05 pide diferencial clase A, y clase B si la carga puede no tener paso por cero (RIC N°05, 7.8.3).',
+    ],
+    calcs: [['armonicos', 'Armónicos y neutro'], ['dps', 'Protección contra sobretensiones']],
+    ref: 'RIC N°11, sección 9; RIC N°03, 6.4.3; RIC N°04, 5.3 y 5.5; RIC N°05, 7.8.3.',
+  },
+  {
+    id: 'mineria', grupo: 'industria', icon: '⛏️', titulo: 'Faenas mineras', sub: 'Cables portátiles, desconexión y tierra · RIC N°11 sección 13',
+    aplica: 'Edificaciones o predios destinados a explotar o extraer los minerales del suelo y del subsuelo (13.3.1).',
+    zonas: [
+      { nombre: 'Interior de mina y vías de escape', color: '#7f8fa6', donde: 'Labores subterráneas, correas transportadoras y rutas de evacuación.', permite: [
+        'Todos los cables no propagadores de llama, de baja emisión de humos y libres de halógenos (13.5.8).',
+        'Alumbrado de emergencia y señalética de evacuación autoenergizada con 120 minutos de autonomía como mínimo, cuando una falla de la iluminación pueda poner en peligro al personal (13.5.14).',
+        'Correas transportadoras: cordón de parada a lo largo de toda sección accesible, con interruptor de reposición manual. En mina subterránea, o con más de 15 m dentro de un edificio, también un detector que pare el motor si la banda se obstruye o se desvía (13.5.15).'] },
+      { nombre: 'Equipos portátiles y móviles', color: '#f6c445', donde: 'Equipos alimentados con cable portátil de potencia y tableros portátiles.', permite: [
+        'Cables portátiles de hasta 750 V: certificados para minería, tipo SHD-GC o similares, y aislados para 1.000 V como mínimo (13.5.7). Sobre 750 V: conductores apantallados individualmente, tipo SHD, SHD-GC o similares, a prueba de llama y con esa condición en el rótulo (13.5.9).',
+        'Equipo portátil de baja tensión sobre 300 V: cable tipo SHD-GC o similar (13.7.1.1), con protección de falla a tierra y monitoreo del conductor de tierra en el lado de la fuente, o con un conductor adicional a la red equipotencial (13.7.1.2).',
+        'Equipos móviles: cables SHD, SHD-GC o similares certificados para minería, con conectores de entrada que impidan el paso de agua y polvo a las cajas (13.7.2).',
+        'Parada de emergencia en la puerta delantera, que desconecte todo el tablero a la vez (13.7.3).',
+        'Acopladores de cables sobre 300 V con sujeción mecánica más resistente a la tracción que el cable, liberadores de esfuerzo y protección contra la humedad (13.5.17). Empalmes permanentes probados por profesionales competentes antes de usarlos (13.5.16).'] },
+      { nombre: 'Superficie y subestaciones móviles', color: '#c8a46a', donde: 'Redes aéreas, polvorines y subestaciones montadas sobre una estructura móvil.', permite: [
+        'Redes aéreas con las distancias de seguridad del reglamento y del DS 109/2017, aumentadas según la altura máxima que alcanzan los equipos de transporte y extracción (13.5.5).',
+        'Polvorines en superficie a 60 m o más de redes aéreas y a 100 m o más de subestaciones (13.5.12). El RIC N°12 rige donde se almacenan explosivos o hay gases o vapores explosivos (13.5.11).',
+        'Subestación móvil dentro de una cubierta cerrada, una malla o una barrera de 2 m como mínimo (13.7.4.2). El transformador que alimenta un equipo móvil de más de 300 V tiene al menos el 125 % de la potencia de ese equipo (13.7.4.3). En cada cambio de lugar se mide la puesta a tierra y se prueba la protección de falla a tierra (13.7.4.5).'] },
+    ],
+    reglas: [
+      'Diseño según las IEC 61439-1 a 61439-5 o la NFPA 70, sin combinaciones que hagan peligrosa la instalación (13.4.1).',
+      'Áreas clasificadas según ubicación, ambiente, equipos y químicos presentes (13.5.1), planos y diagramas actualizados y siempre disponibles (13.5.2) y trabajos solo de profesionales competentes (13.5.3).',
+      'Sobre 380 V, desconexión de apertura visible, u otra que indique que los contactos están abiertos, lo más cerca posible del suministro. Se acepta un automático de caja moldeada sin apertura visible si se asegura que todas las fases quedan abiertas (13.5.13).',
+      'Mientras se trabaja en una máquina, su desconexión queda bloqueada con un sello o mecanismo inviolable y etiquetada en abierto (13.5.6).',
+      'Puesta a tierra: cualquier esquema del RIC N°06. El IT va con impedancia limitadora y vigilancia del aislamiento que desconecte en 1,5 s como máximo o active una alarma; otro esquema va con un monitor de corriente residual con alarmas (13.6.1). Un sistema no puesto a tierra lleva un indicador de falla a tierra acoplado con la protección del circuito (13.6.4).',
+      'Redes de hasta 1.000 V: una luz intermitente, donde permanecen personas, se enciende si el aislamiento baja de 50 Ω por cada volt fase-tierra (13.6.3).',
+      'Criterio: con 220 V fase-tierra, esos 50 Ω por volt son 11 kΩ.',
+      'Se iluminan las zonas de descarga, tensado y retorno de los transportadores, y toda parte donde puedan trabajar varias personas (13.7.5.1). Los circuitos de alumbrado son de 240 V ca como máximo (13.7.5.3), con tableros dedicados a la iluminación (13.7.5.2).',
+      'Instalaciones temporales (mantenimiento, traslado de equipos y hotelería del personal): protecciones y comandos en el punto de suministro (13.5.4).',
+      'La operación y la mantención cumplen además la NFPA 70E (RIC N°17, 5.2).',
+    ],
+    ref: 'RIC N°11, sección 13; RIC N°17, 5.2.',
+  },
+  {
+    id: 'ascensor', grupo: 'edificio', icon: '🛗', titulo: 'Ascensores y escaleras mecánicas', sub: 'Caja, cabina, máquinas y factor de demanda · RIC N°11 sección 8',
+    aplica: 'Ascensores, montacargas, minicargas, escaleras y rampas móviles, plataformas elevadoras y escaleras de emergencia (8.1.1).',
+    herramienta: 'ascensor',
+    zonas: [
+      { nombre: 'Caja y pozo', color: '#7f8fa6', donde: 'El recinto por donde se desplazan la cabina y el contrapeso, limitado por el fondo del pozo, las paredes y el cielo (8.2.2).', permite: [
+        'Solo canalizaciones y cables relacionados con el ascensor: señales, comunicación, luz, clima y ventilación de la cabina, detección de incendios, bombas de desagüe, y calefacción, luz y ventilación del hueco y de la sala de máquinas (8.13.7).',
+        'Conductores en tubo rígido metálico o no metálico, bandeja con tapa metálica o no metálica, o cable con envoltura metálica o no metálica de doble aislación (8.3.11). Pero el RIC N°04 no permite bandejas portaconductores no metálicas en la caja (RIC N°04, 7.10.4.1), ni escalerillas en escotillas y pozos (RIC N°04, 7.11.10.1).',
+        'Criterio: los dos pliegos no dicen lo mismo sobre la bandeja no metálica. Usa la metálica con tapa, que cumple ambos.',
+        'Los alimentadores de potencia van fuera del hueco. Se aceptan adentro con autorización especial en un hueco existente y sin empalmes, o si los motores están dentro del hueco, sobre la cabina (8.13.8).',
+        'Circuito independiente para el alumbrado y el enchufe del pozo (8.12.1), interruptor accesible desde la puerta de entrada al pozo (8.12.2) y al menos un enchufe doble de 220 V y 16 A (8.12.3).',
+        'Enclavamiento de las puertas de piso con conductores retardantes a la llama, para 200 °C como mínimo, tipo SF, AS+ o equivalente (8.4.1).'] },
+      { nombre: 'Cabina', color: '#9ccf6a', donde: 'La cabina, los equipos que lleva encima y el cable viajero.', permite: [
+        'Un circuito independiente alimenta la luz, los enchufes, la fuente auxiliar de alumbrado y la ventilación de cada cabina (8.10.1), y otro dedicado el aire acondicionado y la calefacción (8.10.2). Los dos tienen su termomagnético en el espacio de máquinas.',
+        'Cable viajero certificado para ese uso (8.4.2): 1,5 mm² o 14 AWG como mínimo en iluminación (8.5.1.1), 16 AWG en control (8.5.1.2) y 24 AWG en los demás, o menos si el cable está aprobado para eso (8.5.1.3).',
+        'Canalizaciones metálicas y cables unidos equipotencialmente a las partes metálicas de la cabina, que va a tierra (8.18.1).'] },
+      { nombre: 'Espacio de máquinas y de control', color: '#f6c445', donde: 'Sala o recinto construido para motores, controladores y desconexiones, resguardado de personas no autorizadas (8.17.1).', permite: [
+        'Circuito independiente para la luz y el enchufe, con diferencial (8.11.1), interruptor de luz a la entrada (8.11.2) y al menos un enchufe doble de 220 V y 16 A (8.11.3).',
+        'Un único dispositivo desconecta todos los conductores activos de cada unidad, sin polos que se operen por separado (8.15.1). Es un seccionador fusible con motor incluido, operable desde el exterior y accesible al personal calificado (8.15.2).',
+        'La desconexión no se abre ni se cierra desde otro lugar y la potencia se repone solo a mano. Donde hay rociadores, se permite que abra sola antes de que salga el agua (8.15.3).',
+        'Ascensores: desconexión a la vista del controlador del motor (8.15.4). Escaleras mecánicas y pasillos móviles: al lado del controlador (8.15.8). Elevadores para sillas de ruedas: a la vista del controlador (8.15.9).'] },
+    ],
+    reglas: [
+      'Tensión de suministro de 400 V entre conductores como máximo (8.3.1). Los equipos con una tensión interna mayor llevan un cartel visible «PELIGRO - ALTA TENSIÓN» (8.3.3).',
+      'Los enchufes de 220 V y 16 A de pozos, sobre cabinas, escaleras mecánicas, pasillos móviles y salas o espacios de máquinas llevan protección contra cortocircuito y sobrecarga y diferencial de 30 mA tipo A (8.18.4 y 8.18.5).',
+      'Protección contra sobretensiones transitorias (IEC 61643-11) y permanentes (UNE-EN 50550) (8.3.12 y 9.5.3.3).',
+      'Conductores y canalizaciones no metálicas retardantes de llama, no propagadores de incendio, de baja emisión de humos, libres de halógenos y de baja toxicidad (8.7.1, que remite al RIC N°04, 5.5).',
+      'Alimentador de varios motores o controladores: la suma de sus corrientes de placa más las otras cargas (8.5.2.4), que se puede reducir con el factor de demanda de la tabla 11.1 según la cantidad de ascensores (8.6.1).',
+      'Los motores de ascensores y montacargas son de ciclo intermitente, y los de escaleras mecánicas y pasillos móviles, de servicio continuo. Llevan protección contra sobrecarga (8.16.2, que remite al RIC N°07, 5.6.1).',
+      'Cuando varios motores comparten un alimentador, las protecciones quedan coordinadas selectivamente (8.16.3).',
+      'Al desconectar se instala un bloqueo con llave o candado y una etiqueta con el nombre y el teléfono del operador; el pliego fija el texto «PELIGRO NO SE DESCONECTE ESTE INTERRUPTOR» (8.15.6).',
+      'La luz y ventilación de cada cabina (8.15.14) y su clima (8.15.17) tienen cada uno su propia desconexión, bloqueable en abierto (8.15.15).',
+      'Tramos verticales de canalización con soportes cada 4,5 m como máximo (8.13.1). Bandejas y molduras plásticas con 40 % de ocupación como máximo (8.13.2).',
+      'Se pueden conectar a un sistema de respaldo o de emergencia (8.19.1), y la desconexión corta las dos fuentes (8.19.4). Los ascensores de servicio de rescate de incendios se alimentan del sistema de emergencia (RIC N°08, 6.3 d)).',
+    ],
+    ref: 'RIC N°11, sección 8; RIC N°04, 5.5, 7.10.4.1 y 7.11.10.1; RIC N°08, 6.3.',
+  },
+  {
+    id: 'teatro', grupo: 'edificio', icon: '🎭', titulo: 'Teatros, cines y estudios de TV', sub: 'Escenario, camerinos y público · RIC N°11 sección 18',
+    aplica: 'Teatros, áreas de audiencia de estudios cinematográficos (cines), estudios de televisión y lugares similares (18.1.1). Los cines y teatros son lugares de reunión de personas (DS N°8, artículo 3° h)).',
+    calcs: [['iluminacion-emergencia', 'Alumbrado de emergencia'], ['iluminacion', 'Iluminación']],
+    zonas: [
+      { nombre: 'Escenario', color: '#e07a5f', donde: 'Luces, efectos y tableros del escenario, fijos o portátiles.', permite: [
+        'Tableros portátiles, luces de escenario, efectos especiales y todo cableado no fijo con cordones flexibles certificados para ese uso; el cableado cumple además lo de los locales de reunión de personas (18.4.2).',
+        'Cada tablero portátil con una parada de emergencia en la puerta exterior que lo desconecte completo (18.4.5).',
+        'La protección de sobrecorriente de los subalimentadores de luces y enchufes del escenario va en el tablero de iluminación del escenario (18.4.6).',
+        'Luces de escenario, colgantes, de proscenio y portátiles con conductores aislados para la temperatura a la que van a funcionar (18.4.8).',
+        'El equipo portátil se puede usar en exteriores de manera temporal, separado del público y supervisado por personal calificado mientras está energizado (18.4.4).'] },
+      { nombre: 'Camerinos', color: '#f6c445', donde: 'Espejos, mesas de tocador y enchufes de los artistas.', permite: [
+        'Sin portalámparas colgantes. Las luces y los enchufes junto a los espejos y la mesa del tocador se controlan con interruptores instalados en la misma mesa (18.4.9).'] },
+      { nombre: 'Sala y vías de evacuación', color: '#9ccf6a', donde: 'Butacas, pasillos, escaleras y salidas.', permite: [
+        'Sistema de emergencia que suministre iluminación, fuerza o ambos (RIC N°08, 6.1).',
+        'Iluminación de seguridad junto a los equipos contra incendio, sobre las salidas de emergencia y afuera cerca de ellas, en escaleras y cambios de nivel, en cambios de dirección e intersecciones de la vía de escape, y donde están el empalme, el tablero general y el de transferencia (RIC N°08, 10.7).',
+        'Las unidades autoenergizadas de cines y teatros duran 120 minutos a plena carga como mínimo (RIC N°08, 8.10.2).'] },
+    ],
+    reglas: [
+      'Toda la instalación con protectores diferenciales y con un detector de falla de arco IEC 62606 (18.4.11).',
+      'Diseño según esta sección y las normas IEC 60364-7-711 e IEC 60364-7-718, o NFPA 70 (18.4.1).',
+      'Conductores en bandeja o en trinchera con tapa: 40 % de ocupación como máximo (18.4.3).',
+      'A tierra las canalizaciones metálicas y las estructuras y cubiertas metálicas de todos los equipos, también las luces colgantes y las portátiles (18.4.10).',
+      'Conductores, canalizaciones y cajas no metálicas retardantes de llama, no propagadores de incendio, de baja emisión de humos, libres de halógenos y de baja toxicidad (RIC N°04, 5.5 y 5.12.1). Sin conductores aislados sobre aisladores (RIC N°04, 7.3.4).',
+      'Tableros en recintos, nichos o cajas con llave, con acceso al interior solo para personal calificado (RIC N°02, 5.2.1).',
+      'Locales de espectáculos para más de 1.000 espectadores: cada tablero de distribución con un general omnipolar y diferencial general de 300 mA, sin quitar el de cada circuito, o con detector de arco en todos sus circuitos (RIC N°02, 6.6.4).',
+      'Criterio: el 18.4.11 ya pide detector de arco en toda la instalación, así que un teatro que lo cumple cubre también esa opción del RIC N°02, 6.6.4.2.',
+      'Tableros móviles: IP56 e IK07 como mínimo (RIC N°02, 6.7.3), pulsador exterior de emergencia con enclavamiento en la tapa (6.7.1) y cordón H07RN-F o equivalente de 3 o 5 conductores (6.7.2).',
+      'La memoria explicativa es obligatoria cualquiera sea la potencia (RIC N°18, 6.2.1.3).',
+    ],
+    ref: 'RIC N°11, sección 18; RIC N°02, 5.2.1, 6.6.4 y 6.7; RIC N°04, 5.5, 5.12.1 y 7.3.4; RIC N°08, 6.1, 8.10.2 y 10.7; RIC N°18, 6.2.1.3; DS N°8, artículo 3°.',
+  },
+  {
+    id: 'deportivo', grupo: 'edificio', icon: '🏟️', titulo: 'Recintos deportivos', sub: 'Iluminación de seguridad y espectáculos · RIC N°11 sección 21',
+    aplica: 'Construcciones para aprender, practicar o competir en uno o más deportes, con o sin público, incluidos sus espacios complementarios y servicios auxiliares (21.3.1).',
+    zonas: [
+      { nombre: 'Canchas, gimnasios y graderías', color: '#9ccf6a', donde: 'Las áreas donde se realizan las actividades deportivas, con o sin público.', permite: [
+        'Todo recinto deportivo se considera lugar de reunión de personas (21.4.2): conductores, canalizaciones y cajas no metálicas retardantes de llama, no propagadores de incendio, de baja emisión de humos, libres de halógenos y de baja toxicidad (RIC N°04, 5.5 y 5.12.1).',
+        'Iluminación de seguridad (21.4.3, que remite a la sección 10 del RIC N°08): junto a los equipos contra incendio, sobre las salidas de emergencia y afuera cerca de ellas, en escaleras y cambios de nivel, en cambios de dirección e intersecciones de la vía de escape, y donde están el empalme, el tablero general y el de transferencia (RIC N°08, 10.7).',
+        'Sistema de emergencia que suministre iluminación, fuerza o ambos (RIC N°08, 6.1).'] },
+      { nombre: 'Camarines, duchas y piscina', color: '#4fa3c7', donde: 'Los espacios complementarios con agua.', permite: [
+        'Las duchas siguen los volúmenes de la ficha Baños y duchas (6.4.1), con IPX5 donde se limpian con chorro de agua (nota 1 de la tabla del punto 6.4.3).',
+        'Las piscinas siguen las zonas de la ficha Piscinas, spas y tinas (5.7).'] },
+      { nombre: 'Uso para espectáculos', color: '#e07a5f', donde: 'Conciertos, teatro, cine, reuniones de culto y otros.', permite: [
+        'Grupos electrógenos que aseguren el funcionamiento completo de la iluminación, además de la iluminación de seguridad (21.4.4).',
+        'Si es un local de espectáculos para más de 1.000 espectadores, cada tablero de distribución lleva un general omnipolar y diferencial general de 300 mA, sin quitar el de cada circuito, o detector de arco en todos sus circuitos (RIC N°02, 6.6.4).'] },
+    ],
+    reglas: [
+      'Cumple todos los pliegos técnicos del reglamento (21.4.1) y las normas IEC 60364-5-56, IEC 60364-7-711 e IEC 60364-7-718, según corresponda, o NFPA 70 (21.4.5).',
+      'Tableros en recintos, nichos o cajas con llave, con acceso al interior solo para personal calificado (RIC N°02, 5.2.1).',
+      'La memoria explicativa es obligatoria cualquiera sea la potencia (RIC N°18, 6.2.1.3).',
+    ],
+    calcs: [['iluminacion-emergencia', 'Alumbrado de emergencia'], ['grupo-electrogeno', 'Grupo electrógeno'], ['iluminacion', 'Iluminación']],
+    ref: 'RIC N°11, sección 21; RIC N°02, 5.2.1 y 6.6.4; RIC N°04, 5.5 y 5.12.1; RIC N°08, 6.1 y 10.7; RIC N°18, 6.2.1.3.',
+  },
+  {
+    id: 'letrero', grupo: 'edificio', icon: '🪧', titulo: 'Letreros y paletas publicitarias', sub: 'Corte omnipolar, 30 mA y tierra · RIC N°11 sección 20',
+    aplica: 'Alumbrado de paletas y letreros publicitarios digitales (20.1.1), con LED, tubos de neón, lámparas fluorescentes o de descarga (20.2.1).',
+    zonas: [
+      { nombre: 'El letrero', color: '#c39bd3', donde: 'El anuncio, su carcasa, sus lámparas y sus fuentes.', permite: [
+        'Marca indeleble con el fabricante o la marca, la tensión y la potencia (20.3.1). Con lámparas incandescentes, también la potencia máxima por lámpara (20.3.2).',
+        'Datos del propietario impresos en forma visible, permanente e indeleble: teléfono, correo electrónico y responsable (20.3.6).',
+        'Consumo monofásico de 20 A como máximo con equipos incandescentes, fluorescentes o de descarga de alta intensidad (20.3.3), y de 30 A si es solo de tubos de neón (20.3.4).',
+        'Transformadores y fuentes electrónicas lo más cerca posible de las lámparas o los tubos (20.3.5).',
+        'Las carcasas de los anuncios y de los transformadores pueden servir de cajas de paso o de empalme para anuncios adyacentes (20.4.2).'] },
+      { nombre: 'Desconexión y poste', color: '#f6c445', donde: 'El interruptor que lo controla y su soporte.', permite: [
+        'Cada sistema con un dispositivo de maniobra o termomagnético externo que desconecte todos los conductores activos (corte omnipolar) (20.5.1).',
+        'Dentro de la vista del letrero que controla; si queda fuera de la vista, tiene que poder enclavarse en abierto (20.5.2).',
+        'La maniobra de transformadores y fuentes soporta cargas inductivas, o tiene al menos dos veces la corriente del transformador (20.5.3).',
+        'Un poste metálico puede sostener el letrero y va conectado a la tierra de protección (20.4.3).'] },
+    ],
+    reglas: [
+      'Todo anuncio luminoso se conecta a través de diferencial (20.3.7), de 30 mA como máximo en el alumbrado de paletas publicitarias (20.5.4).',
+      'Anuncios y equipos metálicos a la tierra de protección (20.6.1). Las partes metálicas del edificio no se usan como retorno ni como conductor de puesta a tierra (20.6.2).',
+      'En un lugar público rige además la sección 19: equipos y cajas IP54 e IK44 como mínimo (19.3.3). Ver la ficha Lugares públicos.',
+    ],
+    ref: 'RIC N°11, sección 20 y 19.3.3.',
+  },
+  {
     id: 'medico', grupo: 'especial', icon: '🏥', titulo: 'Recintos asistenciales', sub: 'Grupos 0, 1 y 2 y área del paciente · RIC N°11 sección 3',
     aplica: 'Hospitales, clínicas, consultas médicas y dentales, enfermerías y centros de atención primaria.',
     zonas: [
@@ -325,7 +614,11 @@ export const ZONAS = [
       'Aparatos eléctricos a 20 cm o más de cualquier conector de gases médicos, medidos de centro a centro (3.9.2.1).',
       'Circuitos exclusivos de enchufes y circuitos exclusivos de iluminación (3.5.3). Las luces no se encienden ni se apagan desde los automáticos (3.9.5.6).',
       'Iluminación de emergencia y señalética autónoma siempre (3.6.5).',
+      'Preparación, yeso y parto: todos los circuitos con protección diferencial adecuada a la carga y conexiones equipotenciales (3.6.3).',
+      'Fuera del sistema IT van las mesas de operaciones, los rayos X, los equipos de 5 kVA o más y los no críticos (anexo 11.3.1). Los rayos X y los equipos de más de 5 kVA se conectan sin transformador de aislación si cumplen una de las condiciones del 3.9.6.1.',
+      'Criterio: el texto pone las salas de parto y las unidades renales en el grupo 2 (3.4.4.3), pero la tabla guía del anexo 11.3.2 pone la sala de partos y la de hemodiálisis en el grupo 1. La app usa el grupo 2, el más exigente: confírmalo con el centro asistencial.',
     ],
+    calcs: [['it-medico', 'Dimensionar el sistema IT médico: transformadores, vigilante y equipotencial']],
     ref: 'RIC N°11, 3.3, 3.4.4, 3.5.3, 3.6 a 3.9 y anexos 11.3.1 y 11.3.2.',
   },
   {
@@ -372,13 +665,63 @@ export const ZONAS = [
     ref: 'RIC N°11, 15.3.',
   },
   {
+    id: 'flotante', grupo: 'especial', icon: '🛶', titulo: 'Construcciones flotantes', sub: 'Casas y recintos sobre el agua · RIC N°11 sección 14',
+    aplica: 'Edificaciones que flotan sobre el agua, sujetas a una construcción en tierra firme y con conexión eléctrica permanente (14.1.1 y 14.2.1). También los lugares de dique privados y no comerciales de una vivienda unifamiliar (15.1.1).',
+    zonas: [
+      { nombre: 'En tierra firme', color: '#c8a46a', donde: 'Junto al punto donde se sujeta la construcción.', permite: [
+        'El medidor va en tierra firme, adyacente al punto de sujeción, nunca dentro ni sobre la construcción (14.3.1).',
+        'El empalme lleva un diferencial de cabecera de 30 mA como máximo (14.3.2.1).',
+        'El terminal de tierra del equipo de medida se une, con un conductor aislado, a un electrodo en tierra firme (14.3.3.1, que remite a la sección 7 del RIC N°06).'] },
+      { nombre: 'Paso entre la orilla y la construcción', color: '#f6c445', donde: 'Desde el tablero general, que está en tierra, hasta la construcción.', permite: [
+        'Canalización flexible, instalada de modo que ni el movimiento ni los cambios de nivel del agua creen una condición insegura (14.3.2.2).',
+        'Tubo metálico o no metálico flexible, hermético a líquidos y con accesorios aprobados, o cable portátil para trabajo extrapesado aprobado para esas condiciones. Todo resiste la entrada de líquidos, la luz solar y, si corresponde, el ambiente salino (14.3.2.3).',
+        'Donde no se necesite flexibilidad sirven otras canalizaciones adecuadas al lugar, con el IP correspondiente (14.3.2.4).'] },
+      { nombre: 'La construcción flotante', color: '#4fa3c7', donde: 'El tablero de distribución y los circuitos sobre el agua.', permite: [
+        'Cada circuito con su propio diferencial, independiente del de cabecera (14.3.2.5).',
+        'El tablero tiene una barra de tierra de protección, unida al terminal de tierra de la caja de empalme con un conductor tendido junto a los de alimentación (14.3.3.2).',
+        'Partes metálicas en contacto con el agua, tuberías de metal y demás partes metálicas que se puedan energizar, unidas equipotencialmente a la tierra del tablero (14.3.3.3).'] },
+    ],
+    reglas: [
+      'Criterio: con 30 mA en la cabecera, una falla a tierra en un circuito puede cortar toda la construcción, porque los diferenciales selectivos (tipo S) se fabrican para sensibilidades mayores que 30 mA. Deja a mano la reposición del de cabecera.',
+    ],
+    ref: 'RIC N°11, sección 14 y 15.1.1; RIC N°06, sección 7.',
+  },
+  {
+    id: 'cerco', grupo: 'especial', icon: '⚡', titulo: 'Cercos eléctricos', sub: 'Alturas, letreros y distancia a líneas · RIC N°11 sección 12',
+    aplica: 'Barreras con conductores aislados de tierra que reciben pulsos de un energizador (12.3.1). El cerco eléctrico de seguridad comprende además una barrera física aislada eléctricamente del cerco (12.3.2).',
+    herramienta: 'cerco',
+    zonas: [
+      { nombre: 'Cerco de seguridad', color: '#f0a33a', donde: 'Los alambres electrificados y la reja, muralla o barrera física que evita el contacto accidental.', permite: [
+        'Sobre rejas, murallas u otras protecciones, altura igual o superior a 2,0 m. Si es menor, una barrera física de 1,8 m de alto como mínimo, a menos de 0,2 m o a más de 1,0 m de distancia (12.5.4).',
+        'Todos los alambres lisos y galvanizados: no se permite electrificar alambre de púas ni concertina (12.4.3).',
+        'Sin formas que puedan atrapar personas (12.5.2), y con entradas que se abren sin recibir un choque eléctrico (12.5.3).',
+        'Partes conductivas expuestas de la barrera física puestas a tierra (12.5.6).',
+        'Dos cercos con energizadores distintos: 2,5 m entre sus alambres como mínimo. Si hay que cerrar ese espacio, con material no conductivo o con una barrera metálica aislada (12.4.2).'] },
+      { nombre: 'Letreros', color: '#f4d03f', donde: 'En lugares visualmente destacados, legibles desde el área segura y desde el área de acceso público (12.5.8).', permite: [
+        'En cada puerta o portón, en cada punto de acceso, a intervalos de 10 m como máximo y junto a cada cartel que indique peligros a los servicios de emergencia (12.5.9).',
+        'De 100 mm por 200 mm como mínimo, inscrito por ambos lados en forma indeleble, con letras de 25 mm o más y el texto «PRECAUCIÓN CERCO ELÉCTRICO DE SEGURIDAD» (12.5.10).'] },
+      { nombre: 'Cerca de líneas aéreas', color: '#e07a5f', donde: 'A cada lado de los conductores exteriores de la línea: 2 m si es de hasta 1.000 V y 15 m si es de más tensión (12.4.9.1 y 12.4.9.2).', permite: [
+        'En esa franja, los alambres y cables conectores de un cerco de seguridad quedan a 3 m del suelo como máximo (12.4.9).',
+        'Distancia mínima a la línea: 3 m bajo 1.000 V, 4 m entre 1.000 V y 33.000 V, y 8 m sobre 33.000 V (tabla 11.2).',
+        'No cruzan por arriba de líneas eléctricas ni de comunicación (12.4.6). El cruce se evita; si no se puede, va por debajo y lo más cerca posible del ángulo recto (12.4.7).',
+        'Bajo conductores desnudos, el elemento metálico más alto va a tierra en 5 m como mínimo a cada lado del cruce (12.5.7).'] },
+    ],
+    reglas: [
+      'Energizador con certificado de un organismo de certificación aprobado por la SEC, conforme a la IEC 60335-2-76 y sus anexos BB y CC (12.4.1).',
+      'Cables conectores subterráneos en ductos aislantes, o cable de alta tensión aislado, a salvo de las ruedas de los vehículos (12.4.4). Nunca en el mismo ducto que la alimentación, las comunicaciones o los datos (12.4.5).',
+      'Electrodo de tierra del cerco a 2 m como mínimo de los demás sistemas de tierra, salvo si está asociado a una malla, y según el fabricante del energizador (12.5.5).',
+      'Lo que el pliego no indica se consulta en la IEC 60335-2-76, anexos BB y CC (12.5.11).',
+    ],
+    ref: 'RIC N°11, sección 12 y tabla 11.2.',
+  },
+  {
     id: 'publico', grupo: 'especial', icon: '🏞️', titulo: 'Lugares públicos', sub: 'Plazas, veredas y fachadas · RIC N°11 sección 19',
     aplica: 'Parques, plazas, veredas, pasarelas, áreas exteriores de comercios y edificios públicos, estacionamientos junto a vías, portones automáticos e iluminación de fachadas.',
     zonas: [
       { nombre: 'Espacio público', color: '#9ccf6a', donde: 'Todo equipo sobre 24 V instalado en el lugar público.', permite: ['Artefactos, cajas y equipos IP54 e IK44 como mínimo (19.3.3).', 'Postes, cajas y tuberías metálicas a tierra de protección (19.3.4).', 'Canalizaciones de alumbrado de 25 mm de diámetro como mínimo (19.3.5).', 'Tuberías a la vista: metálicas y de grado fuerte a la compresión y al impacto; en la vía pública, las cajas de derivación también metálicas (19.3.6).', 'Cajas que solo se abren con herramienta (19.3.7).'] },
       { nombre: 'Portones, puertas y chapas eléctricas', color: '#f6c445', donde: 'Los que dan a vías de acceso público peatonal.', permite: ['Diferencial de 30 mA como máximo, sin la excepción de 300 mA (19.6.1).', 'Motor en un lugar sin riesgo de inundación (19.6.2) y con las exigencias de los equipos de fuerza del RIC N°07, sección 5 (RIC N°11, 19.6.3).', 'Partes metálicas del portón y carcasa del motor a tierra (19.6.4).', 'Ductos a la vista del motor o de la chapa por la cara interna de la reja o del muro (19.6.5).'] },
     ],
-    reglas: ['Diferencial de 30 mA como máximo; hasta 300 mA si se demuestra que las fugas normales pasan de 22 mA por el largo de los circuitos (19.3.1 y 19.3.2).', 'Alumbrado público: el diferencial no se exige si todas las luminarias del circuito están en postes de distribución no metálicos y fuera del alcance de las personas (19.4.1).', 'Alumbrado público subterráneo: cámaras tipo A, B o C, y hasta 40 m sin cámara si el ducto forma una U y cada poste tiene su caja de verificación entre 0,3 y 1,0 m del piso, o una tapa para llegar a los conductores (19.5.2 a 19.5.4).'],
+    reglas: ['Criterio: el pliego escribe IK44, pero la escala IK de la norma IEC 62262 termina en IK10, o en IK11 desde su enmienda de 2021: no hay equipos con esa marca. Usa IK10 como mínimo y confírmalo con la SEC.', 'Diferencial de 30 mA como máximo; hasta 300 mA si se demuestra que las fugas normales pasan de 22 mA por el largo de los circuitos (19.3.1 y 19.3.2).', 'Alumbrado público: el diferencial no se exige si todas las luminarias del circuito están en postes de distribución no metálicos y fuera del alcance de las personas (19.4.1).', 'Alumbrado público subterráneo: cámaras tipo A, B o C, y hasta 40 m sin cámara si el ducto forma una U y cada poste tiene su caja de verificación entre 0,3 y 1,0 m del piso, o una tapa para llegar a los conductores (19.5.2 a 19.5.4).'],
     ref: 'RIC N°11, 19.3 a 19.6.',
   },
   {
@@ -387,8 +730,14 @@ export const ZONAS = [
     zonas: [
       { nombre: 'Punto de carga', color: '#9ccf6a', donde: 'Equipo a 10 cm o más sobre el suelo (15.2), a 5 m como máximo de la entrada de carga del vehículo (15.3).', permite: ['Conectores en muro entre 1,0 m y 1,3 m; en tótem entre 0,6 m y 1,3 m (15.4).', 'Exterior IP54 (IP44 en viviendas, edificios y conjuntos habitacionales), interior IP44; IK08, e IK10 en bien nacional de uso público (16.3.5, 16.3.6 y 16.4.3).', 'Modo 3: cada conector con diferencial de 30 mA que también detecte fugas pulsantes con componente continua de 6 mA o más (16.3.8). Modo 4 (carga en CC): diferencial tipo A de 30 mA (16.4.6). Sobre 100 kW se permite hasta 300 mA.'] },
     ],
-    reglas: ['Iluminación suficiente en la zona de carga (15.1).', 'En la app: para el circuito, usa la calculadora Cargador de vehículo eléctrico.'],
-    ref: 'RIC N°15, secciones 15 y 16.',
+    reglas: [
+      'Iluminación suficiente en la zona de carga (15.1).',
+      'Cargador que inyecta a la red (V2G): cumple la norma IEC 62909-2, la UL 9741 o una equivalente (16.4.10) y sigue el proceso de conexión del reglamento de generación distribuida (17.1).',
+      'V2G: protección RI externa al cargador e interruptor de acoplamiento (17.3), y protección anti-isla que desconecta en 2 segundos como máximo (17.5).',
+      'V2G: la protección RI va en un gabinete especial o en el tablero de punto de conexión, lo más cerca posible del equipo de medida (17.6), con botón de prueba (17.7).',
+    ],
+    calcs: [['ev-cargador', 'Circuito, protección y diferencial del cargador'], ['v2g', 'Cargador que inyecta a la red (V2G): plazo, equipos y ajustes']],
+    ref: 'RIC N°15, secciones 15, 16 y 17.',
   },
   {
     id: 'alcance', grupo: 'general', icon: '✋', titulo: 'Alcance de la mano', sub: 'Volumen de accesibilidad · RIC N°05 y N°02',

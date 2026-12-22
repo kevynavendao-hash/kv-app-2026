@@ -13,6 +13,7 @@ import * as QH from './que-hacer.js';
 import { vistaBiblioteca } from './biblioteca.js';
 import { vistaHistorial, guardarEnHistorial, detalleDatos } from './historial.js';
 import { montarGuardarFicha } from './ficha-ui.js';
+import * as FI from './filas.js';
 import { rutaClientes, datosParaBuscar } from './cotizaciones.js';
 import { indice as indiceBuscar, buscarEnApp, TITULOS_GRUPO } from './buscar-app.js';
 import { vistaFV } from './fv-ui.js';
@@ -32,6 +33,7 @@ import { rutaComandos } from './comandos-ui.js';
 import { rutaIVIV } from './iviv-ui.js';
 import { rutaFallasCasa } from './fallas-casa-ui.js';
 import { rutaZonas } from './zonas-ui.js';
+import { ZONAS } from './zonas.js';
 import { calcsTerreno, refsTerreno, subCalendario } from './calcs-terreno.js';
 import { calcsProtecciones } from './calcs-protecciones.js';
 import * as MC from './malla-comun.js';
@@ -40,6 +42,9 @@ import { calcsCalidad } from './calcs-calidad.js';
 import { calcsCctv } from './calcs-cctv.js';
 import { calcsElectrodos } from './calcs-electrodos.js';
 import { calcsBandejas } from './calcs-bandejas.js';
+import { calcsGrupoMotores } from './calcs-grupo.js';
+import { calcsV2G } from './calcs-v2g.js';
+import { calcsMedico } from './calcs-medico.js';
 import * as DG from './diagramas.js';
 import { calcsAutomatizacion, refsAutomatizacion } from './automatizacion-ui.js';
 import { calcsFundamentos, refsFundamentos } from './fundamentos-ui.js';
@@ -1232,6 +1237,7 @@ const CALCS = [
         </ul>
         <p><a class="linkbtn" href="#/verificacion/nueva?tipo=irve">🔌 Hacer el informe de pruebas del cargador (RIC N°15 y N°19) ›</a></p>
         <p><a class="linkbtn" href="#/ev-te6">📝 Varios cargadores: alimentador y trámite TE6 ›</a></p>
+        <p><a class="linkbtn" href="#/v2g">🔁 Si el cargador también inyecta a la red (V2G) ›</a></p>
         ${ref(`RIC N°15 (2024), puntos ${r.dif.ref}, 5.14, 8, 10 a 13, ${v.servicio === 'publico' ? '14.3' : v.servicio === 'edificio' ? '14.2' : '14.1'}, 15, ${m === 4 ? '16.4' : m === 2 ? '16.2' : '16.3'} y 18.`)}`;
     },
   },
@@ -1288,6 +1294,7 @@ const CALCS = [
           <li>Lo que más se sanciona en terreno: datos falsos o erróneos, conductores subdimensionados (protección a 1,10 · In), diferenciales que no operan o son del tipo incorrecto y partes metálicas sin tierra.</li>
         </ul>
         <p><a class="linkbtn" href="#/ev-cargador">🚗 Circuito, protección y diferencial de cada cargador ›</a></p>
+        <p><a class="linkbtn" href="#/v2g">🔁 Cargadores que inyectan a la red (V2G) ›</a></p>
         ${ref('RIC N°15 (2024), puntos 7.5, 9.2, 9.4 y 14.4, tabla N°15.1. Guía SEC de buenas y malas prácticas TE6.')}`;
     },
   },
@@ -1452,6 +1459,9 @@ const CALCS = [
   ...calcsFundamentos({ fmt, ok, ref }),
   ...calcsSeguridad({ fmt, ok, ref }),
   ...calcsCompensacion({ fmt, ok, ref }),
+  ...calcsGrupoMotores({ fmt, ok, ref, secLabel }),
+  ...calcsV2G({ fmt, ref }),
+  ...calcsMedico({ fmt, ok, ref, secLabel }),
 ];
 
 // ---------- Referencias rápidas (tablas sin datos que ingresar) ----------
@@ -1603,7 +1613,7 @@ const PANTALLAS = [
   { id: 'memoria', icon: '📐', titulo: 'Memoria de cálculo', sub: 'Cuadro de cargas, alimentadores y cortocircuito, con PDF' },
   { id: 'comandos', icon: '🎛️', titulo: 'Esquemas de comandos', sub: '15 circuitos de fuerza y mando con simulador, lógica y fallas' },
   { id: 'fallas-casa', icon: '🩺', titulo: 'Fallas domiciliarias', sub: 'Síntoma, causas, cómo medir y solución' },
-  { id: 'zonas', icon: '🚿', titulo: 'Zonas de seguridad', sub: 'Baños, piscinas, gas, explosivos, tableros y más, con lo que se permite en cada zona' },
+  { id: 'zonas', icon: '🚿', titulo: 'Zonas de seguridad', sub: 'Baños, piscinas, gas, explosivos, ascensores y más, con lo que se permite en cada zona' },
   { id: 'verificacion', icon: '📋', titulo: 'Informes de verificación', sub: 'Pruebas inicial, tierra, FV, electromovilidad y catástrofe, con PDF' },
   { id: 'sev', icon: '🪨', titulo: 'Sondeo eléctrico vertical (SEV)', sub: 'Capas del terreno, curvas patrón y ρ para la malla' },
   { id: 'iviv', icon: '📸', titulo: 'Informe visual IVIV', sub: 'Fotos con GPS para el TE4 · RGR N°01' },
@@ -1636,10 +1646,10 @@ const SECCIONES_INICIO = [
     { titulo: 'Tableros, calidad y eficiencia', corto: 'Calidad', ids: ['balance-fases', 'armonicos', 'compensacion', 'ric14'] },
     { titulo: 'Puesta a tierra · RIC N°06', corto: 'Tierra', ids: ['tierra', 'electrodos', 'sev', 'paso-contacto'] },
     { titulo: 'Respaldo y emergencia · RIC N°08', corto: 'Respaldo', ids: ['grupo-electrogeno', 'iluminacion-emergencia'] },
-    { titulo: 'Otras instalaciones', corto: 'Otras', ids: ['iluminacion', 'ev-cargador', 'clima', 'cctv'] },
+    { titulo: 'Otras instalaciones', corto: 'Otras', ids: ['iluminacion', 'ev-cargador', 'v2g', 'it-medico', 'clima', 'cctv'] },
     { titulo: 'Solar y baterías · RGR N°02 y N°06', corto: 'Solar', ids: ['fv-paneles', 'fv-angulo', 'fv-caida', 'fv-prot', 'fv-inversor', 'bess', 'bess-plomo'] },
   ] },
-  { id: 'motores', titulo: '⚙️ Motores y transformadores', corto: 'Motores', ids: ['comandos', 'motor', 'motor-partida', 'motor-conexiones', 'motor-velocidad', 'motor-fp', 'motor-mono', 'motor-desbalance', 'motor-megger', 'motor-eficiencia', 'motor-checklist', 'transformador'] },
+  { id: 'motores', titulo: '⚙️ Motores y transformadores', corto: 'Motores', ids: ['comandos', 'motor', 'motor-grupo', 'motor-partida', 'motor-conexiones', 'motor-velocidad', 'motor-fp', 'motor-mono', 'motor-desbalance', 'motor-megger', 'motor-eficiencia', 'motor-checklist', 'transformador'] },
   { id: 'automatizacion', titulo: '🤖 Automatización', corto: 'Automatización', grupos: [
     { titulo: 'Instrumentación', ids: ['senal-analogica', 'lazo-corriente', 'sensor-temp', 'isa'] },
     { titulo: 'PLC y comunicaciones', ids: ['plc', 'redes-ip', 'redes'] },
@@ -1828,7 +1838,7 @@ function montarBuscadorInicio(todos) {
     ultimaBusqueda = input.value;
     caja.hidden = !q; secs.hidden = !!q;
     if (!q) { caja.innerHTML = ''; res = []; return; }
-    items ??= indiceBuscar({ pantallas: [...todos.values()], ...datosParaBuscar() });
+    items ??= indiceBuscar({ pantallas: [...todos.values()], fichas: ZONAS, ...datosParaBuscar() });
     res = buscarEnApp(items, q);
     let grupo = '';
     caja.innerHTML = res.map((r, i) => {
@@ -1899,6 +1909,7 @@ function fieldHTML(f, v, calc) {
     if (id) return '';
     return `<div class="modelo-acc"><span>¿Usas seguido este ${que}? Guárdalo en tu lista:</span><div class="fila"><input data-nombre-modelo="${f.de}" placeholder="Nombre, ej: ${que === 'panel' ? 'Panel X 550 W' : 'Inversor X 5 kW'}" aria-label="Nombre del ${que}"><button type="button" data-guardar-modelo="${f.de}">💾 Guardar</button></div><small class="modelo-msg"></small></div>`;
   }
+  if (f.type === 'filas') return FI.filasHTML(f, v[f.id]);
   const val = v[f.id] ?? '';
   const options = typeof f.options === 'function' ? f.options(v) : f.options;
   let input;
@@ -1922,6 +1933,7 @@ function values(calc) {
   const out = {};
   for (const f of calc.fields) {
     const r = raw[f.id];
+    if (f.type === 'filas') { out[f.id] = FI.valoresFilas(f, r, num); continue; }
     out[f.id] = f.type === 'text' ? (r ?? '') : f.type === 'seg' || (f.type === 'select' && !/^-?[\d.]+$/.test(r ?? '')) ? r : num(r);
   }
   // Selects que son numéricos pero se usan como texto
@@ -1930,11 +1942,12 @@ function values(calc) {
   return out;
 }
 
+const valoresIniciales = (calc) => Object.fromEntries(calc.fields.filter((f) => f.def != null).map((f) => [f.id, FI.copiar(f.def)]));
 function ensureDefaults(calc) {
-  state[calc.id] ??= Object.fromEntries(calc.fields.filter((f) => f.def != null).map((f) => [f.id, f.def]));
+  state[calc.id] ??= valoresIniciales(calc);
   const s = state[calc.id];
   calc.migrar?.(s); // datos guardados con campos de versiones anteriores
-  for (const f of calc.fields) if (f.def != null && s[f.id] === undefined) s[f.id] = f.def;
+  for (const f of calc.fields) if (f.def != null && s[f.id] === undefined) s[f.id] = FI.copiar(f.def);
   // Método con columna en la tabla del tipo de cable elegido (al pasar de 90 a 70 °C no quedan A2, B2, D1, D2 ni F)
   if ('metodo' in s && s.tipo in D.AMPACIDAD) s.metodo = D.metodoValido(s.tipo, s.metodo);
   calc.ajustar?.(s);
@@ -1976,7 +1989,9 @@ function view(calc) {
     <div id="hficha" hidden></div>`;
   const form = $('form', app);
   form.addEventListener('input', (e) => {
-    if (e.target.tagName === 'SELECT' || !e.target.name) return;
+    if (e.target.tagName === 'SELECT') return;
+    if (e.target.dataset.fc) { FI.escribirFila(raw, e.target.dataset.fc, e.target.value); raw._ej = false; marcarEjemplo(form, null); compute(calc); return; }
+    if (!e.target.name) return;
     const name = e.target.name;
     raw[name] = e.target.value;
     raw._ej = false; marcarEjemplo(form, null);
@@ -1998,7 +2013,9 @@ function view(calc) {
     compute(calc);
   });
   form.addEventListener('change', (e) => {
-    if (e.target.tagName !== 'SELECT' || !e.target.name) return;
+    if (e.target.tagName !== 'SELECT') return;
+    if (e.target.dataset.fc) { FI.escribirFila(raw, e.target.dataset.fc, e.target.value); raw._ej = false; rerender(calc); return; }
+    if (!e.target.name) return;
     const name = e.target.name;
     raw[name] = e.target.value; raw._ej = false;
     const f = calc.fields.find((x) => x.id === name);
@@ -2015,6 +2032,13 @@ function view(calc) {
   $('#res').addEventListener('click', alAccion);
   form.addEventListener('click', (e) => {
     if (alAccion(e)) return;
+    const fi = e.target.closest('button[data-fila-agregar],button[data-fila-quitar]');
+    if (fi) {
+      const [campo, i] = (fi.dataset.filaAgregar || fi.dataset.filaQuitar).split('.');
+      const f = calc.fields.find((x) => x.id === campo);
+      if (fi.dataset.filaAgregar) FI.agregarFila(raw, f); else FI.quitarFila(raw, f, Number(i));
+      raw._ej = false; rerender(calc); return;
+    }
     if (e.target.closest('#pp-traer-b')) {
       raw._puenteSel = $('#pp-traer', form)?.value;
       const r = PP.traer(calc.id, state, raw._puenteSel);
@@ -2050,7 +2074,7 @@ function view(calc) {
       MF.borrarModelo(state, f.modelo, raw[f.id]); raw[f.id] = ''; save(); rerender(calc);
     }
   });
-  $('#ej').onclick = () => { state[calc.id] = { ...Object.fromEntries(calc.fields.filter((f) => f.def != null).map((f) => [f.id, f.def])), ...calc.ejemplo, _ej: true }; view(calc); $('#res').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  $('#ej').onclick = () => { state[calc.id] = { ...valoresIniciales(calc), ...FI.copiar(calc.ejemplo), _ej: true }; view(calc); $('#res').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   $('#clr').onclick = () => { delete state[calc.id]; view(calc); };
   $('#hguardar').onclick = (e) => {
     const big = $('#res .big');

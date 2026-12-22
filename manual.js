@@ -16,7 +16,7 @@ export const GRUPOS_MANUAL = [
   { titulo: 'Para empezar', ids: ['primeros-pasos', 'novedades', 'ajustes', 'respaldo', 'suscripcion'] },
   { titulo: 'Paso a paso', ids: ['flujo-obra', 'pdf'] },
   { titulo: 'Proyectar', ids: ['paso-a-paso', 'instalacion', 'plano', 'instalacion-fv', 'arbol-tableros', 'memoria'] },
-  { titulo: 'Calcular y consultar', ids: ['calculadoras', 'selectividad', 'sev', 'paso-contacto', 'grupo-electrogeno', 'iluminacion-emergencia', 'calidad', 'ric14', 'circuitos', 'historial', 'motores', 'automatizacion', 'normativa'] },
+  { titulo: 'Calcular y consultar', ids: ['calculadoras', 'selectividad', 'sev', 'paso-contacto', 'grupo-electrogeno', 'iluminacion-emergencia', 'v2g', 'it-medico', 'calidad', 'ric14', 'circuitos', 'historial', 'motores', 'automatizacion', 'normativa'] },
   { titulo: 'En terreno y ante la SEC', ids: ['terreno', 'zonas', 'seguridad', 'informes', 'iviv', 'tramites'] },
   { titulo: 'Mi negocio', ids: ['negocio', 'cotizaciones', 'bodega', 'compras', 'cobros', 'clientes', 'partidas'] },
   { titulo: 'Ayuda', ids: ['problemas'] },
@@ -54,8 +54,19 @@ export const MANUAL = [
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.66.0)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.67.0)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
+    <h3>Versión 1.67.0: los casos que faltaban del RIC</h3>
+    <p>La auditoría de la 1.66.0 dejó una lista de instalaciones que la app no trataba. Ahora están, con cada cita contrastada con el texto de los pliegos.</p>
+    ${lista([
+      `<b>Todos los recintos del RIC N°11 tienen ficha</b> en ${ver('zonas', 'Zonas de seguridad')}. Se agregan grúas, ascensores y escaleras mecánicas, centros de datos, construcciones prefabricadas y flotantes, cercos eléctricos, faenas mineras, teatros y cines, letreros publicitarios, recintos deportivos e instalaciones inteligentes.`,
+      '<b>Ascensores:</b> la ficha calcula la corriente del alimentador con el factor de demanda de la tabla 11.1 (RIC N°11, 8.6.1).',
+      '<b>Cercos eléctricos:</b> la ficha revisa la distancia a una línea aérea (tabla 11.2), la altura del cerco cerca de ella y la cantidad de letreros.',
+      `<b>Alimentador de un grupo de motores:</b> corriente, sección y protección del cable que alimenta varios motores, con su régimen, partida y enclavamientos (RIC N°07, 5.5.5 a 5.5.7). Ver ${ver('motores', 'Motores y transformadores')}.`,
+      `<b>${ver('v2g', 'Vehículos que inyectan a la red (V2G)')}:</b> equipos, ajustes de la protección RI, plazo y trámite (RIC N°15, sección 17).`,
+      `<b>${ver('it-medico', 'Sistema IT médico')}:</b> transformadores de aislación, vigilantes, circuitos y equipotencial de pabellones y cuidados intensivos (RIC N°11, 3.8.3).`,
+      '<b>Buscador del inicio:</b> escribe el recinto, por ejemplo «ascensor», «data center» o «food truck», y aparece su ficha.',
+    ])}
     <h3>Versión 1.66.0: auditoría completa de cálculos y reglamento</h3>
     <p>Se recalculó cada calculadora por separado y se contrastó cada cita con el texto de los pliegos RIC, las instrucciones RGR y los decretos. Si un proyecto guardado ahora da otro resultado, la razón está en esta lista.</p>
     <p><b>Protecciones, conductores y canalizaciones</b></p>
@@ -570,6 +581,40 @@ export const MANUAL = [
     ${ir('iluminacion-emergencia', 'Abrir Alumbrado de emergencia')}`,
   },
   {
+    id: 'v2g', icon: '🔁', titulo: 'Vehículos que inyectan a la red (V2G)', rutas: ['v2g'],
+    html: `<p>Para cargadores bidireccionales que entregan energía del vehículo a la red de distribución. Reúne lo que piden el RIC N°15 (sección 17), la norma técnica de Netbilling y la RGR N°01/2024.</p>
+    ${pasos([
+      'Abre Calculadoras › Otras instalaciones › <b>Vehículo que inyecta a la red (V2G)</b>.',
+      'Elige si el empalme es de baja o media tensión, y escribe cuántos cargadores pueden inyectar y la potencia máxima de cada uno (sale de su ficha).',
+      'Suma la otra generación del mismo empalme, por ejemplo paneles solares, y la capacidad del empalme. Si hay un equipo limitador, escribe la inyección máxima.',
+      'La app da la capacidad instalada, el plazo de respuesta de la distribuidora, los equipos que tiene que llevar, los ajustes de la protección RI en volts y las pruebas al conectar.',
+    ])}
+    ${lista([
+      'Con empalme monofásico la capacidad instalada tiene que ser menor a 10 kW, y la inyección siempre menor a la capacidad del empalme. Si no se cumple, la app dice qué cambiar.',
+      'La capacidad instalada suma todos los cargadores que pueden inyectar, aunque no lo hagan a la vez.',
+      'El RIC y la RGR N°01/2024 no dicen cómo se combinan el TE6 del cargador y el TE4 de la inyección: la app lo marca como punto por confirmar con la SEC.',
+    ])}
+    <p>El trámite completo está en ${ver('tramites', 'Trámites SEC')}, en Conexión net billing.</p>
+    ${ir('v2g', 'Abrir V2G')}`,
+  },
+  {
+    id: 'it-medico', icon: '🩺', titulo: 'Sistema IT médico', rutas: ['it-medico'],
+    html: `<p>Dimensiona el esquema IT de los recintos médicos del grupo 2, como pabellones y cuidados intensivos: transformadores de aislación, vigilantes, circuitos y equipotencial (RIC N°11, 3.8.3, 3.8.4 y 3.9).</p>
+    ${pasos([
+      'Abre Calculadoras › Otras instalaciones › <b>Sistema IT médico</b>.',
+      'Elige el tipo de sala, cuántas hay iguales y cuántos pacientes se atienden en cada una (mesas, camas o sillones).',
+      'Escribe los equipos que funcionan sobre un mismo paciente con <b>+ Agregar equipo</b>: qué es cada uno, su potencia en VA y la cantidad. Los que no van en el IT (mesa de operaciones, rayos X, equipos de 5 kVA o más y no críticos) quedan aparte, con lo que pide el RIC para ellos.',
+      'Ajusta la simultaneidad y la reserva. La app da cuántos transformadores van y de qué tamaño, su circuito, los enchufes mínimos, las alarmas y las pruebas.',
+      'Escribe la distancia al equipo más lejano (25 m como máximo) y el largo del conductor equipotencial (0,2 Ω como máximo) para revisarlos.',
+    ])}
+    ${lista([
+      'El RIC no da un método para la potencia del transformador: la simultaneidad, la reserva y los tamaños comerciales son criterio, y la app lo dice en el resultado.',
+      'Las potencias del ejemplo son de muestra. Usa las de la placa de cada equipo.',
+      `Las reglas de cada grupo de salas están en la ficha Recintos asistenciales de ${ver('zonas', 'Zonas de seguridad')}.`,
+    ])}
+    ${ir('it-medico', 'Abrir Sistema IT médico')}`,
+  },
+  {
     id: 'calidad', icon: '⚖️', titulo: 'Balance de fases, armónicos, factor de potencia y DPS', rutas: ['balance-fases', 'armonicos', 'compensacion', 'dps'],
     html: `<p>Cuatro herramientas para el tablero, en Calculadoras › Tableros, calidad y eficiencia y en Protecciones.</p>
     ${pasos([
@@ -694,6 +739,14 @@ export const MANUAL = [
     html: `<p>Herramientas para dimensionar, revisar y mantener motores monofásicos y trifásicos, sus tableros y transformadores (RIC N°07 y N°17).</p>
     <h3>Esquemas de comandos</h3>
     <p>15 circuitos de fuerza y mando dibujados (partida directa, inversión de giro, estrella-triángulo, bombas, secuencias…). Cada uno trae su lógica paso a paso, una calculadora para dimensionarlo con kW, HP o corriente de placa, materiales, pruebas antes de entregar y fallas comunes. Incluye además un <b>checklist de protecciones</b>, una <b>guía de fallas</b> por síntoma y <b>tablas y símbolos</b>.</p>
+    <h3>Alimentador de un grupo de motores</h3>
+    <p>Para el cable que alimenta varios motores, con otras cargas o sin ellas (RIC N°07, 5.5.5 a 5.5.7).</p>
+    ${pasos([
+      'Abre Motores › <b>Alimentador de un grupo de motores</b>. Elige el sistema y si el tramo es alimentador o subalimentador.',
+      'Llena una fila por cada tipo de motor y suma más con <b>+ Agregar motor</b>: cantidad, corriente de la placa, régimen y partida. Si no tienes la corriente, la app la estima con la potencia y te avisa.',
+      'Si hay motores que nunca funcionan a la vez por un enclavamiento, ponlos en grupos distintos (A, B o C): la app calcula cada caso y usa el mayor.',
+      'Agrega las otras cargas del mismo cable y el largo. La app da la corriente, la sección con su caída de tensión, el calibre de la protección y la corriente al partir el motor que más pide.',
+    ])}
     <h3>Conexiones y placa de bornes</h3>
     <p>En Motores › <b>Conexiones y planos de mando</b> están dibujadas las placas de bornes: a qué borne llega cada fase (L1 azul, L2 negro, L3 rojo, RIC N°04), dónde van las pletinas y qué bornes quedan libres.</p>
     ${lista([
@@ -747,18 +800,21 @@ export const MANUAL = [
     html: `<p>Las zonas y volúmenes de seguridad que fija el RIC para cada tipo de instalación, en un solo lugar: dónde empieza y termina cada zona y qué se permite en ella (grado IP, interruptores, enchufes, canalizaciones, diferencial de 30 o 10 mA, tensión extra baja y equipotencial), siempre con el pliego y el punto.</p>
     <h3>Qué tipos de instalación trae</h3>
     ${lista([
-      '<b>Viviendas, locales y oficinas:</b> baños y duchas (volúmenes 0 a 3), cocina, lavadero y gas (lavaplatos, 0,6 m de tuberías de gas, 0,15 m de ductos calientes) y jardines infantiles y colegios (enchufes a 1,5 m).',
+      '<b>Viviendas, locales y oficinas:</b> baños y duchas (volúmenes 0 a 3), cocina, lavadero y gas (lavaplatos, 0,6 m de tuberías de gas, 0,15 m de ductos calientes), jardines infantiles y colegios (enchufes a 1,5 m), construcciones prefabricadas e instalaciones inteligentes (domótica).',
       '<b>Agua:</b> locales húmedos y mojados, piscinas y spas (zonas 0, 1 y 2) y fuentes (volúmenes 0 y 1).',
-      '<b>Industria:</b> espacio de trabajo frente a tableros y salas eléctricas, subestaciones, ambientes explosivos (zonas 0, 1, 2 y 20, 21, 22), islas de combustible y construcciones agrícolas.',
-      '<b>Especiales y temporales:</b> recintos asistenciales (grupos 0, 1 y 2 y área del paciente), ferias, eventos y carros de comida, faenas provisionales, muelles, lugares públicos y carga de vehículos eléctricos.',
+      '<b>Industria:</b> espacio de trabajo frente a tableros y salas eléctricas, subestaciones, ambientes explosivos (zonas 0, 1, 2 y 20, 21, 22), islas de combustible, construcciones agrícolas, grúas y polipastos, centros de datos y faenas mineras.',
+      '<b>Edificios, espectáculos y publicidad:</b> ascensores y escaleras mecánicas, teatros y cines, recintos deportivos y letreros publicitarios.',
+      '<b>Especiales y temporales:</b> recintos asistenciales (grupos 0, 1 y 2 y área del paciente), ferias, eventos y carros de comida, faenas provisionales, muelles, construcciones flotantes, cercos eléctricos, lugares públicos y carga de vehículos eléctricos.',
       '<b>Para cualquier instalación:</b> alcance de la mano (volumen de accesibilidad) y alturas y separaciones de líneas aéreas y canalizaciones.',
     ])}
     <h3>Cómo se usa</h3>
     ${pasos([
-      'Pestaña 🔧 Terreno › Seguridad eléctrica › <b>Zonas de seguridad</b>. Busca por palabra (ducha, gas, polvo, food truck, 10 mA) o toca una ficha.',
+      'Pestaña 🔧 Terreno › Seguridad eléctrica › <b>Zonas de seguridad</b>. Busca por palabra (ducha, gas, ascensor, food truck, 10 mA) o toca una ficha. También la encuentras con el buscador del inicio.',
       'En baños, lavaplatos, piscinas, fuentes, islas de combustible y alcance de la mano, escribe la distancia y la altura del punto (por ejemplo, donde quieres poner un enchufe): la app dice en qué zona queda, qué se permite ahí y lo marca en el esquema.',
       'En tableros y subestaciones eliges la condición o la tensión y la app da el espacio libre, la zona alcanzable y la distancia de las barreras.',
       'En ferias y carros de comida eliges qué alimenta el circuito, dónde está y el diferencial que quieres usar (30 o 10 mA). La app dice qué pide el RIC, si cumple y para qué casos es ideal: los portátiles a la intemperie van con 10 mA o tensión extra baja (RIC N°11, 5.6.1).',
+      'En ascensores escribes cuántos son y su corriente de placa, y la app da la corriente del alimentador con el factor de la tabla 11.1. En cercos eléctricos escribes la tensión y la distancia de la línea: la app dice si cumple la tabla 11.2 y cuántos letreros van.',
+      'Al final de algunas fichas hay un enlace a la calculadora que les sirve, por ejemplo grúas con <b>Alimentador de un grupo de motores</b> y recintos asistenciales con <b>Sistema IT médico</b>.',
     ])}
     ${tip('Una pared fija corta los volúmenes del baño; una mampara o un falso techo no. Si el punto queda en el límite, toma el volumen más exigente.')}
     <p>Cada regla termina con su punto del pliego, revisado contra el PDF. Lo que no es texto literal del RIC lleva una etiqueta: <b>Analogía</b> (regla de otra sección aplicada por similitud, por ejemplo en carros de comida, que el RIC no trata) o <b>Criterio</b> (interpretación o aproximación de la app).</p>

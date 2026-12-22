@@ -1,5 +1,5 @@
-// Buscador general del inicio: encuentra calculadoras y pantallas, acciones (nueva cotización, nuevo cliente…),
-// clientes y cotizaciones guardadas. Tolera tildes, mayúsculas y errores de tipeo, y conoce sinónimos de terreno
+// Buscador general del inicio: encuentra calculadoras y pantallas, fichas de Zonas de seguridad, acciones (nueva
+// cotización, nuevo cliente…), clientes y cotizaciones guardadas. Tolera tildes, mayúsculas y errores de tipeo, y conoce sinónimos de terreno
 // («voltaje» por «tensión», «breaker» por «automático», «presupuesto» por «cotización»). Todo es local, sin internet.
 
 export const normalizar = (s) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
@@ -67,6 +67,8 @@ export const CLAVES = {
   iluminacion: 'luminarias lumenes lux iluminacion interior focos',
   'ev-cargador': 'cargador auto electrico vehiculo electrico electromovilidad wallbox',
   'ev-te6': 'te6 cargador vehiculo electrico tramite',
+  v2g: 'vehiculo auto que inyecta entrega energia a la red v2g bidireccional v2h proteccion ri anti isla',
+  'it-medico': 'sistema it medico transformador de aislacion aislamiento vigilante hospital clinica pabellon quirofano uci equipotencial',
   clima: 'aire acondicionado split btu climatizacion',
   cctv: 'camaras de seguridad cctv dvr nvr',
   'fv-paneles': 'paneles solares cuantos paneles fotovoltaico kwp consumo',
@@ -81,6 +83,7 @@ export const CLAVES = {
   awg: 'awg mm2 calibre tabla equivalencia',
   tuberias: 'pulgadas milimetros diametro tubo',
   motor: 'motor electrico guardamotor contactor cable del motor',
+  'motor-grupo': 'varios motores alimentador grupo de motores sala de maquinas ccm bombas enclavamiento',
   'motor-partida': 'partida directa estrella triangulo partidor suave variador',
   'motor-conexiones': 'placa de bornes conexion estrella triangulo dahlander',
   'motor-velocidad': 'rpm polos deslizamiento torque',
@@ -98,7 +101,7 @@ export const CLAVES = {
   memoria: 'memoria de calculo cuadro de cargas unilineal pdf te1',
   'arbol-tableros': 'tablero general subtableros alimentadores',
   'fallas-casa': 'falla domiciliaria salta el automatico se corta la luz diferencial salta',
-  zonas: 'baño piscina volumenes gas zonas de seguridad food truck feria',
+  zonas: 'baño piscina volumenes gas zonas de seguridad recintos instalaciones especiales',
   verificacion: 'informe de verificacion pruebas medicion certificado',
   iviv: 'informe visual fotos gps te4',
   declarar: 'te1 te2 te3 te4 declaracion sec tramite e-declarador',
@@ -124,6 +127,20 @@ export const CLAVES = {
   'mant-plan': 'mantenimiento mantencion preventiva plan',
   'mant-calendario': 'calendario mantenciones fechas',
   termografia: 'termografia camara termica punto caliente',
+};
+
+// Fichas de Zonas de seguridad (zonas.js) por su id: otras palabras con que se buscan
+export const CLAVES_FICHAS = {
+  bano: 'ducha tina lavamanos volumenes', cocina: 'lavaplatos calefon gas', educacional: 'escuela colegio jardin sala cuna',
+  prefabricada: 'casa modular modulo contenedor container', inteligente: 'domotica casa inteligente inmotica sensores',
+  humedo: 'lavanderia intemperie bodega', piscina: 'jacuzzi spa hidromasaje', fuente: 'pileta ornamental chorros de agua', tablero: 'sala electrica espacio de trabajo',
+  subestacion: 'media tension transformador', explosivo: 'zona clasificada atex polvo gas', isla: 'bencinera surtidor servicentro bencina',
+  agricola: 'establo gallinero campo riego', grua: 'puente grua tecle monorriel', datacenter: 'data center servidores rack',
+  mineria: 'mina minera subterranea', ascensor: 'montacargas elevador plataforma salvaescaleras', teatro: 'cine escenario camarin concierto',
+  deportivo: 'gimnasio cancha estadio polideportivo', letrero: 'publicidad neon anuncio luminoso', medico: 'hospital clinica consulta dental pabellon',
+  feria: 'food truck carro de comida stand evento', provisional: 'obra construccion', muelle: 'marina yate puerto',
+  flotante: 'casa flotante', cerco: 'cerco alambre energizador muralla', publico: 'plaza vereda porton', ev: 'cargador auto electrico',
+  alcance: 'accesibilidad distancia', lineas: 'altura cables aereos',
 };
 
 // Acciones directas: abren la pantalla ya lista para empezar
@@ -206,10 +223,12 @@ const pareceRut = (s) => /^\d{1,2}\.?\d{3}\.?\d{3}-?[\dkK]?$|^\d{6,9}[\dkK]?$/.t
 // Una pregunta para los pliegos, no el nombre de una pantalla
 export const esPregunta = (q) => /^[¿?]|^(que|cual|cuales|como|donde|cuando|cuanto|cuanta|cuantos|cuantas|se puede|puedo|es obligatorio|hay que|debe|deben)\b/.test(normalizar(q).replace(/^\s*/, '')) || /[¿?]/.test(q) || palabras(q).length >= 6;
 
-// Arma el índice con las pantallas de la app, las acciones, los clientes y las cotizaciones
-export function indice({ pantallas = [], clientes = [], cotizaciones = [] } = {}) {
+// Arma el índice con las pantallas de la app, las fichas de Zonas de seguridad, las acciones, los clientes y las cotizaciones
+export function indice({ pantallas = [], fichas = [], clientes = [], cotizaciones = [] } = {}) {
   const items = [];
   for (const p of pantallas) items.push(prepararItem({ tipo: 'pantalla', icon: p.icon, titulo: p.titulo, sub: p.sub, ruta: `#/${p.id}`, claves: CLAVES[p.id] || '' }));
+  // De las fichas se busca por el título y sus palabras clave; el subtítulo («… diferencial y tierra») solo se muestra
+  for (const z of fichas) items.push({ ...prepararItem({ tipo: 'ficha', icon: z.icon, titulo: z.titulo, ruta: `#/zonas/${z.id}`, claves: CLAVES_FICHAS[z.id] || '' }), sub: z.sub });
   for (const a of ACCIONES) items.push(prepararItem({ tipo: 'accion', ...a }));
   for (const k of clientes) {
     if (!String(k.nombre || '').trim() && !k.rut) continue;
@@ -226,7 +245,7 @@ export function indice({ pantallas = [], clientes = [], cotizaciones = [] } = {}
   return items;
 }
 
-const MAX = { pantalla: 8, accion: 4, cliente: 6, cotizacion: 6 };
+const MAX = { pantalla: 8, ficha: 4, accion: 4, cliente: 6, cotizacion: 6 };
 
 // Devuelve los resultados ordenados, por grupo, y al final siempre la opción de preguntar a los pliegos
 export function buscarEnApp(items, texto) {
@@ -241,13 +260,14 @@ export function buscarEnApp(items, texto) {
   const res = [];
   for (const it of items) {
     let s = puntaje(it, q, frase);
+    if (it.tipo === 'ficha') s = Math.min(s, 1) * 0.92 + Math.max(0, s - 1) * 0.6; // si calzan igual, la calculadora va antes que la ficha
     if (num && it.tipo === 'cotizacion' && it.numero === num.replace(/^0+/, '')) s = Math.max(s, 3);
     if (rut && it.rut && it.rut.startsWith(rut)) s = Math.max(s, 3);
     if (digitos.length >= 6 && it.tel && it.tel.includes(digitos)) s = Math.max(s, 3);
     if (s >= 0.55) res.push({ ...it, s });
   }
   // A igual puntaje: cliente antes que sus cotizaciones, la cotización más reciente y el título más corto
-  const orden = { accion: 0, cliente: 1, pantalla: 2, cotizacion: 3 };
+  const orden = { accion: 0, cliente: 1, pantalla: 2, ficha: 3, cotizacion: 4 };
   res.sort((a, b) => b.s - a.s || orden[a.tipo] - orden[b.tipo] || (b.fecha || '').localeCompare(a.fecha || '') || a.titulo.length - b.titulo.length);
   const cuenta = {};
   const tope = res[0]?.s || 0;
@@ -257,4 +277,4 @@ export function buscarEnApp(items, texto) {
   return esPregunta(crudo) || !out.length || out[0].s < 0.9 ? [ric, ...out] : [...out, ric];
 }
 
-export const TITULOS_GRUPO = { accion: 'Acciones', pantalla: 'Calculadoras y pantallas', cliente: 'Clientes', cotizacion: 'Cotizaciones', ric: 'Normativa' };
+export const TITULOS_GRUPO = { accion: 'Acciones', pantalla: 'Calculadoras y pantallas', ficha: 'Zonas de seguridad', cliente: 'Clientes', cotizacion: 'Cotizaciones', ric: 'Normativa' };
