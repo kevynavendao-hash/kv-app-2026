@@ -33,7 +33,7 @@ test('Wenner', () => near(C.resistividadWenner({ a: 2, R: 4 }), 50.27));
 test('Schlumberger', () => near(C.resistividadSchlumberger({ a: 1, n: 2, R: 5 }), Math.PI * 6 * 5));
 test('electrodos', () => { near(C.resistenciaElectrodo({ tipo: 'pica', rho: 50, L: 1.5 }), 33.33); near(C.resistenciaElectrodo({ tipo: 'horizontal', rho: 100, L: 20 }), 10); near(C.resistenciaElectrodo({ tipo: 'placa', rho: 100, P: 4 }), 20); });
 test('motor 10 HP', () => { const In = C.corrienteMotor({ PkW: 7.46, V: 380, fp: 0.85, eta: 0.88, sistema: 'tri' }); near(In, 15.15); near(C.conductorMotor({ In }).Idis, In * 1.25); assert.equal(C.conductorMotor({ In, regimen: 'intermitente', periodo: 3 }).factor, 1.4); });
-test('grupo motores', () => near(C.grupoMotores([10, 20, 5]).Idis, 40));
+test('grupo de motores permanentes: suma más 25 % del mayor (RIC N°07, 5.5.5)', () => near(C.alimentadorMotores({ motores: [10, 20, 5].map((I) => ({ n: 1, I })) }).I, 40));
 test('ducto', () => { const r = C.ocupacionDucto({ dDucto: 16.4, conductores: [{ cantidad: 4, diametro: 3.6 }] }); near(r.pct, 19.27); assert.ok(r.cumple); });
 test('aislamiento', () => { assert.ok(C.verificarAislamiento({ id: 'bt', MOhm: 0.8 }).cumple); assert.ok(!C.verificarAislamiento({ id: 'bt', MOhm: 0.3 }).cumple); });
 test('ducto subterráneo tabla 4.29', () => {

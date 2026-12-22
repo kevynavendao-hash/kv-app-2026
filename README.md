@@ -91,6 +91,7 @@ Datos y lógica en `comandos.js`, dibujo en `comandos-svg.js` y pantallas en `co
 Grupo propio en el inicio, pensado para el mantenimiento de motores monofásicos y trifásicos y sus tableros:
 
 - **Motor: cable y protecciones:** In, conductor (1,25 × In o tabla 7.1), sección por corriente y caída, caída en la partida, ajuste y rango del relé térmico o guardamotor, contactor AC-3, automático dedicado, diferencial y asimetría (RIC N°07, 5.4.11, 5.5, 5.6.1 a 5.6.3). En estrella-triángulo el térmico y los contactores van a In/√3 (5.6.1.3).
+- **Alimentador de un grupo de motores:** una fila por tipo de motor (cantidad, corriente de placa, régimen, partida y grupo de enclavamiento) y otras cargas. Corriente del RIC N°07, 5.5.5 a 5.5.7 (plena carga de los permanentes, tabla 7.1 para los demás y 25 % del motor de mayor potencia; con enclavamientos, el caso mayor), sección por corriente y caída que además deja sitio para un calibre comercial (RIC N°03, 5.2.2), y corriente al partir el motor que más pide. En `calc.js` (`alimentadorMotores`, `seccionConProteccion`) y `calcs-grupo.js`; las filas repetidas son el campo `filas` de `filas.js`.
 - **Eficiencia y clase IE:** con datos de placa (clase IE según IEC 60034-30-1 a 50 Hz, pérdidas, costo anual y ahorro al cambiar a IE3 o IE4) o medida en terreno (potencia absorbida y carga por el método del deslizamiento).
 - **Velocidad, deslizamiento y torque:** ns = 120 · f / p, deslizamiento, T = 9.550 · P / n y rpm con variador.
 - **Tipo de partida:** corriente y torque en directa, estrella-triángulo, autotransformador, partidor suave y variador, y elementos del estrella-triángulo.
@@ -101,7 +102,7 @@ Grupo propio en el inicio, pensado para el mantenimiento de motores monofásicos
 - **Checklist de mantenimiento** (se guarda en el teléfono, con las 5 reglas de oro del RIC N°17) y **Conexiones y planos de mando** (bornes Y/Δ, numeración de contactos, letras IEC 81346 y lectura de una partida directa).
 - **Esquemas de placa de bornes** (en *Conexiones y planos de mando*): dibujos en SVG de la placa de 6 bornes en estrella y triángulo, Dahlander de par constante o variable (Δ/YY, Y/YY) y de potencia constante (YY/Δ) en baja y alta, y motor de dos devanados separados. Cada dibujo muestra a qué bornes llega L1, L2 y L3, las pletinas y los bornes que quedan libres, con marcas IEC 60034-8. Incluye cómo reconocer cada tipo y la protección por cada velocidad (RIC N°07, 5.2.4, 5.3.1 y 5.6.1.7). Datos y dibujo en `bornes.js`, pruebas en `tests/bornes.test.mjs` (revisan la conexión resultante de cada placa).
 
-Lógica en `motores.js`, pruebas en `tests/motores.test.mjs`.
+Lógica en `motores.js`, pruebas en `tests/motores.test.mjs` y `tests/grupo-motores.test.mjs`.
 
 ## Terreno, iluminación y transformadores
 
@@ -213,6 +214,15 @@ Lógica en `fv.js` (`fvInstalacion`, `configurarStrings`, `ladoCA`, `documentosT
 - **Cargador de vehículo eléctrico:** circuito exclusivo con protección a 1,10 · In, polos, diferencial según modo de carga (tipo B, o tipo A 30 mA con RDC-DD de 6 mA; 300 mA sobre 100 kW), conductor por corriente y caída, aislación 450/750 V o 0,6/1 kV, IP/IK, conexión a tablero existente o nuevo (termografía sobre 10 kW), montaje e iluminación. El servicio (vivienda, edificio, privado o recarga pública) cambia los modos permitidos, los conectores y las exigencias (sección 14). En `ev.js`.
 - **Alimentador y trámite TE6:** potencia instalada y demanda con los factores de la tabla N°15.1 cuando hay gestión de carga, alimentador de cobre de mínimo 4 mm², y lista de errores frecuentes del TE6 según la guía de la SEC. En electroterminales y centros de carga agrega el respaldo, los dos transformadores sobre 1 MW y los protocolos (14.4).
 
+- **Vehículo que inyecta a la red (V2G):** capacidad instalada (suma de los cargadores que pueden inyectar y la otra generación del empalme), plazo de la distribuidora con el proceso del DS N°57/2019, límites del empalme y del sistema monofásico (NT Netbilling, capítulo 5), equipos del RIC N°15 (16.4.10 y sección 17), ajustes de la protección RI en BT y MT con su valor en volts, pruebas de puesta en servicio y puntos por confirmar con la SEC. En `v2g.js` y `calcs-v2g.js`, pruebas en `tests/v2g.test.mjs`.
+
+## Zonas de seguridad e instalaciones especiales (RIC N°11)
+
+`#/zonas`: una ficha por recinto con dónde está cada zona, qué se permite, y el pliego y punto de cada regla. Las secciones 3 a 22 del RIC N°11 tienen ficha, además de ambientes explosivos e islas de combustible (RIC N°12), tableros (RIC N°02), subestaciones (RIC N°13), carga de vehículos (RIC N°15), alcance de la mano (RIC N°05) y líneas (RIC N°04). Datos y cálculos en `zonas.js`, pantalla en `zonas-ui.js`, pruebas en `tests/zonas.test.mjs`. El buscador del inicio también encuentra las fichas.
+
+- **Herramientas dentro de las fichas:** en qué volumen o zona queda un punto (baños, piscinas, fuentes, islas de combustible, alcance de la mano), espacio de trabajo frente a tableros, distancias en subestaciones, diferencial en ferias, corriente del alimentador de ascensores (tabla 11.1) y distancia de un cerco eléctrico a una línea aérea (tabla 11.2).
+- **Sistema IT médico:** transformadores de aislación por sala o por puesto de paciente (0,5 a 10 kVA, 3.9.1.6 y 3.9.1.7), equipos que quedan fuera (anexo 11.3.1 y 3.9.6.1), circuitos y enchufes mínimos, vigilante, equipotencial de 0,2 Ω, respaldo y verificaciones. El RIC no da un método para la potencia: la simultaneidad, la reserva y los tamaños comerciales son criterio. En `it-medico.js` y `calcs-medico.js`, pruebas en `tests/it-medico.test.mjs`.
+
 ## Aire acondicionado
 
 Carga referencial en BTU/h por m² según el sol (500, 600 o 700), corregida por altura, personas y equipos; equipo comercial, potencia eléctrica según EER, corriente, y las exigencias del RIC N°07 sección 7 (circuito exclusivo, 1,25 · I, mínimo 2,5 mm², termomagnético y diferencial).
@@ -297,6 +307,9 @@ Buscador sin conexión sobre el texto de los 19 pliegos RIC y las 6 instruccione
 | Diferencial y tierra (TN-S o TT) | RIC N°05 5.8, 6.4, 8.7.6, 8.7.7, tabla 5.1; RIC N°10 5.2 f; RIC N°19 7.6.6 y tabla 19.2.1 |
 | Puesta a tierra (Wenner, Schlumberger, electrodos) | RIC N°06 tablas 6.2 a 6.4, 6.1, 6.2, 7.3, anexo 6.6 |
 | Motores | RIC N°07 5.4.11, 5.5, tabla 7.1, 5.6.1.2, 5.6.1.3, 5.6.2, 5.6.3, cap. 6 |
+| Alimentador de un grupo de motores | RIC N°07 5.5.5 a 5.5.7 y tabla 7.1; RIC N°03 5.1.2, 5.1.3 y 5.2.2 |
+| Vehículo que inyecta a la red (V2G) | RIC N°15 16.4.10 y sección 17; NT Netbilling, capítulos 4 y 5; RGR N°01/2024; DS N°57/2019 |
+| Sistema IT médico | RIC N°11 sección 3 y anexos 11.3.1 y 11.3.2; RIC N°05 8.7.8 |
 | Ducto y llenado | RIC N°04 tablas 4.17, 4.19 y 4.21 |
 | Resistencia de aislamiento (por tramos de 100 m como máximo) | RIC N°19 tabla 19.1; RIC N°05 8.2.2 |
 | Conductor vs protección (Ib ≤ In ≤ Ic), en mm² o AWG/kcmil | RIC N°10 5.1.3.4; RIC N°03 5.2.2; RIC N°04 tablas 4.4, 4.6 y 4.7 |
@@ -341,6 +354,9 @@ npm test
 - `ficha.js`, `ficha-ui.js`: historial de la instalación de cada cliente (copias guardadas, informes y mantenciones).
 - `llevar.js`: datos que la memoria de cálculo pasa a Balance de fases, Grupo electrógeno y RIC N°14. `pdf-diagnostico.js`: informe de diagnóstico de Fallas domiciliarias.
 - `lector-factura.js`, `compras.js`, `compras-ui.js`: facturas de compra (lectura de la foto, IVA crédito, margen y precios).
+- `zonas.js`, `zonas-ui.js`: fichas de zonas de seguridad e instalaciones especiales.
+- `filas.js`: campo de filas repetidas de las calculadoras (motores de un grupo, equipos de una sala).
+- `calcs-grupo.js`, `v2g.js`, `calcs-v2g.js`, `it-medico.js`, `calcs-medico.js`: grupo de motores, V2G y sistema IT médico.
 - `app.js`: interfaz.
 - `sw.js`, `manifest.webmanifest`: funcionamiento sin conexión e instalación.
 
