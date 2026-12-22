@@ -100,11 +100,13 @@ export function neutroArmonicos({ Ib, h3 }) {
   const Idis = (base === 'fase' ? Ib : IN) / f;
   return { Ib, h3: h, IN, f, base, Idis };
 }
-// RIC N°03, 6.4: neutro mínimo respecto de la fase. filtros: 'no' | 'conc' | 'dist'
+// Neutro mínimo respecto de la fase en alimentadores y circuitos trifásicos. filtros: 'no' | 'conc' | 'dist'.
+// Cargas lineales: igual a la fase (RIC N°03, 6.4.2). No lineales (LED, computadores, variadores): 50 % mayor sin filtros
+// (RIC N°04, 5.3) o con filtro concentrado (RIC N°03, 6.4.3 a), e igual con filtros repartidos o en cada carga (6.4.3 b).
 export function neutroMinimoRIC({ noLineal = true, filtros = 'no' }) {
-  if (!noLineal) return { k: 1, punto: '6.4.2' };
-  if (filtros === 'dist') return { k: 1, punto: '6.4.3 b' };
-  return { k: 1.5, punto: '6.4.3 a', sinFiltros: filtros === 'no' };
+  if (!noLineal) return { k: 1, punto: 'RIC N°03, 6.4.2' };
+  if (filtros === 'dist') return { k: 1, punto: 'RIC N°03, 6.4.3 b' };
+  return { k: 1.5, punto: filtros === 'conc' ? 'RIC N°03, 6.4.3 a' : 'RIC N°04, 5.3' };
 }
 
 // ---------- Sobretensiones (DPS) ----------

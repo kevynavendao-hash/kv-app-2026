@@ -367,7 +367,10 @@ export const PARTIDAS = [
           e ? ['Capacidad', `Empalme ${tri ? 'trifásico' : 'monofásico'} normalizado de ${e.A} A, para contratar hasta ${coma(e.kW)} kW. No puede superar la potencia total instalada que se declara, salvo el mínimo de 25 A de las viviendas`, 'RIC N°01 5.3 y anexo 1.3']
             : ['Capacidad', 'Se ajusta a un valor normalizado según la potencia total instalada, sin superarla', 'RIC N°01 5.3 y anexo 1.3'],
           ['Viviendas', 'Protección mínima de 25 A y alimentador de 4 mm² como mínimo', 'RIC N°10 5.2 y RIC N°03 5.1.2'],
-          ['Ubicación del medidor', 'Accesible para lectura desde el exterior; caja y canalización resistentes al sol', 'RIC N°01 6.3, 7.1 y 7.3'],
+          ['Ubicación del medidor', 'En la fachada, o junto a la línea de cierre, a 15 m como máximo de la puerta de acceso y con lectura fácil desde la calle. En zonas rurales se acuerda con la distribuidora', 'RIC N°01 7.1 a 7.4'],
+          ['Caja de empalme', 'Resistencia mecánica IK 09 como mínimo; caja, mica y canalización no metálica con protección UV si les da el sol', 'RIC N°01 6.3 y 6.5'],
+          ['Tubo entre el medidor y el primer tablero', 'Si el alimentador va en tubo, el diámetro debe permitir ampliar al doble la sección instalada, con 32 mm como mínimo', 'RIC N°01 7.15'],
+          ['Protección del empalme', 'Poder de corte de 1,2 veces la corriente de cortocircuito del punto o más, y la curva más lenta de operación (otra curva solo con un estudio de coordinación y selectividad)', 'RIC N°01 8.1 y 8.2'],
           ['Energización', 'Solo con la instalación declarada ante la SEC. La distribuidora debe denegarla si el empalme no cumple, si la protección opera al energizar o si la instalación no existe o está inconclusa', 'RIC N°01 5.2 y 5.4'],
         ],
         alertas: ['Los cargos y la conexión de la distribuidora se cobran aparte.', kW && !e ? (tri ? 'Sobre 612 kW no hay empalme normalizado en baja tensión (RIC N°01, anexo 1.3): se estudia en media tensión.' : 'El empalme monofásico normalizado llega a 63 A, 13 kW a contratar (RIC N°01, anexo 1.3): con más potencia va trifásico.') : null].filter(Boolean),

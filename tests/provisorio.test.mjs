@@ -41,9 +41,9 @@ test('componente continua: tipo B; bajo techo todos con 30 mA', () => {
   assert.ok(base('feria', { cc: 'si' }).diferenciales.every((d) => d.tipoDif === 'B'));
   assert.ok(base('feria', { cc: 'nose' }).diferenciales.every((d) => d.tipoDif === 'A o B'));
   assert.ok(base('evento', { intemperie: false }).diferenciales.every((d) => d.sens === 30));
-  // faenas: sin tipo (el §16 no lo fija) y 10 mA a la intemperie por el 5.6.1
+  // faenas: el §16 no fija el tipo, así que rige la regla general del RIC N°05, 7.8.3 (tipo A); 10 mA a la intemperie por el 5.6.1
   const f = base('faena');
-  assert.ok(f.diferenciales.every((d) => d.tipoDif == null));
+  assert.ok(f.diferenciales.every((d) => d.tipoDif === 'A'));
   assert.ok(f.diferenciales.some((d) => d.sens === 10));
 });
 
@@ -137,8 +137,12 @@ test('memoria de cálculo: toma los 10 mA, el tipo A/B y los grupos de Nueva ins
   // y el unilineal de la memoria muestra el tipo
   const u = PS.unilinealDesdeMemoria(m, res, PS.proteccionesTableros(m, res));
   assert.match(unilinealArbol(u.d, u.r), /10 mA/);
-  // una vivienda no cambia: sin grupo ni sensibilidad escritos
-  const pv = paramsDesdeEstado(structuredClone(EJEMPLOS_INSTALACION.casa.datos));
-  const mv = M.memoriaDesdeInstalacion(pv, calcularInstalacion(pv), null, {});
-  assert.ok(mv.tableros[0].circuitos.every((c) => c.dif == null && c.difG == null));
+  // desde la 1.66.0 pasa igual en las demás instalaciones: la memoria y el tablero de ejemplo muestran los mismos diferenciales
+  for (const k of ['casa', 'local', 'reunion']) {
+    const pv = paramsDesdeEstado(structuredClone(EJEMPLOS_INSTALACION[k].datos));
+    const rv = calcularInstalacion(pv);
+    const mv = M.memoriaDesdeInstalacion(pv, rv, null, {});
+    const [tv] = PS.proteccionesTableros(mv, M.calcularMemoria(mv));
+    assert.deepEqual(tv.difs.map((g) => [g.In, g.sens, g.tipoDif, g.nCirc]), rv.diferenciales.map((d) => [d.In, d.sens, d.tipoDif, d.circuitos.length]), k);
+  }
 });

@@ -280,8 +280,12 @@ test('materiales comunes: se cargan sin repetir y calzan con Nueva instalación'
   assert.equal(n, MATERIALES_COMUNES.length - 1);
   assert.equal(agregarComunes(l), 0);
   assert.equal(l[0].precio, 120000); // no pisa lo que ya tenías
-  const it = aplicarPrecios([{ desc: 'Protector diferencial 2P 25 A 30 mA', precio: '' }], [{ ...l.find((x) => x.desc === 'Protector diferencial 2P 25 A 30 mA'), precio: 18000 }]);
+  const it = aplicarPrecios([{ desc: 'Protector diferencial 2P 25 A 30 mA tipo A', precio: '' }], [{ ...l.find((x) => x.desc === 'Protector diferencial 2P 25 A 30 mA tipo A'), precio: 18000 }]);
   assert.equal(it[0].precio, 18000);
+  // un precio guardado antes de la 1.66.0, sin el tipo, sigue calzando; el de un tipo B no toma ese precio
+  const viejo = [{ desc: 'Protector diferencial 2P 25 A 30 mA', precio: 17000 }];
+  assert.equal(aplicarPrecios([{ desc: 'Protector diferencial 2P 25 A 30 mA tipo A', precio: '' }], viejo)[0].precio, 17000);
+  assert.equal(aplicarPrecios([{ desc: 'Protector diferencial 2P 25 A 30 mA tipo B', precio: '' }], viejo)[0].precio, '');
   assert.ok(MATERIALES_COMUNES.every((x) => x.precio === '' && x.grupo === 'mat'));
 });
 

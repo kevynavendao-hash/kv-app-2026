@@ -548,7 +548,7 @@ export function materiales(a) {
   if (a.barraN) sum('Barra de neutro aislada, con tapa');
   if (a.regletas) sum('Borne de regleta (fase, neutro y tierra por circuito)', a.circuitos.reduce((s, c) => s + c.fases.length + 2, 0));
   if (a.bandejas) sum('Bandeja ranurada para tablero', Math.max(1, Math.round(a.filas * a.dims.ancho / 100) / 10), 'm');
-  for (const c of a.cables) if (!/barra/.test(c.txt)) sum(`Cable interno ${c.txt} (${c.tramo.toLowerCase()})`, 1, 'gl');
+  for (const c of a.cables) if (!/barra/.test(c.txt)) sum(`Cable interno ${c.txt} (${c.tramo.charAt(0).toLowerCase()}${c.tramo.slice(1)})`, 1, 'gl');
   sum('Rótulos de circuitos, placa del tablero y señal de riesgo eléctrico', 1, 'gl');
   return [...cuenta.values()];
 }

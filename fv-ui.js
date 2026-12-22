@@ -343,7 +343,7 @@ function resultado(r, s, p = paramsFV(s)) {
     : `${r.ang ? `<tr><td>Inclinación óptima anual</td><td>${fmt(r.ang.anual, 0)}° mirando al norte</td></tr>` : ''}
       <tr><td>Horas sol pico usadas</td><td>${fmt(r.hsp, 1)} kWh/m² día <small>(plano horizontal)</small></td></tr>`}
     </table>
-    ${r.empalmeExcedido ? `<p class="warn-s">La corriente del inversor (${fmt(ac.I, 1)} A) supera la capacidad del empalme (${fmt(num(s.Iempalme))} A). Hay que aumentar el empalme o usar un inversor más chico.</p>` : ''}
+    ${r.empalmeExcedido ? `<p class="warn-s">La corriente del inversor (${fmt(ac.I, 1)} A) supera la capacidad del empalme (${fmt(num(s.Iempalme))} A). Hay que aumentar el empalme o usar un inversor más chico. Si crece solo por la generación, el aumento va con el mismo TE4, sin TE1, y el empalme lleva una protección general para la inyección permitida y, aguas abajo, un termomagnético para el consumo del tamaño del empalme actual, otro para la generación y un relé de potencia inversa ajustado a 10 s y 1 kVA (RGR N°01/2024, 5.6; RGR N°02/2024, 19.9.2 y anexo N°10).</p>` : ''}
     ${exig.sobreLimite ? '<p class="warn-s">Sobre 300 kW no aplica la generación distribuida para autoconsumo (net billing).</p>' : ''}
     <p class="note">La producción es una estimación con radiación promedio y PR de ${fmt(num(s.pr) ?? 80, 0)} %. ${r.plano ? 'Ya considera la inclinación y la orientación de los paneles; las sombras la reducen.' : 'Usa la radiación horizontal: si indicas la inclinación y la orientación de los paneles, la calculo sobre su plano (con el óptimo suele dar unos 10 % más y se necesitan menos paneles). Las sombras la reducen.'}</p>
   </div>
@@ -353,11 +353,11 @@ function resultado(r, s, p = paramsFV(s)) {
     <div class="big"><span class="badge ${memoria ? 'bad' : 'ok'}">Memoria explicativa ${memoria ? 'obligatoria' : 'no obligatoria'}</span></div>
     <p>Potencia considerada: <b>${fmt(r.P)} kW</b> (la del inversor, o los kWp si son menos). Documentos para la comunicación de energización:</p>
     <ul>${r.docs.map((d) => `<li>${esc(d.doc)}.</li>`).join('')}</ul>
-    <p class="note">La declara un instalador autorizado clase A o B (clase C o D solo con microinversores de hasta 60 V en CC, con límites de largo y potencia).</p>
+    <p class="note">La declara un instalador autorizado clase A o B. Con microinversores de hasta 60 V en corriente continua también la clase C, sin alimentadores de más de 100 m, y la clase D, con un conductor principal de menos de 10 m y hasta 10 kW (6.1). Con baterías, solo clase A o B (6.2).</p>
     <p><a class="linkbtn" href="#/iviv/nuevo">📸 Armar el informe IVIV con fotos y GPS ›</a></p>
     <p><a class="linkbtn" href="#/verificacion/nueva?tipo=fvRed">☀️ Hacer el informe de ensayos y mediciones del generador (RGR N°02, punto 24) ›</a></p>
     <p class="note">¿Sistema aislado de la red (off-grid)? Elige <b>🔋 Aislado (off-grid)</b> arriba. Como no se conecta a la red no tiene empalme y, según el oficio SEC 132215/2022 no se exige la protección mínima de 25 A del empalme de vivienda (RIC N°10, 5.2.1), y la protección general y las de cada circuito se ajustan a la capacidad de la fuente de generación. Se diseña según la instrucción técnica RIC N°9.1 de sistemas fotovoltaicos aislados. <a href="#/verificacion/nueva?tipo=fvAislada">🔋 Hacer la verificación FV aislada (ITG 9.1, 18.3)</a></p>
-    ${ref('RGR N°01/2024, tabla N°1 y puntos 6.2 (quién declara) y 7.3 (documentos).')}
+    ${ref('RGR N°01/2024, tabla N°1 y puntos 6.1 y 6.2 (quién declara), 7.3 (documentos) y 8.2 (check list).')}
   </div>
 
   <div class="result">
@@ -552,6 +552,7 @@ function resultadoAislada(r, s, p) {
       <tr><td>Protección controlador → barra CC</td><td>${r.protCtrl ?? '–'} A CC · ${r.Sctrl ? `${fmt(r.Sctrl)} mm²` : '–'}</td></tr>
       <tr><td>Protección del banco de baterías</td><td>${r.protBat ?? '–'} A CC con seccionador · ${r.Sbat ? `${fmt(r.Sbat)} mm²` : '–'}</td></tr>
       <tr><td>Protección barra CC → inversor</td><td>${r.protInv ?? '–'} A CC · ${r.Sinv ? `${fmt(r.Sinv)} mm²` : '–'} <small>(${r.Ibat ? fmt(r.Ibat, 0) : '–'} A a plena carga)</small></td></tr>
+      ${r.LmaxInv && r.LmaxCtrl ? `<tr><td>Largo máximo de los cables del banco, con caída menor a 1,5 %</td><td>${fmt(r.LmaxInv, 1)} m al inversor · ${fmt(r.LmaxCtrl, 1)} m al controlador</td></tr>` : ''}
     </table>
     ${r.VocFrio > r.VmaxCtrl || r.VmpCalor < 1.2 * r.Vbanco ? QH.caja({
       que: r.VocFrio > r.VmaxCtrl ? `en frío la tensión del string (${fmt(r.VocFrio, 0)} V) supera la entrada máxima del controlador (${fmt(r.VmaxCtrl, 0)} V): lo puede dañar.` : `en verano la tensión de trabajo del string (${fmt(r.VmpCalor, 0)} V) queda muy cerca de la del banco: el controlador MPPT no alcanza a cargarlo bien.`,
@@ -567,8 +568,9 @@ function resultadoAislada(r, s, p) {
       <li>Elementos de seccionamiento para desconectar el controlador, las baterías y el inversor de todas sus fuentes a la vez (6.3).</li>
       <li>Protecciones de CC en un tablero de CC y las de CA en uno de CA; hasta 3 kW pueden ir en un solo tablero, separadas y rotuladas CC y CA (14.12).</li>
       <li>El controlador va lo más cerca posible de las baterías, nunca encima de ellas salvo que el fabricante lo permita (13.5).</li>
+      <li>Los cables del banco tienen su propio límite de caída, 1,5 % (RGR N°06, 10.7). Si quedan más largos que lo indicado, sube la sección. <a href="#/bess">Revisa la ubicación y las demás exigencias del banco ›</a></li>
     </ul>
-    ${ref('ITG RIC N°9.1/2021, puntos 5.3, 6.3, 9, 11.17, 11.22, 13 y 14. RGR N°06/2024 (baterías).')}
+    ${ref('ITG RIC N°9.1/2021, puntos 5.3, 6.3, 9, 11.17, 11.22, 13 y 14. RGR N°06/2024, puntos 10 y 13 (baterías).')}
   </div>
 
   <div class="result">
@@ -581,11 +583,26 @@ function resultadoAislada(r, s, p) {
     </table>
     <ul class="small">
       <li>El general y el diferencial van en el tablero de distribución, a no más de 2 m del inversor (14.16).</li>
+      <li>La caída de tensión entre el inversor y el punto más desfavorable del consumo tiene que ser menor a 3 % (11.19): es más exigente que el 5 % del RIC N°03 para una instalación con empalme.</li>
       <li>Esquema TN-S: el neutro de salida del inversor se une a la tierra de protección solo en ese tablero, antes de los diferenciales (ITG 15.5, RIC N°05 6.4.3). Estructuras, controlador, inversor y tableros a la T.P.</li>
       <li>Sin empalme no se exige la protección mínima de 25 A de vivienda: la general y los circuitos se ajustan a la capacidad del inversor (oficio SEC 132.215/2022). Los circuitos de consumo siguen el RIC N°10 (diferencial de 30 mA en viviendas).</li>
     </ul>
     <p><a class="linkbtn" href="#/verificacion/nueva?tipo=fvAislada">🔋 Hacer la verificación FV aislada (ITG 9.1, 18.3) ›</a></p>
-    ${ref('ITG RIC N°9.1/2021, puntos 14.10 a 14.19 y 15.')}
+    ${ref('ITG RIC N°9.1/2021, puntos 11.19, 14.10 a 14.19 y 15.')}
+  </div>
+
+  <div class="result">
+    <h3>Montaje y rotulación</h3>
+    <ul class="small">
+      <li><b>Paneles:</b> todos con las mismas características y la misma orientación, salvo que cada orientación vaya a su propia entrada MPPT (8.8 y 8.9 a). Sin sombras directas (8.10) y sin sobresalir del techo (6.2). A menos de 10 km de la costa, módulos con la IEC 61701 (8.7 y 7.13).</li>
+      <li><b>Techumbre:</b> de 10 a menos de 30 kW, estructura de acceso y cuerda de vida (7.7); desde 30 kW, también pasillo técnico y vía de tránsito (7.8).</li>
+      <li><b>A nivel de terreno:</b> un medio que impida el acceso a personas ajenas y que no dé sombra, salvo en sectores agrícolas hasta 5 kW (7.10). Donde haya riesgo de golpes, tuberías con impacto grado 4 y compresión grado 5, o bandejas IK08 (7.9).</li>
+      <li><b>Inversor:</b> de fácil acceso para el técnico (12.4), entre 0,60 y 2,0 m de altura, salvo dentro de un gabinete, y con 15 cm libres a cada lado (12.8). No en baños, cocinas ni dormitorios, ni donde haya riesgo de inundación o explosión (12.6).</li>
+      <li><b>Controlador de carga:</b> en un lugar seco, sin riesgo de explosión y con 10 cm libres en todas direcciones, o lo que pida el fabricante si es más (13.6).</li>
+      <li><b>A la intemperie</b>, el inversor y el controlador solo con IP55 o más y protegidos del sol directo; dentro de una sala basta IP20 (12.7 y 13.7).</li>
+      <li><b>Rotulación:</b> señalética cerca de los paneles (16.2), aviso de peligro en las cajas de conexión y de paso (16.4 y 16.10), placa en los tableros con tensión, corriente, potencia máxima, grado IP y si hay baterías o generador (16.5), strings numerados (16.11) y los procedimientos de encendido y de apagado de emergencia en los tableros donde se hacen (16.13).</li>
+    </ul>
+    ${ref('ITG RIC N°9.1/2021, puntos 6.2, 7.7 a 7.10, 7.13, 8.7 a 8.10, 12.4 a 12.8, 13.6, 13.7 y 16.')}
   </div>
 
   <div class="result">

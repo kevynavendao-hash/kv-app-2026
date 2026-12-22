@@ -473,6 +473,8 @@ export function documentosTE4(P) {
   if (P >= 30) d.push({ doc: 'Memoria de cálculo estructural firmada por el profesional que la hizo (desde 30 kW)', ref: 'f' });
   else d.push({ doc: 'Memoria de cálculo estructural, solo si el generador con sus inversores pesa el 10 % o más del peso sísmico de la estructura (RGR N°02, 7.2)', ref: 'f' });
   if (P > 3) d.push({ doc: 'Informe de ensayos y mediciones del generador (sobre 3 kW)', ref: 'g' });
+  // 7.3.4 y 8.2: no está en la tabla N°1, pero se presenta como parte del TE4 mientras no haya plataforma digital
+  d.push({ doc: 'Check list de autoevaluación: el de fiscalización en terreno que publica la SEC, completo y en PDF o Word', punto: '7.3.4 y 8.2' });
   d.push({ doc: 'Declaración de ajustes de la protección RI integrada al inversor, si no cumple lo del numeral 6.4.4', ref: 'i' });
   if (P > 100) d.push({ doc: 'Documentación de la protección RI centralizada (sobre 100 kW)', ref: 'j' });
   d.push({ doc: 'Certificado del fabricante del limitador de inyección, solo si la instalación lo tiene', ref: 'h' });
@@ -829,6 +831,10 @@ export function fvAislada(p) {
   const protBat = arriba(PROTECCIONES_CC_BAT, Math.max(IbatDis || 0, 1.25 * Ictrl));
   const cableCC = (I) => (I ? seccionPorCorriente({ I, tipo: 90, metodo: 'B1', temp: 30, nConductores: 2, lista: MM2 })?.S ?? null : null);
   const Sbat = cableCC(protBat); const Sinv = cableCC(protInv); const Sctrl = cableCC(protCtrl);
+  // Largo (ida) hasta el que la caída del cable del banco queda bajo 1,5 % (RGR N°06, 10.7)
+  const largoMax = (S, I) => (S && I ? (0.015 * Vbanco * S) / (2 * rho * I) : null);
+  const LmaxInv = largoMax(Math.min(Sbat ?? Infinity, Sinv ?? Infinity), Ibat);
+  const LmaxCtrl = largoMax(Math.min(Sbat ?? Infinity, Sctrl ?? Infinity), Ictrl);
 
   // Lado CA (punto 14.10 a 14.16): general bipolar e diferencial ≤ 300 mA tipo A (AC hasta 3 kW), a no más de 2 m
   const ac = Pinv ? ladoCA({ Pac: Pinv, sistema: 'mono', L: p.Lac || 0, P: Pinv, metodo: p.metodoAC }) : null;
@@ -842,7 +848,7 @@ export function fvAislada(p) {
   return {
     aislada: true, panel, hsp, hspCalc, incl, az, lat, Edia, kWpNec, n, kWp, cfg, NsMin, NsMax, VmaxCtrl, VocFrio, VmpCalor,
     prot, Sdc, Ssalida, dc, Ldc, rho, Tcc: T, Vbanco, quimica, autonomia, dod, kWhBanco, Ah, Ictrl, controladorA, IscArreglo,
-    Pinv, Ibat, protInv, protCtrl, protBat, Sbat, Sinv, Sctrl, ac, Pac: Pinv, P: Pinv, prodDiaInvierno: prod,
+    Pinv, Ibat, protInv, protCtrl, protBat, Sbat, Sinv, Sctrl, LmaxInv, LmaxCtrl, ac, Pac: Pinv, P: Pinv, prodDiaInvierno: prod,
     tipoDif: Pinv && Pinv <= 3 ? 'A (o AC hasta 3 kW)' : 'A', IDnMax: 300, avisos,
   };
 }

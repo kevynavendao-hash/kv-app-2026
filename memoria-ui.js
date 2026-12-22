@@ -85,17 +85,25 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
     const difs = p.difs || [];
     const tabla = difs.length ? `<table class="grid memo-t"><tr><th>Diferencial</th><th>Circuitos</th><th>Σ In aut. A</th><th>General A</th><th>In dif. A</th><th>6.2.6</th></tr>
       ${difs.map((g) => `<tr><td>${g.nombre}${g.manual ? '' : '*'} · ${g.polos}P ${g.sens} mA${g.tipoDif ? ` tipo ${esc(g.tipoDif)}` : ''}</td><td>${g.keys.map((j) => esc(p.circuitos[j]?.nombre || '')).join(', ')}${g.masDe3 ? ' ⚠️' : ''}</td><td>${fmt(g.suma, 0)}</td><td>${g.InArriba ?? '–'}</td><td>${g.In ?? '–'}${g.escrito ? '' : '*'}</td><td>${g.ok ? '✅' : '❌'}</td></tr>`).join('')}</table>
-      <p class="tref">* Propuesto por la app. Cumple si la In del diferencial es igual o mayor que la general de arriba, o que la suma de los automáticos que dependen de él (RIC N°02, 6.2.6). Máximo 3 circuitos por diferencial (RIC N°10, 5.1.3.7). El diferencial, el grupo y su In se cambian en cada circuito.</p>` : '';
+      <p class="tref">* Propuesto por la app. Cumple si la In del diferencial es igual o mayor que la general de arriba, o que la suma de los automáticos que dependen de él (RIC N°02, 6.2.6). Máximo 3 circuitos por diferencial (RIC N°10, 5.1.3.7). Tipo A con cargas no lineales, como LED o computadores, y tipo B si la carga puede no tener paso por cero (RIC N°05, 7.8.3). El diferencial, el grupo, su In y su tipo se cambian en cada circuito.</p>` : '';
     return `<h4>Diferenciales y RIC N°02</h4>${tabla}${htmlVerificacion(p.ric02, esc, { titulo: `Revisión del RIC N°02: ${p.nombre}` })}`;
   }
   const htmlRic02Inst = () => htmlVerificacion(PS.ric02Instalacion(ultimo), esc, { titulo: 'RIC N°02: tablero general (6.5.1 y 6.5.2)' });
+
+  // Neutro del alimentador trifásico (RIC N°04, 5.3; RIC N°03, 6.4)
+  const NEUTRO = [['', 'Con LED, computadores o variadores: 50 % mayor que la fase'], ['igual', 'Cargas lineales, o filtros en cada carga: igual a la fase'], ['sin', 'Sin neutro']];
+  const filaNeutro = (t, a) => (t.tablero.fases === '1' || a.S == null ? '' : `<tr><td>Neutro${a.kN > 1 ? ', 50 % mayor que la fase (RIC N°04, 5.3)' : a.kN ? ', igual a la fase (RIC N°03, 6.4.2 o 6.4.3 b)' : ''}</td><td>${!a.kN ? 'sin neutro' : a.Sn ? secTxt(a.Sn) : 'sobre la mayor de la tabla'}</td></tr>`);
+
+  // Ambiente explosivo (RIC N°12, 11.1.5): qué conductores van con 15 % menos de capacidad
+  const CLASIF = [['', 'Sí: capacidad × 0,85'], ['no', 'No, va completo fuera']];
+  const selClasif = (label, p) => (M.esExplosivo(m()) ? sel(label, p, CLASIF, 'data-re') : '');
 
   function htmlTablero(t, i) {
     const p = `tableros.${i}`;
     const otros = m().tableros.filter((o, j) => j !== i);
     const metodos = Object.keys(AMPACIDAD[t.tipo] || AMPACIDAD[90]).map((k) => [k, METODOS[k]]);
     const metodosC = ['B1', ...Object.keys(AMPACIDAD[PS.cableCircuitos(t).tipo]).filter((k) => k !== 'B1')].map((k) => [k, METODOS[k]]);
-    const cableC = !(t.circuitos || []).length ? '' : `<div class="g2">${sel('Cable de los circuitos', `${p}.tipoC`, Object.entries(TIPOS_CABLE).map(([k, v]) => [k, v.replace('Servicio ', '')]), 'data-re')}${sel('Método de los circuitos', `${p}.metodoC`, metodosC)}</div>
+    const cableC = !(t.circuitos || []).length ? '' : `<div class="g2">${sel('Cable de los circuitos', `${p}.tipoC`, Object.entries(TIPOS_CABLE).map(([k, v]) => [k, v.replace('Servicio ', '')]), 'data-re')}${sel('Método de los circuitos', `${p}.metodoC`, metodosC)}${selClasif('Circuitos por áreas clasificadas', `${p}.clasifC`)}</div>
       <p class="tref">Con ellos se calcula la capacidad Iz de cada circuito (Ib ≤ In ≤ Iz).</p>`;
     const pt = parte();
     const circs = (t.circuitos || []).map((c, j) => {
@@ -137,6 +145,8 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
           ${sel('Secciones', `${p}.serie`, [['mm2', 'mm² (RV-K, RZ1-K)'], ['awg', 'AWG (THHN)']])}</div>
           ${sel('Método de instalación (tabla 4.4)', `${p}.metodo`, metodos)}
           <div class="g2 g3c">${inp('Temp. (°C)', `${p}.temp`)}${inp('f. agrup. fa', `${p}.fa`)}${inp('f. terreno fs', `${p}.fs`)}</div>
+          ${sel('Neutro, si es trifásico', `${p}.neutro`, NEUTRO)}
+          ${selClasif('Alimentador por áreas clasificadas (RIC N°12, 11.1.5)', `${p}.clasif`)}
           <div class="g2">${inp('Ic = factor × In', `${p}.kc`, { ph: '1,25' })}${inp('Disyuntor (A)', `${p}.Id`, { ph: 'automático' })}${inp('Sección mínima (mm²)', `${p}.Smin`, { ph: t.desde ? '2,5' : '4' })}</div>
           <p class="tref">fa: RIC N°04, 6.2.4 y 6.2.5 (cables juntos en bandeja o ducto). fs: solo enterrados. Factor 1,25 para motores (RIC N°07); 1 si no hay motores. Sección mínima: escribe la que vas a instalar si es mayor que la calculada. L y S de cada circuito son para su caída de tensión y para la Ik mínima al final (paso 6).</p>
           <h4>Circuitos: largo y sección</h4>${cableC}${circs}`
@@ -158,6 +168,8 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
       </div>
       ${sel('Método de instalación (tabla 4.4)', `${p}.metodo`, metodos)}
       <div class="g2 g3c">${inp('Temp. (°C)', `${p}.temp`)}${inp('f. agrup. fa', `${p}.fa`)}${inp('f. terreno fs', `${p}.fs`)}</div>
+      ${sel('Neutro, si es trifásico', `${p}.neutro`, NEUTRO)}
+      ${selClasif('Alimentador por áreas clasificadas (RIC N°12, 11.1.5)', `${p}.clasif`)}
       <div class="g2">${inp('Ic = factor × In', `${p}.kc`, { ph: '1,25' })}${inp('Disyuntor (A)', `${p}.Id`, { ph: 'automático' })}${inp('Sección mínima (mm²)', `${p}.Smin`, { ph: t.desde ? '2,5' : '4' })}</div>
       ${RU.camposTablero(h(), p, t, ultimo?.tab?.tableros.find((x) => x.id === t.id)?.alim.Id || 0)}
       <p class="tref">fa: RIC N°04, 6.2.4 y 6.2.5 (cables juntos en bandeja o ducto). fs: solo enterrados (resistividad térmica del suelo). Factor 1,25 para motores (RIC N°07); 1 si no hay motores. Deja el disyuntor vacío para elegirlo automáticamente. Sección mínima: escribe la que vas a instalar si es mayor que la calculada.</p>
@@ -213,7 +225,7 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
         ${(m().canalizaciones || []).map((c, j) => `<div class="item"><div class="rec-h"><input data-p="canalizaciones.${j}.nombre" value="${esc(c.nombre)}" placeholder="Tramo o circuito" autocomplete="off"><button type="button" class="del" data-del="canalizaciones.${j}" aria-label="Quitar">✕</button></div>
           <div class="g2">${inp('Conductores', `canalizaciones.${j}.conductor`, { txt: true })}${inp('Ducto o bandeja', `canalizaciones.${j}.ducto`, { txt: true })}${inp('Largo (m)', `canalizaciones.${j}.largo`)}${inp('Tipo', `canalizaciones.${j}.tipo`, { txt: true })}</div></div>`).join('')}
         <button type="button" class="add" data-add="canalizaciones">+ Canalización</button>
-        <p class="tref">El diámetro de cada ducto se verifica con la calculadora "Ducto y llenado" (tablas 4.17 a 4.21 del RIC N°04).</p>
+        <p class="tref">El diámetro de cada ducto se verifica con la calculadora "Ducto y llenado" (tablas 4.17 a 4.21 del RIC N°04). El que une el medidor con el primer tablero debe permitir ampliar al doble la sección instalada y ser de 32 mm o más (RIC N°01, 7.15).</p>
         <h4>Bandeja portaconductores</h4>
         <div class="g2">${inp('Ancho (mm)', 'bandeja.ancho')}${inp('Alto (mm)', 'bandeja.alto')}</div>
         ${(m().bandeja.cables || []).map((c, j) => `<div class="item"><div class="rec-h"><input data-p="bandeja.cables.${j}.nombre" value="${esc(c.nombre)}" placeholder="Cable" autocomplete="off"><button type="button" class="del" data-del="bandeja.cables.${j}" aria-label="Quitar">✕</button></div>
@@ -307,8 +319,9 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
         <tr><td>In = P / (${a.U === d.V && t.tablero.fases !== '1' ? '√3 · ' : ''}${fmt(a.U, 0)} V · FP)</td><td>${fmt(a.In, 1)} A</td></tr>
         <tr><td>Ic = ${fmt(a.kc)} · In</td><td>${fmt(a.Ic, 1)} A</td></tr>
         <tr><td>Disyuntor${a.IdManual ? ' (elegido)' : ''}</td><td>${a.Id ?? '–'} A</td></tr>
-        <tr><td>It = ${a.Id ?? '–'} / (ft ${fmt(a.ft)} · fa ${fmt(a.fa)} · fs ${fmt(a.fs)})</td><td>${fmt(a.It, 1)} A</td></tr>
+        <tr><td>It = ${a.Id ?? '–'} / (ft ${fmt(a.ft)} · fa ${fmt(a.fa)} · fs ${fmt(a.fs)}${a.fEx < 1 ? ` · ${fmt(a.fEx)} por ambiente explosivo` : ''})</td><td>${fmt(a.It, 1)} A</td></tr>
         <tr><td>Sección (tabla 4.4: ${a.It4_4 ?? '–'} A)</td><td>${secTxt(a.S)}</td></tr>
+        ${filaNeutro(t, a)}
         <tr><td>Caída del alimentador</td><td>${fmt(a.pct, 2)} %</td></tr>
         <tr><td>Caída acumulada hasta el tablero</td><td>${fmt(t.pctAcum, 2)} % ${ok(t.cumple3, `≤ ${t.limAlim} %`, `> ${t.limAlim} %`)}</td></tr>
       </table>
@@ -543,7 +556,8 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
         ${cab}<tr class="tot"><td>Total (Z = ${fmt(r.Z, 2)} mΩ)</td><td>${fmt(r.R, 2)}</td><td>${fmt(r.X, 2)}</td></tr></table>
       ${puntos}
       <p class="formula">Z red = c · U / (${r.tri ? '√3 · ' : ''}Ik empalme)<br>R cable = ${r.tri ? '' : '2 · '}ρ · L / S (ρ = 0,018) · X cable = ${r.tri ? '' : '2 · '}x · L<br>Ik = c · U / (${r.tri ? '√3 · ' : ''}Z), U = ${fmt(r.U, 0)} V</p>
-      <p class="note">${r.tri ? 'Cortocircuito trifásico.' : 'Cortocircuito fase-neutro: los cables se cuentan ida y vuelta.'} El poder de corte de cada protección debe ser mayor que la Ik del punto donde se instala.</p>`;
+      <p class="note">${r.tri ? 'Cortocircuito trifásico.' : 'Cortocircuito fase-neutro: los cables se cuentan ida y vuelta.'} El poder de corte de cada protección debe ser mayor que la Ik del punto donde se instala.</p>
+      <p class="note">Protección o limitador del empalme: poder de corte de ${fmt(1.2 * r.IkEmp, 2)} kA o más, 1,2 veces la Ik de ese punto (RIC N°01, 8.2), y la curva más lenta de operación, salvo que un estudio de coordinación y selectividad respalde otra (8.1).</p>`;
     }
     return `<div class="big">Ik3 = ${fmt(r.Ik3, 2)} kA</div>
       <table class="grid memo-t"><tr><th>Elemento</th><th>R mΩ</th><th>X mΩ</th></tr>

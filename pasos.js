@@ -5,7 +5,7 @@
 // de la memoria. Aquí está lo que no estaba en memoria.js ni en memoria-ric.js: el estado de cada paso, la marca de
 // "revisar" cuando cambia un paso anterior, la verificación de las protecciones (sobrecarga, poder de corte y
 // disparo magnético con la Ik mínima) y los datos para dibujar el unilineal desde la memoria. Funciones puras.
-import { n, DISYUNTORES, calcularMemoria, SERIE_MM2, SERIE_AWG } from './memoria.js';
+import { n, DISYUNTORES, calcularMemoria, factorExplosivo, SERIE_MM2, SERIE_AWG } from './memoria.js';
 import { compensacion, circuitoBanco } from './factor-potencia.js';
 import { contenidoExigido, ikTableros, selectividadTableros, kappa, PODER_CORTE, protGeneral, conFabricante, paraCurvas, tipoDe } from './memoria-ric.js';
 import { tiempos, selectividad } from './selectividad.js';
@@ -124,17 +124,17 @@ export function cableCircuitos(t = {}) {
   const temp = enSuelo(metodo) === enSuelo(t.metodo) ? n(t.temp, 30) : enSuelo(metodo) ? 20 : 30;
   return { tipo, metodo, temp };
 }
-export const textoCableCircuitos = (c) => `${c.tipo} °C, método ${c.metodo}, ${c.temp} °C`;
+export const textoCableCircuitos = (c) => `${c.tipo} °C, método ${c.metodo}, ${c.temp} °C${c.fEx < 1 ? ', con 15 % menos por ambiente explosivo (RIC N°12, 11.1.5)' : ''}`;
 
 // Capacidad de corriente Iz de un cable: tabla 4.4 del RIC N°04 con su tipo, método y temperatura, sin factor de
-// agrupamiento.
+// agrupamiento. En ambientes explosivos, t.fEx = 0,85 (RIC N°12, 11.1.5).
 export function izCircuito(S, t) {
   const tipo = n(t.tipo, 90); const metodo = t.metodo || 'B1';
   const col = AMPACIDAD[tipo]?.[metodo];
   const i = SECCIONES.indexOf(S);
   if (!col || i < 0 || col[i] == null) return null;
   const ft = factorFt(n(t.temp, 30), tipo, metodo) ?? 1;
-  return col[i] * ft; // sin factor de agrupamiento: corrígelo si van varios circuitos juntos
+  return col[i] * ft * (t.fEx ?? 1); // sin factor de agrupamiento: corrígelo si van varios circuitos juntos
 }
 
 // Esquema con neutro a tierra (TN-S, TN-C-S, o sin indicar: en Chile lo habitual es TN-S por neutralización)
@@ -187,7 +187,7 @@ export function proteccionesTableros(m, r, ik = ikTableros(r)) {
     const tLim = T_DESCONEXION;
     const q = ik[t.id] || {};
     const fuente = porNombre.get(t.id) || {};
-    const cableC = cableCircuitos(T);
+    const cableC = { ...cableCircuitos(T), fEx: factorExplosivo(m, T.clasifC) };
     const circuitos = t.circ.map((c, j) => {
       const cm = (fuente.circuitos || [])[j] || {};
       const InEsc = n(cm.In);
@@ -405,7 +405,7 @@ export function bancoMemoria(r) {
   const c = compensacion({ P: tab.P / 1000, fp: tab.fp.fp, fpObj: d.fpObj, V: d.V, f: d.f });
   if (!c || !(c.banco > 0)) return null;
   const T = raiz.tablero;
-  const k = circuitoBanco({ kvar: c.banco, V: d.V, protecciones: DISYUNTORES, secciones: (T.serie || 'mm2') === 'awg' ? SERIE_AWG : SERIE_MM2, iz: (S) => izCircuito(S, T) });
+  const k = circuitoBanco({ kvar: c.banco, V: d.V, protecciones: DISYUNTORES, secciones: (T.serie || 'mm2') === 'awg' ? SERIE_AWG : SERIE_MM2, iz: (S) => izCircuito(S, { ...T, fEx: raiz.alim.fEx }) });
   return { ...k, tablero: raiz.id, Qc: tab.fp.Qc / 1000, fpFinal: c.fpFinal, capacitivo: c.capacitivo, finalCumple: c.finalCumple, Qmax: c.Qmax, automatico: c.automatico, escalones: c.escalones };
 }
 

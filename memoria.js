@@ -5,6 +5,7 @@
 import { energiaArco, eppPorEnergia } from './seguridad.js';
 import { SECCIONES, AWG, AMPACIDAD, factorFt } from './data.js';
 import { textoParte } from './instalacion.js';
+import { F_EXPLOSIVO } from './calc.js';
 import { pasoContacto, corrienteMalla, decremento } from './paso-contacto.js';
 
 const SQRT3 = Math.sqrt(3);
@@ -83,7 +84,8 @@ export function factorPotencia({ P, Q, fpObj = 0.95, V = 380, f = 50 }) {
 
 // ---------- Alimentadores ----------
 // Ic = 1,25·In → disyuntor → It = I disyuntor / (ft·fa·fs) → sección por tabla 4.4 → verificación de caída.
-export function alimentador({ P, Q, tri = true, V = 380, Vf = 220, L = 0, metodo = 'B1', tipo = 90, temp = 30, fa = 1, fs = 1, serie = 'mm2', rho = 0.0225, x = 0.08, Smin = 4, pctMax = 3, fpMin = 0, kc = 1.25, IdFijo = 0 }) {
+// En ambientes explosivos se agrega fEx = 0,85 (RIC N°12, 11.1.5).
+export function alimentador({ P, Q, tri = true, V = 380, Vf = 220, L = 0, metodo = 'B1', tipo = 90, temp = 30, fa = 1, fs = 1, serie = 'mm2', rho = 0.0225, x = 0.08, Smin = 4, pctMax = 3, fpMin = 0, kc = 1.25, IdFijo = 0, fEx = 1 }) {
   const fpReal = P > 0 ? P / Math.hypot(P, Q) : 1;
   const fp = Math.max(fpReal, fpMin);
   const U = tri ? V : Vf;
@@ -93,7 +95,7 @@ export function alimentador({ P, Q, tri = true, V = 380, Vf = 220, L = 0, metodo
   const Id = IdFijo > 0 ? IdFijo : IdAuto;
   const ftTabla = factorFt(temp, tipo, metodo);
   const ft = ftTabla ?? 1;
-  const F = ft * (fa > 0 ? fa : 1) * (fs > 0 ? fs : 1);
+  const F = ft * (fa > 0 ? fa : 1) * (fs > 0 ? fs : 1) * fEx;
   const It = Id != null ? Id / F : null;
   const col = AMPACIDAD[tipo]?.[metodo];
   const lista = serie === 'awg' ? SERIE_AWG : SERIE_MM2;
@@ -111,7 +113,7 @@ export function alimentador({ P, Q, tri = true, V = 380, Vf = 220, L = 0, metodo
   }
   const c = S != null ? cd(S) : null;
   return {
-    fp, fpReal, U, In, kc, Ic, Id, IdAuto, IdManual: IdFijo > 0, IdBajo: IdFijo > 0 && IdFijo < Ic - 1e-9, ft, ftValido: ftTabla != null, fa, fs, It, S, Scap, porCaida,
+    fp, fpReal, U, In, kc, Ic, Id, IdAuto, IdManual: IdFijo > 0, IdBajo: IdFijo > 0 && IdFijo < Ic - 1e-9, ft, ftValido: ftTabla != null, fa, fs, fEx, It, S, Scap, porCaida,
     It4_4: S != null ? cap(S) : null, Iz: S != null && cap(S) != null ? cap(S) * F : null,
     dV: c?.dV ?? 0, pct: c?.pct ?? 0,
   };
@@ -125,6 +127,12 @@ export function enchufesBajo250(circuitos = []) {
     .map((c) => ({ nombre: c.nombre, W: n(c.W) }));
 }
 export const avisoEnchufe250 = (x) => `«${x.nombre}» tiene ${x.W} W por enchufe. El RIC considera 250 W por enchufe; usa menos solo si conoces la potencia de lo que se conectará (RIC N°10, 5.1.4.6).`;
+
+// Ambiente explosivo: los conductores van con un 15 % menos de capacidad (RIC N°12, 11.1.5, y 12.3.3 en islas de
+// combustible). Criterio: se aplica a todos, salvo a los que se marcan completos fuera de las áreas clasificadas
+// (tablero.clasif para el alimentador y tablero.clasifC para sus circuitos, con valor 'no').
+export const esExplosivo = (m = {}) => (m?.tipo ? m.tipo === 'explosivo' : !!m?.exigencias?.explosivo);
+export const factorExplosivo = (m, clasif) => (esExplosivo(m) && clasif !== 'no' ? F_EXPLOSIVO : 1);
 
 // Tableros en árbol: cada uno indica desde qué tablero se alimenta ('' = empalme).
 // Demanda: Pd = fd·ΣP propios + Σ Pd de los tableros que alimenta.
@@ -169,8 +177,12 @@ export function calcularTableros(m = {}) {
       P: r.Pd, Q: r.Qd, tri, V: d.V, Vf: d.Vf, L: n(t.L), metodo: t.metodo || 'B1', tipo: n(t.tipo, 90),
       temp: n(t.temp, 30), fa: n(t.fa, 1), fs: n(t.fs, 1), serie: t.serie || 'mm2', rho: d.rho, x: d.x,
       Smin: Math.max(raiz ? 4 : 2.5, n(t.Smin, 0)), pctMax: limite > 0 ? limite : 0, fpMin: raiz && d.banco ? d.fpObj : 0,
-      kc: n(t.kc, 1.25), IdFijo: n(t.Id, 0),
+      kc: n(t.kc, 1.25), IdFijo: n(t.Id, 0), fEx: factorExplosivo(m, t.clasif),
     });
+    // Neutro del alimentador trifásico. t.neutro: '' con cargas no lineales sin filtros, al menos 50 % mayor que la fase
+    // (RIC N°04, 5.3) | 'igual' con cargas lineales o con filtros en cada carga (RIC N°03, 6.4.2 y 6.4.3 b) | 'sin'
+    a.kN = tri ? { igual: 1, sin: 0 }[t.neutro] ?? 1.5 : 1;
+    a.Sn = a.S && a.kN ? (t.serie === 'awg' ? SERIE_AWG : SERIE_MM2).find((S) => S >= a.kN * a.S - 1e-9) ?? null : null;
     const pctAcum = acum + a.pct;
     const circ = r.circ.map((c) => {
       const pctTotal = c.caida ? pctAcum + c.caida.pct : null;
@@ -598,9 +610,10 @@ export function memoriaDesdeInstalacion(p, r, est = null, nombres = {}) {
       // El mismo automático: el sugerido de la memoria sale solo de la corriente y puede quedar bajo los 16 A que el
       // RIC N°10 (5.2 d y e) pide en los circuitos de cocina, lavadero y horno de una vivienda
       In: c.In ? String(c.In) : '', curva: c.curva || '',
-      // Suministros provisorios: el mismo diferencial de Nueva instalación (10 o 30 mA, tipo A o B y su grupo),
-      // para que la memoria no los vuelva a juntar de a 3 con 30 mA (RIC N°11, 5.6.1 y 17.4.2.5)
-      ...(r.provisorio && c.dif ? { dif: String(c.dif.sens), difG: String(c.dif.n), difTipo: c.dif.tipoDif || '' } : {}),
+      // El mismo diferencial de Nueva instalación (sensibilidad, grupo y tipo), para que la memoria no los vuelva a juntar
+      // de a 3 con 30 mA: en colegios cada circuito de enchufes lleva el suyo (RIC N°11, 4.3.5) y a la intemperie los de
+      // aparatos portátiles van con 10 mA (5.6.1). Tipo: RIC N°05, 7.8.3, y RIC N°11, 17.4.2.5
+      ...(c.dif ? { dif: String(c.dif.sens), difG: String(c.dif.n), difTipo: c.dif.tipoDif || '' } : {}),
     };
   });
   const al = r.alimentador;
@@ -608,7 +621,7 @@ export function memoriaDesdeInstalacion(p, r, est = null, nombres = {}) {
   if (al?.Smm) {
     canalizaciones.push({
       id: 'ial', nombre: 'Alimentador: empalme a T.G.',
-      conductor: `${al.conductor || ''} ${tri ? '4' : '2'} × ${txt(al.Smm)} mm² + T ${txt(al.SpeMm ?? al.Smm)} mm²`.trim(),
+      conductor: `${al.conductor || ''} ${al.SnMm && al.SnMm !== al.Smm ? `3 × ${txt(al.Smm)} mm² + N ${txt(al.SnMm)} mm²` : `${tri ? '4' : '2'} × ${txt(al.Smm)} mm²`} + T ${txt(al.SpeMm ?? al.Smm)} mm²`.trim(),
       ducto: al.ducto?.d ? `Ø ${al.ducto.d} mm` : '', largo: p.largoAlimentador ? String(p.largoAlimentador) : '', tipo: canal[canalAlim] || canalAlim,
     });
   }
@@ -629,6 +642,8 @@ export function memoriaDesdeInstalacion(p, r, est = null, nombres = {}) {
       id: 'tg', nombre: 'T.G.', desde: '', fases: tri ? '3' : '1', fd: String(Math.round(fd * 1000) / 1000),
       kc: hayMotor ? '1.25' : '1', Id: r.InGeneral ? String(r.InGeneral) : '',
       L: p.largoAlimentador ? String(p.largoAlimentador) : '', metodo, tipo: String(tipoAlim), Smin: al?.Smm ? String(al.Smm) : '', temp: String(metodo === 'D1' ? 20 : p.temp || 30), fa: '1', fs: '1', serie: 'mm2',
+      // En un cable multiconductor de provisorios el neutro ya viene considerado en la sección (instalacion.js)
+      neutro: al?.SnMm && al.SnMm !== al.Smm ? '' : 'igual',
       // Los circuitos se calculan con conductores de 70 °C en su propia canalización
       tipoC: '70', metodoC: r.metodoCirc,
       nota: `Factor de demanda equivalente: tabla 3.1 del RIC N°03 sobre alumbrado y enchufes (${txt(r.demanda.factorGlobal, 3)}), equipos al 100 %. Protección general de Nueva instalación${tri ? ', dimensionada por la fase más cargada' : ''}.`,

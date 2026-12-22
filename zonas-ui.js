@@ -30,6 +30,7 @@ function indice(app, setTitle) {
     <input id="zs-q" placeholder="Buscar, por ejemplo: ducha, gas, polvo, food truck, 10 mA" aria-label="Buscar zona de seguridad">
     <div id="zs-lista">${Z.GRUPOS_ZONAS.map((g) => `<section data-g="${g.id}"><h3 class="grupo">${esc(g.titulo)}</h3><div class="tiles">${Z.ZONAS.filter((z) => z.grupo === g.id).map(tarjeta).join('')}</div></section>`).join('')}</div>
     <p class="note" id="zs-nada" hidden>No hay fichas con esas palabras. Prueba con otra, o búscala en <a href="#/preguntas">Preguntas RIC</a>.</p>
+    <p class="note">El RIC N°11 también regula recintos que aquí no tienen ficha: grúas (sección 7), ascensores y escaleras mecánicas (8), data center (9), construcciones prefabricadas (10), cercos eléctricos (12), faenas mineras (13), construcciones flotantes (14), teatros y estudios (18), letreros publicitarios (20), recintos deportivos (21) e instalaciones inteligentes (22). Búscalos en <a href="#/preguntas">Preguntas RIC</a> o en la Biblioteca.</p>
     <p class="disclaimer">Resumen de apoyo. Las figuras y tablas completas están en los pliegos (Biblioteca): ante la duda manda el texto vigente del RIC.</p>`;
   app.querySelector('#zs-q').addEventListener('input', (ev) => {
     const ids = new Set(Z.buscarZonas(ev.target.value).map((z) => z.id));

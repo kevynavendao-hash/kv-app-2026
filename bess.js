@@ -171,6 +171,25 @@ export function exigenciasUbicacion({ ubicacion, quimica, kWh, intemperie = fals
   };
 }
 
+// Secciones 9 a 13 y 15: lado eléctrico, montaje y rotulación, iguales para cualquier ubicación
+export function exigenciasElectricas(quimica) {
+  return [
+    E('Cables de CC con doble aislación, para la tensión del banco o más, canalizados según el RIC N°04 y sin otros circuitos en la misma canalización, salvo con una separación del mismo material.', '10.1, 10.3 y 10.4'),
+    E('Cables de CC para 1,25 veces la corriente máxima del inversor o del controlador y con caída menor a 1,5 %. Positivo rojo y negativo negro, de la misma sección.', '10.7 a 10.10'),
+    E('Fusible o disyuntor de CC en uno de los polos hacia cada inversor o controlador, y un medio para aislar el banco del resto de los equipos.', '13.2, 13.4.2 y 13.4.3'),
+    E('Interruptores de CC no polarizados y de tensión mayor que la máxima del banco (IEC 60947-2 o IEC 60947-3). Fusibles IEC 60269-1 en portafusible.', '13.4.5 y 13.4.7'),
+    E('En el lado de CA del inversor, protección diferencial e interruptor general termomagnético, bipolar en monofásica o tetrapolar en trifásica, con cable para 1,25 veces la corriente máxima y caída menor a 3 %.', '10.12, 10.13 y 13.5'),
+    E('Protecciones de CC y de CA en uno o más tableros específicos, con puerta, cubierta cubre equipos y placa.', '13.7'),
+    E('Si se conecta a la red, inversor con protección anti-isla IEC 62116 siempre activa.', '11.10.1'),
+    E('Inversor con su base a 0,60 m del piso o más, su parte superior a 2,0 m como máximo y 15 cm libres en todas direcciones, salvo que el fabricante indique otras distancias. A la intemperie, IP55 como mínimo; dentro de una sala, caseta o gabinete, IP20.', '11.9.4 a 11.9.6'),
+    E('Baterías sobre rack, gabinete o caseta, nunca en el suelo. El soporte es de aluminio, acero inoxidable o acero galvanizado en caliente. Se exceptúan los equipos que vienen de fábrica en su carcasa.', '9.7, 9.8 y 12.15'),
+    ...(quimica === 'litio' ? [E('Banco con BMS compatible con el inversor, validado por los fabricantes de ambos.', '12.22.2 y 12.22.3')] : []),
+    E('Señal permanente con los pasos de apagado y un teléfono de emergencia, junto al inversor o en el tablero si está a menos de 3 m.', '15.6'),
+    E('Placa en los tableros de CC y CA con los kWh, la química, la corriente de carga máxima, la tensión y la corriente máximas de CC, y si hay generador o modo isla.', '15.2 y 15.3'),
+    E('En edificios y locales de reunión, un plano con la ubicación del banco en el acceso principal o junto al tablero de control de incendios.', '15.12'),
+  ];
+}
+
 export function resumenBESS({ quimica = 'litio', kWh, Vbanco, ubicacion = 'exterior', intemperie = false }) {
   const dod = DOD[quimica] ?? 0.9;
   return {
@@ -179,5 +198,6 @@ export function resumenBESS({ quimica = 'litio', kWh, Vbanco, ubicacion = 'exter
     dod,
     tension: claseTension(Vbanco),
     ubic: exigenciasUbicacion({ ubicacion, quimica, kWh: kWh ?? 0, intemperie }),
+    electricas: exigenciasElectricas(quimica),
   };
 }

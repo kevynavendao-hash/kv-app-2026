@@ -164,13 +164,15 @@ export async function generarPDFMemoria(m, r) {
 
   // ---------- 4. Alimentadores y caída de tensión ----------
   h1('4. Alimentadores y caída de tensión');
-  p(`Ic = k · In (k = 1,25 con motores, RIC N°07); se elige el disyuntor inmediatamente superior; It = I disyuntor / (ft · fa · fs); la sección se obtiene de la tabla 4.4 del RIC N°04 según el método de instalación. Caída de tensión ΔV = k · I · L · (ρ / S · cos φ + x · sen φ), con k = √3 en trifásico y 2 en monofásico, ρ a la temperatura de servicio del conductor y x la reactancia del cable (IEC 60364-5-52, anexo G); máximo 3 % hasta cada tablero y 5 % hasta el punto más lejano (RIC N°03, 5.1.3)${d.ric14 ? '; por el RIC N°14 (5.1), 2 % en alimentadores y 3 % en cada ramal' : ''}.`, { gris: true });
+  p(`Ic = k · In (k = 1,25 con motores, RIC N°07); se elige el disyuntor inmediatamente superior; It = I disyuntor / (ft · fa · fs)${r.tab.tableros.some((t) => t.alim.fEx < 1) ? ', con 0,85 más en los alimentadores que pasan por áreas clasificadas (RIC N°12, 11.1.5)' : ''}; la sección se obtiene de la tabla 4.4 del RIC N°04 según el método de instalación. Caída de tensión ΔV = k · I · L · (ρ / S · cos φ + x · sen φ), con k = √3 en trifásico y 2 en monofásico, ρ a la temperatura de servicio del conductor y x la reactancia del cable (IEC 60364-5-52, anexo G); máximo 3 % hasta cada tablero y 5 % hasta el punto más lejano (RIC N°03, 5.1.3)${d.ric14 ? '; por el RIC N°14 (5.1), 2 % en alimentadores y 3 % en cada ramal' : ''}.`, { gris: true });
   const nombre = (id) => r.tab.tableros.find((x) => x.id === id)?.nombre || 'Empalme';
   tabla(['Tablero', 'Desde', 'P dem. kW', 'FP', 'In A', 'Ic A', 'Disy. A', 'ft·fa·fs', 'It A', 'Mét.', 'Sección', 'L m', 'ΔV %', 'Acum. %'],
     r.tab.tableros.map((tb) => {
       const a = tb.alim; const tt = tb.tablero;
-      return [tb.nombre, tb.desde ? nombre(tb.desde) : 'Empalme', fmt(tb.Pd / 1000, 2), fmt(a.fp, 2), fmt(a.In, 1), fmt(a.Ic, 1), a.Id ?? '-', fmt(a.ft * a.fa * a.fs, 2), fmt(a.It, 1), tt.metodo || 'B1', a.S == null ? '-' : `${fmt(a.S)} mm²`, fmt(Number(String(tt.L || 0).replace(',', '.')), 0), fmt(a.pct, 2), fmt(tb.pctAcum, 2)];
+      return [tb.nombre, tb.desde ? nombre(tb.desde) : 'Empalme', fmt(tb.Pd / 1000, 2), fmt(a.fp, 2), fmt(a.In, 1), fmt(a.Ic, 1), a.Id ?? '-', fmt(a.ft * a.fa * a.fs * a.fEx, 2), fmt(a.It, 1), tt.metodo || 'B1', a.S == null ? '-' : `${fmt(a.S)} mm²`, fmt(Number(String(tt.L || 0).replace(',', '.')), 0), fmt(a.pct, 2), fmt(tb.pctAcum, 2)];
     }), [0.12, 0.1, 0.07, 0.05, 0.07, 0.07, 0.06, 0.07, 0.07, 0.05, 0.09, 0.05, 0.06, 0.07], { size: 7 });
+  const conN = r.tab.tableros.filter((tb) => tb.tablero.fases !== '1' && tb.alim.S && tb.alim.kN);
+  if (conN.length) p(`Neutro de los alimentadores trifásicos: ${conN.map((tb) => `${tb.nombre}, ${tb.alim.Sn ? `${fmt(tb.alim.Sn)} mm²` : 'conductores en paralelo'}${tb.alim.kN > 1 ? ' (50 % mayor que la fase o más)' : ' (igual a la fase)'}`).join('; ')}. Con cargas no lineales sin filtros, como iluminación LED, computadores o variadores, el neutro es al menos 50 % mayor que la fase (RIC N°04, 5.3; RIC N°03, 6.4.3 a); con cargas lineales o con filtros en cada carga, igual a la fase (RIC N°03, 6.4.2 y 6.4.3 b).`, { gris: true, size: 8 });
   const metodos = [...new Set(r.tab.tableros.map((tb) => tb.tablero.metodo || 'B1'))];
   p(`Métodos: ${metodos.map((k) => METODOS[k] || k).join('; ')}.`, { gris: true, size: 8 });
   const conCaida = r.tab.tableros.flatMap((tb) => tb.circ.filter((c) => c.caida).map((c) => [`${tb.nombre}: ${c.nombre || 'Circuito'}`, `${fmt(c.L)} m`, `${fmt(c.Sc)} mm²`, fmt(c.I, 2), fmt(c.caida.pct, 2), fmt(c.pctTotal, 2), c.cumpleCirc ? 'Cumple' : 'No cumple']));
@@ -190,6 +192,7 @@ export async function generarPDFMemoria(m, r) {
     ], [0.7, 0.15, 0.15]);
     p(`Ik = c · U / (${c.tri ? '√3 · ' : ''}Z), con c = ${fmt(c.c)} y U = ${fmt(c.U, 0)} V${c.tri ? '' : ' (falla fase-neutro)'}.`, { gris: true });
     kv(c.puntos.map((q) => [q.nombre, `${fmt(q.Ik, 2)} kA`]));
+    p(`Protección o limitador del empalme: poder de corte de ${fmt(1.2 * c.IkEmp, 2)} kA o más, 1,2 veces la corriente de cortocircuito de ese punto (RIC N°01, 8.2).`, { gris: true });
   } else if (r.cc) {
     const c = r.cc;
     h1('5. Cortocircuito');

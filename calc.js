@@ -143,7 +143,10 @@ export const PREENSAMBLADO = [
 ];
 
 // ---------- Capacidad de corriente (RIC N°04, 6.2) ----------
-export function capacidadCorregida({ S, tipo, metodo, temp, nConductores }) {
+// RIC N°12, 11.1.5 (y 12.3.3 en islas de combustible): en ambientes explosivos la intensidad admisible se disminuye un
+// 15 % respecto de una instalación convencional, además de los factores de corrección. Se pasa como fEx.
+export const F_EXPLOSIVO = 0.85;
+export function capacidadCorregida({ S, tipo, metodo, temp, nConductores, fEx = 1 }) {
   const col = AMPACIDAD[tipo]?.[metodo];
   if (!col) return null;
   const i = SECCIONES.indexOf(S);
@@ -152,11 +155,11 @@ export function capacidadCorregida({ S, tipo, metodo, temp, nConductores }) {
   const fn = factorFn(nConductores);
   const ft = factorFt(temp, tipo, metodo);
   if (ft == null) return null;
-  return { It, fn, ft, Ic: It * fn * ft };
+  return { It, fn, ft, fEx, Ic: It * fn * ft * fEx };
 }
-export function seccionPorCorriente({ I, tipo, metodo, temp, nConductores, lista = SECCIONES }) {
+export function seccionPorCorriente({ I, tipo, metodo, temp, nConductores, fEx = 1, lista = SECCIONES }) {
   for (const S of lista) {
-    const c = capacidadCorregida({ S, tipo, metodo, temp, nConductores });
+    const c = capacidadCorregida({ S, tipo, metodo, temp, nConductores, fEx });
     if (c && c.Ic >= I) return { S, ...c };
   }
   return null;
@@ -349,6 +352,18 @@ export function dimensionarDucto(cables, { subterraneo = false } = {}) {
     metodo = `tabla 4.21 (${Math.round(pct * 100)}% de ocupación, área de conductores ${Math.round(area)} mm²)`;
   }
   return { d, n, metodo, area };
+}
+
+// Tubo del alimentador entre el medidor y el primer tablero (RIC N°01, 7.15): el diámetro debe permitir ampliar en un
+// 100 % la sección instalada y nunca ser menor de 32 mm.
+// Criterio: el doble rara vez es una sección normalizada; se usa la primera que lo iguala o lo pasa (6 → 16, 35 → 70).
+export const DUCTO_MEDIDOR_MIN = 32;
+export function ductoDesdeMedidor(cables, op = {}) {
+  const hoy = dimensionarDucto(cables, op);
+  if (!hoy) return null;
+  const doble = cables.map((c) => ({ ...c, S: SECCIONES_MM2.find((x) => x >= 2 * c.S - 1e-9) }));
+  const r = doble.every((c) => DUCTOS[c.familia]?.filas[c.S]) ? dimensionarDucto(doble, op) : null;
+  return { ...hoy, d: r?.d ? Math.max(DUCTO_MEDIDOR_MIN, r.d) : null, dHoy: hoy.d, Sfuturo: doble[0].S ?? null, metodo: r?.d ? r.metodo : null };
 }
 
 // ---------- Climatización (estimación de carga y circuito, RIC N°07 sección 7) ----------

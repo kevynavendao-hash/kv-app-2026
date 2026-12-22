@@ -144,10 +144,10 @@ export function vistaNormaAplica(app, setTitle) {
   const seg = (id, ops) => `<div class="seg">${Object.entries(ops).map(([v, t]) => `<button type="button" data-k="${id}" data-v="${v}" class="${st[id] === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   const render = () => {
     const r = queNormaAplica({ ...st, hoy: hoy() });
-    const dias = Math.ceil((new Date(`${PLAZO_ETAPAS}T23:59:59`) - new Date()) / 86400000);
+    const dias = Math.round((new Date(PLAZO_ETAPAS) - new Date(hoy())) / 86400000); // días de calendario
     host.innerHTML = `<form class="calc" autocomplete="off" onsubmit="return false">
       <p class="note">Los pliegos RIC del DS N°8 rigen desde el 12-07-2021. Esta guía resume cuándo un proyecto aún puede terminarse con la NCh Elec. 4/2003, según los oficios de la SEC.</p>
-      ${dias > 0 ? `<p class="warn">Proyectos por etapas: quedan ${dias} días para el ${PLAZO_ETAPAS.split('-').reverse().join('-')}. Las etapas sin inicio de obras a esa fecha pasan a los RIC (oficio 338253).</p>` : ''}
+      ${dias >= 0 ? `<p class="warn">Proyectos por etapas: ${dias === 0 ? 'hoy vence el plazo del' : dias === 1 ? 'queda 1 día para el' : `quedan ${dias} días para el`} ${PLAZO_ETAPAS.split('-').reverse().join('-')}. Las etapas sin inicio de obras a esa fecha pasan a los RIC (oficio 338253).</p>` : ''}
       <label class="field"><span>¿Qué vas a declarar?</span></label>${seg('obra', { nueva: 'Obra nueva', modificacion: 'Modificación o ampliación' })}
       ${st.obra === 'nueva' ? `<label class="field"><span>Permiso de edificación</span></label>${seg('permiso', { otorgado: 'Otorgado', solicitado: 'Solo solicitado', ninguno: 'No tiene' })}
         ${st.permiso !== 'ninguno' ? `<label class="field"><span>Fecha en que se ${st.permiso === 'solicitado' ? 'ingresó la solicitud a la DOM' : 'otorgó el permiso'}</span><input type="date" data-k="fecha" value="${esc(st.fecha)}"></label>
@@ -261,7 +261,7 @@ export function vistaDeclarar(app, setTitle) {
       ${t === 'TE4' ? `${chk('gda', 'Hice la solicitud de conexión en la plataforma GDA')}<p class="min"><a href="#/conexion-nb">🔆 Ver plazos y formularios de la conexión net billing</a></p>${chk('potInversa', 'Tiene protección de potencia inversa')}${chk('empalmeMT', 'Conectado a empalme de media tensión')}${chk('bess', 'Tiene almacenamiento en baterías')}
         ${st.bess ? `<label class="field"><span>Capacidad de las baterías (kWh)</span><input inputmode="decimal" data-k="kwh" value="${esc(st.kwh)}" placeholder="Ej: 10"></label>${seg('quimica', { litio: 'Litio', plomo: 'Plomo ácido' })}` : ''}
         <p class="min"><a href="#/instalacion-fv">☀️ Calcular el sistema FV</a> · <a href="#/iviv/nuevo">📸 Hacer el IVIV</a></p>` : ''}
-      ${(t === 'TE1' && st.explosivos) || t === 'TE2' || (t === 'TE4' && st.empalmeMT) || (t !== 'TE2' && t !== 'TE4' && st.destino === 'Ambientes explosivos') ? `<label class="field"><span>Tu clase de instalador</span></label>${seg('clase', { A: 'A', B: 'B', C: 'C', D: 'D' })}` : ''}
+      ${(t === 'TE1' && st.explosivos) || t === 'TE2' || t === 'TE4' || (t !== 'TE2' && t !== 'TE4' && st.destino === 'Ambientes explosivos') ? `<label class="field"><span>Tu clase de instalador</span></label>${seg('clase', { A: 'A', B: 'B', C: 'C', D: 'D' })}` : ''}
       <section class="result">
         <div class="big">${esc(TRAMITES_TE[t])}</div>
         ${r.avisos.filter((a) => a.tipo === 'error').map((a) => `<p class="warn">⛔ ${esc(a.texto)}</p>`).join('')}
@@ -284,7 +284,7 @@ export function vistaDeclarar(app, setTitle) {
         <button type="button" class="btn ghost" data-a="limpiar">Desmarcar todo</button></details>`; })() : ''}
       <section class="decl-links"><h4>🔗 Enlaces oficiales SEC</h4>
         <a class="hero" href="${INGRESO_EDECLARADOR}" data-ext><span class="ic">🖥️</span><span><b>Ingresar al e-Declarador</b><small>Con tu RUT y contraseña de la SEC</small></span></a>
-        <div class="dist-lista">${(t === 'TE4' ? [] : CHECKLISTS_SEC[t === 'TE1' && st.nch4 ? 'TE1N4' : t] || []).map(([n, u]) => `<a href="${esc(u)}" data-ext><span><b>Checklist ${esc(n)}</b><small>${t === 'TE1' ? (st.nch4 ? 'TE1 NCh 4/2003' : 'TE1 DS 8') : t} · el que usa la SEC al revisar (PDF)</small></span><span>›</span></a>`).join('')}
+        <div class="dist-lista">${(CHECKLISTS_SEC[t === 'TE1' && st.nch4 ? 'TE1N4' : t] || []).map(([n, u]) => `<a href="${esc(u)}" data-ext><span><b>Checklist ${esc(n)}</b><small>${t === 'TE1' ? (st.nch4 ? 'TE1 NCh 4/2003' : 'TE1 DS 8') : t} · el que usa la SEC al revisar (${/\.xls$/.test(u) ? 'Excel' : 'PDF'})</small></span><span>›</span></a>`).join('')}
         ${DOCS_EDECLARADOR.map((x) => `<a href="${esc(x.url)}" data-ext><span><b>${esc(x.t)}</b><small>PDF de la SEC</small></span><span>›</span></a>`).join('')}
         <a href="${PAGINA_EDECLARADOR}" data-ext><span><b>Página e-Declarador de la SEC</b><small>Registro, pasos y todos los checklists</small></span><span>›</span></a></div>
         <p class="min">Consultas sobre los formularios: <b>${CORREO_TE1}</b></p></section>

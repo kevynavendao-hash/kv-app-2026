@@ -119,6 +119,7 @@ export function calcsTerreno({ fmt, ok, ref }) {
           <tr><td>Ik máxima en el tablero (${tri ? 'trifásica' : 'monofásica'})</td><td>${kA(r.IkTab)}</td></tr>
           <tr><td>Poder de ruptura mínimo normalizado</td><td>${sug ? `${fmt(sug, 1)} kA` : 'sobre 50 kA'}</td></tr>
           <tr><td>Automático de ${fmt(v.Icu, 1)} kA</td><td>${ok(r.rupturaOk)}</td></tr>
+          ${v.origen !== 'trafo' && !deBarra ? `<tr><td>Protección del empalme: poder de corte de 1,2 × Ik o más (RIC N°01, 8.2)</td><td>${kA(1.2 * v.Ik)}</td></tr>` : ''}
           ${v.L2 ? `<tr><td>Ik mínima al final del circuito (falla a tierra)</td><td>${fmt(r.IkMin * 1000, 0)} A</td></tr>
           ${r.disparo ? `<tr><td>Disparo magnético seguro curva ${v.curva} (${v.curva === 'B' ? 5 : v.curva === 'C' ? 10 : 20} × In)</td><td>${fmt(r.disparo, 0)} A ${ok(r.magneticoOk, 'Corta', 'No asegura')}</td></tr>` : ''}
           ${r.LmaxCirc != null ? `<tr><td>Largo máximo del circuito para que corte</td><td>${fmt(r.LmaxCirc, 0)} m</td></tr>` : ''}` : ''}
@@ -128,7 +129,7 @@ export function calcsTerreno({ fmt, ok, ref }) {
           ${arcoTablero(r.IkTab, U, tri, v.tArco, fmt)}
           <p class="formula">Z fuente = c · U / (√3 · Ik)<br>Z cable = ρ · L / S + j · 0,08 mΩ/m · L<br>Ik = c · U / (√3 · Z) · Ik mín = 0,95 · U0 / Z bucle</p>
           <p class="note">Máxima con c = 1,05 y conductor frío (ρ 0,018 Cu); mínima con c = 0,95, ida y vuelta y conductor caliente (ρ 0,0225 Cu). La vuelta del circuito es por la tierra de protección mínima (RIC N°06, anexo 6.7), que sobre 25 mm² es más chica que la fase, y la del alimentador por el neutro. La fuente aporta igual impedancia a esa falla (transformador Dyn). Valores referenciales: comprueba con la tabla del fabricante del automático.</p>
-          ${ref('El estudio de coordinación y selectividad determina las curvas de operación y el nivel de ruptura de las protecciones (RIC N°10, 5.1.4.2). El poder de corte igual o mayor que la Ik del punto es de IEC 60364-4-43, 434.5.1. Rangos de disparo según IEC 60898-1, como en Protecciones y curvas.')}`;
+          ${ref('El estudio de coordinación y selectividad determina las curvas de operación y el nivel de ruptura de las protecciones (RIC N°10, 5.1.4.2). El poder de corte igual o mayor que la Ik del punto es de IEC 60364-4-43, 434.5.1; en la protección o limitador del empalme el RIC N°01 pide 1,2 veces la Ik (8.2) y la curva más lenta de operación, salvo estudio de coordinación y selectividad (8.1). Rangos de disparo según IEC 60898-1, como en Protecciones y curvas.')}`;
       },
     },
     {

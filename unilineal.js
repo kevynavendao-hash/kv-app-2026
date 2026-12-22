@@ -109,9 +109,9 @@ export function diagramaUnilineal(r, p = {}, opciones = {}) {
   L.push(marcas(xMain, yNodo + 46, nf + 1));
   const alx = xMain + 12;
   if (al?.Smm) {
-    L.push(txt(alx, yNodo + 46, `Alimentador: ${nf} × ${mm(al.Smm)} + T ${mm(al.SpeMm)}`, 'font-size="8.5" font-weight="700"'));
+    L.push(txt(alx, yNodo + 46, `Alimentador: ${al.SnMm && al.SnMm !== al.Smm ? `${nf - 1} × ${mm(al.Smm)} + N ${mm(al.SnMm)}` : `${nf} × ${mm(al.Smm)}`} + T ${mm(al.SpeMm)}`, 'font-size="8.5" font-weight="700"'));
     L.push(txt(alx, yNodo + 59, `${String(al.conductor).split(' (')[0]} · ${n1(p.largoAlimentador)} m · ΔV ${n1(al.caidaMm, 2)} %`, 'font-size="8"'));
-    L.push(txt(alx, yNodo + 72, `Ducto Ø ${al.ducto?.d ?? '…'} mm · capacidad ${n1(al.cap?.Ic ?? 0, 0)} A`, 'font-size="8"'));
+    L.push(txt(alx, yNodo + 72, `${al.ducto?.d ? `Ducto Ø ${al.ducto.d} mm · ` : ''}capacidad ${n1(al.cap?.Ic ?? 0, 0)} A`, 'font-size="8"'));
   } else {
     L.push(txt(alx, yNodo + 46, 'Alimentador: indica el largo para dimensionarlo', 'font-size="8.5" font-weight="700"'));
   }

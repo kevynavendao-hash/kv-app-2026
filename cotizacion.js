@@ -211,7 +211,7 @@ export const PLANTILLAS = {
     items: [
       it('mat', 'Gabinete de tablero con riel DIN, barra de neutro y barra de tierra', 'un'),
       it('mat', 'Interruptor termomagnético general 2P', 'un'),
-      it('mat', 'Protector diferencial 2P 40 A 30 mA', 'un', 2),
+      it('mat', 'Protector diferencial 2P 40 A 30 mA tipo A', 'un', 2),
       it('mat', 'Interruptor termomagnético 1P 10 A curva B', 'un', 2),
       it('mat', 'Interruptor termomagnético 1P 16 A curva C', 'un', 2),
       it('mat', 'Terminales, peinetas y rotulación', 'gl'),
@@ -355,8 +355,10 @@ export function materialesDesdeInstalacion(r, p, tarifas = TARIFAS_MO, est = nul
       const kf = `${al.conductor} ${tri ? 5 : 3}×${fmtS(al.Smm)} mm² (alimentación)`;
       cond[kf] = (cond[kf] || 0) + La;
     } else {
-      const kf = `Conductor ${al.conductor} ${fmtS(al.Smm)} mm² (alimentador)`;
-      cond[kf] = (cond[kf] || 0) + (tri ? 4 : 2) * La;
+      for (const [S, n] of [[al.Smm, tri ? 3 : 1], [al.SnMm ?? al.Smm, 1]]) { // fases y neutro
+        const kf = `Conductor ${al.conductor} ${fmtS(S)} mm² (alimentador)`;
+        cond[kf] = (cond[kf] || 0) + n * La;
+      }
       const kt = `Conductor de protección ${fmtS(al.SpeMm)} mm² (alimentador)`;
       cond[kt] = (cond[kt] || 0) + La;
     }
@@ -443,7 +445,7 @@ export const MATERIALES_COMUNES = [
   ...[12, 18, 24].map((n) => m('tab', `Gabinete de tablero ${n} módulos con riel DIN, barra de neutro y barra de tierra`)),
   m('tab', 'Interruptor termomagnético 1P 10 A curva B'), m('tab', 'Interruptor termomagnético 1P 16 A curva C'), m('tab', 'Interruptor termomagnético 1P 20 A curva C'),
   ...[25, 32, 40].map((a) => m('tab', `Interruptor termomagnético general 2P ${a} A`)),
-  m('tab', 'Protector diferencial 2P 25 A 30 mA'), m('tab', 'Protector diferencial 2P 40 A 30 mA'), m('tab', 'Peineta de conexión para automáticos'),
+  m('tab', 'Protector diferencial 2P 25 A 30 mA tipo A'), m('tab', 'Protector diferencial 2P 40 A 30 mA tipo A'), m('tab', 'Peineta de conexión para automáticos'),
   m('art', 'Enchufe doble o triple 10/16 A con caja'), m('art', 'Interruptor de iluminación con caja (revisar según comandos)'),
   m('art', 'Interruptor 9/15 de escalera'), m('art', 'Enchufe exterior IP44 con tapa'), m('art', 'Panel LED 18 W embutido'),
   m('art', 'Foco LED exterior 30 W'), m('art', 'Portalámpara con ampolleta LED 9 W'),
@@ -467,7 +469,9 @@ export const coincideMaterial = (x, q) => { const t = sinTildes(x.desc); return 
 export function aplicarPrecios(items, lista = []) {
   const mapa = new Map(lista.map((x) => [x.desc.trim().toLowerCase(), x]));
   return items.map((i) => {
-    const m = mapa.get(String(i.desc).trim().toLowerCase());
+    const k = String(i.desc).trim().toLowerCase();
+    // Desde la 1.66.0 los diferenciales dicen «tipo A»: también calzan con el precio que tenías guardado sin el tipo
+    const m = mapa.get(k) || (k.startsWith('protector diferencial') ? mapa.get(k.replace(/ tipo a$/, '')) : undefined);
     return m && (i.precio === '' || i.precio == null) ? { ...i, precio: m.precio, unidad: i.unidad || m.unidad } : i;
   });
 }

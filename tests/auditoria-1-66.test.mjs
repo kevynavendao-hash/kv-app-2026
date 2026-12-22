@@ -1,9 +1,15 @@
 // Pruebas de la auditoría de cálculos y reglamento (diciembre de 2026). Cada una cuida un error encontrado y corregido.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { calcularInstalacion, TIPOS_INSTALACION } from '../instalacion.js';
-import { caidaTension, capacidadCorregida, RHO_CAIDA_CU, SECCIONES_MM2, X_CAIDA } from '../calc.js';
+import { readFileSync } from 'node:fs';
+import { calcularInstalacion, conductorPara, NOTA_TIPO_DIF, textoDuctoMedidor, TIPOS_INSTALACION } from '../instalacion.js';
+import { exigenciasElectricas } from '../bess.js';
+import { caidaTension, capacidadCorregida, ductoDesdeMedidor, RHO_CAIDA_CU, SECCIONES_MM2, X_CAIDA } from '../calc.js';
 import { calcsBandejas } from '../calcs-bandejas.js';
+import { calcsRespaldo } from '../calcs-respaldo.js';
+import { calcsTerreno } from '../calcs-terreno.js';
+import { neutroMinimoRIC } from '../calidad.js';
+import { planDeclaracion } from '../declarar.js';
 import * as CC from '../cortocircuito.js';
 import * as FV from '../fv.js';
 import { rMutua } from '../electrodos.js';
@@ -13,13 +19,15 @@ import { grupoElectrogeno } from '../grupo-electrogeno.js';
 import { recinto } from '../iluminacion.js';
 import { FRANJA, limiteDeslumbramiento, viaEvacuacion } from '../iluminacion-emergencia.js';
 import { TAREAS_SUGERIDAS } from '../mantenimiento.js';
-import { calcularMemoria, memoriaDesdeInstalacion, tipoMemoria } from '../memoria.js';
+import { calcularMemoria, factorExplosivo, memoriaDesdeInstalacion, tipoMemoria } from '../memoria.js';
 import { contenidoExigido, llevaEmergencia, tipoDe } from '../memoria-ric.js';
 import { evaluarAislamientoMotor, minimosIE } from '../motores.js';
+import { calcularPartida } from '../partidas.js';
 import * as PS from '../pasos.js';
 import * as QH from '../que-hacer.js';
 import { calcularArbol, EJEMPLO_ARBOL } from '../tableros.js';
 import { limitesProteccion } from '../transformador.js';
+import { ZONAS } from '../zonas.js';
 
 test('Nueva instalación: la caída que se muestra del alimentador nunca pasa el límite elegido (RIC N°03, 5.1.3)', () => {
   let revisados = 0;
@@ -204,7 +212,7 @@ test('Memoria: la capacidad Iz de los circuitos sale de su cable y no del alimen
   const r = calcularInstalacion(p);
   const m = memoriaDesdeInstalacion(p, r);
   const [t] = PS.proteccionesTableros(m, calcularMemoria(m));
-  assert.deepEqual(t.cableC, { tipo: 70, metodo: 'A1', temp: 30 });
+  assert.deepEqual(t.cableC, { tipo: 70, metodo: 'A1', temp: 30, fEx: 1 });
   // Antes salía 33 A para 2,5 mm² (90 °C enterrado, como el alimentador) con conductores H07V-K embutidos, que soportan 18 A
   t.circuitos.forEach((c, i) => {
     const S = r.circuitos[i].S;
@@ -275,4 +283,117 @@ test('FV: capacidad del cable de CC canalizado según el RIC N°04 y con el fact
     assert.ok(FV.capacidadCC(r.Sdc, { T: Tcc }) >= r.prot.Icable - 1e-9);
     if (r.Ssalida) assert.ok(FV.capacidadCC(r.Ssalida, { T: Tcc }) >= r.prot.IcableArreglo - 1e-9);
   }
+});
+
+// ---------- Parte 7: exigencias del reglamento que la app no pedía ----------
+const TIENDA = { tipo: 'comercio', sistema: 'tri', canalizaciones: ['vista'], canalAlimentador: 'vista', largoAlimentador: 25, largoCircuito: 20, temp: 30,
+  recintos: [{ tipo: 'local', area: 65, centros: 12, wCentro: 36 }], equipos: [{ nombre: 'Compresor', W: 9000, motor: true }] };
+
+test('Tubo entre el medidor y el primer tablero: 32 mm o más y con lugar para el doble de sección (RIC N°01, 7.15)', () => {
+  const d = (S, n = 3) => ductoDesdeMedidor([{ familia: 'fuerza', S, n }]);
+  for (const S of [4, 6, 10, 16, 25, 35, 50, 70, 95, 120]) {
+    const x = d(S);
+    assert.ok(x.d >= 32 && x.d >= x.dHoy, `${S} mm²: ${x.d} mm`);
+    assert.ok(x.Sfuturo >= 2 * S, `${S} mm²: solo permite ${x.Sfuturo} mm²`);
+  }
+  assert.equal(d(240).d, null); // el doble no está en la tabla: no se inventa un tubo
+  const al = calcularInstalacion(TIENDA).alimentador;
+  assert.ok(al.ducto.d >= 32 && al.ducto.d > al.ducto.dHoy);
+  assert.match(textoDuctoMedidor(al.ducto, al.Smm), /RIC N°01, 7\.15/);
+  assert.ok(calcularPartida('empalme').tecnico.some(([k, t]) => /Tubo entre el medidor/.test(k) && /32 mm/.test(t)));
+});
+
+test('Protección del empalme: poder de corte de 1,2 veces la Ik (RIC N°01, 8.2)', () => {
+  const cc = calcsTerreno({ fmt: (x, n = 2) => Number(x).toFixed(n), ok: () => '', ref: (x) => x }).find((c) => c.id === 'cortocircuito');
+  const h = cc.calc({ origen: 'empalme', sistema: 'tri', U: 380, Ik: 5, L1: 25, S1: 16, mat1: 'cu', L2: 35, S2: 2.5, curva: 'C', In: 16, Icu: 6, tArco: 'no' });
+  assert.match(h, /1,2 × Ik o más \(RIC N°01, 8\.2\)<\/td><td>6[.,]0/);
+  const t = cc.calc({ origen: 'trafo', S: 300, ucc: 4, U: 380, L1: 25, S1: 95, mat1: 'cu', L2: 35, S2: 2.5, curva: 'C', In: 16, Icu: 25, tArco: 'no' });
+  assert.doesNotMatch(t, /1,2 × Ik/); // desde un transformador propio no hay empalme en baja tensión
+});
+
+test('Ambientes explosivos: los cables llevan un 15 % menos de corriente (RIC N°12, 11.1.5)', () => {
+  const a = calcularInstalacion(TIENDA); const b = calcularInstalacion({ ...TIENDA, explosivo: true });
+  const c = conductorPara('comercio', 'vista', 'alimentador');
+  assert.ok(c && b.alimentador.cap.Ic >= b.InGeneral);
+  assert.ok(b.alimentador.S >= a.alimentador.S);
+  const Ic = (x, S) => capacidadCorregida({ S, tipo: '90', metodo: 'B1', temp: 30, nConductores: 3, fEx: x }).Ic;
+  assert.ok(Math.abs(Ic(0.85, 16) / Ic(1, 16) - 0.85) < 1e-9);
+  const m = memoriaDesdeInstalacion({ ...TIENDA, explosivo: true }, b);
+  assert.equal(factorExplosivo(m), 0.85);
+  assert.equal(factorExplosivo(m, 'no'), 1); // circuito fuera de la zona clasificada
+  assert.equal(calcularMemoria(m).tab.tableros[0].alim.fEx, 0.85);
+  assert.equal(factorExplosivo(memoriaDesdeInstalacion(TIENDA, a)), 1);
+});
+
+test('Neutro del alimentador trifásico: 50 % mayor con cargas no lineales (RIC N°04, 5.3; RIC N°03, 6.4.3 a)', () => {
+  const con = (neutro) => calcularInstalacion({ ...TIENDA, neutro }).alimentador;
+  assert.ok(con('nl').SnMm >= 1.5 * con('nl').Smm);
+  assert.equal(con(undefined).SnMm, con('nl').SnMm); // sin responder se supone lo más exigente
+  for (const k of ['dist', 'lin']) assert.equal(con(k).SnMm, con(k).Smm);
+  const mono = calcularInstalacion({ ...TIENDA, sistema: 'mono', equipos: [] }).alimentador;
+  assert.equal(mono.SnMm, mono.Smm); // monofásico: misma sección (RIC N°03, 6.4.1)
+  assert.equal(neutroMinimoRIC({ noLineal: true, filtros: 'conc' }).k, 1.5); // el filtro concentrado no exime
+  const r = calcularInstalacion(TIENDA); const al = calcularMemoria(memoriaDesdeInstalacion(TIENDA, r)).tab.tableros[0].alim;
+  assert.equal(al.Sn, r.alimentador.SnMm);
+});
+
+test('Diferenciales: siempre se indica el tipo (RIC N°05, 7.8.3) y la memoria conserva los de Nueva instalación', () => {
+  assert.match(NOTA_TIPO_DIF, /A cuando.*y B si.*RIC N°05, 7\.8\.3/);
+  const p = { tipo: 'reunion', sistema: 'mono', canalizaciones: ['embutido'], largoAlimentador: 15, largoCircuito: 15,
+    recintos: [{ tipo: 'aula', ancho: 6, largo: 8, centros: 4, wCentro: 36, enchufes: 3 }, { tipo: 'aula', ancho: 6, largo: 8, centros: 4, wCentro: 36, enchufes: 6 },
+      { tipo: 'pasillo', ancho: 2, largo: 12, centros: 3, wCentro: 36, enchufes: 5 }], equipos: [] };
+  const r = calcularInstalacion(p);
+  assert.ok(r.diferenciales.every((d) => d.tipoDif === 'A' && d.sens === 30));
+  // RIC N°11, 4.3.5: cada circuito de enchufes de un colegio con su propio diferencial, también en la memoria
+  const enchufes = r.circuitos.filter((c) => /enchufes/i.test(c.tipo));
+  assert.ok(enchufes.length > 1);
+  const m = memoriaDesdeInstalacion(p, r); const [t] = PS.proteccionesTableros(m, calcularMemoria(m));
+  for (const [grupos, id] of [[r.diferenciales.map((d) => d.circuitos.map((c) => c.id)), (c) => c.id], [t.difs.map((g) => g.keys.map((k) => r.circuitos[k].id)), (c) => c.id]]) {
+    for (const c of enchufes) assert.deepEqual(grupos.find((g) => g.includes(id(c))), [c.id]);
+  }
+});
+
+test('Fichas de zonas: portones, colegios, salud, baños, combustibles y explosivos', () => {
+  const txt = (id) => JSON.stringify(ZONAS.find((z) => z.id === id));
+  assert.match(txt('publico'), /30 mA como máximo, sin la excepción de 300 mA \(19\.6\.1\)/);
+  assert.match(txt('educacional'), /cada 5 m² o fracción \(4\.3\.6\)/);
+  assert.match(txt('medico'), /4 como mínimo en áreas generales y 6 en áreas críticas \(3\.9\.5\.1\)/);
+  assert.match(txt('bano'), /RIC N°10, 5\.1\.2\.10/);
+  for (const [id, punto] of [['explosivo', '11\\.1\\.5'], ['isla', '12\\.3\\.3'], ['isla', '12\\.7\\.3']]) assert.match(txt(id), new RegExp(punto), `${id} ${punto}`);
+  const luzEnchufes = calcularInstalacion({ ...TIENDA, tipo: 'salud', equipos: [] });
+  assert.match(luzEnchufes.materiales.generales.join(' '), /diferencial tipo A de hasta 30 mA \(RIC N°11, 3\.8\.1\.1\)/);
+});
+
+test('Baterías y grupo electrógeno: exigencias eléctricas que faltaban (RGR N°06, RIC N°08 y N°09)', () => {
+  const litio = exigenciasElectricas('litio'); const plomo = exigenciasElectricas('plomo');
+  assert.ok(litio.some((x) => /BMS/.test(x.t)) && !plomo.some((x) => /BMS/.test(x.t)));
+  assert.ok(litio.every((x) => x.t && /\d/.test(x.p)));
+  const ge = calcsRespaldo({ fmt: (x) => String(x), ok: () => '', ref: (x) => x }).find((c) => c.id === 'grupo-electrogeno');
+  const base = { grupoRIC: '1', regimen: 'esp', clase: 'G2', V: 380, P: 60, fp: 0.85, margen: 10, consumo: null, autonomia: 8, ubicacion: 'exterior' };
+  const con = ge.calc({ ...base, paralelo: 'si' });
+  assert.match(con, /diferencial tipo A o B, de 30 mA[^.]*menos de 10 kW[^.]*300 mA/);
+  assert.match(con, /no se exige a los grupos electrógenos \(6\.5\.1\)/);
+  assert.match(con, /\(8\.7\.1\)/);
+  assert.doesNotMatch(ge.calc({ ...base, paralelo: 'no' }), /potencia inversa/i);
+});
+
+test('FV aislada: largo máximo de los cables del banco con 1,5 % de caída (RGR N°06, 10.7)', () => {
+  const r = FV.fvAislada({ kWhMes: 150, ciudad: 'Chillán', Psim: 2.5, Vbanco: 48, quimica: 'litio', autonomia: 2, Ldc: 10, LacA: 2 });
+  const pct = (L, S, I) => (2 * L * I * r.rho / S) / 48 * 100; // cobre en servicio a unos 70 °C
+  for (const [L, S, I] of [[r.LmaxInv, Math.min(r.Sbat, r.Sinv), r.Ibat], [r.LmaxCtrl, Math.min(r.Sbat, r.Sctrl), r.Ictrl]]) {
+    assert.ok(L > 1 && pct(L, S, I) <= 1.5 + 1e-9 && pct(L * 1.1, S, I) > 1.5, `${L} m con ${S} mm²: ${pct(L, S, I)} %`);
+  }
+  const ui = readFileSync(new URL('../fv-ui.js', import.meta.url), 'utf8');
+  assert.match(ui, /menor a 3 % \(11\.19\)/);
+});
+
+test('TE4: quién lo declara, check list de autoevaluación y calibración (RGR N°01/2024, 6.1, 6.2, 6.14.2.1, 7.3.4 y 8.2)', () => {
+  const plan = (x) => planDeclaracion({ tramite: 'TE4', potencia: '8', gda: true, ...x });
+  const texto = (r, tipo) => r.avisos.filter((a) => !tipo || a.tipo === tipo).map((a) => a.texto).join('\n');
+  assert.ok(plan({}).adjuntos.some((a) => /Check list de autoevaluación/.test(a.nombre) && a.obligatorio && /7\.3\.4 y 8\.2/.test(a.motivo)));
+  assert.match(texto(plan({ clase: 'D', bess: true, kwh: '10' }), 'error'), /solo instaladores clase A o B \(RGR N°01\/2024, 6\.2\)/);
+  assert.match(texto(plan({ clase: 'D', potencia: '12' }), 'error'), /más de 10 kW/);
+  assert.match(texto(plan({ clase: 'C' }), 'info'), /microinversores, de hasta 60 V .* más de 100 m/);
+  assert.equal(texto(plan({ clase: 'A' }), 'error'), '');
+  assert.match(texto(plan({})), /36 meses como máximo \(RGR N°01\/2024, 6\.14\.2\.1\)/);
 });

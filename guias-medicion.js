@@ -3,13 +3,14 @@
 
 export const GUIAS_MEDICION = {
   aislacion: {
-    titulo: 'Resistencia de aislamiento (megóhmetro)', ref: 'RIC N°19 7.3 y tabla 19.1',
+    titulo: 'Resistencia de aislamiento (megóhmetro)', ref: 'RIC N°19 7.3 y tabla 19.1; RIC N°05 8.2',
     equipo: 'Megóhmetro según IEC 61557-2, capaz de entregar la tensión de ensayo con 1 mA.',
     pasos: [
       'Trabaja sin tensión: abre el automático general, bloquéalo y comprueba ausencia de tensión con el tester.',
       'Desconecta todo lo que se pueda dañar o falsear la lectura: equipos, ampolletas LED, cargadores, timers y protectores de sobretensión (7.3.5).',
       'Separa el neutro del conductor de protección para medir (nota 1 del 7.3). En TN-S, suelta el neutro del circuito en la barra de neutro.',
       'Elige la tensión de ensayo de la tabla 19.1: 500 V CC para circuitos de 220 V o 380 V (250 V si es MBTS o MBTP, 1000 V sobre 500 V).',
+      'Si la instalación tiene más de 100 m de extensión, sepárala en tramos de 100 m o menos y mide cada uno: todos deben llegar al mínimo (RIC N°05, 8.2.2).',
       'Mide durante 1 minuto entre fase y fase, fase y neutro, fase y tierra, y neutro y tierra. Anota cada valor en MΩ.',
       'Si el circuito tiene electrónica que no puedes sacar, une fase y neutro y mide ese par contra tierra (7.3.4).',
       'Si hay un enchufe con protector de sobretensión que no se puede desconectar, ensaya a 250 V y exige 1 MΩ o más (7.3.6).',

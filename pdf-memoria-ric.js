@@ -297,7 +297,7 @@ export function sistemasEspeciales(c, m, r) {
   }
   if (s.autogen) {
     c.h2('Autogeneración en paralelo con la red (RIC N°09)');
-    c.p('Potencia no superior a la capacidad del empalme (5.2). Protecciones (6.2): sobrecorriente de fases, falla a tierra, protección de red e instalación con sobre y baja tensión (59/27), sobre y baja frecuencia (81O/81U) y anti-isla, potencia inversa (32) y control de inyección cero.', { gris: true, size: 8 });
+    c.p('Potencia no superior a la capacidad del empalme (5.2). Protecciones (6.2): sobrecorriente de fases con termomagnético omnipolar, bipolar o tetrapolar (6.3.1); falla a tierra con diferencial tipo A o B, de 30 mA como máximo bajo 10 kW y de 300 mA como máximo desde 10 kW (6.4.1); protección de red e instalación con sobre y baja tensión (59/27), sobre y baja frecuencia (81O/81U) y anti-isla, que no se exige a los grupos electrógenos (6.5.1); potencia inversa (32); y control de inyección cero en los sistemas con convertidores estáticos (6.7.1). Sobre 30 kW, equipo que registra solo la generación (8.2).', { gris: true, size: 8 });
     if (m.autogen?.descripcion) c.p(m.autogen.descripcion);
   }
   if (s.fv) {

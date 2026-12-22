@@ -146,7 +146,7 @@ export function planDeclaracion(d = {}) {
       { paso: 3, campo: 'Georreferencia del punto de conexión', valor: 'Coordenadas del empalme' },
       { paso: '4.4', campo: 'Detalle RI', valor: d.empalmeMT ? 'Protección RI configurada en MT' : 'Protección RI integrada al inversor o centralizada' },
     );
-    documentosTE4(P).forEach((x) => adjuntos.push({ nombre: x.doc, obligatorio: x.ref === 'a' ? !d.gda : !/solo si|si no cumple/i.test(x.doc), motivo: x.ref === 'a' && !d.gda ? 'Hiciste la solicitud de conexión fuera de la plataforma GDA' : `RGR N°01/2024, tabla N°1 letra ${x.ref})` }));
+    documentosTE4(P).forEach((x) => adjuntos.push({ nombre: x.doc, obligatorio: x.ref === 'a' ? !d.gda : !/solo si|si no cumple/i.test(x.doc), motivo: x.ref === 'a' && !d.gda ? 'Hiciste la solicitud de conexión fuera de la plataforma GDA' : x.punto ? `RGR N°01/2024, ${x.punto}. Está más abajo en esta pantalla para completarlo` : `RGR N°01/2024, tabla N°1 letra ${x.ref})` }));
     if (bess && P < 10) adjuntos.push(plomo
       ? { nombre: 'Memoria explicativa', obligatorio: true, motivo: 'Con baterías de plomo ácido se presenta siempre (RGR N°01/2024, tabla N°1 nota e)' }
       : { nombre: 'Memoria explicativa', obligatorio: false, motivo: 'Con litio y menos de 10 kW la RGR N°01/2024 no la exige (tabla N°1 nota e), pero el checklist TE4 FV 2024 de la SEC la marca para toda instalación con almacenamiento. Criterio: adjúntala para evitar el rechazo' });
@@ -167,7 +167,16 @@ export function planDeclaracion(d = {}) {
       adjuntos.push({ nombre: 'Fotos de la configuración de la RI en el informe de imágenes', obligatorio: true, motivo: 'RI integrada o centralizada configurada en MT' });
       if (d.clase && d.clase !== 'A') avisos.push({ tipo: 'error', texto: 'Un EG conectado a empalme MT solo lo puede declarar un instalador clase A.' });
     }
-    avisos.push({ tipo: 'info', texto: 'Si es una regularización, adjunta el informe que detalla las modificaciones hechas en la declaración y en la instalación (RGR N°01/2024, tabla N°1 nota l).' });
+    // Quién lo puede declarar (RGR N°01/2024, 6.1 y 6.2)
+    if (['C', 'D'].includes(d.clase) && !d.empalmeMT) {
+      if (bess) avisos.push({ tipo: 'error', texto: `Con clase ${d.clase} no puedes declarar un proyecto con baterías: solo instaladores clase A o B (RGR N°01/2024, 6.2).` });
+      else if (d.clase === 'D' && P > 10) avisos.push({ tipo: 'error', texto: 'Con clase D no puedes declarar más de 10 kW de generación (RGR N°01/2024, 6.1).' });
+      else avisos.push({ tipo: 'info', texto: `Con clase ${d.clase} solo puedes declarar fotovoltaicos con microinversores, de hasta 60 V en corriente continua y ${d.clase === 'C' ? 'sin alimentadores de más de 100 m' : 'con un conductor principal de menos de 10 m y hasta 10 kW'}. Lo demás es de clase A o B (RGR N°01/2024, 6.1).` });
+    }
+    avisos.push({ tipo: 'info', texto: 'Los instrumentos de las mediciones llevan certificado de calibración de 36 meses como máximo (RGR N°01/2024, 6.14.2.1). Para medir la puesta a tierra el RIC N°06 (11.4) pide 24 meses como máximo.' });
+    avisos.push({ tipo: 'info', texto: 'Si hay que aumentar el empalme solo por la generación, se hace con este TE4, sin TE1 y con las protecciones del punto 19.9 de la RGR N°02/2024; si también sube el consumo, va además un TE1 (RGR N°01/2024, 5.6 y 5.7). Si la instalación ya tiene un tablero general para un cargador de vehículos, no se puede poner otro tablero general aguas arriba: usa los esquemas de los anexos N°6 y N°7 (5.8).' });
+    avisos.push({ tipo: 'info', texto: 'Los datos del TE1 no se piden si la instalación de consumo es anterior a 2008 y tiene número de cliente (RGR N°01/2024, 5.9).' });
+    avisos.push({ tipo: 'info', texto: 'Si es una regularización, adjunta el informe que detalla las modificaciones hechas en la declaración y en la instalación (RGR N°01/2024, tabla N°1 nota l), y justifica el motivo y los cambios en el IVIV, en la sección de casos especiales (6.6).' });
     avisos.push({ tipo: 'info', texto: 'No se permite ingresar un TE4 si la misma instalación ya tiene otra declaración en revisión.' });
     if (P >= 10) avisos.push({ tipo: 'info', texto: 'Con 10 kW o más conectado a empalme trifásico, la unidad de generación debe ser trifásica simétrica (desbalance menor a 5 kVA por fase).' });
   }
@@ -191,7 +200,8 @@ export const DOCS_EDECLARADOR = [
   { t: 'Manual del usuario declarador (13-01-2022)', url: 'https://www.sec.cl/sitio-web/wp-content/uploads/2022/01/Manual-Usuario-Declarador-13.01.2022.pdf' },
 ];
 const D8 = 'https://www.sec.cl/sitio-web/descargar/669/checklist-decreto-8/';
-const N4 = 'https://www.sec.cl/sitio-web/wp-content/uploads/2019/07/';
+const UP = 'https://www.sec.cl/sitio-web/wp-content/uploads/';
+const N4 = `${UP}2019/07/`;
 export const CHECKLISTS_SEC = {
   TE1: [
     ['Habitacional', `${D8}32956/checklist-tt-habitacional.pdf`], ['Edificio', `${D8}32949/checklist-tt-edificio.pdf`],
@@ -206,6 +216,14 @@ export const CHECKLISTS_SEC = {
   ],
   TE2: [['Checklist TE2', 'https://www.sec.cl/sitio-web/descargar/670/te2/32958/check_tt_te2.pdf']],
   TE3: [['Checklist TE3', 'https://www.sec.cl/sitio-web/descargar/671/te3/32960/check_tt_te3.pdf']],
+  // sec.cl/gda/declaracion-te4, vistos el 22-12-2026
+  TE4: [
+    ['FV con inversor string o central (12-03-2024)', `${UP}2024/10/Checklist_TE4_FV_2024-v1.xls`],
+    ['almacenamiento con baterías, BESS (12-03-2024)', `${UP}2024/10/Checklist_TE4_BESS_2024-v1.xls`],
+    ['microinversor (21-05-2021)', `${UP}2021/05/Checklist_te4_Microinversor_2020_TT-v3.xls`],
+    ['cogeneración eficiente (21-05-2021)', `${UP}2021/05/Checklist_te4_Cogeneracion-2020_TT-v3.xls`],
+    ['general para otras ERNC (21-05-2021)', `${UP}2021/05/Checklist_te4_Gnral_2020_TT-v3.xls`],
+  ],
 };
 
 // Checklist técnico de terreno (TT) que usa la SEC para fiscalizar un TE1 de casa habitacional con DS 8.

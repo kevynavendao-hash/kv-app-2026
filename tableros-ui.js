@@ -55,7 +55,8 @@ export function refsTableros({ st, save, ref }) {
         <label class="lbl">Nombre<input data-campo="nombre" type="text" value="${esc(sel.nombre)}"></label>
         <div class="seg" data-grupo="fases">${[['mono', 'Monofásico'], ['tri', 'Trifásico']].map(([k, t]) => `<button type="button" data-fases="${k}" class="${(sel.fases || 'mono') === k ? 'on' : ''}"${k === 'tri' && d.fuente.tri === false ? ' disabled title="La fuente es monofásica"' : ''}>${t}</button>`).join('')}</div>
         <div class="g2">${campo('L', `Largo del ${sel.tipo === 'tablero' ? 'alimentador' : 'circuito'} (m)`, sel.L)}
-          <label class="lbl">Sección (mm²)<select data-campo="S">${SECCIONES_MM2.map((s) => `<option value="${s}"${Number(sel.S) === s ? ' selected' : ''}>${fmt(s, 1)}</option>`).join('')}</select></label></div>
+          <label class="lbl">Sección de la fase (mm²)<select data-campo="S">${SECCIONES_MM2.map((s) => `<option value="${s}"${Number(sel.S) === s ? ' selected' : ''}>${fmt(s, 1)}</option>`).join('')}</select></label></div>
+        ${sel.fases === 'tri' && sel.tipo === 'tablero' ? '<p class="note">Con cargas no lineales, como luces LED o computadores, el neutro del alimentador trifásico va un 50 % más grueso que la fase (RIC N°04, 5.3, y RIC N°03, 6.4.3): calcúlalo en Conductor.</p>' : ''}
         <div class="seg">${[['cu', 'Cobre'], ['al', 'Aluminio']].map(([k, t]) => `<button type="button" data-material="${k}" class="${(sel.material || 'cu') === k ? 'on' : ''}">${t}</button>`).join('')}</div>
         <p class="lbl-t">Protección al inicio del ${sel.tipo === 'tablero' ? 'alimentador' : 'circuito'} (opcional)</p>
         <div class="g3">${campo('In', 'In (A)', sel.In)}
@@ -84,7 +85,7 @@ export function refsTableros({ st, save, ref }) {
         <div class="g2">${f.modo === 'trafo' ? `<label class="lbl">Potencia (kVA)<input data-fuente="S" type="text" inputmode="decimal" value="${esc(f.S)}"></label><label class="lbl">Ucc (%)<input data-fuente="ucc" type="text" inputmode="decimal" value="${esc(f.ucc)}"></label>`
           : `<label class="lbl">Icc en el empalme (kA)<input data-fuente="Ik" type="text" inputmode="decimal" value="${esc(f.Ik)}"></label>`}
           <label class="lbl">Tensión (V)<input data-fuente="U" type="text" inputmode="decimal" value="${esc(f.U)}"></label></div>
-        ${f.modo !== 'trafo' ? '<p class="note">La corriente de cortocircuito del empalme la informa la distribuidora. Si no la tienes, 10 kA es un valor conservador para empalmes en baja tensión urbanos.</p>' : ''}
+        ${f.modo !== 'trafo' ? `<p class="note">La corriente de cortocircuito del empalme la informa la distribuidora. Si no la tienes, 10 kA es un valor conservador para empalmes en baja tensión urbanos (criterio). La protección que forma parte del empalme necesita un poder de corte de 1,2 veces esa corriente o más${num(f.Ik) > 0 ? `: ${fmt(1.2 * num(f.Ik), 2)} kA` : ''} (RIC N°01, 8.2).</p>` : ''}
         <h4>Instalación</h4>
         <div class="arbol">${orden.map((n) => fila(n) + (n.id === d.sel ? editor : '')).join('') || '<p class="note">No hay tableros.</p>'}</div>
         ${d.nodos.length ? (sel ? '' : editor) : '<div class="actions"><button type="button" data-agregar-raiz>＋ Tablero general</button></div>'}

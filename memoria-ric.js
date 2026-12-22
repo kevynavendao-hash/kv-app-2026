@@ -383,7 +383,7 @@ export function contenidoExigido(m = {}, r = null) {
     add('emerg', 'Sistema de emergencia: fuente, grupo de consumos, transferencia y autonomía', 'RIC N°08, 5.1, 6.1, 7.1 y 8.8', !!(e.fuente && n(e.kW) > 0));
     add('alumbrado-emerg', 'Alumbrado de emergencia y señalización de evacuación', 'RIC N°08, sección 10', !!e.alumbrado);
   }
-  if (s.autogen) add('autogen', 'Protecciones de la autogeneración en paralelo: 50/51, falla a tierra, 27/59, 81O/U, anti-isla, 32 e inyección cero; potencia ≤ capacidad del empalme', 'RIC N°09, 5.2 y 6.2', !!m.autogen?.descripcion);
+  if (s.autogen) add('autogen', 'Protecciones de la autogeneración en paralelo: 50/51, falla a tierra (diferencial tipo A o B), 27/59, 81O/U y anti-isla (no se exigen a grupos electrógenos), 32 e inyección cero (con inversores); potencia ≤ capacidad del empalme', 'RIC N°09, 5.2, 6.2, 6.4.1, 6.5.1 y 6.7.1', !!m.autogen?.descripcion);
   if (s.fv) add('fv', 'Generación fotovoltaica: potencia, inversor, protecciones y punto de conexión', 'Ley 20.571 (modificada por la Ley 21.118), DS 57/2019, RGR N°01 y RGR N°02', !!(m.fv?.kWp && m.fv?.inversor));
   if (s.ev) add('ev', 'Puntos de carga de vehículos eléctricos: circuitos, modo de carga y diferencial (tipo A o B)', 'RIC N°15, 12.5', !!m.ev?.descripcion);
   add('esptec', 'Especificaciones técnicas de los componentes y certificados', 'RIC N°18, 6.2.4.1 y 6.2.4.2', (m.especificaciones?.items || []).some((x) => x.componente) || !!tab?.tableros.length);

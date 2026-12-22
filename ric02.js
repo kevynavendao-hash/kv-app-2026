@@ -160,6 +160,7 @@ export function verificarTablero(t = {}) {
   if (hijos > 1 || nCirc > 0) {
     if (domHasta3 && !hijos) add('info', '6.6.2', 'Tablero domiciliario de hasta 3 circuitos: el RIC N°02 lo exceptúa del interruptor general. Criterio: instálalo igual, porque el RIC N°10 (5.1.3.3 y 5.2 a) pide una protección general de corte omnipolar en la vivienda y remite a este mismo punto.');
     else add(In ? 'ok' : 'exige', hijos > 1 ? '6.5.3' : '6.6.2', `Interruptor general de corte omnipolar (fases y neutro)${In ? `: ${polos}P ${In} A` : ''}.`);
+    if (In > 630) add('info', 'RIC N°03 5.2.5', 'Sobre 630 A, el dispositivo del alimentador principal está exceptuado del corte omnipolar. El RIC N°02 (6.5.3 y 6.6.2) no repite esa excepción para el interruptor general del tablero: consúltalo con la SEC antes de usar uno que no corte el neutro.');
   }
   // 6.6.3: servicios distintos con 4 o más circuitos cada uno
   if (t.circuitos?.length) {
