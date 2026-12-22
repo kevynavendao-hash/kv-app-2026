@@ -233,7 +233,8 @@ export const CHECKLIST_SEGURO = [
     ['Liberar la energía acumulada (condensadores, cables largos) y bloquear energía no eléctrica (resortes, presión, partes que giran)', 'NFPA 70E 120.5(4) y (5)'],
     ['2. Bloquear con candado personal y etiqueta con nombre, fecha y motivo en cada punto de corte', 'RIC N°17, 6.3.2.2 · NFPA 70E 120.5(6)'],
     ['3. Probar el detector en una fuente conocida, verificar ausencia de tensión fase-fase y fase-tierra en cada conductor, y volver a probar el detector', 'RIC N°17, 6.3.2.3 · NFPA 70E 120.5(7)'],
-    ['4. Poner a tierra y en cortocircuito los conductores si puede haber tensión inducida, retorno o contacto con partes energizadas', 'RIC N°17, 6.3.2.4 · NFPA 70E 120.5(8)'],
+    ['4. Poner a tierra las fases o partes del circuito antes de tocarlas, siempre: el RIC no lo deja condicionado (la NFPA 70E lo pide solo si puede haber tensión inducida o contacto con partes energizadas)', 'RIC N°17, 6.3.1 y 6.3.2.4 · NFPA 70E 120.5(8)'],
+    ['Si las partes desenergizadas pueden tocar otras energizadas: tierra temporal para la corriente de falla prevista, de equipo aprobado (ASTM F855) y sin alteraciones', 'RIC N°17, 6.3.2.4 y 6.4'],
     ['5. Delimitar y señalizar la zona de trabajo y las partes energizadas que queden cerca', 'RIC N°17, 6.3.2.5'],
   ] },
   { titulo: 'Al terminar y reenergizar', items: [

@@ -42,7 +42,7 @@ function guia(app, setTitle) {
     </details>`).join('')}</div>
     <p class="note" id="fc-nada" hidden>No hay síntomas con esas palabras. Prueba con otra, por ejemplo "salta" o "calienta".</p>
     <section class="result"><h4>Seguridad antes de medir</h4><ul>
-      <li>Para tocar uniones o bornes: abre el automático, bloquéalo, etiquétalo y comprueba ausencia de tensión con un instrumento probado.</li>
+      <li>Para tocar uniones o bornes: abre el automático, bloquéalo, etiquétalo, comprueba ausencia de tensión con un instrumento probado, pon a tierra la fase y delimita la zona.</li>
       <li>Multímetro CAT III 300 V o superior en tableros y CAT IV en el empalme. Guantes y lentes.</li>
       <li>La acometida, el concéntrico y el medidor se conectan a la red de la distribuidora: no los intervengas, pide la revisión con tus mediciones.</li>
       <li>Diagnóstico y reparación hechos o supervisados por un instalador autorizado SEC.</li></ul>

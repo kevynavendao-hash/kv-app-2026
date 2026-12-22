@@ -245,7 +245,7 @@ export const PLANTILLAS = {
       ['Prueba de continuidad de los conductores de protección', 'RIC N°06 12.2 d'],
     ] },
     { titulo: 'Registro de la inspección', items: [
-      ['Instrumento con certificado de calibración de 24 meses o menos', 'RIC N°06 11.4'],
+      ['Instrumento con certificado de calibración vigente (24 meses o menos; el anexo 6.3 pide no más de 1 año al medir)', 'RIC N°06 11.4 y anexo 6.3'],
       ['Registro fotográfico de la medición', 'RIC N°06 11.4 y 12.3 h'],
       ['Estado general de los conductores y nivel de corrosión', 'RIC N°06 12.3 a y b'],
       ['Estado de las uniones y componentes', 'RIC N°06 12.3 c'],
@@ -307,11 +307,19 @@ export function zsMaxCircuito(prot) {
   return Math.round((220 / ({ B: 5, C: 10, D: 20 }[p.curva] * p.In)) * 100) / 100;
 }
 
-export function evaluarCircuito(m, tensionEnsayo = '500', esquema = 'TN-S') {
+// Límite del bucle: TT menos de 80 Ω (RIC N°19, anexo 19.2); TN, tabla 19.2.1 del automático, u 80 Ω con doble protección
+// diferencial, la del circuito y la principal, de 300 mA o menos (7.6.6.4)
+export function limiteZs(prot, esquema = 'TN-S', doble = false) {
+  if (esquema === 'TT') return 80;
+  if (!String(esquema).startsWith('TN')) return null;
+  return doble ? 80 : zsMaxCircuito(prot);
+}
+
+export function evaluarCircuito(m, tensionEnsayo = '500', esquema = 'TN-S', doble = false) {
   const min = MIN_AISLACION[tensionEnsayo] ?? 0.5;
   const malos = [];
-  const zsMax = String(esquema).startsWith('TN') ? zsMaxCircuito(m.prot) : null;
-  const zs = num(m.zs); if (zs != null && zsMax != null && zs > zsMax) malos.push('zs');
+  const zsMax = limiteZs(m.prot, esquema, doble);
+  const zs = num(m.zs); if (zs != null && zsMax != null && (esquema === 'TT' ? zs >= zsMax : zs > zsMax)) malos.push('zs');
   for (const k of ['aFF', 'aFN', 'aFT', 'aNT']) { const v = num(m[k]); if (v != null && v < min) malos.push(k); }
   const t = num(m.tdis); if (t != null && t > T_DIF_MAX) malos.push('tdis');
   const c = num(m.caida); if (c != null && c > CAIDA_MAX) malos.push('caida');
@@ -371,11 +379,18 @@ export function evaluarSPT(d) {
   return { rFinal, limServicio, limProteccion, cumpleS, cumpleP, cumple: partes.length ? partes.every(Boolean) : null, promedio: !num(d.rFinal) && lects.length > 0 };
 }
 
-// Calibración vigente: 24 meses o menos (RIC N°06 11.4)
-export function calibracionVigente(fechaCal, hoy = new Date().toISOString().slice(0, 10)) {
+// Avisos sobre el método con que se midió la puesta a tierra
+export function avisoMetodoSPT(metodo) {
+  if (/^Pinza/.test(metodo || '')) return 'La pinza solo se acepta para inspeccionar una puesta a tierra existente: no es un método válido para la recepción inicial (RIC N°06, anexo 6.3, 3). Para una instalación nueva mide por caída de potencial.';
+  if (/^Wenner/.test(metodo || '')) return 'Wenner mide la resistividad del terreno, no la resistencia de la puesta a tierra. La resistencia se mide por caída de potencial (RIC N°06, anexo 6.3, 1).';
+  return '';
+}
+
+// Calibración vigente: 24 meses o menos (RIC N°06 11.4). Con años = 1, el límite del anexo 6.3 para medir la puesta a tierra.
+export function calibracionVigente(fechaCal, hoy = new Date().toISOString().slice(0, 10), anos = 2) {
   if (!fechaCal) return null;
   const [y, m, d] = fechaCal.split('-').map(Number);
-  const vence = new Date(y + 2, m - 1, d);
+  const vence = new Date(y + anos, m - 1, d);
   const [hy, hm, hd] = hoy.split('-').map(Number);
   return new Date(hy, hm - 1, hd) <= vence;
 }
@@ -386,7 +401,7 @@ export function conclusionSugerida(inf) {
   const d = inf.datos || {};
   const t = evaluarTiemposFV(d);
   const malas = inf.tipo === 'inicial' || inf.tipo === 'irve'
-    ? (d.mediciones || []).filter((m) => evaluarCircuito(m, d.tensionEnsayo, d.esquema).cumple === false).length + (inf.tipo === 'irve' && !difIRVE(d.modo, d.difTipo).ok ? 1 : 0)
+    ? (d.mediciones || []).filter((m) => evaluarCircuito(m, d.tensionEnsayo, d.esquema, d.dobleDif).cumple === false).length + (inf.tipo === 'irve' && !difIRVE(d.modo, d.difTipo).ok ? 1 : 0)
     : inf.tipo === 'fvRed' ? stringsMalos(d) + (t.reconexion === false ? 1 : 0) + (t.limitacion === false ? 1 : 0)
       : inf.tipo === 'fvAislada' ? stringsMalos(d)
         : inf.tipo === 'spt' ? (evaluarSPT(d).cumple === false ? 1 : 0) : 0;

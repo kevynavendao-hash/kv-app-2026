@@ -1,13 +1,15 @@
 // Árbol de tableros: empalme → tablero general → subtableros → circuitos. Calcula en cada punto la
 // demanda, la corriente del tramo, la caída de tensión del tramo y acumulada desde el empalme
 // (RIC N°03: alimentadores hasta 3 %, punto final hasta 5 %) y el cortocircuito máximo. Funciones puras.
-import { caidaTension, SECCIONES_MM2, RHO_CAIDA_CU, RHO_CAIDA_AL } from './calc.js';
+import { caidaTension, SECCIONES_MM2, RHO_CAIDA_CU, RHO_CAIDA_AL, seccionProteccion } from './calc.js';
 import { fuente as fuenteCC, RHO, X_CABLE, PODER_RUPTURA } from './cortocircuito.js';
 import { CURVAS, PROTECCIONES } from './data.js';
 import { agruparDiferenciales, verificarTablero, verificarInstalacion } from './ric02.js';
 
 // IEC 60909 en baja tensión: c máx 1,05 (corriente máxima, conductor a 20 °C) y c mín 0,95 (corriente mínima,
-// conductor caliente) para la falla fase-neutro al final de cada tramo.
+// conductor caliente) para la falla a tierra al final de cada tramo. Hasta el tablero general la vuelta es por el neutro
+// (igual sección) y desde ahí por la tierra de protección mínima (RIC N°06, anexo 6.7: en cobre, sobre 25 mm² es más
+// chica que la fase; en otro material, igual a la fase), como define Zs el RIC N°05, 8.7.6.2.
 export const C_MAX = 1.05;
 export const PODER = PODER_RUPTURA;
 export const C_MIN = 0.95;
@@ -23,11 +25,11 @@ export const EJEMPLO_ARBOL = {
   fuente: { modo: 'empalme', tri: true, U: 380, Ik: 10, S: 150, ucc: 4 },
   nodos: [
     { id: 'tg', padre: null, nombre: 'Tablero general', tipo: 'tablero', fases: 'tri', L: 25, S: 16, material: 'cu', fd: 1 },
-    { id: 'c1', padre: 'tg', nombre: 'Alumbrado', tipo: 'circuito', fases: 'mono', L: 30, S: 1.5, material: 'cu', kW: 1.2, fp: 1 },
-    { id: 'c2', padre: 'tg', nombre: 'Enchufes oficina', tipo: 'circuito', fases: 'mono', L: 25, S: 2.5, material: 'cu', kW: 2.5, fp: 0.95 },
+    { id: 'c1', padre: 'tg', nombre: 'Alumbrado', tipo: 'circuito', fases: 'mono', L: 30, S: 1.5, material: 'cu', kW: 1.2, fp: 1, dif: '30' },
+    { id: 'c2', padre: 'tg', nombre: 'Enchufes oficina', tipo: 'circuito', fases: 'mono', L: 25, S: 2.5, material: 'cu', kW: 2.5, fp: 0.95, dif: '30' },
     { id: 'st1', padre: 'tg', nombre: 'Subtablero taller', tipo: 'tablero', fases: 'tri', L: 40, S: 6, material: 'cu', fd: 0.8 },
-    { id: 'c3', padre: 'st1', nombre: 'Motor compresor', tipo: 'circuito', fases: 'tri', L: 15, S: 2.5, material: 'cu', kW: 5.5, fp: 0.85 },
-    { id: 'c4', padre: 'st1', nombre: 'Enchufes taller', tipo: 'circuito', fases: 'mono', L: 20, S: 2.5, material: 'cu', kW: 3, fp: 0.95 },
+    { id: 'c3', padre: 'st1', nombre: 'Motor compresor', tipo: 'circuito', fases: 'tri', L: 15, S: 2.5, material: 'cu', kW: 5.5, fp: 0.85, dif: '30' },
+    { id: 'c4', padre: 'st1', nombre: 'Enchufes taller', tipo: 'circuito', fases: 'mono', L: 20, S: 2.5, material: 'cu', kW: 3, fp: 0.95, dif: '30' },
   ],
 };
 
@@ -61,9 +63,10 @@ export function calcularArbol({ fuente = {}, nodos = [] }) {
     const limite = n.tipo === 'circuito' ? LIMITE_FINAL : LIMITE_ALIM;
     // Cortocircuito máximo al llegar a este punto: impedancia de fase acumulada (conductor frío)
     const Rc = L > 0 && sec > 0 ? (RHO[mat].max * L / sec) * 1000 : 0; const Xc = X_CABLE * L; // mΩ
-    // Bucle fase-neutro con el conductor caliente (corriente mínima al final del tramo)
+    // Bucle de falla con el conductor caliente (corriente mínima al final del tramo)
     const RcMin = L > 0 && sec > 0 ? (RHO[mat].min * L / sec) * 1000 : 0;
-    const Z = { R: Zcc.R + Rc, X: Zcc.X + Xc, Rb: Zcc.Rb + 2 * Rc, Xb: Zcc.Xb + 2 * Xc, Rm: Zcc.Rm + 2 * RcMin, Xm: Zcc.Xm + 2 * Xc };
+    const vuelta = n.padre && mat === 'cu' && sec > 0 ? sec / seccionProteccion(sec) : 1;
+    const Z = { R: Zcc.R + Rc, X: Zcc.X + Xc, Rb: Zcc.Rb + 2 * Rc, Xb: Zcc.Xb + 2 * Xc, Rm: Zcc.Rm + (1 + vuelta) * RcMin, Xm: Zcc.Xm + 2 * Xc };
     let Ik = null; let ip = null; let IkMin = null;
     if (src) {
       const [R3, X3] = trifasico ? [Z.R, Z.X] : [Z.Rb, Z.Xb];
@@ -108,7 +111,7 @@ export function calcularArbol({ fuente = {}, nodos = [] }) {
     const nCirc = hs.filter((h) => h.tipo === 'circuito').length;
     res[t.id].uni = { pilotos: nCirc > 3 || hs.some((h) => h.tipo === 'tablero'), instrumentos: Number(t.In) >= 100 };
     ric02[t.id] = verificarTablero({ nombre: t.nombre, In: t.In, tri: res[t.id].tri, nCirc, hijos: hs.filter((h) => h.tipo === 'tablero').length,
-      circuitos: hs.filter((h) => h.tipo === 'circuito').map((h) => ({ nombre: h.nombre, tri: res[h.id]?.tri, n: 1 })), difs, S: t.S });
+      circuitos: hs.filter((h) => h.tipo === 'circuito').map((h) => ({ nombre: h.nombre, tri: res[h.id]?.tri, n: 1, sens: Number(h.dif) > 0 ? Number(h.dif) : null })), difs, S: t.S });
   }
   const ric02Inst = verificarInstalacion(nodos.filter((x) => x.tipo === 'tablero').map((t) => ({ id: t.id, nombre: t.nombre, desde: t.padre || '', L: t.L,
     nCirc: hijos(nodos, t.id).filter((h) => h.tipo === 'circuito').length })));

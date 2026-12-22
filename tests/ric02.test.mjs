@@ -94,9 +94,10 @@ test('Memoria y paso a paso: diferenciales propuestos, revisión y unilineal', (
   assert.ok(tda.difs.length >= 2);
   for (const g of tda.difs) assert.equal(g.ok, true);
   assert.ok(tda.difs.every((g) => g.nCirc <= 3));
-  // Los trifásicos del T.D.F. van sin diferencial automático; los monofásicos con 30 mA
+  // Automático: 30 mA en todos los circuitos. Los trifásicos del T.D.F. llevan su propio tetrapolar (RIC N°05, 8.7.6.3)
   const tdf = ps.find((p) => p.id === 'tdf');
-  assert.equal(tdf.circuitos.find((c) => /Horno/.test(c.nombre)).dif, undefined);
+  const horno = tdf.circuitos.find((c) => /Horno/.test(c.nombre)).dif;
+  assert.equal(horno.sens, 30); assert.equal(horno.polos, 4); assert.equal(horno.n, tdf.difs.find((g) => g.nCirc === 1 && g.polos === 4).n);
   assert.equal(tdf.circuitos.find((c) => /Vitrinas/.test(c.nombre)).dif.sens, 30);
   assert.ok(Array.isArray(PS.ric02Instalacion(r)));
   const u = PS.unilinealDesdeMemoria(m, r, ps);
@@ -110,4 +111,33 @@ test('Memoria y paso a paso: diferenciales propuestos, revisión y unilineal', (
   assert.equal(ps2.find((p) => p.id === 'tda').difs[0].ok, false);
   const u2 = PS.unilinealDesdeMemoria(m, r2, ps2);
   assert.match(unilinealArbol(u2.d, u2.r, { escala: 1 }), /✗6\.2\.6/);
+});
+
+test('Un circuito sin diferencial queda marcado con el punto que lo exige (RIC N°05, 07 y 10)', () => {
+  const rev = (circuitos, x = {}) => R.verificarTablero({ nombre: 'T', In: 63, tri: true, nCirc: circuitos.length, circuitos, difs: [], ...x }).filter((i) => i.estado === 'no');
+  const uno = (nombre, o = {}, x = {}) => rev([{ nombre, tri: false, n: 1, sens: null, ...o }], x)[0];
+  assert.equal(uno('Alumbrado').ref, 'RIC N°10, 5.1.3.5');
+  assert.equal(uno('Enchufes', {}, { domiciliario: true, nCirc: 4 }).ref, 'RIC N°10, 5.2 c)');
+  assert.equal(uno('Motor compresor', { tri: true }).ref, 'RIC N°07, 5.6.2.9');
+  assert.equal(uno('Aire acondicionado').ref, 'RIC N°07, 7.4.5');
+  assert.equal(uno('Horno', { tri: true }).ref, 'RIC N°05, 8.7.6.3');
+  assert.equal(uno('Horno', { tri: true }, { esquema: 'TT' }).ref, 'RIC N°05, 8.7.7.4');
+  assert.equal(uno('Cámara de frío', { tri: true }).ref, 'RIC N°07, 5.6.2.9'); // lleva motor
+  assert.equal(uno('Cámaras CCTV').ref, 'RIC N°05, 8.7.6.3'); // cámaras de video: no llevan motor
+  // 300 mA en un circuito: sobre el máximo de 30 mA
+  assert.match(uno('Enchufes', { sens: 300 }).texto, /300 mA.*máximo es 30 mA/);
+  // Con 30 mA cumple; sin el dato no se dice nada; en IT no se revisa
+  assert.equal(rev([{ nombre: 'Alumbrado', n: 1, sens: 30 }]).length, 0);
+  assert.equal(rev([{ nombre: 'Alumbrado', n: 1 }]).length, 0);
+  assert.equal(rev([{ nombre: 'Alumbrado', n: 1, sens: null }], { esquema: 'IT' }).length, 0);
+});
+
+test('Sobre 125 A no hay diferencial normal: relé diferencial con toroide para ese circuito', () => {
+  const [g] = R.agruparDiferenciales([{ key: 0, In: 160, n: 1, tri: true, sens: 30, grupo: '' }], { InArriba: 400 });
+  assert.equal(g.rele, true); assert.equal(g.In, 160); assert.equal(g.ok, true); assert.equal(g.polos, 4);
+  const v = R.verificarTablero({ nombre: 'T', In: 400, tri: true, nCirc: 1, circuitos: [{ nombre: 'Motor', tri: true, n: 1, sens: 30 }], difs: [g] });
+  assert.ok(v.some((x) => /relé diferencial de 30 mA con toroide/.test(x.texto)));
+  assert.ok(!v.some((x) => x.estado === 'no'));
+  // Hasta 125 A, el normal
+  assert.equal(R.agruparDiferenciales([{ key: 0, In: 125, n: 1, tri: true, sens: 30, grupo: '' }], { InArriba: 400 })[0].rele, false);
 });

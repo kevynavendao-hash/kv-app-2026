@@ -155,6 +155,7 @@ export async function generarPDFMemoria(m, r) {
       ['Conductores y desconexión >= 135 % de In (RIC N°07, 6.2.4 y 6.2.6)', `${fmt(bco.I135, 1)} A`],
       ['Protección en cada fase (6.2.5)', bco.prot ? `3×${bco.prot} A curva ${bco.curva}` : '-'],
       [`Conductor (tabla 4.4, método del ${nomTG})`, bco.S ? `3×${fmt(bco.S, 2)} mm² + T · Iz ${fmt(bco.Iz, 0)} A` : 'ninguna sección alcanza'],
+      ['Conexión y descarga', 'Resistencias de inserción (6.1.4) y de descarga a 75 V en 3 minutos (6.2.2); carcasa a tierra (6.1.3)'],
     ]);
     const anchoB = Math.min(ANCHO, 175); const altoB = anchoB * (figuraBanco({ ...bco, pasos }).H / figuraBanco({ ...bco, pasos }).W);
     espacio(altoB + 4);
@@ -321,6 +322,7 @@ export async function generarPDFMemoria(m, r) {
       kv([
         ['Corriente de falla', `${fmt(ti.If / 1000, 2)} kA`],
         [`K (temperatura máxima de la unión ${ti.ond.Tm} °C)`, fmt(ti.ond.K, 2)],
+        ['Tiempo de falla t (máximo 0,5 s, RIC N°06, 8.8)', `${fmt(ti.tFalla, 2)} s${ti.tExcede ? ' (NO CUMPLE)' : ''}`],
         ['Smin = K · I · √t / 1973', `${fmt(ti.ond.Smin, 2)} mm²`],
         ['Mínimo RIC N°06, 8.7', '25 mm²'],
         ['Conductor adoptado', `${fmt(ti.Sc, 1)} mm²`],

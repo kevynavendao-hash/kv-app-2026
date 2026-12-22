@@ -63,7 +63,7 @@ export const CLAVES = {
   compensacion: 'banco de condensadores factor de potencia reactivos cos fi multa',
   ric14: 'eficiencia energetica edificio ric 14',
   'grupo-electrogeno': 'generador grupo electrogeno respaldo petroleo kva',
-  'iluminacion-emergencia': 'luces de emergencia alumbrado de emergencia autonomia',
+  'iluminacion-emergencia': 'luces de emergencia alumbrado de emergencia autonomia red inerte bomberos edificio',
   iluminacion: 'luminarias lumenes lux iluminacion interior focos',
   'ev-cargador': 'cargador auto electrico vehiculo electrico electromovilidad wallbox',
   'ev-te6': 'te6 cargador vehiculo electrico tramite',

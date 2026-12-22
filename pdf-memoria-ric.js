@@ -92,7 +92,7 @@ export function protecciones(c, m, r, ik) {
   const TN = PS.esquemaTN(m);
   const t = (x) => (x == null ? '-' : Number.isFinite(x) ? `${c.fmt(x, 2)} s` : '> 1 h');
   c.h2('Verificación de las protecciones');
-  c.p(`Sobrecarga: Ib ≤ In ≤ Iz (IEC 60364-4-43, 433.1). Corte por falla: con la Ik mínima fase-neutro al final del tramo protegido (c = 0,95, conductor caliente ρ = 0,0225 ohm·mm²/m, ida y vuelta; IEC 60909-0) la protección debe abrir en 5 s en alimentadores y en 0,4 s en circuitos finales hasta 32 A (IEC 60364-4-41, 411.3.2)${TN ? '' : '; en esquema TT la protección contra contactos indirectos la dan los diferenciales y el tiempo es informativo'}. Tiempos según las curvas típicas IEC 60898-1 e IEC 60947-2.`, { gris: true, size: 8 });
+  c.p(`Sobrecarga: Ib ≤ In ≤ Iz (IEC 60364-4-43, 433.1). Corte por falla a tierra: con la Ik mínima al final del tramo protegido (c = 0,95, conductor caliente ρ = 0,0225 ohm·mm²/m, vuelta por la tierra de protección mínima del RIC N°06, anexo 6.7; IEC 60909-0) la protección debe abrir en 0,4 s o menos (RIC N°05, 8.7.6.2 y tabla 5.1, 220 V a tierra)${TN ? '' : '; en esquema TT la protección contra contactos indirectos la dan los diferenciales y el tiempo es informativo'}. Tiempos según las curvas típicas IEC 60898-1 e IEC 60947-2.`, { gris: true, size: 8 });
   c.tabla(['Alimentador', 'Ib A', 'In A', 'Iz A', 'Ik mín A', 'Abre en', 'Verificación'],
     ps.map((p) => [p.nombre, c.fmt(p.Ib, 1), p.In ?? '-', p.Iz != null ? c.fmt(p.Iz, 1) : '-', p.IkMin != null ? c.fmt(p.IkMin * 1000, 0) : '-', t(p.t),
       [p.sobrecargaOk, p.corteOk].some((x) => x === false) ? 'No cumple' : p.sobrecargaOk == null ? '-' : 'Cumple']),

@@ -73,9 +73,10 @@ export function calcsCompensacion({ fmt, ok, ref }) {
           <p class="note">La sección del cable depende del método de instalación: elige la que soporte la protección Q0 en <a href="#/conductor">Conductor</a>. Para dibujarlo en el tablero, escribe los kvar en <a href="#/instalacion">Nueva instalación</a> o marca el banco en la <a href="#/memoria">Memoria de cálculo</a>.</p>` : ''}
           <ul><li><b>Fijo o automático:</b> un banco fijo sirve si la carga es pareja todo el día o para compensar un motor o el vacío de un transformador. Si la carga cambia, usa uno automático por escalones: un banco fijo grande con poca carga sobrecompensa (cos φ capacitivo) y sube la tensión.</li>
           <li><b>Con armónicas</b> (variadores, LED, computadores, UPS) usa condensadores con reactancia de desintonía (por ejemplo 7 %) para no entrar en resonancia. Revisa <a href="#/armonicos">Armónicos y neutro</a>.</li>
-          <li>Cada banco lleva protección de sobrecorriente y desconexión omnipolar, resistencias de descarga (75 V en 3 minutos o 50 V en 5) y carcasa a tierra.</li>
+          <li>Cada banco lleva protección de sobrecorriente en cada fase y desconexión de todas las fases a la vez (6.2.5 y 6.2.6), resistencias de descarga (75 V en 3 minutos o 50 V en 5, 6.2.2) y carcasa a tierra (6.1.3).</li>
+          <li><b>Resistencias de inserción:</b> el RIC pide que todos los condensadores se conecten a través de ellas (6.1.4); limitan el golpe de corriente al conectar. Criterio: las traen incorporadas los contactores para condensadores (categoría AC-6b). Un banco fijo conectado directo a su automático no las tiene.</li>
           <li>El recargo es sobre lo facturado del mes y lo calcula la distribuidora con los kWh y kvarh del medidor: confirma en tu boleta.</li></ul>
-          ${ref('RIC N°07, capítulo 6 (6.1.4, 6.2.2, 6.2.4 a 6.2.6): condensadores. Recargo por factor de potencia bajo 0,93 según los decretos tarifarios de distribución (SEC, oficio circular 13190).')}`;
+          ${ref('RIC N°07, capítulo 6 (6.1.3, 6.1.4, 6.2.2, 6.2.4 a 6.2.6): condensadores. Recargo por factor de potencia bajo 0,93 según los decretos tarifarios de distribución (SEC, oficio circular 13190).')}`;
       },
     },
   ];

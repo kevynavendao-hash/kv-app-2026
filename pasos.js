@@ -12,6 +12,7 @@ import { tiempos, selectividad } from './selectividad.js';
 import * as F from './fabricantes.js';
 import { AMPACIDAD, SECCIONES, CURVAS, factorFt } from './data.js';
 import { agruparDiferenciales, verificarTablero, verificarInstalacion } from './ric02.js';
+import { seccionProteccion } from './calc.js';
 
 const SQRT3 = Math.sqrt(3);
 // Resistividad del cobre: la memoria calcula la Ik máxima con el conductor frío (0,018) y la mínima se calcula
@@ -37,7 +38,7 @@ export const PASOS = [
     secciones: ['cc'], ref: 'RIC N°18, 6.2.3.2.7; IEC 60909-0',
     que: 'Con el dato de la distribuidora (paso 1) y los cables del paso 3 se calcula la Ik máxima en la barra de cada tablero y la Ik mínima al final de cada alimentador y circuito.' },
   { id: 'prot', titulo: 'Protecciones y selectividad', corto: 'Protecciones', icon: '🛡️',
-    secciones: ['tab', 'sel'], parte: 'prot', ref: 'IEC 60364-4-43 (433.1 y 434.5); RIC N°18, 6.2.3.2.7 y 6.2.3.2.8 n.º 1',
+    secciones: ['tab', 'sel'], parte: 'prot', ref: 'IEC 60364-4-43 (433.1 y 434.5); RIC N°05, 8.7.6.2; RIC N°18, 6.2.3.2.7 y 6.2.3.2.8 n.º 1',
     que: 'Cada protección se revisa con lo calculado antes: Ib ≤ In ≤ Iz con la corriente y el cable, poder de corte ≥ Ik máxima de su barra, disparo magnético con la Ik mínima, y la selectividad entre tableros. Si eliges marca y modelo, el poder de corte (con filiación) y la selectividad salen de las tablas del fabricante; si no, de las curvas típicas.' },
   { id: 'tierra', titulo: 'Puesta a tierra', corto: 'Tierra', icon: '⏚',
     secciones: ['ti'], ref: 'RIC N°06; RIC N°18, 6.2.3.2.8 n.º 3',
@@ -59,9 +60,12 @@ const ITEM_PASO = {
 };
 export const pasoDeItem = (id) => ITEM_PASO[id] || (id.startsWith('pt-') ? 'tierra' : 'cierre');
 
-// ---------- Corriente de cortocircuito mínima (fase-neutro al final de cada tramo) ----------
-// Bucle fase-neutro: la fuente aporta su impedancia por fase (en un transformador Dyn el bucle de la fuente es
-// casi igual a la impedancia directa) y cada cable cuenta ida y vuelta con el conductor caliente.
+// ---------- Corriente de cortocircuito mínima (falla a tierra al final de cada tramo) ----------
+// Bucle de falla: la fuente aporta su impedancia por fase (en un transformador Dyn el bucle de la fuente es casi igual
+// a la impedancia directa) y cada cable cuenta ida y vuelta con el conductor caliente. Hasta el tablero general la
+// vuelta es por el neutro (se supone que ahí está la neutralización) y desde ahí por la tierra de protección, que es
+// como define Zs el RIC N°05, 8.7.6.2. La tierra de protección se toma con su sección mínima (RIC N°06, anexo 6.7):
+// sobre 25 mm² es más chica que la fase, así que por el neutro la corriente nunca es menor.
 // Ik1 mín = c mín · U0 / Z bucle (kA, Z en mΩ).
 export function fuenteMin(cc) {
   if (!cc) return null;
@@ -79,12 +83,12 @@ export function fuenteMin(cc) {
 
 const ikMin = (z) => { const Z = Math.hypot(z.R, z.X); return Z > 0 ? (C_MIN * z.U0) / Z : null; };
 const bucle = (z, L, S, x) => ({
-  R: z.R + (L > 0 && S > 0 ? 2 * (RHO_MIN * L / S) * 1e3 : 0),
+  R: z.R + (L > 0 && S > 0 ? RHO_MIN * L * (1 / S + 1 / seccionProteccion(S)) * 1e3 : 0),
   X: z.X + (L > 0 ? 2 * x * L : 0),
   U0: z.U0,
 });
 
-// Bucle fase-neutro hasta la barra de cada tablero (el del tablero raíz ya está en los tramos del cortocircuito)
+// Bucle de falla hasta la barra de cada tablero (el del tablero raíz ya está en los tramos del cortocircuito)
 export function bucleTableros(r) {
   const z0 = fuenteMin(r?.cc); const tab = r?.tab;
   if (!z0 || !tab) return {};
@@ -126,11 +130,13 @@ export const esquemaTN = (m) => !['TT', 'IT'].includes(m?.suministro?.esquema);
 // Automático sugerido para un circuito: el primero normalizado que cubre su corriente (Ib ≤ In), 10 A como mínimo
 export const inSugerido = (Ib) => DISYUNTORES.find((x) => x >= Math.max(10, Ib) - 1e-9) ?? null;
 
-// Tiempo máximo de desconexión ante una falla a tierra en esquema TN (IEC 60364-4-41, 411.3.2.2 y 411.3.2.3):
-// 0,4 s en circuitos finales de hasta 32 A con 230 V a tierra, y 5 s en circuitos de distribución y en
-// circuitos finales de más de 32 A.
-export const T_DESCONEXION = { final: 0.4, distribucion: 5 };
-export const tLimite = (In, distribucion) => (distribucion || In > 32 ? T_DESCONEXION.distribucion : T_DESCONEXION.final);
+// Tiempo máximo de desconexión ante una falla a tierra en esquema TN: 0,4 s con 220 V a tierra (RIC N°05, 8.7.6.2 y
+// tabla 5.1), en cualquier lugar de la instalación. La IEC 60364-4-41 (411.3.2.3) admite 5 s en alimentadores y en
+// circuitos de más de 32 A, pero el RIC N°05 solo recoge esa excepción para el esquema IT (8.7.8.8.2).
+export const T_DESCONEXION = 0.4;
+const T_IEC = 5;
+// Pasa los 0,4 s del RIC, pero cabe en los 5 s de la IEC: se avisa aparte para que se entienda por qué no cumple
+export const soloCumpleIEC = (t, In, distribucion) => t > T_DESCONEXION + 1e-9 && t <= T_IEC && (distribucion || In > 32);
 
 // Tiempo máximo en que abre la protección con la corriente I (A), según su curva típica (selectividad.js)
 export function tiempoDespeje({ tipo = 'mcb', In, curva = 'C', Im = 0 }, I) {
@@ -140,11 +146,14 @@ export function tiempoDespeje({ tipo = 'mcb', In, curva = 'C', Im = 0 }, I) {
   return Number.isFinite(t) ? t : Infinity;
 }
 
+// Sensibilidad del diferencial de un circuito de la memoria (mA): automático 30 mA, el valor elegido o null (sin diferencial)
+export const sensCircuito = (cm = {}) => (cm?.dif === 'no' ? null : n(cm?.dif) > 0 ? n(cm.dif) : 30);
+
 // Revisión de las protecciones de cada tablero y de sus circuitos:
 //  - sobrecarga (IEC 60364-4-43, 433.1): Ib ≤ In ≤ Iz;
 //  - poder de corte (IEC 60364-4-43, 434.5.1): el de las protecciones del tablero ≥ Ik máxima de su barra;
-//  - corte por falla (IEC 60364-4-41, 411.3.2): con la Ik mínima al final del tramo la protección abre dentro del
-//    tiempo de la tabla 41.1 (0,4 s o 5 s). Se informa también si actúa el disparo magnético (instantáneo).
+//  - corte por falla a tierra (RIC N°05, 8.7.6.2 y tabla 5.1): con la Ik mínima al final del tramo la protección abre
+//    en 0,4 s o menos. Se informa también si actúa el disparo magnético (instantáneo).
 // En esquema TT la protección contra contactos indirectos la da el diferencial: el corte por falla queda como dato.
 export function proteccionesTableros(m, r, ik = ikTableros(r)) {
   const tab = r?.tab; if (!tab) return [];
@@ -162,7 +171,7 @@ export function proteccionesTableros(m, r, ik = ikTableros(r)) {
     const IkMin = zt ? ikMin(zt) : null;
     const tDesp = IkMin != null ? tiempoDespeje({ tipo, In: a.Id, curva, Im }, IkMin * 1000) : null;
     const mg = F.modelo(T.modelo); const mc = F.modelo(T.modeloCirc);
-    const tLim = tLimite(a.Id, true);
+    const tLim = T_DESCONEXION;
     const q = ik[t.id] || {};
     const fuente = porNombre.get(t.id) || {};
     const circuitos = t.circ.map((c, j) => {
@@ -175,27 +184,27 @@ export function proteccionesTableros(m, r, ik = ikTableros(r)) {
       const IkMinC = zc ? ikMin(zc) : null;
       const disp = disparoMagnetico({ In, curva: curvaC });
       const tC = IkMinC != null ? tiempoDespeje({ In, curva: curvaC }, IkMinC * 1000) : null;
-      const tLimC = tLimite(In, false);
       return {
         nombre: c.nombre || 'Circuito', cant: c.cant, Ib: c.I, In, sugerido: !(InEsc > 0), curva: curvaC, Iz,
         sobrecargaOk: In != null ? c.I <= In + 1e-9 && (Iz == null || In <= Iz + 1e-9) : null,
         IkMin: IkMinC, disparo: disp, magnetico: IkMinC != null && disp ? IkMinC * 1000 >= disp - 1e-9 : null,
-        t: tC, tLim: tLimC, corteOk: tC != null && TN ? tC <= tLimC + 1e-9 : null,
+        t: tC, tLim, corteOk: tC != null && TN ? tC <= tLim + 1e-9 : null, soloIEC: TN && tC != null && soloCumpleIEC(tC, In, false),
         fueraCatalogo: mc && In ? !F.tieneIn(mc, In) : false,
       };
     });
-    // Diferenciales (RIC N°02, 6.2.6; RIC N°10, 5.1.3.5 a 5.1.3.7). Cada circuito elige: automático (30 mA en
-    // monofásicos, sin diferencial en trifásicos), 30 mA, 300 mA o sin diferencial; con el mismo número de grupo
-    // comparten diferencial. La In del diferencial es la escrita o la normal más chica que cumple el 6.2.6.
+    // Diferenciales (RIC N°02, 6.2.6; RIC N°10, 5.1.3.5 a 5.1.3.7). Cada circuito elige: automático (30 mA; los
+    // trifásicos con su propio tetrapolar), 10, 30 o 300 mA, o sin diferencial; con el mismo número de grupo comparten
+    // diferencial. La In del diferencial es la escrita o la normal más chica que cumple el 6.2.6.
     const difs = agruparDiferenciales(t.circ.map((c, j) => {
       const cm = (fuente.circuitos || [])[j] || {};
-      const sens = cm.dif === 'no' ? null : n(cm.dif) > 0 ? n(cm.dif) : c.tri ? null : 30;
+      const sens = sensCircuito(cm);
       return { key: j, In: circuitos[j].In, n: c.cant || 1, tri: c.tri, sens, grupo: String(cm.difG ?? '').trim(), difIn: n(cm.difIn), tipoDif: cm.difTipo || null };
     }), { InArriba: a.Id });
     difs.forEach((g) => { for (const j of g.keys) circuitos[j].dif = { n: g.n, nombre: g.nombre, In: g.In, sens: g.sens, tipoDif: g.tipoDif, ok: g.ok, polos: g.polos }; });
     const ric02 = verificarTablero({
       nombre: t.nombre, In: a.Id, tri: String(T.fases ?? '3') !== '1', nCirc: t.circ.reduce((s, c) => s + (c.cant || 1), 0), domiciliario: m.tipo === 'vivienda',
-      hijos: (t.hijos || []).length, circuitos: t.circ.map((c) => ({ nombre: c.nombre, tri: c.tri, n: c.cant || 1 })), difs, especial: !!m.datos?.ric02especial, S: a.S,
+      hijos: (t.hijos || []).length, circuitos: t.circ.map((c, j) => ({ nombre: c.nombre, tri: c.tri, n: c.cant || 1, sens: sensCircuito((fuente.circuitos || [])[j]) })), difs, especial: !!m.datos?.ric02especial, S: a.S,
+      esquema: m.suministro?.esquema || 'TN',
     });
     // Selectividad de la general con el automático mayor de sus circuitos, hasta la Ik de la barra
     const mayor = circuitos.filter((c) => c.In).sort((x, y) => y.In - x.In)[0];
@@ -211,7 +220,7 @@ export function proteccionesTableros(m, r, ik = ikTableros(r)) {
       sobrecargaOk: a.Id != null && a.Iz != null ? a.In <= a.Id + 1e-9 && a.Id <= a.Iz + 1e-9 : null,
       Ik: q.Ik ?? null, ip: q.Ik ? kappa(q.R, q.X) * Math.SQRT2 * q.Ik : null, pdc: q.pdc ?? null, pdcMin: q.pdcMin ?? null, pdcOk: q.cumplePdc ?? null,
       IkMin, disparo, magnetico: IkMin != null && disparo ? IkMin * 1000 >= disparo - 1e-9 : null,
-      t: tDesp, tLim, corteOk: tDesp != null && TN ? tDesp <= tLim + 1e-9 : null,
+      t: tDesp, tLim, corteOk: tDesp != null && TN ? tDesp <= tLim + 1e-9 : null, soloIEC: TN && tDesp != null && soloCumpleIEC(tDesp, a.Id, true),
       circuitos, difs, ric02,
     };
   });
@@ -298,6 +307,7 @@ export function estadoPasos(m, r) {
       if (c.sobrecargaOk === false) problemas.prot.push(`${p.nombre}, ${c.nombre}: no se cumple Ib ≤ In ≤ Iz (${fmt(c.Ib, 1)} A, ${c.In} A, ${c.Iz == null ? '–' : fmt(c.Iz, 1)} A).`);
       if (c.corteOk === false) problemas.prot.push(`${p.nombre}, ${c.nombre}: con la Ik mínima al final (${fmt(c.IkMin * 1000, 0)} A) el ${c.curva}${c.In} tarda ${tTxt(c.t)} en abrir (máximo ${fmt(c.tLim, 1)} s).`);
     }
+    for (const x of p.ric02 || []) if (x.estado === 'no') problemas.prot.push(`${p.nombre}: ${x.texto.replace(/\.$/, '')} (${x.ref.startsWith('RIC') ? x.ref : `RIC N°02, ${x.ref}`}).`);
   }
   const porId = new Map(prot.map((p) => [p.id, p]));
   for (const p of prot) {

@@ -143,7 +143,7 @@ export function calcsProtecciones({ fmt, ok, ref }) {
         { id: 'rhoS', label: 'Resistividad de la capa ρs (Ω·m)', def: '3000', hint: 'Gravilla chancada húmeda: 3.000 a 5.000 Ω·m. Asfalto: sobre 10.000 Ω·m.', show: (v) => v.capa !== 'no' },
         { id: 'hs', label: 'Espesor de la capa hs (m)', def: '0,1', show: (v) => v.capa !== 'no' },
         { id: 'rhoSuelo', label: 'ρ del suelo superficial, capa 1 del SEV (Ω·m), opcional', hint: 'Con gravilla es el suelo justo bajo ella, el que pide Cs (IEEE 80, ec. 27). Sin capa es la ρs sobre la que se para la persona. En blanco se usa ρ.' },
-        { id: 'ts', label: 'Duración de la falla ts (s)', def: '0,5', hint: 'Tiempo de la protección de respaldo de media tensión (RIC N°06, anexo 6.1).' },
+        { id: 'ts', label: 'Duración de la falla ts (s)', def: '0,5', hint: 'Tiempo de la protección de respaldo de media tensión (RIC N°06, anexo 6.1). Nunca más de 0,5 s (RIC N°06, 8.8).' },
         { id: 'peso', label: 'Cuerpo de', type: 'seg', options: [['50', '50 kg (recomendado)'], ['70', '70 kg']], def: '50', hint: 'IEEE 80 toma 50 kg como el caso conservador. Usa 70 kg solo si el mandante o el revisor lo aceptan (recinto con acceso solo de personal adulto).' },
         { id: 'IG', label: 'Corriente de falla fase-tierra 3I0 (A)', hint: 'La falla fase-tierra en media tensión que informa la distribuidora (certificado de cortocircuito), no la de un ejemplo. Si ya es la corriente que entra a la malla, deja Sf y Df en blanco.' },
         { id: 'Sf', label: 'Factor de división Sf, opcional', hint: 'Parte de la falla que vuelve por el terreno y no por el neutro, las pantallas o las líneas (IEEE 80, ec. 63). En blanco se usa 1: lo seguro si no lo conoces.' },
@@ -236,6 +236,7 @@ export function calcsProtecciones({ fmt, ok, ref }) {
             ${fila('Paso en la malla / tolerable', `${fmt(m.Es, 0)} V / ${fmt(t.Vpaso, 0)} V ${ok(r.cumplePaso)}`)}
             ${fila('Resistencia de la malla / máxima con transformador propio', `${fmt(r.Rg, 2)} Ω / 5 Ω ${ok(rgOk)}`)}
           </table>
+          ${v.ts > 0.5 ? `<p class="warn-s">⚠️ <b>La falla dura ${fmt(v.ts, 2)} s y el máximo es 0,5 s.</b> El conductor de la puesta a tierra se dimensiona para el tiempo de exposición a la falla, que nunca puede superar los 0,5 segundos (RIC N°06, 8.8). Ajusta la protección para que despeje antes.</p>` : ''}
           ${criterio.length ? `<div class="warn-s"><b>⚖️ Revisa el criterio${cumple ? ' antes de dar la malla por buena' : ''}</b><ul>${criterio.map((x) => `<li>${x.txt}</li>`).join('')}</ul></div>` : ''}
           <div class="mv-host"></div>
           <h4>Corriente por la malla (IEEE 80, cap. 15)</h4>

@@ -205,7 +205,7 @@ export const CHECKLIST_MOTOR = [
     ['Abrir todas las fuentes: revisa el plano y los rótulos del tablero', 'RIC N°17, 6.3.2.1'],
     ['Bloquear con candado y tarjeta el interruptor del motor', 'RIC N°17, 6.3.2.2'],
     ['Verificar ausencia de tensión fase-fase y fase-tierra, probando el detector antes y después', 'RIC N°17, 6.3.2.3'],
-    ['Poner a tierra temporal si puede energizarse por otra vía', 'RIC N°17, 6.3.2.4'],
+    ['Poner a tierra las fases antes de tocarlas, siempre; si pueden tocar partes energizadas, con tierra temporal para la corriente de falla prevista', 'RIC N°17, 6.3.2.4 y 6.4'],
     ['Delimitar y señalizar la zona de trabajo', 'RIC N°17, 6.3.2.5'],
     ['Descargar condensadores de corrección y de variadores (esperar el tiempo de la placa)', 'RIC N°07, 6.2.2'],
   ] },

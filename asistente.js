@@ -454,7 +454,7 @@ const avisosCirc = (lista) => (lista?.length ? `<ul class="avisos-c">${lista.map
 const tituloCirc = (c) => `<b>${c.id}</b> ${c.nombre ? `${esc(c.nombre)} <span class="mute">· ${esc(c.tipo)}</span>` : esc(c.tipo)}${c.fase ? ` · ${c.fase}` : ''}`;
 
 function htmlCircuitos(r) {
-  const nota = `<p class="note">${r.provisorio ? `Cada circuito va en un cable multiconductor o cordón con fase, neutro y tierra (${r.provisorio.tipo === 'feria' ? 'RIC N°11, 17.3.2 y 17.4.5.6' : 'en faenas, los de acometidas e instalaciones exteriores, RIC N°11 16.4.4.3; Criterio: la app lo usa también adentro'}). Si va en tubería, el llenado sale de la tabla 4.21 del RIC N°04 (7.16.1.14).` : 'Cada circuito lleva fase, neutro y tierra en su propio ducto (tabla 4.17 o 4.19). Si juntas varios circuitos en un mismo ducto, usa la calculadora de llenado de ducto y aplica el factor fn de la tabla 4.6 cuando haya más de 3 conductores activos.'} Iluminación en 10 A con 1,5 mm² y enchufes en 16 A con 2,5 mm² (RIC N°04, 5.4). Cada circuito se carga hasta el 90% de su automático (RIC N°10, 5.1.4.4). La caída de los circuitos se limita a ${fmt(5 - 3)}% para que, sumada al 3% del alimentador, no pase del 5%. Curvas de referencia: B para iluminación, C para enchufes y D para equipos con motor (RIC N°10, 5.1.4.2).</p>
+  const nota = `<p class="note">${r.provisorio ? `Cada circuito va en un cable multiconductor o cordón con fase, neutro y tierra (${r.provisorio.tipo === 'feria' ? 'RIC N°11, 17.3.2 y 17.4.5.6' : 'en faenas, los de acometidas e instalaciones exteriores, RIC N°11 16.4.4.3; Criterio: la app lo usa también adentro'}). Si va en tubería, el llenado sale de la tabla 4.21 del RIC N°04 (7.16.1.14).` : 'Cada circuito lleva fase, neutro y tierra en su propio ducto (tabla 4.17 o 4.19). Si juntas varios circuitos en un mismo ducto, usa la calculadora de llenado de ducto y aplica el factor fn de la tabla 4.6 cuando haya más de 3 conductores activos.'} Iluminación en 10 A con 1,5 mm² y enchufes en 16 A con 2,5 mm² (RIC N°04, 5.4). Cada circuito se carga hasta el 90% de su automático (RIC N°10, 5.1.4.4). La caída de los circuitos se limita a ${fmt(5 - 3)}% para que, sumada al 3% del alimentador, no pase del 5%. Curvas de referencia del RIC N°10, 5.1.4.2: B para iluminación y C para enchufes. Criterio: D para equipos con motor, por la corriente de partida.</p>
     ${r.fases ? `<p>Reparto por fase: L1 ${fmt(r.fases.L1, 0)} W · L2 ${fmt(r.fases.L2, 0)} W · L3 ${fmt(r.fases.L3, 0)} W</p>` : ''}`;
   if (!r.manual) {
     return `<div class="result" id="circuitos">
@@ -596,7 +596,7 @@ function resultado(r, p, ej) {
     </ul>
     <p class="note">Máximo 3 circuitos por diferencial, sin que uno solo cubra toda la instalación, y el diferencial debe ser mayor o igual a la protección de arriba o a la suma de los automáticos que alimenta. La curva de la general se define con el estudio de selectividad (RIC N°10 indica D o K como referencia).</p>
     ${r.provisorio?.tipo === 'feria' ? '<p class="note">Puesta a tierra de protección de resistencia medida no superior a 20 Ω en toda instalación de feria, evento o carro, también con generador (RIC N°11, 17.4.2.3).</p>' : ''}
-    <p class="note">Tierra de servicio: máximo 20 Ω. Con TN-S se acepta hasta 80 Ω si la instalación es de 10 kW o menos, la general corta fase y neutro, el alimentador tiene un diferencial de 300 mA (selectivo, tipo S) y todos los circuitos tienen 30 mA (RIC N°06, 6.2.1).</p>
+    <p class="note">Tierra de servicio: máximo 20 Ω. Con TN-S se acepta hasta 80 Ω si la instalación es de 10 kW o menos, la general corta fase y neutro, todos los alimentadores tienen un diferencial de 300 mA y todos los circuitos uno de 30 mA o menos (RIC N°06, 6.2.1). Criterio: que el de 300 mA sea selectivo (tipo S, que admite el RIC N°05, 8.7.6.9), para que no corte antes que los de 30 mA. También se acepta hasta 80 Ω, sin límite de potencia, con general de corte omnipolar y todos los tableros con protección de sobretensión permanente y transitoria (6.2.2).</p>
     ${htmlVerificacion(r.ric02 || [], esc)}
     <p class="ref">📘 RIC N°10, 5.1.3.5 a 5.1.3.7, 5.1.4.2 y 5.2 f. RIC N°05, 6.4.3. RIC N°06, 6.1 y 6.2. RIC N°02, 6.1.16.3 (reserva de 25%) y 6.2.6 (diferencial protegido por la termomagnética).</p>
   </div>
@@ -610,7 +610,7 @@ function resultado(r, p, ej) {
       <tr><td>Fases</td><td>${tri ? '3 fases + neutro' : 'fase + neutro'} de ${sec(al.Smm)}</td></tr>
       <tr><td>Conductor de protección</td><td>${sec(al.SpeMm)}</td></tr>
       <tr><td>Capacidad corregida</td><td>${fmt(al.cap.Ic, 0)} A ≥ ${r.InGeneral} A</td></tr>
-      <tr><td>Caída de tensión</td><td>${fmt(al.caidaMm)} % (máx. 3%)</td></tr></table>
+      <tr><td>Caída de tensión</td><td>${fmt(al.caidaMm)} % (máx. ${fmt(al.pctMax)} %)</td></tr></table>
       <p class="ref">📘 RIC N°03 5.1.2 y 5.1.3, RIC N°04 tablas 4.2, 4.4 (90 °C), 4.19 y 4.21, RIC N°06 anexo 6.7.</p>`
     : '<p class="placeholder">Indica el largo del alimentador para dimensionarlo.</p>'}
   </div>

@@ -327,11 +327,11 @@ function fallas(app, setTitle) {
       <p class="note">Esquemas donde aparece: ${K.ESQUEMAS.filter((e) => e.fallas.includes(f.id)).map((e) => `<a href="#/comandos/${e.id}">${e.titulo}</a>`).join(', ') || '—'}</p>
     </details>`).join('')}</div>
     <section class="result"><h4>Seguridad antes de medir</h4><ul>
-      <li>Abre el automático, bloquéalo con candado y tarjeta y comprueba ausencia de tensión con un instrumento probado.</li>
+      <li>Abre el automático, bloquéalo con candado y tarjeta, comprueba ausencia de tensión con un instrumento probado, pon a tierra las fases antes de tocarlas y delimita la zona.</li>
       <li>Usa guantes y lentes, y un multímetro categoría CAT III 600 V o superior en tableros.</li>
       <li>El condensador de un motor monofásico o de un banco puede quedar cargado: descárgalo antes de tocar.</li>
       <li>Solo mide con tensión lo indispensable y con una mano, sin apoyarte en partes metálicas.</li></ul>
-      ${ref('RIC N°17 (operación y mantenimiento).')}</section>
+      ${ref('RIC N°17, 6.3.2 (5 reglas de oro).')}</section>
     <p class="note">¿La falla es de la casa y no del motor? Ve a <a href="#/fallas-casa">Fallas domiciliarias</a>.</p>`;
   if (abrir) setTimeout(() => app.querySelector(`[data-id="${abrir}"]`)?.scrollIntoView({ block: 'start' }), 0);
   app.querySelector('#f-q').addEventListener('input', (ev) => {

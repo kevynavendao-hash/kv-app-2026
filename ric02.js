@@ -72,13 +72,16 @@ export function agruparDiferenciales(circs = [], { InArriba = null, max = 3 } = 
     // Termomagnética propia antes del diferencial (difTM): es la de aguas arriba para el 6.2.6
     const tm = Math.max(0, ...g.circuitos.map((c) => Number(c.difTM) || 0));
     const arriba = tm > 0 ? tm : InArriba;
-    const In = escrito > 0 ? escrito : inDiferencial(InAbajo, arriba);
-    const v = verificarDiferencial({ In, InArriba: arriba, InAbajo });
     const nCirc = InAbajo.length;
+    // Un circuito de más de 125 A no tiene diferencial normal: lleva relé diferencial con toroide que abre su automático
+    // (la SEC acepta el relé y el toroide: Consulta SEC N°31)
+    const rele = !(escrito > 0) && nCirc === 1 && InAbajo[0] > DIFS_IN.at(-1) && inDiferencial(InAbajo, arriba) == null;
+    const In = escrito > 0 ? escrito : rele ? InAbajo[0] : inDiferencial(InAbajo, arriba);
+    const v = verificarDiferencial({ In, InArriba: arriba, InAbajo });
     return {
       n: i + 1, nombre: g.nombre || String(i + 1), manual: g.manual, sens: g.sens, tipoDif: g.circuitos.find((c) => c.tipoDif)?.tipoDif || null, In, escrito: escrito > 0, tm: tm > 0 ? tm : null,
       polos: g.circuitos.some((c) => c.tri) ? 4 : 2, keys: g.circuitos.map((c) => c.key), nCirc,
-      masDe3: nCirc > max, ...v, ok: In == null ? false : v.ok,
+      masDe3: nCirc > max, rele, ...v, ok: In == null ? false : v.ok,
     };
   });
 }
@@ -123,8 +126,24 @@ export function servicioDe(c = {}) {
   return 'alumbrado';
 }
 
+// ---------- Qué punto exige el diferencial de un circuito ----------
+// Según el servicio del circuito (clasificado por su nombre: sirve para avisar). max: sensibilidad máxima en mA. El RIC
+// N°07 exige el diferencial en motores y climatización sin decir la sensibilidad: rige la del esquema (RIC N°05, 8.7.6.3
+// en TN y 8.7.7.4 en TT). La SEC responde que es obligatorio en todo tipo de instalación (Consulta SEC N°13).
+const MOTOR = /motor|bomba|compres|m[aá]quina|amasad|torno|ascensor|montacarga|c[aá]maras? (de )?(fr[ií]o|frigor|conserv)|refriger|extract|ventilad|port[oó]n/i;
+export function exigeDiferencial(c = {}, { vivienda = false, esquema = 'TN' } = {}) {
+  const esq = esquema === 'TT' ? 'RIC N°05, 8.7.7.4' : 'RIC N°05, 8.7.6.3';
+  const s = servicioDe(c);
+  if (s === 'climatización') return { ref: 'RIC N°07, 7.4.5', que: 'Todo circuito de climatización lleva protección termomagnética y diferencial', max: 30, refMax: esq };
+  if (MOTOR.test(c.nombre || '')) return { ref: 'RIC N°07, 5.6.2.9', que: 'Todo motor lleva un protector diferencial; en motores grandes, un relé diferencial con toroide (Consulta SEC N°31)', max: 30, refMax: esq };
+  if (vivienda) return { ref: 'RIC N°10, 5.2 c)', que: 'En una vivienda todos los circuitos llevan diferencial', max: 30, refMax: 'RIC N°10, 5.1.3.5' };
+  if (s === 'alumbrado') return { ref: 'RIC N°10, 5.1.3.5', que: 'Todo circuito de alumbrado (iluminación y enchufes) va protegido por un diferencial de 30 mA o menos', max: 30, refMax: 'RIC N°10, 5.1.3.5' };
+  return { ref: esq, que: `En esquema ${esquema === 'TT' ? 'TT' : 'TN'} se usan diferenciales de 30 mA o menos junto con la protección de sobrecorriente, y la SEC responde que el diferencial es obligatorio en todo tipo de instalación (Consulta SEC N°13)`, max: 30, refMax: esq };
+}
+
 // ---------- Verificación de un tablero ----------
-// t: { nombre, In (general), tri, nCirc, domiciliario, hijos (tableros que alimenta), circuitos [{nombre, tri, n}],
+// t: { nombre, In (general), tri, nCirc, domiciliario, hijos (tableros que alimenta), circuitos [{nombre, tri, n, sens}]
+//      (sens: mA de su diferencial, null = sin diferencial; si no viene no se revisa), esquema ('TN', 'TT' o 'IT'),
 //      difs (de agruparDiferenciales), especial (6.6.4), reserva (true si ya se dejó el 25 %), S (alimentador mm²),
 //      L (m, solo si viene del empalme) }
 // Devuelve [{ ref, texto, estado }] con estado 'ok' (cumple), 'no' (no cumple), 'exige' (debe llevarlo) o 'info'.
@@ -139,7 +158,7 @@ export function verificarTablero(t = {}) {
 
   if (nCirc > 0) add(nCirc <= 25 ? 'ok' : 'no', '6.6.1', nCirc <= 25 ? `${nCirc} circuitos con una protección general (máximo 25).` : `${nCirc} circuitos con una sola protección general: el máximo es 25. Divide el tablero o agrega otra general.`);
   if (hijos > 1 || nCirc > 0) {
-    if (domHasta3 && !hijos) add('info', '6.6.2', 'Tablero domiciliario de hasta 3 circuitos: puede ir sin interruptor general.');
+    if (domHasta3 && !hijos) add('info', '6.6.2', 'Tablero domiciliario de hasta 3 circuitos: el RIC N°02 lo exceptúa del interruptor general. Criterio: instálalo igual, porque el RIC N°10 (5.1.3.3 y 5.2 a) pide una protección general de corte omnipolar en la vivienda y remite a este mismo punto.');
     else add(In ? 'ok' : 'exige', hijos > 1 ? '6.5.3' : '6.6.2', `Interruptor general de corte omnipolar (fases y neutro)${In ? `: ${polos}P ${In} A` : ''}.`);
   }
   // 6.6.3: servicios distintos con 4 o más circuitos cada uno
@@ -149,10 +168,25 @@ export function verificarTablero(t = {}) {
     const grandes = Object.entries(cuenta).filter(([, k]) => k >= 4);
     if (Object.keys(cuenta).length > 1 && grandes.length) add('exige', '6.6.3', `Servicios distintos en el mismo tablero (${Object.entries(cuenta).map(([s, k]) => `${s} ${k}`).join(', ')}): agrupar cada servicio en su sección, con general omnipolar propia para ${grandes.map(([s]) => s).join(' y ')} (4 o más circuitos). Clasificado por el nombre de cada circuito: revísalo.`);
   }
+  // Circuitos sin diferencial o con más sensibilidad que la permitida (en IT rigen las reglas de su propio esquema)
+  const conDato = (t.circuitos || []).filter((c) => c.sens !== undefined);
+  if (conDato.length && t.esquema !== 'IT') {
+    const sin = new Map(); const alto = new Map();
+    for (const c of conDato) {
+      const x = exigeDiferencial(c, { vivienda: !!t.domiciliario, esquema: t.esquema });
+      const nom = String(c.nombre || '').trim() || 'Circuito sin nombre';
+      if (!(c.sens > 0)) sin.set(x.ref, { x, nombres: [...(sin.get(x.ref)?.nombres || []), nom] });
+      else if (c.sens > x.max) alto.set(x.refMax, { x, nombres: [...(alto.get(x.refMax)?.nombres || []), `${nom} (${c.sens} mA)`] });
+    }
+    for (const [ref, { x, nombres }] of sin) add('no', ref, `Sin diferencial: ${nombres.join(', ')}. ${x.que}.`);
+    for (const [ref, { x, nombres }] of alto) add('no', ref, `Diferencial de más de ${x.max} mA: ${nombres.join(', ')}. El máximo es ${x.max} mA; el RIC admite más solo en casos puntuales, como cargadores de más de 100 kW (RIC N°15, 12.5.5 y 12.5.6), lugares públicos con fugas normales sobre 22 mA (RIC N°11, 19.3.2) o generación de 10 kW o más (RIC N°09, 6.4.1).`);
+    if (!sin.size && !alto.size) add('ok', t.esquema === 'TT' ? 'RIC N°05, 8.7.7.4' : 'RIC N°05, 8.7.6.3', 'Todos los circuitos tienen diferencial de 30 mA o menos.');
+  }
   // 6.2.6 y 6.2.4 por diferencial
   for (const d of t.difs || []) {
     const nom = `Diferencial ${d.nombre}`;
-    if (d.In == null) add('no', '6.2.6', `${nom}: ningún diferencial normal (hasta ${DIFS_IN.at(-1)} A) cumple con los ${d.nCirc} circuitos que protege; reparte los circuitos en más diferenciales.`);
+    if (d.rele) add('exige', '6.2.6', `${nom}: con ${d.In} A no hay diferencial normal (llegan a ${DIFS_IN.at(-1)} A). Usa un relé diferencial de ${d.sens} mA con toroide que abra el automático del circuito; la SEC lo acepta (Consulta SEC N°31).`);
+    else if (d.In == null) add('no', '6.2.6', `${nom}: ningún diferencial normal (hasta ${DIFS_IN.at(-1)} A) cumple con los ${d.nCirc} circuitos que protege; reparte los circuitos en más diferenciales.`);
     else if (d.ok) add('ok', '6.2.6', `${nom} ${d.polos}P ${d.In} A ${d.sens} mA: ${d.porArriba ? `≥ general de ${d.InArriba} A` : `≥ suma de sus automáticos (${d.suma} A)`}.`);
     else add('no', '6.2.6', `${nom} ${d.polos}P ${d.In} A: es menor que la termomagnética de arriba (${d.InArriba ?? '–'} A) y que la suma de sus automáticos (${d.suma} A). Sube el diferencial a ${inDiferencial(Array(1).fill(d.suma), d.InArriba) ?? 'uno mayor'} A o reparte los circuitos.`);
     if (d.masDe3) add('no', 'RIC N°10 5.1.3.7', `${nom}: protege ${d.nCirc} circuitos (máximo 3).`);

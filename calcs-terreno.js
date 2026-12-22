@@ -119,16 +119,16 @@ export function calcsTerreno({ fmt, ok, ref }) {
           <tr><td>Ik máxima en el tablero (${tri ? 'trifásica' : 'monofásica'})</td><td>${kA(r.IkTab)}</td></tr>
           <tr><td>Poder de ruptura mínimo normalizado</td><td>${sug ? `${fmt(sug, 1)} kA` : 'sobre 50 kA'}</td></tr>
           <tr><td>Automático de ${fmt(v.Icu, 1)} kA</td><td>${ok(r.rupturaOk)}</td></tr>
-          ${v.L2 ? `<tr><td>Ik mínima fase-neutro al final del circuito</td><td>${fmt(r.IkMin * 1000, 0)} A</td></tr>
+          ${v.L2 ? `<tr><td>Ik mínima al final del circuito (falla a tierra)</td><td>${fmt(r.IkMin * 1000, 0)} A</td></tr>
           ${r.disparo ? `<tr><td>Disparo magnético seguro curva ${v.curva} (${v.curva === 'B' ? 5 : v.curva === 'C' ? 10 : 20} × In)</td><td>${fmt(r.disparo, 0)} A ${ok(r.magneticoOk, 'Corta', 'No asegura')}</td></tr>` : ''}
           ${r.LmaxCirc != null ? `<tr><td>Largo máximo del circuito para que corte</td><td>${fmt(r.LmaxCirc, 0)} m</td></tr>` : ''}` : ''}
           </table>
           ${r.rupturaOk === false ? `<p class="warn">El automático no resiste el cortocircuito del tablero: usa uno de ${sug ? fmt(sug, 1) : 'más de 50'} kA o más, o uno limitador en cascada según la tabla del fabricante.</p>` : ''}
-          ${r.magneticoOk === false ? '<p class="warn">La corriente al final del circuito no alcanza para el disparo magnético: el corte lo haría el térmico, lento. Sube la sección, acorta el circuito o usa una curva más baja (C → B). El diferencial sigue protegiendo a las personas.</p>' : ''}
+          ${r.magneticoOk === false ? '<p class="warn">La corriente al final del circuito no alcanza para el disparo magnético: el corte lo haría el térmico, lento. Sube la sección, acorta el circuito o usa una curva más baja (C → B). El diferencial corta igual las fallas a tierra, pero en TN el bucle debe cumplir la tabla 19.2.1 del RIC N°19, o los 80 Ω del 7.6.6.4 si hay doble protección diferencial.</p>' : ''}
           ${arcoTablero(r.IkTab, U, tri, v.tArco, fmt)}
           <p class="formula">Z fuente = c · U / (√3 · Ik)<br>Z cable = ρ · L / S + j · 0,08 mΩ/m · L<br>Ik = c · U / (√3 · Z) · Ik mín = 0,95 · U0 / Z bucle</p>
-          <p class="note">Máxima con c = 1,05 y conductor frío (ρ 0,018 Cu); mínima con c = 0,95, ida y vuelta y conductor caliente (ρ 0,0225 Cu). La fuente aporta igual impedancia a la falla fase-neutro (transformador Dyn). Valores referenciales: comprueba con la tabla del fabricante del automático.</p>
-          ${ref('Las protecciones deben tener la capacidad de ruptura adecuada (RIC N°02, 6.2.15; RIC N°13, 6.1.3.4). Rangos de disparo según IEC 60898-1, como en Protecciones y curvas.')}`;
+          <p class="note">Máxima con c = 1,05 y conductor frío (ρ 0,018 Cu); mínima con c = 0,95, ida y vuelta y conductor caliente (ρ 0,0225 Cu). La vuelta del circuito es por la tierra de protección mínima (RIC N°06, anexo 6.7), que sobre 25 mm² es más chica que la fase, y la del alimentador por el neutro. La fuente aporta igual impedancia a esa falla (transformador Dyn). Valores referenciales: comprueba con la tabla del fabricante del automático.</p>
+          ${ref('El estudio de coordinación y selectividad determina las curvas de operación y el nivel de ruptura de las protecciones (RIC N°10, 5.1.4.2). El poder de corte igual o mayor que la Ik del punto es de IEC 60364-4-43, 434.5.1. Rangos de disparo según IEC 60898-1, como en Protecciones y curvas.')}`;
       },
     },
     {
@@ -259,7 +259,7 @@ export function refsTerreno({ st, save, ref }) {
         <div class="actions"><button type="button" id="mp-reset" class="ghost">Empezar otra revisión</button><a class="btn ghost" href="#/termografia">🌡️ Evaluar una termografía</a><a class="btn ghost" href="#/verificacion">📋 Informe con PDF</a></div>
         <h4>Antes de intervenir: las 5 reglas de oro</h4>
         <p class="note">Hazlo paso a paso con el <a href="#/trabajo-seguro">Checklist de trabajo seguro</a> y revisa el EPP con <a href="#/arco-energia">Energía incidente por arco</a>.</p>
-        <ol><li>Abrir todas las fuentes de energía (incluye generadores, FV y UPS).</li><li>Bloquear con candado y etiqueta.</li><li>Verificar ausencia de tensión con un detector de la categoría adecuada, entre fases y fase a tierra.</li><li>Poner a tierra y en cortocircuito.</li><li>Delimitar y señalizar la zona de trabajo.</li></ol>
+        <ol><li>Abrir todas las fuentes de energía (incluye generadores, FV y UPS).</li><li>Bloquear con candado y etiqueta.</li><li>Verificar ausencia de tensión con un detector de la categoría adecuada, entre fases y fase a tierra.</li><li>Poner a tierra (y en cortocircuito) las fases antes de tocarlas.</li><li>Delimitar y señalizar la zona de trabajo.</li></ol>
         <details><summary>Tipos de mantenimiento y cómo armar un plan</summary>
         <table class="grid"><tr><th>Tipo</th><th>Qué es</th><th>Conviene en</th></tr>${MT.TIPOS_MANT.map((t) => `<tr><td><b>${t.nombre}</b></td><td>${t.que}<small class="min">Contra: ${t.contra}</small></td><td>${t.cuando}</td></tr>`).join('')}</table>
         <h4>Cómo armar un plan en 5 pasos</h4>

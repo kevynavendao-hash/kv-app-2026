@@ -78,7 +78,7 @@ export async function generarPDFPermiso(p, perfil = {}) {
     titulo('2. Condición de trabajo eléctricamente segura');
     marca(!!p.energiaAcumulada, 'Energía acumulada liberada (condensadores, cables) y energía no eléctrica bloqueada');
     marca(p.fuentes.filter((x) => x.fuente).every((x) => x.verificado), 'Ausencia de tensión verificada fase-fase y fase-tierra, con detector probado antes y después');
-    marca(!!p.tierraTemporal, 'Puesta a tierra y en cortocircuito temporal instalada (si corresponde)');
+    marca(!!p.tierraTemporal, 'Fases puestas a tierra (y en cortocircuito) antes de tocarlas, RIC N°17, 6.3.2.4');
     marca(!!p.zona, 'Zona de trabajo delimitada y señalizada');
     titulo('3. Candados por persona');
     tabla(['Nombre', 'Candado N°', 'Puesto', 'Retirado'], p.personas.filter((x) => x.nombre).map((x) => [x.nombre, x.candado, x.puesto, x.retirado]), [0.4, 0.2, 0.2, 0.2]);

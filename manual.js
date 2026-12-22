@@ -189,7 +189,7 @@ export const MANUAL = [
     <h3>Nuevo en la versión 1.53</h3>
     ${lista([
       `<b>Proyecto paso a paso:</b> diseña la instalación en orden, desde el suministro hasta el PDF: suministro y cortocircuito de la distribuidora, cuadro de cargas, alimentadores y caída, factor de potencia, cortocircuito por tablero, protecciones y selectividad, puesta a tierra y el resto de la memoria. Cada paso usa lo calculado en los anteriores, muestra su unilineal, curvas o malla en 2D y 3D, y llena su sección de la memoria. Si cambias algo antes, los pasos siguientes quedan marcados 🔁 para revisar. Ver ${ver('paso-a-paso', 'Proyecto paso a paso')}.`,
-      `<b>Revisión de cada protección:</b> Ib ≤ In ≤ Iz con el cable, poder de corte frente a la Ik máxima de su barra y tiempo de apertura con la Ik mínima al final de cada alimentador y circuito (0,4 s o 5 s, IEC 60364-4-41). Ver ${ver('paso-a-paso', 'Proyecto paso a paso')}.`,
+      `<b>Revisión de cada protección:</b> Ib ≤ In ≤ Iz con el cable, poder de corte frente a la Ik máxima de su barra y tiempo de apertura con la Ik mínima al final de cada alimentador y circuito (0,4 s o menos, RIC N°05, 8.7.6.2 y tabla 5.1). Ver ${ver('paso-a-paso', 'Proyecto paso a paso')}.`,
       `<b>Usar con el proyecto:</b> Caída de tensión, Cortocircuito en un punto y Selectividad traen un tablero, un circuito o un par de tableros del proyecto, y desde Caída de tensión puedes agregar un circuito nuevo a un tablero (ampliaciones). Ver ${ver('paso-a-paso', 'Proyecto paso a paso')}.`,
       `<b>Nuevo ejemplo completo:</b> un local comercial con empalme en baja tensión que pasa todos los pasos. Ver ${ver('paso-a-paso', 'Proyecto paso a paso')}.`,
       `<b>Selectividad en la memoria con caja moldeada:</b> corregido el disparo magnético Im, que se tomaba como múltiplo de In y dejaba la curva muy a la derecha. Ver ${ver('memoria', 'Memoria de cálculo')}.`,
@@ -394,8 +394,8 @@ export const MANUAL = [
       '<b>Cuadro de cargas:</b> tableros, desde dónde se alimenta cada uno, factor de demanda y circuitos. Sale la potencia y la corriente de cada tablero.',
       '<b>Alimentadores, conductores y caída:</b> con esa corriente se elige el disyuntor y la sección (tabla 4.4 del RIC N°04 con sus factores) y se revisa la caída acumulada: 3 % hasta cada tablero y 5 % al final de cada circuito. Escribe el largo y la sección de cada circuito.',
       '<b>Factor de potencia:</b> mínimo 0,93 y el banco de condensadores si hace falta, con su protección, su cable al 135 % (RIC N°07, 6.2), su esquema y su salida en el unilineal del tablero general.',
-      '<b>Cortocircuito:</b> IEC 60909 en la barra de cada tablero: Ik máxima (para el poder de corte) e Ik mínima fase-neutro (para que la protección abra a tiempo). Si falta, la app propone poner el alimentador del tablero general como tramo.',
-      '<b>Protecciones y selectividad:</b> por tablero y circuito revisa Ib ≤ In ≤ Iz, el poder de corte y el tiempo de apertura con la Ik mínima (0,4 s en circuitos finales hasta 32 A y 5 s en alimentadores, IEC 60364-4-41). En cada circuito eliges también su diferencial, su grupo y su In: la app revisa el RIC N°02, 6.2.6 y muestra la revisión del RIC N°02 de cada tablero y la del tablero general. Muestra las curvas tiempo-corriente de cada par de tableros.',
+      '<b>Cortocircuito:</b> IEC 60909 en la barra de cada tablero: Ik máxima (para el poder de corte) e Ik mínima de la falla a tierra, con la vuelta por la tierra de protección (para que la protección abra a tiempo). Si falta, la app propone poner el alimentador del tablero general como tramo.',
+      '<b>Protecciones y selectividad:</b> por tablero y circuito revisa Ib ≤ In ≤ Iz, el poder de corte y el tiempo de apertura con la Ik mínima (0,4 s o menos en alimentadores y circuitos, RIC N°05, 8.7.6.2 y tabla 5.1; el RIC no recoge los 5 s que la IEC 60364-4-41 admite en algunos casos). En cada circuito eliges también su diferencial, su grupo y su In: la app revisa el RIC N°02, 6.2.6 y muestra la revisión del RIC N°02 de cada tablero y la del tablero general. Muestra las curvas tiempo-corriente de cada par de tableros.',
       '<b>Puesta a tierra:</b> mediciones, capas del SEV, malla (con su vista en 2D y 3D), conductor, resistencia y paso y contacto. La malla es la misma del SEV y de Tensiones de paso y contacto.',
       '<b>Resto de la memoria y PDF:</b> distancias, iluminación, emergencia, especificaciones, láminas, cubicación, resumen y PDF.',
     ])}
@@ -439,7 +439,7 @@ export const MANUAL = [
       '<b>Cortocircuito en cada tablero:</b> parte de la Ik del punto de suministro y suma la impedancia de cada alimentador. Compara cada Ik con el poder de corte que escribiste. Si eliges el tiempo de despeje, agrega la energía de arco y la ropa mínima por tablero.',
       '<b>Factor de potencia y banco de condensadores:</b> compara el cos φ con el objetivo de Datos generales (0,95 por defecto; el mínimo es 0,93). Si queda bajo y está marcado el banco (viene marcado), calcula los kvar normalizados, los escalones, la protección y el cable al 135 % de su corriente (RIC N°07, 6.2) y dibuja su esquema, también en el PDF.',
       '<b>Diagrama unilineal:</b> en el resumen se dibuja el unilineal de todos los tableros, con sus diferenciales y peines, las luces piloto, y el banco como salida del tablero general cuando lo lleva. Se guarda con <b>🖼️ Guardar como imagen</b> y también va en el PDF.',
-      '<b>Diferenciales (RIC N°02, 6.2.6):</b> en cada circuito eliges Diferencial (Automático pone 30 mA a los monofásicos y nada a los trifásicos; también 30 mA, 300 mA o Sin diferencial) y Grupo dif. (mismo número = mismo diferencial). La In la propone la app: el diferencial más chico que es igual o mayor que la general del tablero o que la suma de sus automáticos. Si escribes una In menor, queda ❌ y en rojo en el unilineal.',
+      '<b>Diferenciales (RIC N°02, 6.2.6):</b> en cada circuito eliges Diferencial (Automático pone 30 mA a todos, y a los trifásicos su propio tetrapolar; también 10, 30 o 300 mA o Sin diferencial). Un circuito sin diferencial o con más de 30 mA queda ❌ con el punto que lo exige: RIC N°10, 5.1.3.5 (alumbrado y enchufes), RIC N°07, 5.6.2.9 (motores) y 7.4.5 (climatización) y RIC N°05, 8.7.6.3 (el resto). También eliges su Grupo dif. (mismo número = mismo diferencial). La In la propone la app: el diferencial más chico que es igual o mayor que la general del tablero o que la suma de sus automáticos. Si escribes una In menor, queda ❌ y en rojo en el unilineal.',
       '<b>Revisión del RIC N°02</b> bajo cada tablero (lo que cumple, no cumple y debe llevar) y del tablero general (6.5.1 y 6.5.2). En Datos generales marca el edificio del punto 6.6.4 (aeropuerto, hotel grande, espectáculos, centro comercial, gran altura o ambiente explosivo) para agregar el diferencial general de 300 mA en cada tablero de distribución.',
       '<b>Selectividad:</b> sobre 20 kW o con media tensión revisa la protección de cada tablero contra la del tablero que lo alimenta (RIC N°18, 6.2.3.2.8 n.º 1).',
       '<b>Esfuerzos en barras</b> para tableros de más de 500 A (RIC N°02, 6.2.8).',
@@ -518,12 +518,14 @@ export const MANUAL = [
       'Abre Calculadoras › Respaldo y emergencia › <b>Alumbrado de emergencia</b>.',
       'Elige el <b>recinto</b> (define la autonomía de 1 o 2 h) y la <b>zona</b>: vía de evacuación (1 lux en el eje), local antipánico (0,5 lux) o trabajo riesgoso (10 % de la iluminación normal, mínimo 15 lux).',
       'Escribe el largo (y el ancho del local), el <b>flujo del equipo en modo emergencia</b> y la altura de montaje.',
-      'Agrega cuántos extintores, puertas de salida, escaleras, cambios de nivel, giros, cruces y tableros hay: en cada uno va un equipo a no más de 2 m.',
+      'Agrega cuántos extintores, puertas de salida, escaleras, cambios de nivel, giros, cruces y tableros hay: en cada uno va un equipo. Junto a extintores, alarmas, escaleras y cambios de nivel, a no más de 2 m medidos en horizontal.',
     ])}
     ${lista([
       'El cálculo es punto por punto con una óptica genérica (lambertiana), del lado seguro. Para el proyecto confírmalo con la fotometría del fabricante.',
       'Junto a extintores, alarmas y tableros se piden 5 lux; la app revisa si el equipo los da justo debajo.',
       'Con el alto del pictograma calcula hasta qué distancia se identifica la señal de salida (d = 200 · p con luz interna).',
+      'Compara la intensidad del equipo con el límite de deslumbramiento de la tabla 8.4, según la altura de montaje.',
+      'Abajo trae lo que pide el RIC N°08 (9.11) para la <b>red inerte de bomberos</b> en edificios de 5 o más niveles.',
     ])}
     ${ir('iluminacion-emergencia', 'Abrir Alumbrado de emergencia')}`,
   },

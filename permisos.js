@@ -47,6 +47,8 @@ export function faltantes(p) {
   } else {
     if (!p.fuentes.some((x) => x.fuente)) f.push('fuentes de energía');
     if (p.fuentes.some((x) => x.fuente && !x.verificado)) f.push('verificar ausencia de tensión en cada fuente');
+    if (!p.tierraTemporal) f.push('poner a tierra las fases antes de tocarlas (RIC N°17, 6.3.2.4)');
+    if (!p.zona) f.push('delimitar la zona de trabajo (6.3.2.5)');
     if (!p.personas.some((x) => x.nombre && x.candado)) f.push('candado de cada persona');
     if (!p.firmas?.responsable) f.push('firma del responsable');
   }

@@ -399,7 +399,8 @@ const conEnchufes = (c) => c.partes.some((x) => x.clase === 'ench');
 function avisosCircuito(c, tipoInst) {
   const out = [];
   if (c.tipo === 'Iluminación' && c.In > 10) out.push(`Con ${fmtW(c.W)} W pasa del 90 % de un automático de 10 A (${fmtW(CAP_LUZ)} W), por eso queda en ${c.In} A. Para dejarlo en 10 A con 1,5 mm², pasa centros a otro circuito (RIC N°10, 5.1.4.4).`);
-  if (conEnchufes(c) && c.In > 16) out.push(`Con ${fmtW(c.W)} W pasa del 90 % de un automático de 16 A (${fmtW(CAP_ENCH)} W). Los enchufes son de 10/16 A, así que conviene dividir el circuito en vez de subir el automático (RIC N°10, 5.1.4.4).`);
+  if (conEnchufes(c) && c.In > 16) out.push(`Con ${fmtW(c.W)} W pasa del 90 % de un automático de 16 A (${fmtW(CAP_ENCH)} W). Los enchufes de 10/16 A no pueden quedar con una protección mayor que su corriente (RIC N°10, 5.1.2.9): divide el circuito en vez de subir el automático (5.1.4.4).`);
+  if (c.tipo === 'Equipo dedicado' && c.In > 16) out.push(`Con automático de ${c.In} A no sirve un enchufe de 10/16 A: el módulo no puede ser de menos corriente que la protección (RIC N°10, 5.1.2.9). Usa un enchufe de ${c.In > 32 ? 'mayor corriente' : '32 A'} o conexión fija en caja.`);
   if (tipoInst === 'vivienda') {
     const cocina = c.partes.filter((x) => x.cocina);
     if (cocina.length && c.tipo !== 'Enchufes cocina y lavadero (exclusivo)') out.push('Los enchufes de cocina y lavadero deben ir en un circuito exclusivo de 16 A o más (RIC N°10, 5.2 d).');
@@ -594,15 +595,18 @@ export function calcularInstalacion(p) {
   if (p.largoAlimentador && InGeneral) {
     alimentador = dimensionarConductor({
       sistema: tri ? 'tri' : 'mono', uso: 'alimentador', I: InGeneral, V: Vsis, L: p.largoAlimentador, fp: p.fp || 1,
-      pctMax: p.pctAlimentador ?? 3, tipo: 90, metodo: metodoAlim, temp: metodoAlim === 'D1' ? 20 : p.temp || 30, nConductores: tri ? 3 : 2, rho: 0.018,
+      pctMax: p.pctAlimentador ?? 3, tipo: 90, metodo: metodoAlim, temp: metodoAlim === 'D1' ? 20 : p.temp || 30, nConductores: tri ? 3 : 2,
+      // Los mismos valores con que se muestra la caída: si se elige con otros, la sección puede quedar corta
+      rho: RHO_CAIDA_CU, X: X_CAIDA, lista: SECCIONES_MM2,
     });
   } else faltantes.push('Largo del alimentador, desde el empalme o medidor hasta el tablero.');
   const condAlim = conductorPara(p.tipo, canalAlim, 'alimentador');
   if (alimentador?.S) {
-    const Sd = [1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185, 240].find((x) => x >= alimentador.S);
-    const Spe = [1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120].find((x) => x >= alimentador.Spe);
+    const Sd = alimentador.S;
+    const Spe = alimentador.Spe;
     alimentador.Smm = Sd;
-    alimentador.caidaMm = caidaTension({ sistema: tri ? 'tri' : 'mono', V: Vsis, I: InGeneral, L: p.largoAlimentador, fp: p.fp || 1, S: Sd, rho: RHO_CAIDA_CU, X: X_CAIDA }).pct;
+    alimentador.caidaMm = alimentador.caida.pct;
+    alimentador.pctMax = p.pctAlimentador ?? 3;
     alimentador.SpeMm = Spe;
     alimentador.conductor = condAlim.nombre;
     alimentador.ducto = condAlim.multi ? null : dimensionarDucto(Spe === Sd
@@ -656,7 +660,7 @@ export function calcularInstalacion(p) {
   if (tri && p.bancoKvar > 0) {
     const metodo = METODO_CANAL[canalPrincipal]; const temp = metodo === 'D1' ? 20 : p.temp || 30;
     banco = circuitoBanco({ kvar: p.bancoKvar, V: V_TRI, protecciones: PROTECCIONES, secciones: SECCIONES_MM2, iz: (S) => capacidadCorregida({ S, tipo: 90, metodo, temp, nConductores: 3 })?.Ic ?? null });
-    if (banco) avisos.push(`Banco de condensadores de ${banco.kvar} kvar: automático tripolar de ${banco.prot ?? '…'} A curva D y conductores de ${banco.S ?? '…'} mm² (135 % de ${Math.round(banco.In * 10) / 10} A, RIC N°07, 6.2.4 a 6.2.6), resistencias de descarga y carcasa a tierra.`);
+    if (banco) avisos.push(`Banco de condensadores de ${banco.kvar} kvar: automático tripolar de ${banco.prot ?? '…'} A curva D y conductores de ${banco.S ?? '…'} mm² (135 % de ${Math.round(banco.In * 10) / 10} A, RIC N°07, 6.2.4 a 6.2.6), conectado a través de resistencias de inserción (6.1.4), con resistencias de descarga (6.2.2) y carcasa a tierra (6.1.3).`);
     if (banco?.prot && InGeneral && banco.prot >= InGeneral) avisos.push(`La protección del banco (${banco.prot} A) no es menor que la general (${InGeneral} A): revisa los kvar del banco, que deben salir de Compensación de reactivos con la demanda real.`);
   } else if (!tri && p.bancoKvar > 0) avisos.push('El banco de condensadores se dibuja solo en empalmes trifásicos.');
 
@@ -682,7 +686,7 @@ export function calcularInstalacion(p) {
   const ric02 = [
     ...verificarInstalacion([{ id: 'td', nombre: 'T.D.A.', desde: '', nCirc: circuitos.length, L: p.largoAlimentador }]),
     ...verificarTablero({ nombre: 'T.D.A.', In: InGeneral, tri, nCirc: circuitos.length + (banco ? 1 : 0), domiciliario: p.tipo === 'vivienda',
-      circuitos: circuitos.map((c) => ({ nombre: c.nombre || c.tipo, tri: c.trifasico, n: 1 })), difs: difsR, reserva: true, S: alimentador?.Smm }),
+      circuitos: circuitos.map((c) => ({ nombre: c.nombre || c.tipo, tri: c.trifasico, n: 1, sens: c.dif?.sens ?? null })), difs: difsR, reserva: true, S: alimentador?.Smm }),
   ];
   for (const d of difsR) if (d.In == null) avisos.push(`Diferencial ${d.nombre}: ningún diferencial normal cumple el RIC N°02, 6.2.6 con sus circuitos; divide la carga en más circuitos.`);
 

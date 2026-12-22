@@ -162,11 +162,10 @@ export function seccionPorCorriente({ I, tipo, metodo, temp, nConductores, lista
   return null;
 }
 
-// RIC N°06, Anexo 6.7: sección mínima del conductor de protección (cobre)
+// RIC N°06, Anexo 6.7: sección mínima del conductor de protección (cobre), en la misma serie que la fase (mm² o AWG)
 export function seccionProteccion(S) {
   if (S <= 25) return S;
-  if (S <= 50) return 25;
-  return seccionNormalizada(S / 2);
+  return seccionNormalizada(S <= 50 ? 25 : S / 2, AWG[S] ? SECCIONES_AWG : SECCIONES_MM2);
 }
 
 // Dimensionamiento completo: corriente + caída + mínimos
@@ -225,9 +224,16 @@ export function rangoDisparo({ curva, In }) {
   const c = CURVAS[curva];
   return { Imin: c.min * In, Imax: c.max * In };
 }
-// RIC N°05, 8.7.7.3: esquema TT, RA × Ia ≤ UL
-export function verificarTT({ RA, Ia, UL = 50 }) {
-  return { Ut: RA * Ia, RAmax: UL / Ia, cumple: RA * Ia <= UL };
+// Bucle de falla con diferencial (RIC N°19): en TT la impedancia del bucle debe ser inferior a 80 Ω (anexo 19.2). En TN
+// manda la tabla 19.2.1 del automático, o 80 Ω si hay doble protección diferencial, la del circuito y la principal, de
+// 300 mA o menos (7.6.6.4).
+export const ZS_80 = 80;
+// RIC N°05, 8.7.7.3: esquema TT, RA × Ia ≤ UL. Zs (opcional) es el bucle medido; si no se midió se compara RA, que es
+// parte del bucle: si RA sola llega a 80 Ω, el bucle no puede cumplir.
+export function verificarTT({ RA, Ia, UL = 50, Zs = null }) {
+  const bucle = Zs > 0 ? Zs : RA;
+  const cumpleUL = RA * Ia <= UL; const cumpleBucle = bucle < ZS_80;
+  return { Ut: RA * Ia, RAmaxUL: UL / Ia, RAmax: Math.min(UL / Ia, ZS_80), bucle, cumpleUL, cumpleBucle, cumple: cumpleUL && cumpleBucle };
 }
 // RIC N°19, tabla 19.2.1: Zs máxima en TN a 220 V fase-neutro con automático B, C o D (Ia = 5, 10 o 20 × In, 0,2 s).
 export const IA_TABLA_19_2_1 = { B: 5, C: 10, D: 20 };
@@ -241,6 +247,15 @@ export function zsMaxAutomatico({ curva, In, U0 = 220 }) {
 // Ia: sensibilidad del diferencial, o corriente de disparo instantáneo del automático (tope de su curva × In).
 export function verificarTN({ Zs, Ia, UL = 50 }) {
   return { Ut: Zs * Ia, ZsMax: UL / Ia, Ipcc: Zs > 0 ? (220 * 1.06) / Zs : null, cumple: Zs * Ia <= UL };
+}
+// TN con diferencial: además de Zs × IΔn ≤ UL, el bucle cumple el RIC N°19. doble: hay también un diferencial principal de
+// 300 mA o menos → 80 Ω (7.6.6.4). Si no, el valor de la tabla 19.2.1 del automático (curva, In); sin ese dato queda pendiente.
+export function verificarTNDif({ Zs, Ia, UL = 50, doble = false, curva = 'C', In = null }) {
+  const r = verificarTN({ Zs, Ia, UL });
+  const tab = In > 0 ? zsMaxAutomatico({ curva, In }) : null;
+  const lim = doble ? ZS_80 : tab ? tab.ZsMax : null;
+  const cumpleBucle = lim == null ? (Zs > ZS_80 ? false : null) : Zs <= lim;
+  return { ...r, cumpleUL: r.cumple, lim, tabla: !doble && !!tab, cumpleBucle, ZsMax: Math.min(r.ZsMax, lim ?? ZS_80), cumple: r.cumple === false || cumpleBucle === false ? false : cumpleBucle };
 }
 
 // ---------- Puesta a tierra (RIC N°06) ----------

@@ -10,6 +10,14 @@ export const TABLA_8_3 = {
   riesgo: { nombre: 'Zona de trabajo riesgoso', corto: 'trabajo riesgoso', E: null, Emin: 15, frac: 0.1, uni: 10, t100: 0.5 },
 };
 export const E_PUNTOS = 5; // lux en los puntos 10.7 a) y h)
+// Nota (2) de la tabla 8.3: fuera del eje de la vía, 0,5 lux. Criterio: se revisa a 0,5 m del eje (la franja central de
+// 1 m de una vía de 2 m, como en la EN 1838, de donde viene la tabla).
+export const FRANJA = { y: 0.5, E: 0.5 };
+
+// Tabla 8.4 (10.11): intensidad luminosa máxima (cd) entre 60° y 90° desde la vertical, para no deslumbrar.
+// [altura hasta (m), evacuación y antipánico, trabajos riesgosos]
+export const TABLA_8_4 = [[2.5, 500, 1000], [3, 900, 1800], [3.5, 1600, 3200], [4, 2500, 5000], [4.5, 3500, 7000], [Infinity, 5000, 10000]];
+export const limiteDeslumbramiento = ({ h, zona }) => { const f = TABLA_8_4.find(([hasta]) => h < hasta); return zona === 'riesgo' ? f[2] : f[1]; };
 
 // Recintos y autonomía: tabla 8.3 (2 h en edificios de más de 5 pisos, asistenciales y educacionales)
 // y 8.10.2 (luminarias autónomas: 120 min también en cines, teatros, mall y aeropuertos).
@@ -24,16 +32,25 @@ export const RECINTOS = {
   industria: { nombre: 'Industria o bodega', h: 1 },
 };
 
-// Puntos donde el RIC N°08, 10.7, pide un equipo (a no más de 2 m)
+// Puntos donde el RIC N°08, 10.7, pide un equipo. En a), c) y d), «cerca de» es a no más de 2 m medidos en horizontal
+// (10.7 y nota del anexo 8.4); los demás van en el punto mismo. Con `cerca` se marca esa distancia.
 export const PUNTOS_10_7 = [
-  { id: 'nExt', letra: 'a', texto: 'junto a extintores y pulsadores de alarma (5 lux)' },
+  { id: 'nExt', letra: 'a', cerca: true, texto: 'junto a extintores y pulsadores de alarma (5 lux)' },
   { id: 'nPuertas', letra: 'b', texto: 'sobre cada puerta de salida de emergencia' },
-  { id: 'nEsc', letra: 'c', texto: 'en las escaleras, para que cada escalón reciba luz directa' },
-  { id: 'nNivel', letra: 'd', texto: 'en cada cambio de nivel del piso' },
+  { id: 'nEsc', letra: 'c', cerca: true, texto: 'en las escaleras, para que cada escalón reciba luz directa' },
+  { id: 'nNivel', letra: 'd', cerca: true, texto: 'en cada cambio de nivel del piso' },
   { id: 'nGiro', letra: 'e', texto: 'en cada cambio de dirección de la vía de escape' },
   { id: 'nCruce', letra: 'f', texto: 'en cada cruce con pasillos laterales' },
   { id: 'nSalExt', letra: 'g', texto: 'en el exterior, cerca de las salidas' },
   { id: 'nTab', letra: 'h', texto: 'en el recinto del empalme, tablero general y tablero de transferencia (5 lux)' },
+];
+
+// RIC N°08, 9.11: red inerte de bomberos en edificios de 5 o más niveles, letras a) a g)
+export const RED_INERTE = [
+  '<b>Alimentación:</b> en el primer piso, en la fachada, cerca de la entrada, con señalética «Red inerte de bomberos» y un enchufe macho P17 2P+T de 16 A, 220 V, IP67, según IEC 60309-1 y 60309-2 (letra a).',
+  '<b>Salidas:</b> al menos una por piso, en un lugar visible y a no más de 40 m de la salida de emergencia en cualquier dirección; si se pasa esa distancia, puntos adicionales (b). Son enchufes embutidos P17 2P+T de 16 A, 220 V, IP67, en el sector de la caja de escala (f), claramente identificados (g).',
+  '<b>Circuito:</b> monofásico, para 5 kW como mínimo, con conductores RZ1-K (AS+) de 4 mm² o más (c, d y tabla 8.1).',
+  '<b>Canalización:</b> embutida o preembutida, en ductos metálicos que cumplan la tabla 8.2, en losa con resistencia al fuego RF 90 como mínimo. Si va embutida, el ducto se protege además en toda su extensión con aislante térmico resistente a la llama directa (e).',
 ];
 
 // Iluminancia horizontal en el suelo en (x, y) de equipos a altura h con intensidad I0 (cd)
@@ -63,7 +80,8 @@ export function viaEvacuacion({ L, h = 2.5, phi, fm = 0.8, E = 1, uni = 40 }) {
     const s = L / (n - 1);
     const lums = Array.from({ length: n }, (_, i) => [i * s, 0]);
     const r = evaluar(lums, puntos, h, I0);
-    if (r.Emin >= E - 1e-9 && r.Emax / r.Emin <= uni + 1e-9) return { n, s, ...r, uniformidad: r.Emax / r.Emin, I0 };
+    const Efranja = evaluar(lums, puntos.map(([x]) => [x, FRANJA.y]), h, I0).Emin;
+    if (r.Emin >= E - 1e-9 && r.Emax / r.Emin <= uni + 1e-9 && Efranja >= FRANJA.E - 1e-9) return { n, s, ...r, Efranja, uniformidad: r.Emax / r.Emin, I0 };
   }
   return null;
 }
@@ -114,6 +132,8 @@ export function alumbradoEmergencia(v = {}) {
   return {
     zona, T, E, rec, autonomia: zona === 'riesgo' ? null : zona === 'antipanico' ? Math.max(1, rec.h) : rec.h, h, bajo2m: h < 2, phi, fm, r,
     puntos, nPuntos, Ebajo, cumplePuntos5: Ebajo == null ? null : Ebajo >= E_PUNTOS - 1e-9,
+    // Deslumbramiento (tabla 8.4): el equipo lambertiano nuevo emite su mayor intensidad de la zona a 60°: Φ / π · cos 60°
+    Imax: limiteDeslumbramiento({ h, zona }), I60: phi > 0 ? (phi / Math.PI) * 0.5 : null,
     senal: Number(v.pSen) > 0 ? { p: Number(v.pSen), d: distanciaSenal({ p: Number(v.pSen) / 100, interna: v.senal !== 'ext' }) } : null,
   };
 }

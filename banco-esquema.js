@@ -4,7 +4,7 @@
 // El mismo dibujo sale en pantalla (SVG) y en el PDF de la memoria (jsPDF, con vectores). Funciones puras.
 // Reglas del RIC N°07, cap. 6: conductores y desconexión ≥ 135 % de la corriente nominal (6.2.4 y 6.2.6),
 // protección de sobrecorriente en cada conductor activo (6.2.5), descarga a 75 V en 3 minutos (6.2.2), carcasa
-// a tierra (6.1.3). Cada escalón se protege con la misma regla que el banco (calibre siguiente a 1,35 · In, curva D).
+// a tierra (6.1.3) y conexión a través de resistencias de inserción (6.1.4: las trae el contactor para condensadores). Cada escalón se protege con la misma regla que el banco (calibre siguiente a 1,35 · In, curva D).
 import { circuitoBanco } from './factor-potencia.js';
 import { PROTECCIONES } from './data.js';
 
@@ -31,7 +31,7 @@ export function figuraBanco(b) {
   const gen = b.prot ? b : circuitoBanco({ kvar: b.kvar, V, protecciones: PROTECCIONES });
   const COL = 74; const x0 = 40;
   const W = Math.max(360, x0 + esc.length * COL + 40);
-  const H = 318;
+  const H = 328;
   const fig = [];
   const l = (x1, y1, x2, y2, o = {}) => fig.push({ t: 'l', x1, y1, x2, y2, ...o });
   const tx = (x, y, s, o = {}) => fig.push({ t: 'tx', x, y, s, ...o });
@@ -97,10 +97,11 @@ export function figuraBanco(b) {
     l(xg - 22, 66, 12, 66, { dash: true }); l(12, 66, 12, yR - 2, { dash: true });
     l(32, yK + 12, xs[xs.length - 1] + 4, yK + 12, { dash: true });
   }
-  const yN = H - 34;
-  tx(12, yN, auto ? 'Q0: protección y desconexión de todas las fases a la vez. Q1…: protección de cada escalón. KM: contactores para' : 'Q0: protección y desconexión del condensador, de todas las fases a la vez.', { z: 6.8 });
-  tx(12, yN + 10, auto ? 'condensadores, que maneja el regulador de FP según el TC. Resistencias de descarga a 75 V en 3 min y carcasa a tierra.' : 'Resistencias de descarga a 75 V en 3 minutos y carcasa a tierra.', { z: 6.8 });
-  tx(12, yN + 22, 'RIC N°07, 6.1.3, 6.2.2 y 6.2.4 a 6.2.6. Esquema referencial: el instalador debe comprobarlo.', { z: 6.5, gris: true });
+  const yN = H - 44;
+  tx(12, yN, auto ? 'Q0: protección y desconexión de todas las fases a la vez. Q1…: protección de cada escalón.' : 'Q0: protección y desconexión del condensador, de todas las fases a la vez.', { z: 6.8 });
+  tx(12, yN + 10, auto ? 'KM: contactores para condensadores, con resistencias de inserción; los maneja el regulador de FP.' : 'Se conecta a través de resistencias de inserción (las trae el contactor para condensadores).', { z: 6.8 });
+  tx(12, yN + 20, 'Resistencias de descarga a 75 V en 3 minutos y carcasa a tierra.', { z: 6.8 });
+  tx(12, yN + 32, 'RIC N°07, 6.1.3, 6.1.4, 6.2.2 y 6.2.4 a 6.2.6. Esquema referencial: el instalador debe comprobarlo.', { z: 6.5, gris: true });
   return { W, H, fig, esc, gen, auto };
 }
 

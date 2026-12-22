@@ -91,7 +91,7 @@ function editor(app, p, ctx) {
       <button type="button" class="add" data-a="agregar" data-arr="fuentes">+ Fuente</button>
       <h3>2. Condición segura</h3>
       ${chk('energiaAcumulada', 'Energía acumulada liberada y energía no eléctrica bloqueada')}
-      ${chk('tierraTemporal', 'Puesta a tierra y en cortocircuito temporal instalada (si corresponde)')}
+      ${chk('tierraTemporal', 'Fases puestas a tierra (y en cortocircuito) antes de tocarlas (RIC N°17, 6.3.2.4: siempre)')}
       ${chk('zona', 'Zona delimitada y señalizada')}
       <h3>3. Candados por persona</h3>
       <p class="note">Cada persona que trabaja pone su propio candado y lo retira ella misma al terminar.</p>

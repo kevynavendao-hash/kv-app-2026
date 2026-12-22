@@ -321,37 +321,40 @@ const CALCS = [
         ${rg ? `<tr><td>Disparo magnético curva ${curva}</td><td>${fmt(rg.Imin)} a ${fmt(rg.Imax)} A</td></tr>` : ''}
         ${cen ? `<tr><td>Centros máximos (90% de capacidad)</td><td>${cen.n} de ${fmt(v.Pcentro)} W</td></tr>` : ''}
         <tr><td>Diferencial</td><td>30 mA por circuito, máx. 3 circuitos por diferencial</td></tr></table>
-        <p class="note">${D.CURVAS[curva].uso}. Rangos de disparo según IEC 60898-1.</p>
+        <p class="note">${D.CURVAS[curva].uso} (referencia del RIC N°10, 5.1.4.2; la curva final sale del estudio de selectividad). ${'BCD'.includes(curva) ? 'Rango de disparo según IEC 60898-1.' : 'La IEC 60898-1 solo define las curvas B, C y D: este rango es el típico de los fabricantes, confírmalo en el catálogo.'}</p>
         ${cumpleIz === false ? QH.qhProteccionConductor({ In: r.In, Ic: v.Iz, Ib: r.Ib, maxIn: [...D.PROTECCIONES].reverse().find((x) => x <= v.Iz + 1e-9) ?? null }) : ''}
         ${ref('RIC N°10 puntos 5.1.3.7, 5.1.4.1, 5.1.4.2, 5.1.4.4 a 5.1.4.6. RIC N°05 punto 7.8.')}`;
     },
   },
   {
-    id: 'tt', icon: '🔌', titulo: 'Diferencial y tierra (TN-S o TT)', sub: 'RIC N°05 · Zs × Ia ≤ UL o RA × Ia ≤ UL',
+    id: 'tt', icon: '🔌', titulo: 'Diferencial y tierra (TN-S o TT)', sub: 'RIC N°05 y N°19 · tensión de contacto y bucle de falla',
     fields: [
       { id: 'esquema', label: 'Esquema de conexión a tierra', type: 'seg', options: [['tns', 'TN-S (neutralización)'], ['tt', 'TT (otros casos)']], def: 'tns', hint: 'En viviendas siempre TN-S (RIC N°10, 5.2 f). TT solo en instalaciones que no son vivienda o en casas antiguas hechas con la NCh 4/2003.' },
       { id: 'Zs', label: 'Impedancia del bucle de falla Zs (Ω)', hint: 'Medida con instrumento IEC 61557-3 entre fase y tierra de protección (RIC N°19, 7.6.6).', show: (v) => v.esquema !== 'tt' },
       { id: 'disp', label: 'Protección que debe cortar la falla', type: 'seg', options: [['dif', 'Diferencial'], ['aut', 'Automático']], def: 'dif', show: (v) => v.esquema !== 'tt' },
-      { id: 'curva', label: 'Curva del automático', type: 'select', options: [['B', 'B'], ['C', 'C'], ['D', 'D']], def: 'C', show: (v) => v.esquema !== 'tt' && v.disp === 'aut' },
-      { id: 'In', label: 'Corriente nominal del automático (A)', show: (v) => v.esquema !== 'tt' && v.disp === 'aut' },
+      { id: 'doble', label: 'Protección diferencial', type: 'seg', options: [['no', 'Solo la del circuito'], ['si', 'Doble: circuito y principal']], def: 'no', hint: 'Doble: además del diferencial del circuito hay uno principal de 300 mA o menos. Así el bucle puede llegar a 80 Ω (RIC N°19, 7.6.6.4).', show: (v) => v.esquema !== 'tt' && v.disp !== 'aut' },
+      { id: 'curva', label: 'Curva del automático', type: 'select', options: [['B', 'B'], ['C', 'C'], ['D', 'D']], def: 'C', show: (v) => v.esquema !== 'tt' && (v.disp === 'aut' || v.doble !== 'si') },
+      { id: 'In', label: 'Corriente nominal del automático (A)', hint: 'El del mismo circuito: con él se busca el bucle máximo en la tabla 19.2.1 del RIC N°19.', show: (v) => v.esquema !== 'tt' && (v.disp === 'aut' || v.doble !== 'si') },
       { id: 'RA', label: 'Resistencia de tierra RA (Ω)', show: (v) => v.esquema === 'tt' },
+      { id: 'ZsTT', label: 'Impedancia del bucle de falla Zs (Ω), opcional', hint: 'Si la mediste. En TT debe ser inferior a 80 Ω (RIC N°19, anexo 19.2); sin ese dato se compara RA, que es parte del bucle.', show: (v) => v.esquema === 'tt' },
       { id: 'Ia', label: 'Sensibilidad del diferencial (mA)', type: 'select', options: [['30', '30 mA'], ['100', '100 mA'], ['300', '300 mA'], ['500', '500 mA']], def: '30', show: (v) => v.esquema === 'tt' || v.disp !== 'aut' },
       { id: 'UL', label: 'Tensión de contacto límite UL', type: 'select', options: [['50', '50 V (lugares secos)'], ['24', '24 V (lugares húmedos)']], def: '50', show: (v) => v.esquema === 'tt' || v.disp !== 'aut' },
     ],
-    ejemplo: { esquema: 'tns', Zs: '1,2', disp: 'dif', Ia: '30', UL: '50' }, ejemploTxt: 'Vivienda TN-S: bucle de 1,2 Ω medido en un enchufe, circuito con diferencial de 30 mA.',
+    ejemplo: { esquema: 'tns', Zs: '1,2', disp: 'dif', doble: 'no', curva: 'C', In: '16', Ia: '30', UL: '50' }, ejemploTxt: 'Vivienda TN-S: bucle de 1,2 Ω medido en un enchufe, circuito con automático C16 y diferencial de 30 mA.',
     calc(v) {
       const tabla = `<h4>Tiempos máximos de desconexión (Tabla 5.1)</h4>
         <table class="grid"><tr><th>U0</th><th>CA (s)</th><th>CC (s)</th></tr>${D.TIEMPOS_DESCONEXION.map((t) => `<tr><td>${t.u0}</td><td>${fmt(t.ca)}</td><td>${fmt(t.cc)}</td></tr>`).join('')}</table>`;
       if (v.esquema === 'tt') {
         if (v.RA == null || !v.Ia) return null;
-        const r = C.verificarTT({ RA: v.RA, Ia: v.Ia / 1000, UL: v.UL });
+        const r = C.verificarTT({ RA: v.RA, Ia: v.Ia / 1000, UL: Number(v.UL) || 50, Zs: v.ZsTT });
         return `<div class="big">${fmt(r.Ut)} V ${ok(r.cumple)}</div>
-          <table class="kv"><tr><td>Tensión de contacto RA × Ia</td><td>${fmt(r.Ut)} V</td></tr>
-          <tr><td>RA máxima admisible</td><td>${fmt(r.RAmax, 1)} Ω</td></tr></table>
-          ${QH.qhTT({ RA: v.RA, Ia: v.Ia / 1000, UL: Number(v.UL) || 50 })}
+          <table class="kv"><tr><td>Tensión de contacto RA × Ia (RIC N°05, 8.7.7.3)</td><td>${fmt(r.Ut)} V, máx. ${fmt(v.UL)} V ${ok(r.cumpleUL)}</td></tr>
+          <tr><td>${v.ZsTT > 0 ? 'Bucle de falla Zs' : 'RA, que es parte del bucle de falla'} (RIC N°19, anexo 19.2)</td><td>${fmt(r.bucle, 1)} Ω, menos de ${C.ZS_80} Ω ${ok(r.cumpleBucle)}</td></tr>
+          <tr><td>RA máxima admisible</td><td>${r.RAmaxUL < C.ZS_80 ? `${fmt(r.RAmaxUL, 1)} Ω` : `menos de ${C.ZS_80} Ω (la fórmula sola daría ${fmt(r.RAmaxUL, 0)} Ω)`}</td></tr></table>
+          ${QH.qhTT({ RA: v.RA, Ia: v.Ia / 1000, UL: Number(v.UL) || 50, Zs: v.ZsTT })}
           ${DG.diagramaEsquemaTierra({ esquema: 'tt' })}
           <p class="note">En TT las masas van a una tierra separada de la del neutro, y la protección contra contactos indirectos la dan los diferenciales de 30 mA o menos (8.7.7.4). Las viviendas no usan TT: usan TN-S (RIC N°10, 5.2 f).</p>
-          ${tabla}${ref('RIC N°05, puntos 5.8, 6.5 y 8.7.7. Tensión de seguridad 50 V CA en lugares secos y 24 V CA en húmedos.')}`;
+          ${tabla}${ref('RIC N°05, puntos 5.8, 6.5 y 8.7.7. RIC N°19, 7.6.5.3 y anexo 19.2 (bucle inferior a 80 Ω en TT). Tensión de seguridad 50 V CA en lugares secos y 24 V CA en húmedos.')}`;
       }
       if (v.Zs == null) return null;
       const nota = `<p class="note">En TN-S (neutralización) una falla a masa es un cortocircuito por el conductor de protección. Neutro y tierra de protección van separados en toda la instalación y se unen solo en el electrodo y en el tablero principal, con bajadas independientes; los diferenciales siempre van aguas abajo de esa unión (RIC N°05, 6.4.3 y 8.7.6.6). Usa diferenciales de 30 mA o menos (8.7.6.3).</p>`;
@@ -370,16 +373,17 @@ const CALCS = [
       }
       if (!v.Ia) return null;
       const Ia = v.Ia / 1000;
-      const r = C.verificarTN({ Zs: v.Zs, Ia, UL: v.UL });
-      return `<div class="big">${fmt(r.Ut)} V ${ok(r.cumple)}</div>
-        <table class="kv"><tr><td>Sensibilidad del diferencial (${v.Ia} mA)</td><td>${fmt(Ia, 3)} A</td></tr>
-        <tr><td>Zs × IΔn</td><td>${fmt(r.Ut)} V (máx. ${fmt(v.UL)} V)</td></tr>
-        <tr><td>Zs máxima admisible</td><td>${fmt(r.ZsMax, 2)} Ω</td></tr>
+      const doble = v.doble === 'si' && v.Ia <= 300;
+      const r = C.verificarTNDif({ Zs: v.Zs, Ia, UL: Number(v.UL) || 50, doble, curva: v.curva || 'C', In: v.In });
+      return `<div class="big">Zs ${fmt(v.Zs, 2)} Ω ${r.cumple == null ? '<span class="warn-s">falta el automático</span>' : ok(r.cumple)}</div>
+        <table class="kv"><tr><td>Zs × IΔn con ${v.Ia} mA (RIC N°05, 8.7.6.2)</td><td>${fmt(r.Ut)} V, máx. ${fmt(v.UL)} V ${ok(r.cumpleUL)}</td></tr>
+        <tr><td>Bucle máximo (RIC N°19, ${doble ? '7.6.6.4, doble protección diferencial' : `tabla 19.2.1${v.In ? `, ${v.curva || 'C'}${fmt(v.In)}` : ''}`})</td><td>${r.lim == null ? 'escribe el automático del circuito' : `${fmt(r.lim, 2)} Ω ${ok(r.cumpleBucle)}`}</td></tr>
         ${r.Ipcc ? `<tr><td>Corriente de falla fase–tierra Ipcc = 220 × 1,06 / Zs</td><td>${fmt(r.Ipcc, 0)} A</td></tr>` : ''}</table>
-        ${QH.qhTNdif({ Zs: v.Zs, Ia, UL: Number(v.UL) || 50 })}
+        ${QH.qhTNdif({ Zs: v.Zs, Ia, UL: Number(v.UL) || 50, lim: r.lim, tabla: r.tabla })}
+        <p class="note">Con 30 mA la fórmula del RIC N°05 aceptaría más de 1.600 Ω, pero el RIC N°19 pide que el bucle cumpla la tabla 19.2.1 del automático. Si hay doble protección diferencial (la del circuito y la principal, de 300 mA o menos) se acepta hasta 80 Ω (7.6.6.4).</p>
         ${nota}
         ${DG.diagramaEsquemaTierra({ esquema: 'tns' })}
-        ${tabla}${ref('RIC N°05, puntos 6.4, 6.7.1.2 y 8.7.6. RIC N°10, 5.2 f. RIC N°19, 7.6.2 y 7.6.6.')}`;
+        ${tabla}${ref('RIC N°05, puntos 6.4, 6.7.1.2 y 8.7.6. RIC N°10, 5.2 f. RIC N°19, 7.6.2, 7.6.6, anexo 19.2 y tabla 19.2.1.')}`;
     },
   },
   {
@@ -395,6 +399,7 @@ const CALCS = [
       { id: 'L', label: 'Longitud L (m)', show: (v) => v.modo === 'electrodo' && v.tipo !== 'placa' },
       { id: 'P', label: 'Perímetro de la placa (m)', show: (v) => v.modo === 'electrodo' && v.tipo === 'placa' },
       { id: 'I0', label: 'Corriente de operación de la protección I0 (A), opcional', hint: 'Para verificar RTP = VS / I0. Con diferencial usa su sensibilidad.', show: (v) => v.modo === 'electrodo' },
+      { id: 'VS', label: 'Tensión de seguridad VS', type: 'seg', options: [['50', '50 V (lugar seco)'], ['24', '24 V (lugar húmedo)']], def: '50', hint: 'RIC N°06, 7.3 y RIC N°05, 5.8.', show: (v) => v.modo === 'electrodo' && v.I0 > 0 },
     ],
     ejemplo: { modo: 'electrodo', tipo: 'pica', rho: '50', L: '1,5', I0: '0,3' },
     ejemploTxt: 'Barra Copperweld de 1,5 m en terreno cultivable, diferencial de 300 mA.',
@@ -411,11 +416,13 @@ const CALCS = [
       if (!v.rho || (v.tipo === 'placa' ? !v.P : !v.L)) return null;
       const R = C.resistenciaElectrodo(v);
       const f = { pica: 'R = ρ / L', placa: 'R = 0,8 · ρ / P', horizontal: 'R = 2 · ρ / L' }[v.tipo];
-      const rtp = v.I0 ? C.resistenciaProteccionMax({ VS: 50, I0: v.I0 }) : null;
+      const VS = Number(v.VS) || 50;
+      const rtp = v.I0 ? C.resistenciaProteccionMax({ VS, I0: v.I0 }) : null;
       return `<div class="big">${fmt(R, 1)} Ω</div><p class="formula">${f}</p>
         <table class="kv"><tr><td>Tierra de servicio ≤ 20 Ω</td><td>${ok(R <= 20)}</td></tr>
         <tr><td>Tierra de servicio ≤ 80 Ω (casos del punto 6.2)</td><td>${ok(R <= 80)}</td></tr>
-        ${rtp ? `<tr><td>RTP máx. = 50 V / I0</td><td>${fmt(rtp, 1)} Ω ${ok(R <= rtp)}</td></tr>` : ''}</table>
+        ${rtp ? `<tr><td>Tierra de protección: RTP máx. = ${VS} V / I0 (7.3)</td><td>${fmt(rtp, 1)} Ω ${ok(R <= rtp)}</td></tr>` : ''}</table>
+        ${rtp > 80 ? '<p class="note">En esquema TT, además, el bucle de falla completo debe ser inferior a 80 Ω y esta tierra es parte de él (RIC N°19, anexo 19.2).</p>' : ''}
         <p class="note">Es una estimación. El valor real se debe medir al poner en servicio (RIC N°06, 8.14 y 9.2).</p>
         ${QH.qhTierra({ tipo: v.tipo, rho: v.rho, R, L: v.L, P: v.P, criterios: [{ id: 'servicio', max: 20, cumple: R <= 20 }, ...(rtp ? [{ id: 'proteccion', max: rtp, cumple: R <= rtp, texto: 'RTP' }] : [])] })}
         ${ref('RIC N°06, tabla 6.4, puntos 6.1, 6.2 y 7.3.')}`;
@@ -665,8 +672,9 @@ const CALCS = [
         <ul><li>Si el condensador se conecta después del relé térmico, la corriente por el térmico baja: ajústalo a la corriente nueva (${fmt(r.Idespues, 1)} A).</li>
         <li>No conectes condensadores en la salida de un variador ni en motores con partida estrella-triángulo sin un contactor propio.</li>
         <li>El conductor del condensador no puede ser menor que 1/3 de la capacidad del conductor del motor (6.2.4).</li>
-        <li>Debe descargarse a 75 V o menos en 3 minutos (6.2.2) y su carcasa metálica va a tierra (6.1.3).</li></ul>
-        ${ref('RIC N°07, puntos 6.1.3, 6.2.2, 6.2.4, 6.2.5 y 6.2.6.')}`;
+        <li>Debe descargarse a 75 V o menos en 3 minutos (6.2.2) y su carcasa metálica va a tierra (6.1.3).</li>
+        <li>Se conecta a través de resistencias de inserción (6.1.4). Criterio: las trae incorporadas un contactor para condensadores (AC-6b).</li></ul>
+        ${ref('RIC N°07, puntos 6.1.3, 6.1.4, 6.2.2, 6.2.4, 6.2.5 y 6.2.6.')}`;
     },
   },
   {

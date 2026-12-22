@@ -416,7 +416,9 @@ export function tierra(t = {}, IkA = null) {
     Lx: A, Ly: B, D: s, h: he, S: Sc, IG: ig.IG, Rg: sw.R, nBarras: nB, Lr, perimetro: true,
   }) : null;
   if (pc) pc.ig = ig;
-  return { electrodo, med, by, rho, If, IfEscrita: IfEscrita != null, ond, Sc, L, nB, Lr, sw, R, criterios, pc, faltaIfMT: !!(malla && t.subestacion && !IfEscrita) };
+  // El tiempo de exposición a la falla nunca puede ser superior a 0,5 s (RIC N°06, 8.8)
+  const tFalla = malla ? n(t.t, 0.5) : null;
+  return { electrodo, med, by, rho, If, IfEscrita: IfEscrita != null, ond, tFalla, tExcede: tFalla > 0.5, Sc, L, nB, Lr, sw, R, criterios, pc, faltaIfMT: !!(malla && t.subestacion && !IfEscrita) };
 }
 
 // ---------- Ejemplo: taller metalmecánico ----------

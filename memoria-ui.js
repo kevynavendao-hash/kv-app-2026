@@ -75,7 +75,7 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
   let mas500 = '';
   const ids500 = () => (ultimo?.tab?.tableros || []).filter((t) => (t.alim.Id || 0) > 500).map((t) => t.id).join(',');
 
-  const DIF_OPC = [['', 'Automático'], ['10', '10 mA'], ['30', '30 mA'], ['300', '300 mA'], ['no', 'Sin diferencial']];
+  const DIF_OPC = [['', 'Automático (30 mA)'], ['10', '10 mA'], ['30', '30 mA'], ['300', '300 mA'], ['no', 'Sin diferencial']];
   // Tipo del diferencial según la componente continua del circuito (RIC N°11, 17.4.2.5; RIC N°05, 7.8.3)
   const TIPO_DIF_OPC = [['', 'Sin indicar'], ['A', 'A'], ['B', 'B'], ['A o B', 'A o B']];
   // RIC N°02 de un tablero: sus diferenciales (6.2.6) y la lista de lo que cumple, no cumple y debe llevar
@@ -344,14 +344,15 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
         <tr><td>Ik máxima en la barra (paso 5)</td><td>${p.Ik == null ? '–' : `${fmt(p.Ik, 2)} kA · ip ${fmt(p.ip, 2)} kA`}</td></tr>
         <tr><td>Poder de corte de sus protecciones${p.pdcInfo?.origen === 'catalogo' ? `<br><small>${RU.textoOrigenPdc(p.pdcInfo, fmt)}</small>` : ''}</td><td>${p.pdc ? `${fmt(p.pdc, 1)} kA ${ok(p.pdcOk, `≥ ${fmt(p.Ik, 2)} kA`)}` : `mínimo ${p.pdcMin ?? '–'} kA`}</td></tr>
         ${filaSel}
-        <tr><td>Ik mínima fase-neutro al llegar al tablero</td><td>${p.IkMin == null ? '–' : `${fmt(p.IkMin * 1000, 0)} A`}</td></tr>
+        <tr><td>Ik mínima al llegar al tablero (falla a tierra)</td><td>${p.IkMin == null ? '–' : `${fmt(p.IkMin * 1000, 0)} A`}</td></tr>
         <tr><td>Tiempo de apertura con esa corriente</td><td>${p.t == null ? '–' : `${tS(p.t)} ${TN ? ok(p.corteOk, `≤ ${fmt(p.tLim, 1)} s`, `> ${fmt(p.tLim, 1)} s`) : ''}`}${p.magnetico ? ' (magnético)' : ''}</td></tr>
       </table>
       ${p.pdcInfo?.fil ? `<p class="tref">🏷️ Filiación: con la general ${esc(p.modelo?.nombre || '')} de ${p.In} A, los ${esc(p.modeloCirc?.nombre || '')} cortan hasta ${fmt(p.pdcInfo.pdcCircFil, 1)} kA (${esc(p.pdcInfo.fil.fuente)}).</p>` : ''}
       ${sc?.s?.fuente ? `<p class="tref">🏷️ ${esc(sc.s.fuente)}.</p>` : sc?.fab?.motivo && p.modelo && p.modeloCirc ? `<p class="tref">${esc(sc.fab.motivo)}</p>` : ''}
-      ${ImMax ? QH.caja({ que: `con la falla mínima al llegar al ${esc(t.nombre)} (${fmt(p.IkMin * 1000, 0)} A) la caja moldeada no alcanza su disparo magnético y el térmico tarda ${tS(p.t)}.`, pasos: [`<b>Baja el disparo magnético Im a ${fmt(ImMax, 0)} A o menos</b> (con la tolerancia de +20 % todavía dispara con ${fmt(p.IkMin * 1000, 0)} A).`, 'O sube la sección del alimentador o acórtalo: sube la Ik mínima.', 'Revisa después la selectividad con la protección de aguas arriba.'], ref: 'IEC 60364-4-41, 411.3.2.3 (5 s en circuitos de distribución).' }) : ''}
+      ${ImMax ? QH.caja({ que: `con la falla mínima al llegar al ${esc(t.nombre)} (${fmt(p.IkMin * 1000, 0)} A) la caja moldeada no alcanza su disparo magnético y el térmico tarda ${tS(p.t)}.`, pasos: [`<b>Baja el disparo magnético Im a ${fmt(ImMax, 0)} A o menos</b> (con la tolerancia de +20 % todavía dispara con ${fmt(p.IkMin * 1000, 0)} A).`, 'O sube la sección del alimentador o acórtalo: sube la Ik mínima.', 'Revisa después la selectividad con la protección de aguas arriba.'], ref: 'RIC N°05, 8.7.6.2 y tabla 5.1 (0,4 s con 220 V a tierra).' }) : ''}
+      ${p.soloIEC || p.circuitos.some((c) => c.soloIEC) ? '<p class="tref">Entre 0,4 y 5 s: la IEC 60364-4-41 (411.3.2.3) lo admite en alimentadores y en circuitos de más de 32 A, pero el RIC N°05 no recoge esa excepción para el esquema TN.</p>' : ''}
       ${filas ? `<table class="grid memo-t"><tr><th>Circuito</th><th>Ib A</th><th>Prot.</th><th>Iz A</th><th>Ik mín A</th><th>Abre en</th></tr>${filas}</table>
-      <p class="tref">* Automático sugerido (no escrito). Iz: tabla 4.4 del RIC N°04 con el método y la temperatura del tablero, sin factor de agrupamiento. Ik mínima al final del circuito con su largo y sección del paso 3 (sin largo, no se calcula). ${TN ? 'Esquema TN: el circuito debe abrir en 0,4 s hasta 32 A y en 5 s sobre 32 A (IEC 60364-4-41, tabla 41.1 y 411.3.2.3).' : 'Esquema TT: la protección contra contactos indirectos la dan los diferenciales; el tiempo queda como dato.'}</p>` : ''}
+      <p class="tref">* Automático sugerido (no escrito). Iz: tabla 4.4 del RIC N°04 con el método y la temperatura del tablero, sin factor de agrupamiento. Ik mínima al final del circuito con su largo y sección del paso 3 (sin largo, no se calcula). ${TN ? 'Esquema TN: con una falla a tierra la protección debe abrir en 0,4 s o menos (RIC N°05, 8.7.6.2 y tabla 5.1, 220 V a tierra).' : 'Esquema TT: la protección contra contactos indirectos la dan los diferenciales; el tiempo queda como dato.'}</p>` : ''}
       ${htmlRic02Tablero(t.id)}`;
   }
 
@@ -372,7 +373,7 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
     if (!ps.length) return '';
     return `<h4>Cortocircuito en cada tablero</h4><table class="grid memo-t"><tr><th>Tablero</th><th>Ik máx kA</th><th>ip kA</th><th>Poder de corte mín.</th><th>Ik mín A</th></tr>
       ${ps.map((p) => `<tr><td>${'· '.repeat(p.nivel)}${esc(p.nombre)}</td><td>${fmt(p.Ik, 2)}</td><td>${fmt(p.ip, 2)}</td><td>${p.pdcMin ?? '–'} kA</td><td>${p.IkMin == null ? '–' : fmt(p.IkMin * 1000, 0)}</td></tr>`).join('')}</table>
-      <p class="tref">Ik máxima trifásica con c = 1,05 y conductor frío (para el poder de corte). Ik mínima fase-neutro con c = 0,95 y conductor caliente (ρ 0,0225), ida y vuelta, al llegar a cada tablero (para comprobar que su protección abre a tiempo). IEC 60909-0. Pasan al paso 6.</p>`;
+      <p class="tref">Ik máxima trifásica con c = 1,05 y conductor frío (para el poder de corte). Ik mínima de la falla a tierra con c = 0,95 y conductor caliente (ρ 0,0225), ida por la fase y vuelta por la tierra de protección mínima (RIC N°06, anexo 6.7), al llegar a cada tablero (para comprobar que su protección abre a tiempo); hasta el tablero general la vuelta es por el neutro. IEC 60909-0. Pasan al paso 6.</p>`;
   }
 
   // Unilineal con los números de la memoria (pasos 2, 3, 5 y 6)
@@ -512,7 +513,7 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
         <tr><td>Conductor (tabla 4.4, método del ${esc(nomTG)})</td><td>${b.S ? `3×${fmt(b.S, 2)} mm² + T · Iz ${fmt(b.Iz, 0)} A` : 'ninguna sección alcanza'}</td></tr>
       </table>
       <div class="unifilar-wrap">${svgBanco({ ...b, pasos: b.automatico && b.escalones ? b.escalones.pasos : null })}</div>
-      <p class="tref">RIC N°07, 6.2.4 (conductores ≥ 135 % de la corriente nominal), 6.2.5 (protección de sobrecorriente en cada conductor activo, tan baja como sea posible) y 6.2.6 (desconexión de todas las fases a la vez, ≥ 135 %). Curva D por la corriente de conexión del banco. Resistencias de descarga a 75 V en 3 minutos (6.2.2) y carcasa a tierra (6.1.3). Aparece en el diagrama unilineal.</p>`;
+      <p class="tref">RIC N°07, 6.2.4 (conductores ≥ 135 % de la corriente nominal), 6.2.5 (protección de sobrecorriente en cada conductor activo, tan baja como sea posible) y 6.2.6 (desconexión de todas las fases a la vez, ≥ 135 %). Curva D por la corriente de conexión del banco. Resistencias de descarga a 75 V en 3 minutos (6.2.2), carcasa a tierra (6.1.3) y conexión a través de resistencias de inserción (6.1.4), que trae el contactor para condensadores. Aparece en el diagrama unilineal.</p>`;
   }
 
   function htmlArco() {
@@ -601,7 +602,9 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
       partes.push(`<h4>Sección del conductor (Onderdonk)</h4>
         ${t.subestacion && !n0(t.If) ? '<p class="warn-s">⚠️ Con subestación propia, la corriente que fija la sección de la malla es la falla fase-tierra en media tensión que informa la distribuidora, no la Ik3 de baja tensión. Escríbela en «Corriente de falla».</p>' : ''}
         <table class="kv"><tr><td>Corriente de falla</td><td>${fmt(r.If / 1000, 2)} kA${n0(t.If) ? '' : ' (Ik3 calculada)'}</td></tr><tr><td>K (Tm ${r.ond.Tm} °C, Ta 40 °C)</td><td>${fmt(r.ond.K, 2)}</td></tr>
+        <tr><td>Tiempo de falla (máx. 0,5 s, RIC N°06, 8.8)</td><td>${fmt(r.tFalla, 2)} s${r.tExcede ? ` ${ok(false)}` : ''}</td></tr>
         <tr><td>Smin = K · I · √t / 1973</td><td>${fmt(r.ond.Smin, 2)} mm²</td></tr><tr><td>Mínimo RIC N°06, 8.7</td><td>25 mm²</td></tr><tr><td>Conductor usado</td><td>${fmt(r.Sc, 1)} mm²${r.Sc < Math.max(25, r.ond.Smin) ? ` ${ok(false)}` : ''}</td></tr></table>
+        ${r.tExcede ? '<p class="warn-s">⚠️ El tiempo de exposición a la corriente de falla nunca puede ser superior a 0,5 segundos (RIC N°06, 8.8). Ajusta la protección para que despeje antes y corrige el tiempo de falla.</p>' : ''}
         <p class="note">Usa la corriente de falla a tierra. Si la dejas vacía se usa la Ik3 del cortocircuito, que es una aproximación.</p>
         ${r.Sc < Math.max(25, r.ond.Smin) ? QH.caja({ que: `el conductor de la malla (${fmt(r.Sc, 1)} mm²) es menor que ${r.ond.Smin > 25 ? `lo que pide la corriente de falla (${fmt(r.ond.Smin, 2)} mm²)` : 'el mínimo de 25 mm² para conductores desnudos de electrodos'}: con la falla se podría fundir o cortar la unión, y la malla quedaría inútil.`, pasos: [`<b>Usa conductor de cobre desnudo de ${r.ond.Snorm ? `${fmt(r.ond.Snorm)} mm²` : 'mayor sección'} o más</b>.`, 'Si la corriente de falla es alta, uniones exotérmicas (soportan más temperatura que las de compresión o pernos, y bajan la sección necesaria).'], ref: 'RIC N°06, punto 8.7 (mínimo 25 mm²).' }) : ''}`);
     }
