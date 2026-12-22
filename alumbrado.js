@@ -1,13 +1,14 @@
 // Alumbrado público (trámite TE2): clases y niveles del DS N°2/2014 (vías de tránsito vehicular) y del
-// DS N°51/2015 (tránsito peatonal), cálculo por el método del flujo y lo que pide la memoria (REX SEC 29935/2019).
+// DS N°51/2015 (tránsito peatonal), máximos del DS N°1/2022 del MMA (contaminación lumínica), cálculo por el método
+// del flujo y lo que pide la memoria (R.E. SEC N°43.184/2026, D.O. 26-11-2026, que reemplazó a la N°29.935/2019).
 // Funciones puras para poder probarlas.
 
 // DS 2/2014, Tabla I: vías con separación entre usuarios (M)
 export const VIAS_M = [
-  { id: '1', texto: 'Autopista con calzadas separadas, sin cruces a nivel, accesos controlados y 120 km/h o más', clases: { alto: 'M1', medio: 'M2', bajo: 'M3' }, por: 'transito' },
-  { id: '2', texto: 'Vía de doble sentido con control de tránsito y hasta 120 km/h', clases: { pobre: 'M1', bueno: 'M2' }, por: 'control' },
-  { id: '3', texto: 'Vía expresa o circunvalación con control de tránsito y menos de 100 km/h', clases: { pobre: 'M2', bueno: 'M3' }, por: 'control' },
-  { id: '4', texto: 'Vía troncal, colectora, de servicio o local con control de tránsito y hasta 80 km/h', clases: { pobre: 'M4', bueno: 'M5' }, por: 'control' },
+  { id: '1', texto: 'Autopista con calzadas separadas, sin cruces a nivel, accesos controlados y límite de 120 km/h o más', clases: { alto: 'M1', medio: 'M2', bajo: 'M3' }, por: 'transito' },
+  { id: '2', texto: 'Vía de doble sentido con control de tránsito y límite de 100 km/h o más', clases: { pobre: 'M1', bueno: 'M2' }, por: 'control' },
+  { id: '3', texto: 'Vía expresa o circunvalación con control de tránsito y límite menor a 100 km/h', clases: { pobre: 'M2', bueno: 'M3' }, por: 'control' },
+  { id: '4', texto: 'Vía troncal, colectora, de servicio o local con control de tránsito y límite de 80 km/h o menos', clases: { pobre: 'M4', bueno: 'M5' }, por: 'control' },
 ];
 export const TRANSITO_M = { alto: 'Más de 1.200 vehículos/hora', medio: '500 a 1.200 vehículos/hora', bajo: 'Menos de 500 vehículos/hora' };
 export const CONTROL = { pobre: 'Control de tránsito escaso o inexistente (Pobre)', bueno: 'Con señales, demarcación y semáforos (Bueno)' };
@@ -21,10 +22,13 @@ export const LUMINANCIAS = {
   M5: { Lmax: 0.6, Lmin: 0.5, U0: 0.4, TI: 10, Ul: 0.5, SR: 0.5 },
 };
 
-// DS 2/2014 Tabla III y DS 51/2015 Tabla I: clase P según peatones por hora
-export function clasePeatonal(peatones, historica = false) {
+// Clase P según peatones por hora. `reglamento`: 'DS2' para vías vehiculares sin separación (DS 2/2014, tabla III) o
+// 'DS51' para vías de tránsito peatonal y aceras (DS 51/2015, tabla I). Junto a inmuebles de una zona de conservación
+// histórica el DS 2 da P5 con cualquier tránsito peatonal; el DS 51, solo con menos de 60 peatones por hora.
+export function clasePeatonal(peatones, historica = false, reglamento = 'DS2') {
+  if (historica && reglamento === 'DS2') return 'P5';
   const p = Number(peatones);
-  if (!Number.isFinite(p) || p < 0) return null;
+  if (peatones == null || !Number.isFinite(p) || p < 0) return null;
   if (p > 480) return 'P1';
   if (p >= 300) return 'P2';
   if (p >= 121) return 'P3';
@@ -40,6 +44,10 @@ export const ILUMINANCIAS_P = {
 // DS 51/2015 Tablas IV y V: reconocimiento facial hasta P3 (lux)
 export const VERTICAL_P = { P1: 5, P2: 3, P3: 2.5 };
 export const SEMICILINDRICA_P = { P1: 3, P2: 2, P3: 1.5 };
+// DS 51/2015 Tabla VI (art. 22 N°3): intensidad luminosa máxima en cd/klm entre 70° y 80°, entre 80° y 90°, y desde 90°
+export const INTENSIDADES_G = [
+  ['G3', null, 100, '20', ''], ['G4', 500, 100, '10', 'menos de 1 sobre 95°'], ['G5', 350, 100, '10', 'menos de 1 sobre 95°'], ['G6', 350, 100, 'menos de 1', ''],
+];
 
 // DS 51/2015 Tabla II: aceras junto a vías con separación (según la clase M de la vía y los peatones por hora)
 export function claseAcera(claseM, peatones) {
@@ -51,8 +59,14 @@ export function claseAcera(claseM, peatones) {
 
 // DS 2/2014 Tabla VI: áreas conflictivas (iluminancia mínima mantenida, Um 0,40)
 export const CONFLICTIVAS = { C0: 50, C1: 30, C2: 20, C3: 15, C4: 10 };
-// El área conflictiva va una clase sobre la vía M que llega a ella (M4 → C3); si es M1, C0
+// Área conflictiva: una clase sobre la vía M que llega a ella. Con luminancia (art. 22) sigue siendo una clase M, y si
+// llega una M1 se mantiene M1. Solo si por razones técnicas no se puede usar la luminancia, clase C (art. 23: M4 → C3).
+export const claseConflictivaM = (claseM) => ({ M1: 'M1', M2: 'M1', M3: 'M2', M4: 'M3', M5: 'M4' }[claseM] || null);
 export const claseConflictiva = (claseM) => ({ M1: 'C0', M2: 'C1', M3: 'C2', M4: 'C3', M5: 'C4' }[claseM] || null);
+
+// DS 1/2022 del MMA, tabla 1 (art. 5): máximos de luminancia (cd/m², clases M) e iluminancia (lux, clases C y P)
+// promedio mantenidas. Si se cruzan con los reglamentos de alumbrado manda la norma de emisión (DS 2 art. 39, DS 51 art. 37).
+export const MAX_EMISION = { M1: 2.4, M2: 1.8, M3: 1.2, M4: 1, M5: 0.75, C0: 60, C1: 36, C2: 24, C3: 20, C4: 15, P1: 18, P2: 12, P3: 9, P4: 7.5, P5: 5, P6: 3 };
 
 // DS 2/2014 Tabla V: pavimentos (coeficiente de luminancia medio Q0)
 export const PAVIMENTOS = {
@@ -103,8 +117,12 @@ export function vanoMaximo({ flujo, fu, fm = 0.85, ancho, disposicion = 'unilate
   return (POR_VANO[disposicion] || 1) * F * U * M / (A * E);
 }
 
-// Compara la iluminancia media calculada con la clase
+// Compara la iluminancia media calculada con la clase. `sobreEmision`: pasa el máximo de la norma lumínica (DS 1/2022 MMA)
 export function evaluarClase(clase, Em, pavimento = 'R3') {
+  const r = nivelesClase(clase, Em, pavimento);
+  return r && { ...r, maxEmision: MAX_EMISION[clase] ?? null, sobreEmision: MAX_EMISION[clase] != null && r.valor > MAX_EMISION[clase] };
+}
+function nivelesClase(clase, Em, pavimento) {
   if (!clase || !Number.isFinite(Em)) return null;
   if (clase.startsWith('P')) {
     const r = ILUMINANCIAS_P[clase];
@@ -120,16 +138,41 @@ export function evaluarClase(clase, Em, pavimento = 'R3') {
   return null;
 }
 
-// Contenido mínimo de la memoria TE2 (manual explicativo de la memoria, REX SEC 29935/2019)
+// Memoria de cálculo de alumbrado público: puntos 4.2.3 (vehicular) y 4.2.4 (peatonal) de la R.E. SEC N°43.184/2026,
+// con la letra de cada uno. Entre paréntesis, lo que agregan el DS 2/2014 y el DS 51/2015.
+const LUMINARIAS = 'Lámparas y luminarias: marca y modelo, eficacia (lm/W), certificado, sello o QR SEC, grado IP del cuerpo óptico y del compartimiento eléctrico, difusor, pérdidas, eficiencia y fotometría con su archivo IES';
+const EFICIENCIA = 'Eficiencia energética: encendido y apagado, vías afectadas, justificación del cambio de clase, sistema de regulación, % de reducción del flujo y valores en régimen reducido';
+const DISPOSICION = 'Esquema de la disposición: configuración (unilateral, pareado, tresbolillo, axial), ancho de la vía, vano, altura de montaje, inclinación y avance de la luminaria';
 export const MEMORIA_TE2 = {
-  vehicular: ['Tipo de vía y clase de alumbrado (M1–M5 o P1–P6)', 'Diseño: disposición (unilateral, pareado, tresbolillo, axial), ancho de calzada, altura de montaje, inclinación, avance y vano',
-    'Luminancia media mantenida, U0, Ul, TI y SR (vías M) o iluminancia media y mínima (vías P)', 'Tipo de pavimento según serie R (R2 o R3) con Q0 y S1',
-    'Áreas conflictivas identificadas con su clase C, iluminancia y uniformidad', 'Factor de mantenimiento de 0,85 o más', 'Factor de utilización (relación A/H) sobre el mínimo',
-    'Marca, modelo y potencia de luminarias y lámparas, eficacia (lm/W) y certificado, sello o QR SEC', 'Software de cálculo usado y matriz fotométrica certificada del fabricante',
-    'Resultados numéricos y gráficos del cálculo', 'Tabla de los puntos medidos en terreno', 'Relación L/E', 'Eficiencia energética: encendido (fotocelda o reloj astronómico), reducción de flujo (hasta 50 %) y valores en régimen reducido',
-    'Programa de mantenimiento preventivo'],
-  peatonal: ['Emplazamiento de la instalación', 'Evaluación de las necesidades de iluminación (orientarse, detectar obstáculos, reconocer personas, leer señales y números)',
-    'Tipo de vía y clase de alumbrado (P1–P6) o espacio especial (pasarela, paso bajo nivel, plaza)', 'Diseño geométrico de la disposición de luminarias', 'Iluminancia media y mínima; vertical y semicilíndrica hasta P3',
-    'Factor de mantenimiento de 0,85 o más', 'Luminarias y lámparas: marca, modelo, potencia y certificado SEC', 'Software de cálculo y matriz fotométrica',
-    'Resultados numéricos y gráficos', 'Tabla de los puntos medidos en terreno', 'Relación L/E', 'Eficiencia energética', 'Programa de mantenimiento preventivo'],
+  vehicular: [
+    ['a', 'Tipo de vía y clase de alumbrado (M1 a M5 o P1 a P6)'],
+    ['b', DISPOSICION],
+    ['c', 'Vías con separación: luminancia media mantenida, U0, Ul, SR, TI y tipo de calzada según la serie R (solo R2 o R3, DS 2 art. 32.4.4 e))'],
+    ['d', 'Áreas conflictivas identificadas, con su iluminancia y uniformidad'],
+    ['e', 'Vías sin separación: valores medio máximo, medio y mínimo puntual, y la iluminancia en un punto a 1,5 m de altura equidistante entre luminarias'],
+    ['f', 'Factor de mantenimiento usado en el cálculo (0,85 o más, DS 2 art. 32.4.2)'],
+    ['g', 'Factor de utilización según A/H (sobre el mínimo de la tabla VIII, DS 2 art. 32.4.6)'],
+    ['h', LUMINARIAS],
+    ['i', 'Programa de cálculo utilizado (Dialux, Calculux u otro)'],
+    ['j', 'Resultados y diseños geométricos en forma numérica y gráfica'],
+    ['k', 'Tabla con los puntos medidos en terreno'],
+    ['l', 'Relación L/E, la máxima entre las soluciones comparadas'],
+    ['m', EFICIENCIA],
+    ['n', 'Programa de mantenimiento preventivo (DS 2 arts. 34 y 35)'],
+  ],
+  peatonal: [
+    ['a', 'Emplazamiento de la instalación'],
+    ['b', 'Evaluación de las necesidades de iluminación: orientarse, detectar obstáculos, percibir a otras personas, leer señales y números (DS 51 art. 29 b))'],
+    ['c', 'Tipo de vía y clase de alumbrado (P1 a P6) o espacio especial (pasarela, paso bajo la calzada, plaza)'],
+    ['d', DISPOSICION],
+    ['e', 'Iluminancias media, máxima y puntual, horizontal mantenida, vertical mínima y semicilíndrica mínima; intensidad luminosa máxima; indicadores SE y GE%'],
+    ['f', 'Factor de mantenimiento usado en el cálculo (0,85 o más, DS 51 art. 30)'],
+    ['g', LUMINARIAS],
+    ['h', 'Programa de cálculo utilizado (Dialux, Calculux u otro)'],
+    ['i', 'Resultados y diseños geométricos en forma numérica y gráfica'],
+    ['j', 'Tabla con los puntos medidos en terreno'],
+    ['k', 'Relación L/E, la máxima entre las soluciones comparadas'],
+    ['l', EFICIENCIA],
+    ['pmp', 'Programa de mantenimiento preventivo (no lo lista la resolución, pero lo piden los arts. 29 f), 32 y 33 del DS 51)'],
+  ],
 };

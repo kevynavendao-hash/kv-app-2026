@@ -1,10 +1,11 @@
 // Preparar una declaración TE1, TE2 o TE3 en e-Declarador (SEC).
-// Fuentes: Instructivo de declaración bajo nueva normativa RIC (TE1, TE2, TE3),
+// Fuentes: Instructivo de declaración bajo nueva normativa RIC (TE1, TE2, TE3), R.E. SEC N°43.184/2026 (TE2, reemplaza a la N°29.935/2019),
 // Instructivo para declaraciones TE1 ejecutadas bajo la NCh 4/2003, Manual Usuario Declarador
 // (versión 13-01-2022), RIC N°18 punto 6.2.1 y Resolución Exenta SEC N°12.397/2016.
 // TE4: Manual de usuario plataforma TE4 (noviembre 2023), RGR N°01/2024 tabla N°1 (vía fv.js) y
 // Declaración de ajustes de protección RI en empalme MT (SEC, abril 2020).
 import { documentosTE4 } from './fv.js';
+import { PERMISO_SIN_CARTA, CARTA_DOM } from './norma.js';
 
 export const FECHA_DS8 = '2021-07-12';
 
@@ -86,6 +87,7 @@ export function planDeclaracion(d = {}) {
 
     adjuntos.push({ nombre: 'Memoria explicativa', obligatorio: !!memoria, motivo: memoria || 'No es obligatoria en este caso' });
     if (d.nch4) adjuntos.push({ nombre: 'Documento que acredite que no aplica DS8', obligatorio: true, motivo: 'Permiso o solicitud de edificación de la DOM, o en obras MOP sin permiso: decreto o certificado de identificación presupuestaria, certificado de suficiencia o adjudicación, con fecha anterior al 12-07-2021' });
+    if (d.nch4 && d.fechaDoc && d.fechaDoc < PERMISO_SIN_CARTA) adjuntos.push({ nombre: 'Carta de la Dirección de Obras Municipales', obligatorio: true, motivo: `Con permiso otorgado antes del 12-07-2018 (OC 120076/2022). ${CARTA_DOM}` });
     if (!d.nch4) {
       adjuntos.push({ nombre: 'Informe de verificación inicial', obligatorio: !!memoria, motivo: memoria ? 'Va siempre que hay memoria explicativa' : 'Solo si hay memoria explicativa' });
       adjuntos.push({ nombre: 'Informe de imágenes (DOC o PDF)', obligatorio: !!memoria, motivo: memoria ? 'Obligatorio cuando hay memoria explicativa' : 'Solo si hay memoria explicativa' });
@@ -104,10 +106,18 @@ export function planDeclaracion(d = {}) {
       { paso: 5, campo: 'Tipo de luminaria', valor: d.solar ? 'LED autoenergizada (solar)' : 'Incluye la opción "LED autoenergizada (solar)"' },
     );
     adjuntos.push({ nombre: 'Memoria explicativa', obligatorio: !!memoria, motivo: memoria || 'Obligatoria solo sobre 10 kW o con empalme MT' });
-    adjuntos.push({ nombre: 'Informe de puesta a tierra', obligatorio: true, motivo: 'Según la R.E. N°29.935' });
+    // R.E. SEC N°43.184/2026: la memoria de cálculo es un antecedente del trámite, sin mínimo de potencia
+    const sinTipo = !d.apVehicular && !d.apPeatonal;
+    if (d.apVehicular || sinTipo) adjuntos.push({ nombre: 'Memoria de cálculo de vías vehiculares (DS 2/2014)', obligatorio: !sinTipo, motivo: `${sinTipo ? 'Si alumbras vías vehiculares. ' : ''}R.E. SEC N°43.184/2026, 4.2.3` });
+    if (d.apPeatonal || sinTipo) adjuntos.push({ nombre: 'Memoria de cálculo de vías peatonales y reunión de personas (DS 51/2015)', obligatorio: !sinTipo, motivo: `${sinTipo ? 'Si alumbras veredas, plazas o pasarelas. ' : ''}R.E. SEC N°43.184/2026, 4.2.4` });
+    adjuntos.push({ nombre: 'Certificado de contaminación lumínica de las luminarias', obligatorio: true, motivo: 'Para las luminarias con protocolo de certificación vigente (R.E. SEC N°43.184/2026, 4.2.5)' });
+    adjuntos.push({ nombre: 'Informe de puesta a tierra', obligatorio: true, motivo: 'Lo pide el formulario del e-Declarador (instructivo de 2022). La R.E. N°43.184/2026, que reemplazó a la N°29.935, ya no lo nombra: si el formulario no lo pide, no va' });
     if (d.apoyo) adjuntos.push({ nombre: 'Autorización de apoyo', obligatorio: true, motivo: 'Luminarias en postes de la distribuidora' });
     adjuntos.push({ nombre: 'Informe de verificación inicial', obligatorio: !!memoria, motivo: memoria ? 'Va siempre que hay memoria explicativa' : 'Solo si hay memoria explicativa' });
     adjuntos.push({ nombre: 'Informe de imágenes (DOC o PDF)', obligatorio: !!memoria, motivo: memoria ? 'Obligatorio cuando hay memoria explicativa' : 'Solo si hay memoria explicativa' });
+    if (d.clase && !['A', 'B'].includes(d.clase)) avisos.push({ tipo: 'error', texto: `Con clase ${d.clase} no puedes declarar alumbrado público: solo instaladores clase A o B (R.E. SEC N°43.184/2026, 4.2.1).` });
+    avisos.push({ tipo: 'warn', texto: 'El TE2 es para alumbrado de vías vehiculares y peatonales en bienes nacionales de uso público. El alumbrado exterior de un terreno privado (condominio, estacionamiento) se declara con TE1 (R.E. SEC N°43.184/2026).' });
+    avisos.push({ tipo: 'info', texto: 'Se declara al terminar las obras y con al menos 15 días de anticipación a la puesta en servicio. También va el recambio masivo: más de 500 m de luminarias en un mismo eje, seguidos o sumados en el año (DS 2/2014 arts. 3.36 y 36, DS 51/2015 art. 34).' });
   }
 
   if (t === 'TE3') {

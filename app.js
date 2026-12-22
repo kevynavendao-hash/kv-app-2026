@@ -1546,7 +1546,7 @@ const PANTALLAS = [
   { id: 'sev', icon: '🪨', titulo: 'Sondeo eléctrico vertical (SEV)', sub: 'Capas del terreno, curvas patrón y ρ para la malla' },
   { id: 'iviv', icon: '📸', titulo: 'Informe visual IVIV', sub: 'Fotos con GPS para el TE4 · RGR N°01' },
   { id: 'declarar', icon: '🗂️', titulo: 'Preparar TE1 a TE4', sub: 'Preguntas, adjuntos y checklist SEC' },
-  { id: 'conexion-nb', icon: '🔆', titulo: 'Conexión net billing', sub: 'SI, SC, plazos y expeditivo · Ley 21.118' },
+  { id: 'conexion-nb', icon: '🔆', titulo: 'Conexión net billing', sub: 'SI, SC, plazos y expeditivo · DS 57/2019' },
   { id: 'alumbrado', icon: '🛣️', titulo: 'Alumbrado público', sub: 'Clases, lux y memoria TE2 · DS 2 y 51' },
   { id: 'permisos', icon: '📝', titulo: 'Permisos y bloqueos', sub: 'Registro de bloqueo y permiso energizado, con firma y PDF' },
   { id: 'catastrofe', icon: '🔥', titulo: 'Catástrofe Ñuble y Biobío', sub: 'Procedimiento de excepción 2026' },

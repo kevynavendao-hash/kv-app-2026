@@ -816,7 +816,7 @@ export const MANUAL = [
     html: `${lista([
       '<b>Preparar TE1 a TE4:</b> responde unas preguntas sobre la obra y la app te dice qué formulario corresponde, qué adjuntos necesitas y un checklist para no olvidar nada antes de declarar en la SEC.',
       '<b>Alimentador y trámite TE6:</b> para cargadores de autos eléctricos, con los errores frecuentes del TE6.',
-      '<b>Conexión net billing:</b> pasos, plazos y documentos (SI, SC, procedimiento expeditivo) según la Ley 21.118.',
+      '<b>Conexión net billing:</b> pasos, plazos y documentos (SI, SC, proceso expeditivo) según la Ley 21.118 y su reglamento, el DS N°57/2019.',
       '<b>Alumbrado público:</b> clase de alumbrado, prediseño y lo que debe traer la memoria TE2 (DS 2 y DS 51).',
       '<b>Catástrofe Ñuble y Biobío:</b> el procedimiento de excepción 2026 y sus anexos.',
     ])}

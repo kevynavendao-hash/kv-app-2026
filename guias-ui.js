@@ -5,7 +5,7 @@ import { queNormaAplica, DISTRIBUIDORAS, PAGINA_EMPALMES_SEC, PLAZO_ETAPAS } fro
 import { abrirExterno } from './nativo.js';
 import { planDeclaracion, DESTINOS, GIROS, TRAMITES_TE, PAGINA_EDECLARADOR, INGRESO_EDECLARADOR, CORREO_TE1, DOCS_EDECLARADOR, CHECKLISTS_SEC, CHECK_HABITACIONAL, totalItemsHabitacional, AJUSTES_RI_MT, RECONEXION_RI } from './declarar.js';
 import { CHECKS_TE4, totalItemsTE4 } from './check-te4.js';
-import { planConexion, revisarExpeditivo, capacidadInstalada, TIPOS_SOLICITUD, CASOS, PASOS, EXPEDITIVO, VIGENCIA_SC, PODER_SIMPLE, PORTAL_GC } from './conexion-nb.js';
+import { planConexion, capacidadInstalada, TIPOS_SOLICITUD, CASOS, PASOS, EXPEDITIVO, VIGENCIA_SC, PODER_SIMPLE, PORTAL_GC } from './conexion-nb.js';
 import { diagramaEmpalme } from './diagramas.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -20,7 +20,7 @@ const hoy = () => { const d = new Date(); return new Date(d.getTime() - d.getTim
 // ---------- Alumbrado público ----------
 export function vistaAlumbrado(app, setTitle) {
   setTitle('Alumbrado público (TE2)');
-  const st = { via: 'P', viaM: '4', transito: 'medio', control: 'bueno', peatones: '150', historica: false, claseMAcera: 'M4', espacio: 'plaza',
+  const st = { via: 'P', viaM: '4', transito: 'medio', control: 'bueno', peatones: '150', historica: false, claseMAcera: 'M4', criterioC: 'L', espacio: 'plaza',
     disposicion: 'unilateral', flujo: '12000', fu: '40', fm: '0.85', ancho: '7', vano: '30', altura: '8', pavimento: 'R3', checks: {}, ...(leerEstado().alumbrado || {}) };
   const host = document.createElement('div');
   app.replaceChildren(host);
@@ -30,17 +30,29 @@ export function vistaAlumbrado(app, setTitle) {
 
   const clase = () => {
     if (st.via === 'M') { const v = AP.VIAS_M.find((x) => x.id === st.viaM); return v.clases[v.por === 'transito' ? st.transito : st.control]; }
-    if (st.via === 'P') return AP.clasePeatonal(num(st.peatones), st.historica);
+    if (st.via === 'P') return AP.clasePeatonal(num(st.peatones), st.historica, 'DS2');
+    if (st.via === 'peatonal') return AP.clasePeatonal(num(st.peatones), st.historica, 'DS51');
     if (st.via === 'acera') return AP.claseAcera(st.claseMAcera, num(st.peatones));
-    if (st.via === 'C') return AP.claseConflictiva(st.claseMAcera);
+    if (st.via === 'C') return st.criterioC === 'E' ? AP.claseConflictiva(st.claseMAcera) : AP.claseConflictivaM(st.claseMAcera);
     return st.espacio;
   };
   const reqHTML = (c) => {
     if (!c) return '<p class="placeholder">Completa los datos de la vía.</p>';
-    if (c.startsWith('M')) { const r = AP.LUMINANCIAS[c]; return `<table class="kv ap-req"><tr><td>Luminancia media mantenida</td><td>${fmt(r.Lmin, 2)} a ${fmt(r.Lmax, 2)} cd/m²</td></tr><tr><td>Uniformidad global U0</td><td>≥ ${fmt(r.U0, 2)}</td></tr><tr><td>Uniformidad longitudinal Ul (calzadas sin intersecciones)</td><td>≥ ${fmt(r.Ul, 2)}</td></tr><tr><td>Incremento de umbral TI</td><td>≤ ${r.TI} %</td></tr><tr><td>Razón de entorno SR (aceras no iluminadas)</td><td>≥ ${fmt(r.SR, 2)}</td></tr></table><small class="min">DS N°2/2014, tabla II. Calzada seca.</small>`; }
-    if (c.startsWith('P')) { const r = AP.ILUMINANCIAS_P[c]; return `<table class="kv ap-req"><tr><td>Iluminancia media</td><td>${fmt(r.Emed)} a ${fmt(r.Emax)} lux</td></tr><tr><td>Mínima puntual</td><td>${fmt(r.Emin)} lux</td></tr>${AP.VERTICAL_P[c] ? `<tr><td>Vertical mínima (1,5 m de altura, 0,5 m de la luminaria)</td><td>${fmt(AP.VERTICAL_P[c])} lux</td></tr><tr><td>Semicilíndrica mínima</td><td>${fmt(AP.SEMICILINDRICA_P[c])} lux</td></tr>` : ''}${['P1', 'P2', 'P3', 'P4'].includes(c) && st.via !== 'acera' ? '<tr><td>Vías vehiculares P1 a P4: en un punto a 1,5 m de altura entre dos luminarias</td><td>3 lux</td></tr>' : ''}</table><small class="min">DS N°2/2014 tabla IV y DS N°51/2015 tablas III a V.</small>`; }
-    if (c.startsWith('C')) return `<table class="kv ap-req"><tr><td>Iluminancia promedio mínima mantenida</td><td>${AP.CONFLICTIVAS[c]} lux</td></tr><tr><td>Uniformidad media Um</td><td>≥ 0,40</td></tr></table><small class="min">DS N°2/2014 tabla VI. Nunca menos que la iluminancia de las vías que llegan al área.</small>`;
-    const r = AP.ESPACIOS[c]; return `<table class="kv ap-req"><tr><td>Iluminancia media mantenida</td><td>${r.Emed} lux</td></tr><tr><td>Mínima</td><td>${r.Emin} lux</td></tr><tr><td>Vertical</td><td>≥ 1/3 de la media (${fmt(r.Emed / 3)} lux)</td></tr></table><small class="min">DS N°51/2015, artículos 21 y 22.</small>`;
+    const emi = AP.MAX_EMISION[c] ? `<tr><td>Máximo por contaminación lumínica</td><td>${fmt(AP.MAX_EMISION[c], 2)} ${c.startsWith('M') ? 'cd/m²' : 'lux'}</td></tr>` : '';
+    const notaEmi = ' Máximo por contaminación lumínica: DS N°1/2022 del MMA, tabla 1.';
+    if (c.startsWith('M')) { const r = AP.LUMINANCIAS[c]; return `<table class="kv ap-req"><tr><td>Luminancia media mantenida</td><td>${fmt(r.Lmin, 2)} a ${fmt(r.Lmax, 2)} cd/m²</td></tr>${emi}<tr><td>Uniformidad global U0</td><td>≥ ${fmt(r.U0, 2)}</td></tr><tr><td>Uniformidad longitudinal Ul (calzadas sin intersecciones)</td><td>≥ ${fmt(r.Ul, 2)}</td></tr><tr><td>Incremento de umbral TI</td><td>≤ ${r.TI} %</td></tr><tr><td>Razón de entorno SR (aceras no iluminadas)</td><td>≥ ${fmt(r.SR, 2)}</td></tr></table><small class="min">DS N°2/2014, tabla II. Calzada seca.${notaEmi}</small>`; }
+    if (c.startsWith('P')) {
+      const r = AP.ILUMINANCIAS_P[c]; const vehicular = st.via === 'P';
+      const facial = !vehicular && AP.VERTICAL_P[c];
+      return `<table class="kv ap-req"><tr><td>Iluminancia media</td><td>${fmt(r.Emed)} a ${fmt(r.Emax)} lux</td></tr>${emi}<tr><td>Mínima puntual</td><td>${fmt(r.Emin)} lux</td></tr>
+        ${facial ? `<tr><td>Vertical mínima (a 1,5 m de altura y 0,5 m de la luminaria)</td><td>${fmt(AP.VERTICAL_P[c])} lux</td></tr><tr><td>Semicilíndrica mínima (a 1,5 m de altura y 0,5 m de la luminaria)</td><td>${fmt(AP.SEMICILINDRICA_P[c])} lux</td></tr>` : ''}
+        ${vehicular && ['P1', 'P2', 'P3', 'P4'].includes(c) ? '<tr><td>En un punto a 1,5 m de altura, equidistante entre dos luminarias</td><td>3 lux</td></tr>' : ''}</table>
+        ${facial ? `<details><summary><b>Intensidad luminosa máxima (cd/klm)</b></summary><table class="grid"><tr><th>Clase</th><th>70° a 80°</th><th>80° a 90°</th><th>90° o más</th></tr>${AP.INTENSIDADES_G.map(([g, a, b, d, x]) => `<tr><td>${g}</td><td>${a ?? '—'}</td><td>${b}</td><td>${d}${x ? `, ${x}` : ''}</td></tr>`).join('')}</table><small class="min">DS N°51/2015, tabla VI. Ángulos desde la vertical hacia abajo, con la luminaria instalada. La norma de contaminación lumínica es más exigente: 0,49 cd/klm a 90° y 0 sobre 90°.</small></details>` : ''}
+        ${c === 'P1' ? '<p class="note">En P1 el reglamento pide 20 lux de media y la norma de contaminación lumínica permite hasta 18. Cuando esta última se aplica, manda ella (DS 2 art. 39 y DS 51 art. 37).</p>' : ''}
+        <small class="min">${vehicular ? 'DS N°2/2014, art. 18 b) y tablas III y IV.' : `DS N°51/2015, tablas ${st.via === 'acera' ? 'II' : 'I'}, III, IV y V (vertical y semicilíndrica hasta P3, art. 22).`}${notaEmi}</small>`;
+    }
+    if (c.startsWith('C')) return `<table class="kv ap-req"><tr><td>Iluminancia promedio mínima mantenida</td><td>${AP.CONFLICTIVAS[c]} lux</td></tr>${emi}<tr><td>Uniformidad media Um</td><td>≥ 0,40</td></tr><tr><td>Razón de entorno SR (aceras no iluminadas)</td><td>≥ ${fmt(AP.LUMINANCIAS.M1.SR, 2)}</td></tr></table><small class="min">DS N°2/2014, arts. 23 y 24, tablas II y VI. Nunca menos que la iluminancia de las vías que llegan al área.${notaEmi}</small>`;
+    const r = AP.ESPACIOS[c]; return `<table class="kv ap-req"><tr><td>Iluminancia media mantenida</td><td>${r.Emed} lux</td></tr><tr><td>Mínima</td><td>${r.Emin} lux</td></tr><tr><td>Vertical</td><td>≥ 1/3 de la media (${fmt(r.Emed / 3)} lux)</td></tr><tr><td>Semicilíndrica, según los peatones por hora</td><td>más de 480: 3 lux · 300 a 480: 2 lux · 121 a 299: 1,5 lux</td></tr></table><small class="min">DS N°51/2015, artículos 21 y 22, y tablas I y V.</small>`;
   };
   const calcHTML = (c) => {
     const r = AP.metodoFlujo(st);
@@ -53,26 +65,28 @@ export function vistaAlumbrado(app, setTitle) {
         <tr><td>Iluminancia media mantenida (n · Φ · FU · FM / (A · S))</td><td>${fmt(r.Em)} lux</td></tr>
         ${ev?.tipo === 'L' ? `<tr><td>Luminancia aproximada (E × Q0 = ${fmt(AP.PAVIMENTOS[st.pavimento].q0, 2)})</td><td>${fmt(ev.valor, 2)} cd/m² (pide ${fmt(ev.objetivo, 2)} a ${fmt(ev.max, 2)})</td></tr>` : ''}
         ${ev && ev.tipo === 'E' ? `<tr><td>Exigencia de ${esc(c)}</td><td>${fmt(ev.objetivo)} lux${ev.max ? ` a ${fmt(ev.max)} lux` : ''}</td></tr>` : ''}
-        ${ev?.sobre ? '<tr><td colspan="2" class="ap-bad">Sobrepasa el máximo de la clase: baja el flujo, aumenta el vano o regula el flujo (la clase limita también el exceso).</td></tr>' : ''}
+        ${ev?.sobre ? '<tr><td colspan="2" class="ap-bad">Sobrepasa el máximo de la clase: baja el flujo o aumenta el vano (la clase limita también el exceso).</td></tr>' : ''}
+        ${ev?.sobreEmision ? `<tr><td colspan="2" class="ap-bad">Sobrepasa el máximo de la norma de contaminación lumínica para ${esc(c)}: ${fmt(ev.maxEmision, 2)} ${ev.tipo === 'L' ? 'cd/m²' : 'lux'} (DS N°1/2022 del MMA, tabla 1).</td></tr>` : ''}
+        ${ev?.tipo === 'L' && !['R2', 'R3'].includes(st.pavimento) ? '<tr><td colspan="2" class="ap-bad">Para el proyecto solo se consideran los pavimentos R2 o R3 (DS 2, art. 32.4.4 e)).</td></tr>' : ''}
         ${vmax ? `<tr><td>Vano máximo para cumplir</td><td>${fmt(vmax)} m</td></tr>` : ''}
         ${r.AH ? `<tr><td>Relación A/H</td><td>${fmt(r.AH, 2)} → FU mínimo ${fmt(r.fuMin)} % <span class="${r.fuOk ? 'ap-ok' : 'ap-bad'}">${r.fuOk ? '✓' : '✗'}</span></td></tr>` : ''}
         <tr><td>Factor de mantenimiento</td><td>${fmt(num(st.fm), 2)} <span class="${r.fmOk ? 'ap-ok' : 'ap-bad'}">${r.fmOk ? '✓' : '✗ debe ser 0,85 o más'}</span></td></tr>
       </table>
       <p class="note">El método del flujo da la iluminancia media para prediseñar. La memoria TE2 exige el cálculo punto por punto con software (Dialux, Relux u otro) y la matriz fotométrica certificada de la luminaria, con uniformidades, TI y SR.</p>`;
   };
-  const checklist = (tipo) => AP.MEMORIA_TE2[tipo].map((t, i) => `<label class="chk"><input type="checkbox" data-chk="${tipo}${i}" ${st.checks[`${tipo}${i}`] ? 'checked' : ''}> ${esc(t)}</label>`).join('');
+  const checklist = (tipo) => AP.MEMORIA_TE2[tipo].map(([k, t]) => `<label class="chk"><input type="checkbox" data-chk="${tipo}-${k}" ${st.checks[`${tipo}-${k}`] ? 'checked' : ''}> <span>${k.length === 1 ? `<b>${k})</b> ` : ''}${esc(t)}</span></label>`).join('');
 
   const render = () => {
     const c = clase();
     host.innerHTML = `<form class="calc" autocomplete="off" onsubmit="return false">
-      <p class="note">Alumbrado público según el DS N°2/2014 (vías de tránsito vehicular) y el DS N°51/2015 (tránsito peatonal). Se declara con el trámite TE2 y solo lo puede declarar un instalador clase A o B.</p>
+      <p class="note">Alumbrado de vías vehiculares (DS N°2/2014) y peatonales (DS N°51/2015) en bienes nacionales de uso público. Se declara con el trámite TE2 y solo lo puede declarar un instalador clase A o B. El alumbrado exterior de un terreno privado, como un condominio o un estacionamiento, va con TE1 (R.E. SEC N°43.184/2026).</p>
       <h3>1. Clase de alumbrado</h3>
-      ${seg('via', { P: 'Vía sin separación', M: 'Vía con separación', acera: 'Acera junto a vía M', C: 'Área conflictiva', esp: 'Plaza, pasarela…' })}
+      ${seg('via', { P: 'Vía sin separación', M: 'Vía con separación', C: 'Área conflictiva', peatonal: 'Vía peatonal o acera', acera: 'Acera junto a vía M', esp: 'Plaza, pasarela…' })}
       ${st.via === 'M' ? `${sel('viaM', 'Tipo de vía (DS 2, tabla I)', Object.fromEntries(AP.VIAS_M.map((v) => [v.id, v.texto])))}
         ${AP.VIAS_M.find((v) => v.id === st.viaM).por === 'transito' ? sel('transito', 'Tránsito', AP.TRANSITO_M) : sel('control', 'Control de tránsito', AP.CONTROL)}` : ''}
-      ${st.via === 'P' || st.via === 'acera' ? `<div class="g2">${inp('peatones', 'Peatones por hora')}${st.via === 'acera' ? `<label><span>Clase de la vía vehicular</span><select data-k="claseMAcera">${['M1', 'M2', 'M3', 'M4', 'M5'].map((m) => `<option ${st.claseMAcera === m ? 'selected' : ''}>${m}</option>`).join('')}</select></label>` : ''}</div>` : ''}
-      ${st.via === 'P' ? `<label class="chk"><input type="checkbox" data-k="historica" ${st.historica ? 'checked' : ''}> Junto a inmuebles de una zona de conservación histórica (P5)</label>` : ''}
-      ${st.via === 'C' ? `<label class="field"><span>Clase M de la vía que llega al área</span><select data-k="claseMAcera">${['M1', 'M2', 'M3', 'M4', 'M5'].map((m) => `<option ${st.claseMAcera === m ? 'selected' : ''}>${m}</option>`).join('')}</select></label><small class="min">Áreas conflictivas: cruces de flujos (rampas, rotondas), intersecciones con vías de menor estándar y vías de una pista. Van una clase sobre la vía que llega (M4 → C3).</small>` : ''}
+      ${(st.via === 'P' && !st.historica) || st.via === 'peatonal' || st.via === 'acera' ? `<div class="g2">${inp('peatones', 'Peatones por hora')}${st.via === 'acera' ? `<label><span>Clase de la vía vehicular</span><select data-k="claseMAcera">${['M1', 'M2', 'M3', 'M4', 'M5'].map((m) => `<option ${st.claseMAcera === m ? 'selected' : ''}>${m}</option>`).join('')}</select></label>` : ''}</div>` : ''}
+      ${st.via === 'P' || st.via === 'peatonal' ? `<label class="chk"><input type="checkbox" data-k="historica" ${st.historica ? 'checked' : ''}> <span>Junto a inmuebles de una zona de conservación histórica (${st.via === 'P' ? 'P5 con cualquier tránsito peatonal' : 'P5 con menos de 60 peatones por hora'})</span></label>` : ''}
+      ${st.via === 'C' ? `<label class="field"><span>Clase M de la vía que llega al área</span><select data-k="claseMAcera">${['M1', 'M2', 'M3', 'M4', 'M5'].map((m) => `<option ${st.claseMAcera === m ? 'selected' : ''}>${m}</option>`).join('')}</select></label>${seg('criterioC', { L: 'Con luminancia (art. 22)', E: 'Con iluminancia (art. 23)' })}<small class="min">Áreas conflictivas (DS 2, art. 21): cruces de flujos (rampas, rotondas), intersecciones con vías de menor estándar y vías de una pista. Van una clase sobre la vía que llega: primero con luminancia (M4 pasa a M3; M1 sigue en M1). Solo si por razones técnicas no se puede, como en tramos cortos o con poca visibilidad, se usa la iluminancia de la clase C (M4 pasa a C3). El nivel es único: no se puede instalar nada que lo reduzca (art. 25).</small>` : ''}
       ${st.via === 'esp' ? sel('espacio', 'Espacio', Object.fromEntries(Object.entries(AP.ESPACIOS).map(([k, v]) => [k, v.texto]))) : ''}
       <div class="result"><div class="big">${c ? esc(c) : '—'}</div>${reqHTML(c)}</div>
       <h3>2. Prediseño por el método del flujo</h3>
@@ -83,16 +97,24 @@ export function vistaAlumbrado(app, setTitle) {
       ${c && c.startsWith('M') ? sel('pavimento', 'Pavimento (DS 2, tabla V)', Object.fromEntries(Object.entries(AP.PAVIMENTOS).map(([k, v]) => [k, v.texto]))) : ''}
       <small class="min">En tresbolillo, S es la distancia entre luminarias consecutivas (alternadas). En pareado y axial se cuentan 2 luminarias por vano. El FU sale de la curva de utilización del fabricante.</small>
       <div class="result">${calcHTML(c)}</div>
-      <h3>3. Lo que debe traer la memoria TE2</h3>
+      <h3>3. Lo que debe traer la memoria de cálculo del TE2</h3>
+      <p class="note">Puntos 4.2.3 y 4.2.4 de la R.E. SEC N°43.184/2026, que desde el 26-11-2026 reemplaza a la N°29.935/2019. Va aparte de la memoria explicativa o junto con ella, pero bien identificada.</p>
       ${seg('memo', { vehicular: 'Vías vehiculares', peatonal: 'Peatonal y reunión' })}
       <div class="recq">${checklist(st.memo || 'vehicular')}</div>
-      <p class="note">Adjunta al TE2 el anexo de luminarias y lámparas (marca, modelo y codificación) y verifica el certificado, sello o código QR SEC de cada una en sec.cl/sello-sec.</p>
-      <h3>Eficiencia, mantención y contaminación lumínica</h3>
+      <p class="note">Adjunta también el certificado de aprobación o conformidad de contaminación lumínica de las luminarias que tengan protocolo de certificación vigente (R.E. SEC N°43.184/2026, 4.2.5) y el anexo de luminarias y lámparas (marca, modelo y codificación). Verifica el certificado, sello o código QR de cada una en sec.cl/sello-sec.</p>
+      <h3>Eficiencia y mantención</h3>
       <ul class="note">
-        <li>Encendido y apagado con fotocelda, reloj astronómico u otro sistema que evite horas de más (DS 2, art. 29).</li>
-        <li>Se puede bajar la clase en horas de poco tránsito, reduciendo el flujo hasta 50 %, siempre que se cumplan los demás parámetros de la clase menor (DS 2, arts. 27 y 28). En vías M no se puede instalar nada que baje la luminancia de su clase.</li>
-        <li>Programa de mantenimiento preventivo desde la puesta en servicio. Quien haga mantención avisa a la distribuidora con 5 días hábiles de anticipación (DS 51, arts. 32 y 33).</li>
-        <li>Contaminación lumínica: el DS N°43/2012 del MMA (solo Antofagasta, Atacama y Coquimbo) fue reemplazado por el DS N°1/2022 del MMA, que rige en todo el país. Entre otras cosas, en alumbrado exterior se usa en general luz cálida (2.700 K o menos) y hay exigencias mayores en las áreas de interés astronómico. Revisa esa norma al elegir luminarias.</li>
+        <li>Encendido y apagado con fotocelda, reloj de ciclo diario u otro sistema que evite horas de más (DS 2 art. 29 y DS 51 art. 26).</li>
+        <li>En horas de poco uso se puede pasar a una clase menor, reduciendo el flujo hasta 50 %, si se cumplen los demás parámetros de esa clase (DS 2 arts. 27 y 28; DS 51 arts. 24 y 25). En las vías con separación el mismo DS 2 se cruza: el art. 27 lo permite y el art. 18 a) no deja instalar nada que baje la luminancia de la clase. Consulta a la SEC antes de proyectarlo ahí.</li>
+        <li>Programa de mantenimiento preventivo desde la puesta en servicio (DS 2 arts. 34 y 35; DS 51 arts. 32 y 33). Quien haga la mantención avisa a la distribuidora con 5 días hábiles de anticipación.</li>
+      </ul>
+      <h3>Contaminación lumínica (DS N°1/2022 del MMA)</h3>
+      <ul class="note">
+        <li>Reemplazó al DS N°43/2012 y rige en todo el país desde el 19-10-2024.</li>
+        <li>Las luminarias peatonales, vehiculares e industriales no emiten hacia arriba: hasta 0,49 cd/klm a 90° y 0 sobre 90° (art. 5 N°1).</li>
+        <li>Luz azul (380 a 499 nm): hasta 7 % de la radiancia visible, o 1 % en las áreas de protección especial (art. 5 N°3).</li>
+        <li>El tope de 2.700 K (2.200 K en las áreas de protección especial) es solo para la luz blanca del alumbrado ornamental y decorativo, que además se apaga de 00:00 a 07:00 (art. 6).</li>
+        <li>En las áreas de protección especial se exige a lo nuevo desde el 19-10-2024. En el resto del país, desde el 19-10-2026; si el titular es una municipalidad, en los proyectos adjudicados desde el 19-10-2029, prorrogable 12 meses (DS N°55/2026 del MMA). Lo ya instalado cumple al recambiarse (lo municipal fuera de esas áreas, en el primer recambio después del 19-10-2029); en las áreas protegidas hay además plazos máximos (art. 11).</li>
       </ul>
     </form>`;
   };
@@ -235,11 +257,11 @@ export function vistaDeclarar(app, setTitle) {
         ${chk('nch4', 'Se diseñó con la NCh Elec. 4/2003 (tiene permiso o solicitud anterior al 12-07-2021)')}
         ${st.nch4 ? `<label class="field"><span>Fecha del permiso o solicitud</span><input type="date" data-k="fechaDoc" value="${esc(st.fechaDoc)}"></label><p class="min"><a href="#/norma-aplica">⚖️ Revisar si de verdad aplica la NCh 4/2003</a></p>` : ''}
         ${chk('viviendaSocial', 'Proyecto de vivienda social')}${chk('profesional', 'Declaro como profesional (arquitecto o constructora)')}` : ''}
-      ${t === 'TE2' ? `${chk('empalmeMT', 'Alguna luminaria o circuito sale de un empalme MT')}${chk('apoyo', 'Hay luminarias en postes de la distribuidora')}${chk('solar', 'Luminarias LED solares (autoenergizadas)')}<p class="min"><a href="#/alumbrado">🛣️ Clases y memoria de alumbrado</a></p>` : ''}
+      ${t === 'TE2' ? `${chk('apVehicular', 'Alumbra vías vehiculares')}${chk('apPeatonal', 'Alumbra veredas, vías peatonales, plazas o pasarelas')}${chk('empalmeMT', 'Alguna luminaria o circuito sale de un empalme MT')}${chk('apoyo', 'Hay luminarias en postes de la distribuidora')}${chk('solar', 'Luminarias LED solares (autoenergizadas)')}<p class="min"><a href="#/alumbrado">🛣️ Clases y memoria de alumbrado</a></p>` : ''}
       ${t === 'TE4' ? `${chk('gda', 'Hice la solicitud de conexión en la plataforma GDA')}<p class="min"><a href="#/conexion-nb">🔆 Ver plazos y formularios de la conexión net billing</a></p>${chk('potInversa', 'Tiene protección de potencia inversa')}${chk('empalmeMT', 'Conectado a empalme de media tensión')}${chk('bess', 'Tiene almacenamiento en baterías')}
         ${st.bess ? `<label class="field"><span>Capacidad de las baterías (kWh)</span><input inputmode="decimal" data-k="kwh" value="${esc(st.kwh)}" placeholder="Ej: 10"></label>${seg('quimica', { litio: 'Litio', plomo: 'Plomo ácido' })}` : ''}
         <p class="min"><a href="#/instalacion-fv">☀️ Calcular el sistema FV</a> · <a href="#/iviv/nuevo">📸 Hacer el IVIV</a></p>` : ''}
-      ${(t === 'TE1' && st.explosivos) || (t === 'TE4' && st.empalmeMT) || (t !== 'TE2' && t !== 'TE4' && st.destino === 'Ambientes explosivos') ? `<label class="field"><span>Tu clase de instalador</span></label>${seg('clase', { A: 'A', B: 'B', C: 'C', D: 'D' })}` : ''}
+      ${(t === 'TE1' && st.explosivos) || t === 'TE2' || (t === 'TE4' && st.empalmeMT) || (t !== 'TE2' && t !== 'TE4' && st.destino === 'Ambientes explosivos') ? `<label class="field"><span>Tu clase de instalador</span></label>${seg('clase', { A: 'A', B: 'B', C: 'C', D: 'D' })}` : ''}
       <section class="result">
         <div class="big">${esc(TRAMITES_TE[t])}</div>
         ${r.avisos.filter((a) => a.tipo === 'error').map((a) => `<p class="warn">⛔ ${esc(a.texto)}</p>`).join('')}
@@ -282,7 +304,7 @@ export function vistaDeclarar(app, setTitle) {
   render();
 }
 
-// ---------- Proceso de conexión net billing (Ley 21.118) ----------
+// ---------- Proceso de conexión net billing (Ley 21.118 y DS N°57/2019) ----------
 export function vistaConexionNB(app, setTitle) {
   setTitle('Conexión net billing');
   const st = { tipo: 'individual', rsi: false, fv: true, red: 'BT', kwMod: '', kwInv: '', iny: '', cip: '', iep: '', empalmeKw: '', pctTrafo: '', pctAlim: '', inversor: true, conSuministro: false, modRed: false, redesNuevas: false, rural: false, tercero: false, sinFines: false, ...(leerEstado().conexionNB || {}) };
@@ -295,9 +317,8 @@ export function vistaConexionNB(app, setTitle) {
     const kw = capacidadInstalada(num(st.kwMod), num(st.kwInv));
     const d = { ...st, kw, iny: num(st.iny), cip: num(st.cip), iep: num(st.iep), empalmeKw: num(st.empalmeKw), pctTrafo: num(st.pctTrafo), pctAlim: num(st.pctAlim) };
     const p = planConexion(d);
-    const ex = revisarExpeditivo(d);
-    const colectiva = st.tipo === 'habitacional' || st.tipo === 'multiple';
-    host.innerHTML = `<p class="intro">Trámite con la distribuidora para inyectar excedentes (Ley 20.571 y Ley 21.118). Va antes y después del TE4. Se hace en línea en el portal Generación Ciudadana de la SEC.</p>
+    const ex = p.expeditivo;
+    host.innerHTML = `<p class="intro">Trámite con la distribuidora para inyectar excedentes (Ley 20.571 y Ley 21.118, reglamento DS N°57/2019). Va antes y después del TE4. Se hace en línea en el portal Generación Ciudadana de la SEC.</p>
     <form class="calc" autocomplete="off" onsubmit="return false">
       <label class="field"><span>Tipo de solicitud</span><select data-k="tipo">${Object.entries(TIPOS_SOLICITUD).map(([k, v]) => `<option value="${k}" ${st.tipo === k ? 'selected' : ''}>${esc(v.t)}</option>`).join('')}</select></label>
       <label class="field"><span>Conexión</span></label>${seg('red', { BT: 'Baja tensión', MT: 'Media tensión' })}
@@ -308,28 +329,30 @@ export function vistaConexionNB(app, setTitle) {
       ${chk('fv', 'Es fotovoltaico')}${chk('inversor', 'Se conecta por inversor')}
       ${chk('rsi', 'Ya tengo la Respuesta a la Solicitud de Información (RSI)')}
       ${st.rsi ? `${inp('cip', 'CIP informada (kW)', 'Ej: 10')}${inp('iep', 'IEP informada (kW)', 'Ej: 10')}${inp('iny', 'Inyección que pedirás (kW)', 'Ej: 6')}` : ''}
-      ${st.red === 'BT' ? inp('pctTrafo', 'GD en el transformador, contando el tuyo (% de su potencia)', 'Ej: 8') : inp('pctAlim', 'GD en el alimentador, contando el tuyo (% de su capacidad)', 'Ej: 5')}
+      ${st.red === 'BT' ? inp('pctTrafo', 'Generación en el transformador, contando la tuya (% de su capacidad)', 'Ej: 8') : inp('pctAlim', 'Generación en el alimentador, contando la tuya (% de su capacidad)', 'Ej: 5')}
       ${chk('conSuministro', 'Pido a la vez el suministro o el aumento de empalme')}
-      ${colectiva ? `${chk('modRed', 'Requiere modificar la red de distribución')}${st.modRed ? chk('redesNuevas', 'Requiere diseñar redes nuevas') : ''}` : ''}
-      ${chk('rural', 'Zona rural extrema')}${chk('tercero', 'Firma un tercero por el propietario (instalador o representante)')}${chk('sinFines', 'Persona jurídica sin fines de lucro')}
+      ${st.tipo === 'habitacional' ? chk('modRed', 'Para darle suministro hay que modificar la red o diseñar redes nuevas') : ''}
+      ${chk('rural', 'La comuna es de densidad muy baja para la distribuidora (norma técnica de distribución)')}${chk('tercero', 'Firma un tercero por el propietario (instalador o representante)')}${chk('sinFines', 'Persona jurídica sin fines de lucro')}
       <section class="result">
-        <div class="big">${p.caso ? `Caso ${p.caso} · ${p.dias} días hábiles` : 'Caso 3 o 4'}</div>
-        <p>${p.caso ? esc(CASOS[p.caso].t) : 'Sin la RSI, la distribuidora define el caso al calcular la CIP y la IEP.'} ${p.caso ? (p.calculo ? 'Requiere cálculo de CIP e IEP.' : 'No requiere cálculo de CIP e IEP.') : ''}</p>
+        <div class="big">${p.caso ? `Caso ${p.caso} · ${p.dias} días hábiles` : d.rsi ? 'Falta la CIP' : 'Caso 3 o 4'}</div>
+        ${p.caso ? `<p>${esc(CASOS[p.caso].t)}</p>` : ''}
         ${p.avisos.map((a) => `<p class="warn">${esc(a)}</p>`).join('')}
-        <h4>${ex.cumple ? '✅ Cumple el proceso expeditivo (respuesta en 5 días hábiles)' : '⚠️ No cumple el proceso expeditivo'}</h4>
-        ${ex.cumple ? '' : `<ul>${ex.fallas.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>`}
+        <h4>${ex.seguro ? '✅ Cumple los criterios del proceso expeditivo' : ex.cumple ? '❔ Proceso expeditivo: faltan datos' : '⚠️ No cumple el proceso expeditivo'}</h4>
+        ${ex.seguro ? '' : `<ul>${(ex.cumple ? ex.faltan.map((f) => `Falta ${f}.`) : ex.fallas).map((f) => `<li>${esc(f)}</li>`).join('')}</ul>`}
         <h4>Formularios</h4><ul>${p.formularios.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
         <h4>Adjuntos de la SC</h4><ul>${p.adjuntos.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
+        <h4>Antecedentes de la NC (art. 27)</h4><ul>${p.adjuntosNC.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
         <p class="note">💰 ${esc(p.pago)}</p>
         <p class="min"><a href="#/declarar">🗂️ Preparar el TE4</a></p>
       </section>
     </form>
-    <details><summary><b>Etapas del proceso</b></summary><ol class="note">${PASOS.map(([k, t, x]) => `<li><b>${esc(k)} · ${esc(t)}.</b> ${esc(x)}</li>`).join('')}</ol><p class="note">${esc(VIGENCIA_SC)}</p></details>
-    <details><summary><b>Criterios del proceso expeditivo</b></summary><ul class="note">${EXPEDITIVO.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><p class="note">Todos deben cumplirse a la vez (formulario 6.RSC). La capacidad instalada y la inyección pueden ajustarse para evitar obras adicionales.</p></details>
-    <details><summary><b>Casos y plazos de respuesta a la SC</b></summary><table class="grid"><tr><th>Caso</th><th>Días hábiles</th><th>Cuándo</th></tr>${Object.entries(CASOS).map(([k, c]) => `<tr><td>${k}</td><td>${k === '4' ? '20 (30 rural)' : k === '7' ? '20 (40 redes nuevas)' : c.dias}</td><td>${esc(c.t)}</td></tr>`).join('')}</table></details>
+    <details><summary><b>Etapas del proceso</b></summary><ol class="note">${PASOS.map(([k, t, x]) => `<li><b>${esc(k)} · ${esc(t)}.</b> ${esc(x)}</li>`).join('')}</ol></details>
+    <details><summary><b>Vigencias y prórrogas</b></summary><ul class="note">${VIGENCIA_SC.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>
+    <details><summary><b>Criterios del proceso expeditivo</b></summary><ul class="note">${EXPEDITIVO.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><p class="note">Todos deben cumplirse a la vez (norma técnica de conexión 2019, «Proceso Expeditivo»). Aunque no se cumplan, la distribuidora puede usarlo según las características del EG y de la red. Si estás en BT con un transformador de uso exclusivo, se te aplican las exigencias de un EG conectado en MT.</p></details>
+    <details><summary><b>Casos y plazos de respuesta a la SC</b></summary><table class="grid"><tr><th>Caso</th><th>Días hábiles</th><th>Cuándo</th></tr>${Object.entries(CASOS).map(([k, c]) => `<tr><td>${k}</td><td>${k === '4' ? '20 (30 con densidad muy baja)' : c.dias}</td><td>${esc(c.t)}</td></tr>`).join('')}</table></details>
     <details><summary><b>Poder simple</b></summary><ul class="note">${PODER_SIMPLE.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>
     <div class="dist-lista"><a href="${PORTAL_GC}" data-ext><span><b>Portal Generación Ciudadana (SEC)</b><small>Formularios, trámite en línea e instaladores</small></span><span>›</span></a></div>
-    <p class="disclaimer">Resumen del diagrama del proceso de conexión y de los formularios SEC (SI, SC, RSC, NC y PC). Revisa siempre la norma técnica de conexión vigente.</p>`;
+    <p class="disclaimer">Resumen del reglamento DS N°57/2019, de la norma técnica de conexión de 2019 y de la plataforma de la SEC. Los artículos citados sin otra norma son del DS N°57. Los números de formulario y de anexo son los de los formularios en PDF de la SEC; en la plataforma se llenan en línea.</p>`;
   };
   const save = () => guardarEstado('conexionNB', st);
   const rr = () => { const y = window.scrollY; render(); window.scrollTo(0, y); };

@@ -102,7 +102,7 @@ export const CLAVES = {
   verificacion: 'informe de verificacion pruebas medicion certificado',
   iviv: 'informe visual fotos gps te4',
   declarar: 'te1 te2 te3 te4 declaracion sec tramite e-declarador',
-  'conexion-nb': 'net billing ley 21118 solicitud de conexion distribuidora',
+  'conexion-nb': 'net billing ley 21118 ds 57 2019 solicitud de conexion distribuidora',
   alumbrado: 'alumbrado publico calles te2',
   permisos: 'permiso de trabajo bloqueo loto candado energizado',
   'trabajo-seguro': 'trabajo seguro checklist bloqueo',

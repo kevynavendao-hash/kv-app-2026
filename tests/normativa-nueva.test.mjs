@@ -54,6 +54,13 @@ test('Alumbrado: clases y niveles DS 2 y DS 51', () => {
   assert.equal(AP.clasePeatonal(60), 'P4'); assert.equal(AP.clasePeatonal(30, true), 'P5'); assert.equal(AP.clasePeatonal(30), 'P6');
   assert.equal(AP.claseAcera('M1', 500), 'P1'); assert.equal(AP.claseAcera('M3', 200), 'P4'); assert.equal(AP.claseAcera('M5', 50), 'P6');
   assert.equal(AP.claseConflictiva('M4'), 'C3'); assert.equal(AP.claseConflictiva('M1'), 'C0');
+  // Zona de conservación histórica: el DS 2 da P5 con cualquier tránsito peatonal; el DS 51, solo bajo 60 peatones/h
+  assert.equal(AP.clasePeatonal(500, true, 'DS2'), 'P5'); assert.equal(AP.clasePeatonal(null, true, 'DS2'), 'P5');
+  assert.equal(AP.clasePeatonal(500, true, 'DS51'), 'P1'); assert.equal(AP.clasePeatonal(30, true, 'DS51'), 'P5');
+  // Áreas conflictivas: primero luminancia, una clase M arriba y con tope en M1 (DS 2 art. 22)
+  assert.equal(AP.claseConflictivaM('M4'), 'M3'); assert.equal(AP.claseConflictivaM('M1'), 'M1'); assert.equal(AP.claseConflictivaM('M2'), 'M1');
+  // DS 2, tabla I: la fila 2 es «igual o mayor a 100 km/h»
+  assert.match(AP.VIAS_M[1].texto, /100 km\/h o más/);
   assert.equal(AP.fuMinimo(1.25), 41.5); assert.equal(AP.fuMinimo(3), 50);
 });
 test('Alumbrado: método del flujo', () => {
@@ -63,6 +70,16 @@ test('Alumbrado: método del flujo', () => {
   const ev = AP.evaluarClase('P2', r.Em); assert.equal(ev.cumple, false); assert.equal(ev.sobre, true);
   const evm = AP.evaluarClase('M4', r.Em, 'R3'); assert.ok(Math.abs(evm.valor - 1.36) < 0.01); assert.equal(evm.cumple, false);
   assert.ok(Math.abs(AP.vanoMaximo({ flujo: 12000, fu: 40, fm: 0.85, ancho: 7 }, 10) - 58.29) < 0.01);
+});
+test('Alumbrado: máximos de contaminación lumínica (DS 1/2022 MMA) y memoria de la R.E. SEC 43.184/2026', () => {
+  assert.deepEqual(Object.keys(AP.MAX_EMISION).sort(), [...Object.keys(AP.LUMINANCIAS), ...Object.keys(AP.CONFLICTIVAS), ...Object.keys(AP.ILUMINANCIAS_P)].sort());
+  // En P1 la norma de emisión (18 lux) queda bajo la media del reglamento (20 lux)
+  const p1 = AP.evaluarClase('P1', 21); assert.equal(p1.cumple, true); assert.equal(p1.sobreEmision, true);
+  assert.equal(AP.evaluarClase('C3', 18).sobreEmision, false); assert.equal(AP.evaluarClase('C3', 25).sobreEmision, true);
+  assert.equal(AP.evaluarClase('plaza', 40).sobreEmision, false);
+  assert.deepEqual(AP.MEMORIA_TE2.vehicular.map(([k]) => k).join(''), 'abcdefghijklmn');
+  assert.deepEqual(AP.MEMORIA_TE2.peatonal.map(([k]) => k), [...'abcdefghijkl', 'pmp']);
+  assert.ok(AP.MEMORIA_TE2.peatonal.some(([, t]) => /GE%/.test(t)));
 });
 test('¿NCh 4 o RIC?', () => {
   assert.equal(queNormaAplica({ obra: 'modificacion' }).norma, 'RIC');
@@ -74,6 +91,14 @@ test('¿NCh 4 o RIC?', () => {
   assert.equal(e.norma, 'NCh4'); assert.ok(e.aviso); assert.equal(e.docs.length, 4);
   assert.equal(queNormaAplica({ obra: 'nueva', permiso: 'ninguno', mop: true, fechaMOP: '2021-03-01' }).norma, 'NCh4');
   assert.equal(queNormaAplica({ obra: 'nueva', permiso: 'ninguno' }).norma, 'RIC');
+  // OC 120076/2022: con permiso anterior al 12-07-2018 se pide además una carta de la DOM
+  assert.equal(queNormaAplica({ obra: 'nueva', permiso: 'otorgado', fecha: '2018-07-12' }).docs.length, 1);
+  const v = queNormaAplica({ obra: 'nueva', permiso: 'otorgado', fecha: '2018-07-11' });
+  assert.equal(v.norma, 'NCh4'); assert.match(v.docs[1], /Dirección de Obras Municipales/);
+  assert.equal(queNormaAplica({ obra: 'nueva', permiso: 'otorgado', fecha: '2017-01-01', etapas: true, inicioEtapa: 'si', hoy: '2026-12-05' }).docs.length, 5);
+  // Prórroga de 30 meses (OGUC transitorio): solo puede alcanzar a permisos solicitados antes y otorgados después
+  assert.match(queNormaAplica({ obra: 'nueva', permiso: 'solicitado', fecha: '2021-05-01', caducado: true }).aviso, /30 meses/);
+  assert.equal(queNormaAplica({ obra: 'nueva', permiso: 'otorgado', fecha: '2019-01-01', caducado: true }).aviso, undefined);
   assert.equal(DISTRIBUIDORAS.length, 20);
   assert.ok(DISTRIBUIDORAS.every((d) => d.url.startsWith('https://')));
 });
@@ -119,6 +144,8 @@ test('Declarar: memoria y adjuntos del TE1 según RIC N°18 6.2.1', async () => 
   assert.ok(!r.avisos.some((a) => a.tipo === 'error'));
   assert.ok(D.planDeclaracion({ tramite: 'TE1', nch4: true, fechaDoc: '2021-08-01' }).avisos.some((a) => a.tipo === 'error'));
   assert.match(D.planDeclaracion({ tramite: 'TE1', potencia: '20', nch4: true }).memoria, /20 kW/);
+  const carta = (f) => D.planDeclaracion({ tramite: 'TE1', nch4: true, fechaDoc: f }).adjuntos.some((x) => /Dirección de Obras/.test(x.nombre));
+  assert.equal(carta('2018-07-11'), true); assert.equal(carta('2018-07-12'), false);
   // Ambientes explosivos: solo clase A o B
   assert.ok(D.planDeclaracion({ tramite: 'TE1', explosivos: true, clase: 'C' }).avisos.some((a) => a.tipo === 'error'));
   assert.ok(!D.planDeclaracion({ tramite: 'TE1', explosivos: true, clase: 'B' }).avisos.some((a) => a.tipo === 'error'));
@@ -131,6 +158,14 @@ test('Declarar: TE2 y TE3', async () => {
   let r = D.planDeclaracion({ tramite: 'TE2', potencia: '6' });
   assert.equal(r.memoria, null);
   assert.ok(r.adjuntos.find((a) => a.nombre === 'Informe de puesta a tierra').obligatorio);
+  // R.E. SEC 43.184/2026: memoria de cálculo sin mínimo de potencia, certificado lumínico y clase A o B
+  r = D.planDeclaracion({ tramite: 'TE2', potencia: '6', apVehicular: true, clase: 'C' });
+  assert.ok(r.adjuntos.find((a) => /vías vehiculares/.test(a.nombre)).obligatorio);
+  assert.ok(!r.adjuntos.some((a) => /peatonales/.test(a.nombre)));
+  assert.ok(r.adjuntos.find((a) => /contaminación lumínica/.test(a.nombre)).obligatorio);
+  assert.ok(r.avisos.some((a) => a.tipo === 'error' && /clase A o B/.test(a.texto)));
+  assert.ok(r.avisos.some((a) => /TE1/.test(a.texto) && /condominio/.test(a.texto)));
+  assert.ok(D.planDeclaracion({ tramite: 'TE2' }).adjuntos.filter((a) => /Memoria de cálculo/.test(a.nombre)).every((a) => !a.obligatorio));
   r = D.planDeclaracion({ tramite: 'TE2', potencia: '6', empalmeMT: true, apoyo: true });
   assert.match(r.memoria, /MT/);
   assert.ok(r.adjuntos.some((a) => a.nombre === 'Autorización de apoyo'));

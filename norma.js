@@ -3,6 +3,9 @@
 
 export const VIGENCIA_RIC = '2021-07-12';
 export const PLAZO_ETAPAS = '2026-12-31';
+// Con un permiso otorgado antes de esta fecha se pide además una carta de la DOM (OC 120076/2022)
+export const PERMISO_SIN_CARTA = '2018-07-12';
+export const CARTA_DOM = 'Carta de la Dirección de Obras Municipales que diga que la obra estaba en ejecución el 12-07-2021 (permiso vigente a esa fecha) y que el permiso contemplaba desde el inicio lo que declaras';
 
 // d: { obra: 'nueva'|'modificacion', permiso: 'otorgado'|'solicitado'|'ninguno', fecha, caducado, etapas, inicioEtapa, mop, fechaMOP, hoy }
 export function queNormaAplica(d) {
@@ -21,9 +24,13 @@ export function queNormaAplica(d) {
     return { norma: 'RIC', motivo: `El permiso de edificación ${d.permiso === 'solicitado' ? 'se solicitó' : 'se otorgó'} desde el 12-07-2021, cuando ya regían los pliegos RIC.`, docs: [], refs: ['OC 9677/2021', 'OC 89015/2021'] };
   }
   if (d.caducado) {
-    return { norma: 'RIC', motivo: 'El permiso caducó: no se iniciaron las obras dentro de 3 años o estuvieron paralizadas 3 años (OGUC 1.4.17). Un permiso caducado no permite usar la NCh 4/2003.', docs: [], refs: ['OC 120076/2022', 'OC 291953/2025'] };
+    const r = { norma: 'RIC', motivo: 'El permiso caducó: no se iniciaron las obras dentro de 3 años o estuvieron paralizadas 3 años (OGUC 1.4.17). Un permiso caducado no permite usar la NCh 4/2003.', docs: [], refs: ['OC 120076/2022', 'OC 291953/2025'] };
+    // La prórroga solo alcanza a permisos otorgados desde el 30-09-2021: con permiso anterior al 12-07-2021 ya habían caducado
+    if (d.permiso === 'solicitado') r.aviso = 'Revisa la prórroga: los permisos vigentes el 30-09-2024 que no habían iniciado obras tienen 30 meses adicionales (artículo transitorio de la OGUC, DS N°33/2024 y DS N°2/2026 del MINVU). Si es tu caso y siguen corriendo, el permiso no ha caducado.';
+    return r;
   }
   const docsBase = [d.permiso === 'solicitado' ? 'Comprobante de ingreso de la solicitud del permiso de edificación a la DOM (anterior al 12-07-2021) y el permiso obtenido' : 'Copia del permiso de edificación (anterior al 12-07-2021)'];
+  if (d.fecha < PERMISO_SIN_CARTA) docsBase.push(d.permiso === 'solicitado' ? `Si el permiso se otorgó antes del 12-07-2018: ${CARTA_DOM[0].toLowerCase()}${CARTA_DOM.slice(1)}` : `${CARTA_DOM}. Se pide porque el permiso es anterior al 12-07-2018`);
   if (d.etapas) {
     const hoy = d.hoy || new Date().toISOString().slice(0, 10);
     if (d.inicioEtapa === 'no' && hoy > PLAZO_ETAPAS) {
@@ -32,7 +39,7 @@ export function queNormaAplica(d) {
     const r = {
       norma: 'NCh4', motivo: 'Proyecto por etapas con permiso anterior al 12-07-2021 (el permiso debe decir de forma inequívoca que es por etapas). Cada etapa puede usar la NCh 4/2003 si tiene inicio de obras (trazados y excavaciones, OGUC 1.4.17) al 31-12-2026, y la usa durante esa etapa. Las modificaciones del permiso no pueden cambiar en lo sustancial el número de unidades, la superficie ni el destino.',
       docs: [...docsBase, 'Fotografías del inicio de las obras de edificación', 'Permiso de obras preliminares o de demolición, si existe', 'Carátula y primeras páginas del libro de obras que muestren el trazado y las excavaciones'],
-      refs: ['OC 291953/2025', 'OC 338253/2026'],
+      refs: ['OC 120076/2022', 'OC 291953/2025', 'OC 338253/2026'],
     };
     if (d.inicioEtapa === 'no') r.aviso = `Esta etapa aún no inicia obras: si no las inicia a más tardar el ${PLAZO_ETAPAS.split('-').reverse().join('-')}, se regirá por los pliegos RIC.`;
     return r;
