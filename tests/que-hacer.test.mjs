@@ -14,7 +14,8 @@ const txt = (h) => h.replace(/<[^>]+>/g, '');
 test('si el resultado cumple, no aparece el recuadro', () => {
   assert.equal(QH.qhCaida({ V: 220, I: 16, L: 35, S: 2.5, pct: 3.67, pctMax: 5, lista: C.SECCIONES_MM2 }), '');
   assert.equal(QH.qhFP({ fp: 0.95, Qc93: 0, Qc: 0 }), '');
-  assert.equal(QH.qhTT({ RA: 100, Ia: 0.03 }), '');
+  assert.equal(QH.qhTT({ RA: 60, Ia: 0.03 }), '');
+  assert.equal(QH.qhTNdif({ Zs: 1.2, Ia: 0.03, lim: 1.375, tabla: true }), '');
   assert.equal(QH.qhTNaut({ Zs: 1, curva: 'C', In: 16 }), '');
   assert.equal(QH.qhTierra({ tipo: 'pica', rho: 30, R: 15, criterios: [{ max: 20, cumple: true }] }), '');
   assert.equal(QH.qhAislamiento({ MOhm: 2, min: 0.5 }), '');
@@ -53,7 +54,8 @@ test('factor de potencia: el ejemplo de la memoria (FP 0,861) da 23,97 kvar mín
   const b = QH.bancoCondensadores({ Qc: f.Qc, V: 380 });
   assert.ok(Math.abs(b.Ic - f.Qc / (Math.sqrt(3) * 380)) < 1e-9);
   assert.ok(Math.abs(b.Icond - 1.35 * b.Ic) < 1e-9);
-  assert.match(h, /RIC N°07, puntos 6\.1\.3, 6\.2\.2, 6\.2\.4 y 6\.2\.5/);
+  assert.match(h, /RIC N°07, puntos 6\.1\.3, 6\.1\.4, 6\.2\.2, 6\.2\.4 y 6\.2\.5/);
+  assert.match(h, /resistencias de inserción/); // 6.1.4: todos los condensadores
 });
 
 test('protección vs conductor: baja al automático que el cable soporta o sube la sección', () => {
@@ -78,8 +80,25 @@ test('TN con automático: la curva y corriente propuestas cumplen 220 / (k · In
 
 test('TT: resistencia máxima y diferencial de 30 mA', () => {
   const h = txt(QH.qhTT({ RA: 200, Ia: 0.3, UL: 50 }));
-  assert.match(h, /166,6 Ω o menos/); // 50 / 0,3 = 166,67, redondeado hacia abajo
-  assert.match(h, /1\.666 Ω/);
+  // 50 / 0,3 = 166,67 Ω, pero en TT el bucle completo debe ser inferior a 80 Ω (RIC N°19, anexo 19.2)
+  assert.match(h, /79 Ω o menos/);
+  assert.match(h, /1\.666 Ω/); // lo que aceptaría la fórmula sola con 30 mA
+  assert.match(txt(QH.qhTT({ RA: 90, Ia: 0.5, UL: 24 })), /48 Ω o menos/); // 24 / 0,5: manda la fórmula
+  // 100 Ω con 30 mA: la tensión da 3 V, pero el bucle pasa los 80 Ω
+  assert.match(txt(QH.qhTT({ RA: 100, Ia: 0.03, UL: 50 })), /inferior a 80 Ω/);
+});
+
+test('TN con diferencial: el bucle cumple la tabla 19.2.1 u 80 Ω con doble protección diferencial (RIC N°19, 7.6.6.4)', () => {
+  // C16: 220 / 160 = 1,375 Ω. Con 30 mA la fórmula del RIC N°05 aceptaría 1.666 Ω
+  const a = C.verificarTNDif({ Zs: 5, Ia: 0.03, curva: 'C', In: 16 });
+  assert.equal(a.cumpleUL, true); assert.equal(a.cumple, false); assert.equal(a.tabla, true);
+  assert.match(txt(QH.qhTNdif({ Zs: 5, Ia: 0.03, lim: a.lim, tabla: a.tabla })), /doble protección diferencial/);
+  assert.equal(C.verificarTNDif({ Zs: 5, Ia: 0.03, doble: true }).cumple, true);
+  assert.equal(C.verificarTNDif({ Zs: 90, Ia: 0.03, doble: true }).cumple, false);
+  assert.equal(C.verificarTNDif({ Zs: 1.2, Ia: 0.03, curva: 'C', In: 16 }).cumple, true);
+  // Sin el automático no se puede decir que cumple; sobre 80 Ω no cumple en ningún caso
+  assert.equal(C.verificarTNDif({ Zs: 5, Ia: 0.03 }).cumple, null);
+  assert.equal(C.verificarTNDif({ Zs: 90, Ia: 0.03 }).cumple, false);
 });
 
 test('puesta a tierra: el largo de barra propuesto cumple R = ρ / L', () => {

@@ -3,9 +3,14 @@
 import { SQRT3 } from './calc.js';
 
 // ---------- Factor de potencia y recargo ----------
-// En Chile, si el factor de potencia medio mensual es inferior a 0,93, la facturación se recarga en 1 % por cada
-// 0,01 en que baje de 0,93 (decretos tarifarios de distribución; SEC, oficio circular 13190).
-export const FP_MIN = 0.93;
+// Norma técnica de calidad de servicio para sistemas de distribución (CNE, abril de 2024), art. 3-10: en el punto de
+// conexión del cliente, el factor de potencia del mes va de 0,93 inductivo a 0,95 capacitivo. El art. 3-11 deja fuera
+// a los clientes residenciales y obliga a avisar con la boleta antes de cobrar. El cargo es el del punto 5.2 del
+// decreto de precio de nudo vigente (DS 4T/2026, D.O. 24-04-2026): 1 % por cada 0,01 en que baje de 0,93, y 0 % en
+// las tarifas residenciales de baja tensión.
+export const FP_MIN = 0.93; // inductivo
+export const FP_MIN_CAP = 0.95; // capacitivo
+export const REF_FP = 'Norma técnica de calidad de servicio para sistemas de distribución (CNE, 2024), art. 3-10 y 3-11';
 export const BANCOS_KVAR = [2.5, 5, 7.5, 10, 12.5, 15, 20, 25, 30, 40, 50, 60, 75, 100, 125, 150, 175, 200, 250, 300, 350, 400, 500, 600];
 
 export const fpMedio = ({ kWh, kvarh }) => (kWh > 0 && kvarh >= 0 ? kWh / Math.hypot(kWh, kvarh) : null);
@@ -24,11 +29,15 @@ export function compensacion({ P, fp, fpObj = 0.95, V = 380, f = 50 }) {
   const Q93 = Math.max(0, P * (tan1 - Math.tan(Math.acos(FP_MIN))));
   const banco = Qc > 0 ? BANCOS_KVAR.find((x) => x >= Qc - 1e-9) ?? null : 0;
   const Qb = banco ?? Qc;
-  const fpFinal = Math.cos(Math.atan(Math.max(0, tan1 - Qb / P)));
+  const tanF = tan1 - Qb / P; // negativa si el banco entrega más reactiva que la que pide la carga
+  const capacitivo = tanF < -1e-9;
+  const fpFinal = Math.cos(Math.atan(tanF));
   const In = (Qb * 1000) / (SQRT3 * V);
   const w = 2 * Math.PI * f;
   return {
-    Q: P * tan1, Qc, Q93, banco, fpFinal, In, I135: 1.35 * In,
+    Q: P * tan1, Qc, Q93, banco, fpFinal, capacitivo, In, I135: 1.35 * In,
+    finalCumple: fpFinal >= (capacitivo ? FP_MIN_CAP : FP_MIN) - 1e-9,
+    Qmax: P * (tan1 + Math.tan(Math.acos(FP_MIN_CAP))), // con más kvar el factor de potencia baja de 0,95 capacitivo
     Ctri: ((Qb * 1000) / (3 * V * V * w)) * 1e6, // µF por fase, banco en triángulo
     automatico: Qb > 15, // sobre unos 15 kvar o con carga variable conviene banco automático por escalones
     escalones: escalones(Qb),

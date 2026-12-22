@@ -53,6 +53,7 @@ export const DOCUMENTOS = [
     ['ITG RIC N°9.1', '🔋', 'FV aislada de la red', 'Instrucción técnica 9.1 de 2021: diseño y ejecución de instalaciones FV off-grid.', 'aislada off grid itg 9.1 bateria', SEC + '2021/05/ITG-RIC-N9.1-2021.pdf', true],
     ['Guía almacenamiento', '🔋', 'Guía de sistemas de almacenamiento', 'Baterías y BESS: tecnologías, riesgos y buenas prácticas.', 'bateria bess almacenamiento litio guia', 'https://www.sec.cl/sitio-web/descargar/625/baterias-bess/31937/sistemas-de-almacenamiento_web.pdf', true],
     ['Ley 21.118', '⚖️', 'Ley 21.118 (net billing)', 'Modifica la Ley 20.571 de generación distribuida.', 'ley 21118 20571 netbilling generacion distribuida', SEC + '2020/10/Ley-21118_17-NOV-2018.pdf'],
+    ['DS N°57', '⚖️', 'DS N°57/2019 (reglamento net billing)', 'Plazos y etapas de la conexión, valorización y pago de los remanentes.', 'ds57 decreto 57 2019 reglamento netbilling generacion distribuida plazos', SEC + '2020/10/publicacion_decreto_57_de_2019.pdf'],
     ['Pliegos RPTD', '🏗️', 'Pliegos RPTD del DS 109', 'Líneas, postes, subestaciones y distribución (RPTD 01 al 17).', 'rptd ds109 lineas postes distribucion subestacion', 'https://www.sec.cl/centro-de-descargas/#64-287-wpfd-decreto-109'],
   ].map(([cod, num, titulo, desc, tags, url, busca]) => ({ cod, num, titulo, desc, tags, url, tipo: 'DOC', busca: !!busca })));
 

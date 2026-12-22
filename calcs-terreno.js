@@ -71,7 +71,7 @@ export function calcsTerreno({ fmt, ok, ref }) {
           <tr><td>Eficacia de la luminaria</td><td>${fmt(r.eficacia, 0)} lm/W</td></tr>
           <tr><td>Circuitos de 10 A (90 % de su capacidad)</td><td>${ncirc} · protección de ${circ?.In ?? '–'} A si va todo en uno</td></tr>` : ''}
           </table>
-          ${rec && !rec.orientativo ? `<h4>Exigencias del anexo 10.1 para «${rec.nombre}»</h4><table class="kv"><tr><td>Em mínima mantenida</td><td>${rec.Em} lux</td></tr>${rec.UGR ? `<tr><td>UGR máximo (deslumbramiento)</td><td>${rec.UGR}</td></tr>` : ''}<tr><td>Uniformidad U0 mínima</td><td>${fmt(rec.U0, 2)}</td></tr><tr><td>Ra mínimo (rendimiento de color)</td><td>${rec.Ra}</td></tr></table>` : ''}
+          ${rec && !rec.orientativo ? `<h4>Exigencias del anexo 10.1 para «${rec.nombre}»</h4><table class="kv"><tr><td>Em mínima mantenida</td><td>${rec.Em} lux</td></tr>${rec.UGR ? `<tr><td>UGR máximo (deslumbramiento)</td><td>${rec.UGR}</td></tr>` : ''}<tr><td>Uniformidad U0 mínima</td><td>${fmt(rec.U0, 2)}</td></tr><tr><td>Ra mínimo (rendimiento de color)</td><td>${rec.Ra}</td></tr></table>${rec.obs ? `<p class="note">${rec.obs}</p>` : ''}` : ''}
           ${rec?.orientativo ? '<p class="note">En viviendas el RIC no fija niveles de iluminación: los lux son una referencia de buena práctica.</p>' : ''}
           ${r.separacionOk ? '' : `<p class="warn">Las luminarias quedan a más de ${fmt(r.sepMax, 2)} m (1,5 · h): la luz no será pareja. Usa más luminarias de menor flujo.</p>`}
           <p class="formula">Φ = Em · S / (CU · FM)<br>N = Φ / Φ luminaria<br>Em lograda = N · Φ luminaria · CU · FM / S</p>
@@ -119,16 +119,17 @@ export function calcsTerreno({ fmt, ok, ref }) {
           <tr><td>Ik máxima en el tablero (${tri ? 'trifásica' : 'monofásica'})</td><td>${kA(r.IkTab)}</td></tr>
           <tr><td>Poder de ruptura mínimo normalizado</td><td>${sug ? `${fmt(sug, 1)} kA` : 'sobre 50 kA'}</td></tr>
           <tr><td>Automático de ${fmt(v.Icu, 1)} kA</td><td>${ok(r.rupturaOk)}</td></tr>
-          ${v.L2 ? `<tr><td>Ik mínima fase-neutro al final del circuito</td><td>${fmt(r.IkMin * 1000, 0)} A</td></tr>
+          ${v.origen !== 'trafo' && !deBarra ? `<tr><td>Protección del empalme: poder de corte de 1,2 × Ik o más (RIC N°01, 8.2)</td><td>${kA(1.2 * v.Ik)}</td></tr>` : ''}
+          ${v.L2 ? `<tr><td>Ik mínima al final del circuito (falla a tierra)</td><td>${fmt(r.IkMin * 1000, 0)} A</td></tr>
           ${r.disparo ? `<tr><td>Disparo magnético seguro curva ${v.curva} (${v.curva === 'B' ? 5 : v.curva === 'C' ? 10 : 20} × In)</td><td>${fmt(r.disparo, 0)} A ${ok(r.magneticoOk, 'Corta', 'No asegura')}</td></tr>` : ''}
           ${r.LmaxCirc != null ? `<tr><td>Largo máximo del circuito para que corte</td><td>${fmt(r.LmaxCirc, 0)} m</td></tr>` : ''}` : ''}
           </table>
           ${r.rupturaOk === false ? `<p class="warn">El automático no resiste el cortocircuito del tablero: usa uno de ${sug ? fmt(sug, 1) : 'más de 50'} kA o más, o uno limitador en cascada según la tabla del fabricante.</p>` : ''}
-          ${r.magneticoOk === false ? '<p class="warn">La corriente al final del circuito no alcanza para el disparo magnético: el corte lo haría el térmico, lento. Sube la sección, acorta el circuito o usa una curva más baja (C → B). El diferencial sigue protegiendo a las personas.</p>' : ''}
+          ${r.magneticoOk === false ? '<p class="warn">La corriente al final del circuito no alcanza para el disparo magnético: el corte lo haría el térmico, lento. Sube la sección, acorta el circuito o usa una curva más baja (C → B). El diferencial corta igual las fallas a tierra, pero en TN el bucle debe cumplir la tabla 19.2.1 del RIC N°19, o los 80 Ω del 7.6.6.4 si hay doble protección diferencial.</p>' : ''}
           ${arcoTablero(r.IkTab, U, tri, v.tArco, fmt)}
           <p class="formula">Z fuente = c · U / (√3 · Ik)<br>Z cable = ρ · L / S + j · 0,08 mΩ/m · L<br>Ik = c · U / (√3 · Z) · Ik mín = 0,95 · U0 / Z bucle</p>
-          <p class="note">Máxima con c = 1,05 y conductor frío (ρ 0,018 Cu); mínima con c = 0,95, ida y vuelta y conductor caliente (ρ 0,0225 Cu). La fuente aporta igual impedancia a la falla fase-neutro (transformador Dyn). Valores referenciales: comprueba con la tabla del fabricante del automático.</p>
-          ${ref('Las protecciones deben tener la capacidad de ruptura adecuada (RIC N°02, 6.2.15; RIC N°13, 6.1.3.4). Rangos de disparo según IEC 60898-1, como en Protecciones y curvas.')}`;
+          <p class="note">Máxima con c = 1,05 y conductor frío (ρ 0,018 Cu); mínima con c = 0,95, ida y vuelta y conductor caliente (ρ 0,0225 Cu). La vuelta del circuito es por la tierra de protección mínima (RIC N°06, anexo 6.7), que sobre 25 mm² es más chica que la fase, y la del alimentador por el neutro. La fuente aporta igual impedancia a esa falla (transformador Dyn). Valores referenciales: comprueba con la tabla del fabricante del automático.</p>
+          ${ref('El estudio de coordinación y selectividad determina las curvas de operación y el nivel de ruptura de las protecciones (RIC N°10, 5.1.4.2). El poder de corte igual o mayor que la Ik del punto es de IEC 60364-4-43, 434.5.1; en la protección o limitador del empalme el RIC N°01 pide 1,2 veces la Ik (8.2) y la curva más lenta de operación, salvo estudio de coordinación y selectividad (8.1). Rangos de disparo según IEC 60898-1, como en Protecciones y curvas.')}`;
       },
     },
     {
@@ -159,15 +160,23 @@ export function calcsTerreno({ fmt, ok, ref }) {
         const p = TR.placa({ tri, S: v.S, V1: v.V1, V2: v.V2, ucc: v.ucc });
         if (v.modo === 'placa') {
           if (!p) return null;
+          const mt = v.V1 > 1000;
+          const lim = mt ? TR.limitesProteccion({ I1: p.I1, I2: p.I2, ucc: v.ucc }) : null;
           return `<div class="big">${fmt(p.I2, 1)} A en baja</div>
             <table class="kv"><tr><td>Relación de transformación a = V1 / V2</td><td>${fmt(p.a, 2)}</td></tr>
             <tr><td>Corriente nominal primaria I1</td><td>${fmt(p.I1, 2)} A</td></tr>
             <tr><td>Corriente nominal secundaria I2</td><td>${fmt(p.I2, 1)} A</td></tr>
             ${p.Ik2 ? `<tr><td>Cortocircuito en bornes de baja (red infinita) = I2 · 100 / ucc</td><td>${fmt(p.Ik2 / 1000, 2)} kA</td></tr>` : ''}
-            <tr><td>Protección general de baja (≈ 1,0 a 1,25 · I2)</td><td>${fmt(p.I2, 0)} a ${fmt(p.I2 * 1.25, 0)} A</td></tr></table>
+            ${lim ? `<tr><td>Protección individual en el primario: fusible, 1,5 · I1 como máximo</td><td>${fmt(lim.fusible, 1)} A</td></tr>
+            <tr><td>… o automático regulado a 3 · I1 como máximo</td><td>${fmt(lim.auto, 1)} A</td></tr>` : ''}
+            <tr><td>Protección general de baja (Criterio: 1,0 a 1,25 · I2)</td><td>${fmt(p.I2, 0)} a ${fmt(p.I2 * 1.25, 0)} A</td></tr></table>
             <p class="formula">I = S / (${tri ? '√3 · ' : ''}V)<br>a = V1 / V2 = N1 / N2 = I2 / I1</p>
             <p class="note">El cortocircuito real es algo menor, porque la red de media tensión también tiene impedancia (usa Cortocircuito en un punto). En un trifásico Dyn11 el primario va en triángulo y el secundario en estrella con neutro accesible, que es el que se conecta a la tierra de servicio.</p>
-            ${ref('RIC N°13 (subestaciones). Datos de placa del fabricante.')}`;
+            ${lim ? `<ul class="small"><li>Si 1,5 · I1 no es un fusible comercial, se toma el superior más próximo (13.4).</li>
+            <li>La protección individual se puede omitir si la del alimentador primario cumple esos mismos límites, el alimentador no pasa de 200 m y la subestación es del mismo propietario (13.3).</li>
+            ${lim.alimentador ? `<li>También se puede omitir con el alimentador primario a ${fmt(lim.alimentador.kAuto)} · I1 = ${fmt(lim.alimentador.auto, 1)} A con automático (o ${fmt(lim.alimentador.kFusible)} · I1 = ${fmt(lim.alimentador.fusible, 1)} A con fusible) y la protección de baja a 2,5 · I2 = ${fmt(lim.alimentador.sec, 0)} A, como máximo y con secundario de 600 V o menos (13.5 y tabla N°13.3).</li>` : ''}
+            <li>Con empalme en media tensión de 500 kW o más, la protección es con interruptor automático o reconectador, y también cuando el nivel de cortocircuito lo amerite (13.6).</li></ul>` : ''}
+            ${ref(lim ? 'RIC N°13, 13.2 a 13.6 y tabla N°13.3 (subestaciones de hasta 23.000 V). Datos de placa del fabricante.' : 'Datos de placa del fabricante. El RIC N°13 trata los transformadores de subestaciones; en uno de baja a baja tensión, usa la protección que indica el fabricante.')}`;
         }
         if (v.modo === 'vacio') {
           const In = p ? p.I2 : null;
@@ -259,7 +268,7 @@ export function refsTerreno({ st, save, ref }) {
         <div class="actions"><button type="button" id="mp-reset" class="ghost">Empezar otra revisión</button><a class="btn ghost" href="#/termografia">🌡️ Evaluar una termografía</a><a class="btn ghost" href="#/verificacion">📋 Informe con PDF</a></div>
         <h4>Antes de intervenir: las 5 reglas de oro</h4>
         <p class="note">Hazlo paso a paso con el <a href="#/trabajo-seguro">Checklist de trabajo seguro</a> y revisa el EPP con <a href="#/arco-energia">Energía incidente por arco</a>.</p>
-        <ol><li>Abrir todas las fuentes de energía (incluye generadores, FV y UPS).</li><li>Bloquear con candado y etiqueta.</li><li>Verificar ausencia de tensión con un detector de la categoría adecuada, entre fases y fase a tierra.</li><li>Poner a tierra y en cortocircuito.</li><li>Delimitar y señalizar la zona de trabajo.</li></ol>
+        <ol><li>Abrir todas las fuentes de energía (incluye generadores, FV y UPS).</li><li>Bloquear con candado y etiqueta.</li><li>Verificar ausencia de tensión con un detector de la categoría adecuada, entre fases y fase a tierra.</li><li>Poner a tierra (y en cortocircuito) las fases antes de tocarlas.</li><li>Delimitar y señalizar la zona de trabajo.</li></ol>
         <details><summary>Tipos de mantenimiento y cómo armar un plan</summary>
         <table class="grid"><tr><th>Tipo</th><th>Qué es</th><th>Conviene en</th></tr>${MT.TIPOS_MANT.map((t) => `<tr><td><b>${t.nombre}</b></td><td>${t.que}<small class="min">Contra: ${t.contra}</small></td><td>${t.cuando}</td></tr>`).join('')}</table>
         <h4>Cómo armar un plan en 5 pasos</h4>

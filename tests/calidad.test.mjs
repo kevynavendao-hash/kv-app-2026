@@ -51,7 +51,12 @@ test('DPS: tipo, Uc y conexión según esquema', () => {
   const tn = Q.dps({ esquema: 'TN-S', tri: false, sensibles: true });
   assert.equal(tn.tipo, 'Tipo 2'); assert.equal(tn.secPE, 6); assert.ok(tn.tipo3 && tn.adicional);
   assert.equal(Q.dps({ aerea: true }).recom1, true);
-  assert.deepEqual(Q.dps({ ascensor: true, tierra80: true }).exigido, ['tierra80', 'ascensor']);
+  assert.deepEqual(Q.dps({ uso: 'ascensor', tierra80: true }).exigido, ['tierra80', 'ascensor']);
+  // Los cuatro usos en que el RIC lo exige, cada uno con su punto
+  for (const [uso, punto] of [['ascensor', /RIC N°11, 8\.3\.12/], ['datacenter', /RIC N°11, 9\.5\.3\.3/], ['ccm', /RIC N°07, 5\.6\.2\.10/], ['ve', /RIC N°15, 12\.7/]]) {
+    assert.deepEqual(Q.dps({ uso }).exigido, [uso]); assert.match(Q.USOS_DPS[uso][1], punto);
+  }
+  assert.deepEqual(Q.dps({}).exigido, []);
 });
 
 test('DPS: U0 sale de la tensión del sistema (mono 220, tri 380/220)', async () => {
@@ -75,7 +80,7 @@ test('DPS en pantalla: tensión del sistema, U0 en el resultado y datos viejos c
   assert.equal(tensionAlCambiarSistema('380', 'mono'), '220');
   assert.equal(tensionAlCambiarSistema('220', 'tri'), '380');
   assert.equal(tensionAlCambiarSistema('400', 'mono'), '400');
-  const base = { esquema: 'TN-S', pararrayos: 'no', aerea: 'no', sensibles: 'no', dEq: 0, ascensor: 'no', t80: 'no' };
+  const base = { esquema: 'TN-S', pararrayos: 'no', aerea: 'no', sensibles: 'no', dEq: 0, uso: 'no', t80: 'no' };
   const tri = dps.calc({ ...base, sistema: 'tri', V: 380 });
   assert.match(tri, /Tensión fase-neutro U0<\/td><td>220 V \(red de 380 V entre fases\)/);
   assert.match(tri, /Uc entre fase y tierra<\/td><td>≥ 242 V/);
@@ -85,4 +90,6 @@ test('DPS en pantalla: tensión del sistema, U0 en el resultado y datos viejos c
   assert.deepEqual(s1, { sistema: 'tri', V: '380' });
   const s2 = { sistema: 'mono', U0: '220' }; dps.migrar(s2);
   assert.deepEqual(s2, { sistema: 'mono', V: '220' });
+  const s3 = { sistema: 'tri', V: '380', ascensor: 'si' }; dps.migrar(s3);
+  assert.deepEqual(s3, { sistema: 'tri', V: '380', uso: 'ascensor' });
 });

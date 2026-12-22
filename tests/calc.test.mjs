@@ -13,14 +13,22 @@ test('ampacidad corregida', () => { const r = C.capacidadCorregida({ S: 2.5, tip
 test('sección por corriente 90°C B1 35°C', () => { const r = C.seccionPorCorriente({ I: 45, tipo: 90, metodo: 'B1', temp: 35, nConductores: 3 }); assert.equal(r.S, 6); near(r.Ic, 46.08); });
 test('método F sin secciones chicas', () => { const r = C.seccionPorCorriente({ I: 10, tipo: 90, metodo: 'F', temp: 30, nConductores: 3 }); assert.equal(r.S, 4); });
 test('dimensionar alimentador', () => { const r = C.dimensionarConductor({ sistema: 'tri', uso: 'alimentador', I: 45, V: 380, L: 60, fp: 0.9, pctMax: 3, tipo: 90, metodo: 'B1', temp: 35, nConductores: 3, rho: 0.018 }); assert.equal(r.porCorriente.S, 6); assert.equal(r.S, 8.37); assert.ok(r.caida.pct <= 3); });
-test('conductor protección', () => { assert.equal(C.seccionProteccion(16), 16); assert.equal(C.seccionProteccion(35), 25); assert.equal(C.seccionProteccion(120), 67.4); });
+test('conductor protección', () => { assert.equal(C.seccionProteccion(16), 16); assert.equal(C.seccionProteccion(35), 25); assert.equal(C.seccionProteccion(120), 70); assert.equal(C.seccionProteccion(150), 95); });
+// La tierra se elige en la misma serie que la fase: mm² con mm² y AWG con AWG (RIC N°06, anexo 6.7: 25 mm² hasta 50 y S/2 sobre 50)
+test('conductor protección en AWG', () => { assert.equal(C.seccionProteccion(33.6), 26.7); assert.equal(C.seccionProteccion(107.2), 67.4); for (const S of [...C.SECCIONES_MM2, ...C.SECCIONES_AWG]) { const pe = C.seccionProteccion(S); if (S <= 25) assert.equal(pe, S); else assert.ok(pe >= Math.max(25, S > 50 ? S / 2 : 0) - 1e-9, `${S} → ${pe}`); } });
 test('demanda casa 12 kW', () => { const r = C.demandaAlumbrado({ tipo: 'casa', kW: 12 }); near(r.total, 3 + 9 * 0.35); });
 test('demanda casa 150 kW', () => { const r = C.demandaAlumbrado({ tipo: 'casa', kW: 150 }); near(r.total, 3 + 117 * 0.35 + 30 * 0.25); });
 test('demanda hotel', () => { const r = C.demandaAlumbrado({ tipo: 'hotel', kW: 120 }); near(r.total, 20 * 0.5 + 80 * 0.4 + 20 * 0.3); });
 test('simultaneidad', () => { near(C.demandaViviendas({ n: 10, kWPorVivienda: 5 }).fs, 0.85); near(C.demandaViviendas({ n: 30, kWPorVivienda: 5 }).fs, (15.3 + 4.5) / 30); });
 test('circuito alumbrado', () => { const r = C.circuitoAlumbrado({ P: 2500, V: 220 }); near(r.Ib, 12.5); assert.equal(r.In, 16); });
 test('centros', () => assert.equal(C.centrosMaximos({ In: 10, V: 220, Pcentro: 100 }).n, 19));
-test('TT', () => { const r = C.verificarTT({ RA: 80, Ia: 0.3, UL: 50 }); near(r.Ut, 24); assert.ok(r.cumple); near(r.RAmax, 166.67); });
+test('TT', () => {
+  const r = C.verificarTT({ RA: 60, Ia: 0.3, UL: 50 }); near(r.Ut, 18); assert.ok(r.cumple); near(r.RAmaxUL, 166.67); assert.equal(r.RAmax, 80);
+  // RIC N°19, anexo 19.2: en TT la impedancia del bucle debe ser inferior a 80 Ω, y RA es parte del bucle
+  const s = C.verificarTT({ RA: 80, Ia: 0.03, UL: 50 }); assert.equal(s.cumpleUL, true); assert.equal(s.cumple, false);
+  assert.equal(C.verificarTT({ RA: 60, Ia: 0.03, UL: 50, Zs: 82 }).cumple, false);
+  near(C.verificarTT({ RA: 60, Ia: 0.5, UL: 24 }).RAmax, 48); // 24 V / 0,5 A: manda la tensión de contacto
+});
 test('Wenner', () => near(C.resistividadWenner({ a: 2, R: 4 }), 50.27));
 test('Schlumberger', () => near(C.resistividadSchlumberger({ a: 1, n: 2, R: 5 }), Math.PI * 6 * 5));
 test('electrodos', () => { near(C.resistenciaElectrodo({ tipo: 'pica', rho: 50, L: 1.5 }), 33.33); near(C.resistenciaElectrodo({ tipo: 'horizontal', rho: 100, L: 20 }), 10); near(C.resistenciaElectrodo({ tipo: 'placa', rho: 100, P: 4 }), 20); });

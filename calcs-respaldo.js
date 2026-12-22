@@ -109,10 +109,13 @@ export function calcsRespaldo({ fmt, ok, ref }) {
             ${fila('Cambio a emergencia (8.14)', 'tensión bajo 0,6 · Un durante 0,5 s o más')}
             ${fila('Vuelta a la red (8.14)', 'tensión sobre 0,85 · Un')}
             ${fila('Batería de partida (8.8.3)', 'con cargador y control automáticos, y calefactor si hace falta')}
-            ${fila('Cables de servicios de incendio y evacuación (tabla 8.1)', 'RZ1-K (AS+)')}
+            ${fila('Baterías que alimentan consumos de emergencia, como las de una UPS (8.7.1)', 'estacionarias, nunca de vehículo, con cargador y en un recinto ventilado; con toda la carga mantienen el 85 % de su tensión nominal por 60 min, o 120 min en edificios de más de 5 pisos')}
+            ${fila('Cables de bombas y detección de incendio, extracción de humos, ascensores de rescate e iluminación de seguridad centralizada (tabla 8.1)', 'RZ1-K (AS+)')}
+            ${fila('Cables del alumbrado con unidades autoenergizadas y de las otras cargas de emergencia (tabla 8.1)', 'RZ1-K')}
             ${fila('Pruebas (6.9 y 6.10)', 'según el fabricante y al menos una vez al año, con registro escrito')}</table>
             ${pasos.length ? caja({ que: g.ups ? 'los consumos del grupo 2 no toleran ningún corte.' : 'el grupo no alcanza a tomar la carga en el tiempo que admiten esos consumos.', pasos, ref: 'RIC N°08, puntos 7.1, 8.8.1 y 8.11.' }) : ''}
-            <p class="note">Los circuitos de emergencia van independientes de los demás (9.7) y fuera de zonas con riesgo de incendio, salvo que sean resistentes al fuego (9.9). Pon la placa que avisa del sistema de emergencia en el empalme y el tablero general (6.7). En edificios de más de 5 pisos, mando a distancia con panel de bomberos en el primer piso (6.8).</p>`);
+            <p class="note">Los circuitos de fuerza de emergencia van totalmente independientes, salvo que el grupo esté dimensionado para la carga total de la instalación (9.7); los independientes de alumbrado de emergencia se canalizan aparte y se rotulan en cada derivación o paso (9.8). La canalización es retardante a la llama, no propagadora y libre de gases tóxicos y halógenos (9.4). No pasan por lugares con riesgo de incendio, salvo que sean resistentes al fuego, y en ningún caso por zonas con riesgo de explosión (9.9).</p>
+            <p class="note">Con transferencia y partida automática, pon en el empalme y en el tablero general una placa que avise del sistema de emergencia y cómo desconectarlo en un siniestro (6.7). En edificios de más de 5 pisos, control a distancia con la botonera en la recepción o conserjería del primer piso, para bomberos (6.8). Los edificios de 5 o más niveles llevan además la red inerte de bomberos (9.11): está en <a href="#/iluminacion-emergencia">Alumbrado de emergencia</a>.</p>`);
         }
 
         // 4. Combustible
@@ -121,7 +124,8 @@ export function calcsRespaldo({ fmt, ok, ref }) {
             ${fila(`Consumo a plena carga${r.consumoEstimado ? ' (estimado)' : ''}`, `${fmt(r.consumo, 1)} L/h`)}
             ${r.ric08 ? fila('Mínimo para 120 min a plena carga (RIC N°08, 8.8.2)', `${fmt(r.litrosRIC, 0)} L`) : ''}
             ${fila(`Estanque para ${fmt(r.autonomia, 1)} h`, `${fmt(r.litros, 0)} L`)}</table>
-            <p class="note">${r.tanque ? 'Sobre 227 L es un tanque según el DS 160 (art. 44): ' : 'Aunque sea chico, '}la instalación de combustible se declara ante la SEC antes de usarla (art. 11; declaración TC4, con los certificados de los tanques). El pretil o zona estanca debe contener al menos el volumen del tanque más grande y ser impermeable (arts. 67 y 68), y el tanque lleva su ventilación (art. 53). ${r.interior ? '<b>Dentro de un edificio</b> el tanque solo se acepta si es la única alternativa, con un proyecto ante la SEC según NFPA 30 (art. 91): si puedes, déjalo afuera y lleva al grupo solo el estanque de la base.' : ''}</p>`);
+            <p class="note">${r.inscribe ? `Con ${fmt(r.litros, 0)} L la instalación de combustible se inscribe ante la SEC antes de ponerla en servicio (DS 160, art. 299; declaración TC4)` : 'Bajo 1.100 L de almacenamiento total no se inscribe ante la SEC, pero cumple igual las exigencias de seguridad del DS 160 (art. 300)'}. Suma todos los estanques del lugar, no solo este.</p>
+            <p class="note">${r.tanque ? 'Sobre 227 L es un tanque según el DS 160 (art. 44): lleva venteo (art. 53) y protección de derrames, con una zona estanca impermeable que contenga al menos el volumen del tanque más grande o con conducción a un lugar alejado (arts. 66 a 69). Un tanque de superficie de doble pared con detección de fugas intersticial siempre operativa cumple esa protección y no necesita otra zona estanca (Circular SEC N°341.794 de 2026).' : 'Hasta 227 L no es un tanque para el DS 160 (art. 44).'} ${r.interior && r.tanque ? '<b>Dentro de un edificio</b> el tanque solo se acepta si es la única alternativa, con un proyecto ante la SEC basado en la NFPA 30 de 2003 (art. 91): si puedes, déjalo afuera y lleva al grupo solo el estanque de la base.' : ''}</p>`);
         }
 
         // 5. Ruido
@@ -132,30 +136,31 @@ export function calcsRespaldo({ fmt, ok, ref }) {
             ${fila(`Zona ${z.zona}, día (7 a 21 h)`, `${z.dia} dB(A) ${ok(z.cumpleDia)}`)}
             ${fila(`Zona ${z.zona}, noche (21 a 7 h)`, `${z.noche} dB(A) ${ok(z.cumpleNoche)}`)}</table>
             <p class="formula">L = L ficha − 20 · log(d / ${fmt(z.d1, 0)} m), en campo libre</p>
+            <p class="note">En zonas rurales el máximo es el menor entre el ruido de fondo + 10 dB(A) y el de la zona III, de día y de noche por separado (art. 9). Un grupo de respaldo también cumple estos límites: la norma nombra a los generadores entre los dispositivos (art. 6 N°8), y los «sistemas de alarma y de emergencia» que excluye (art. 5 e) son los que avisan con sonido, como las sirenas (así los define el DS 14/2024).</p>
             ${!z.cumpleNoche ? caja({ que: `el grupo puede partir de noche, cuando falle la red, y en el receptor tendría ${fmt(z.Lrec, 1)} dB(A), sobre los ${z.noche} dB(A) de la noche en zona ${z.zona}.`, pasos: [
               `<b>Usa una cabina más silenciosa</b>: para cumplir de noche a ${fmt(z.dRec, 0)} m necesita ${fmt(z.noche + 20 * Math.log10(z.dRec / z.d1), 0)} dB(A) a ${fmt(z.d1, 0)} m.`,
               `O <b>aleja el grupo</b>: con la cabina actual cumple de noche desde unos ${fmt(z.dNoche, 0)} m (de día desde ${fmt(Math.max(z.d1, z.dDia), 0)} m).`,
               '<b>Pon una barrera acústica o sala con atenuadores</b> en la entrada de aire, la salida del radiador y el escape (silenciador residencial o crítico).',
               'Haz las pruebas periódicas de día.',
-            ], ref: 'DS 38/2011 MMA (norma de emisión de ruidos). El DS 14/2024 MMA lo reemplaza desde 2028 con los mismos límites urbanos.' }) : ''}`);
+            ], ref: 'DS 38/2011 MMA (norma de emisión de ruidos). El DS 14/2024 MMA lo reemplaza desde el 27-08-2028 con los mismos límites urbanos (desde el 27-08-2027 para proyectos que entren a evaluación ambiental).' }) : ''}`);
         }
 
         // 6. Emisiones y ambiente
         out.push(`<h4>Emisiones (DS 38/2020 y PPDA)</h4>
-          <p class="note">${r.ds38_2020 ? 'Un grupo diésel de este tamaño tiene motor de 19 kW o más: el DS 38/2020 del MMA le aplica.' : 'Revisa la potencia del motor en la ficha: el DS 38/2020 aplica desde 19 kW de motor.'} Al comprarlo nuevo, pide el certificado de cumplimiento de la norma de emisión (límites equivalentes a Tier o Stage según potencia). Debe tener <b>horómetro digital sellado</b> que no vuelva a cero, y el dueño declara cada abril en el RETC (Ventanilla Única) las horas y el combustible del año anterior (art. 9). Si el lugar tiene un Plan de Prevención o Descontaminación (PPDA), como el de Santiago (DS 31/2016), revisa además sus exigencias para grupos electrógenos.</p>`);
+          <p class="note">${r.ds38_2020 ? 'Un grupo diésel de este tamaño tiene motor de 19 kW o más: el DS 38/2020 del MMA le aplica.' : 'Revisa la potencia del motor en la ficha: el DS 38/2020 aplica desde 19 kW de motor.'} Al comprarlo nuevo, pide el certificado de cumplimiento de la norma de emisión (límites equivalentes a Tier o Stage según potencia). Debe tener <b>horómetro digital sellado</b> que no vuelva a cero, y el dueño declara cada abril en el RETC (Ventanilla Única) las horas y el combustible del año anterior (art. 9). Los importados desde el 15-09-2028 con motor de 130 kW o más tienen límites más estrictos (arts. 6 y 7). No aplica a los grupos de zonas sin acceso al Sistema Eléctrico Nacional cuyo uso principal es abastecer clientes residenciales (art. 2). Si el lugar tiene un Plan de Prevención o Descontaminación (PPDA), como el de Santiago (DS 31/2016), revisa además sus exigencias para grupos electrógenos.</p>`);
 
         // 7. Paralelo
         out.push(`<h4>Conexión con la red (RIC N°09 y RGR N°05/2020)</h4><p class="note">${r.paralelo
-          ? 'En paralelo con la red aplica el RIC N°09: informe de factibilidad de la distribuidora antes de ejecutar (5.6) y comunicación de energización (5.7), protecciones de sobrecorriente, falla a tierra, potencia inversa e inyección cero (6.2), e interruptor de acoplamiento con dos elementos en serie que desconecte en 200 ms como máximo (6.5.7.5 y 6.5.7.6). Si es cogeneración conectada a la red de distribución, rige la RGR N°05/2020: sincronización con diferencias de hasta 10°, 0,5 Hz y 10 % de tensión (18.3 y 18.4), protección anti-isla y de potencia inversa (11.3, 11.14 y 14.4.7). Un grupo en paralelo con otra generación necesita protección de potencia inversa o un bloqueo que lo impida (17.3).'
+          ? 'En paralelo con la red aplica el RIC N°09: potencia no superior a la capacidad del empalme (5.2), informe de condiciones previas o factibilidad de la distribuidora antes de ejecutar (5.6) y comunicación de energización antes de la puesta en servicio (5.7).</p><ul class="ge-lista"><li>Sobrecorriente: termomagnético omnipolar, bipolar en monofásico o tetrapolar en trifásico, con corriente de cortocircuito superior a la que indique la distribuidora (6.3.1).</li><li>Falla a tierra: diferencial tipo A o B, de 30 mA como máximo si la generación es de menos de 10 kW y de 300 mA como máximo desde 10 kW (6.4.1).</li><li>Potencia inversa: relé que corta en 10 s hasta 300 kW, en 5 s hasta 1.500 kW y en 2 s sobre eso, con ajuste del 2 % de la potencia nominal (6.6.7).</li><li>Interruptor de acoplamiento con dos elementos en serie, que desconecta en 200 ms como máximo (6.5.7.5 y 6.5.7.6).</li><li>La protección de red e instalación, que vigila tensión, frecuencia e isla, no se exige a los grupos electrógenos (6.5.1), y el control de inyección cero es para sistemas con convertidores estáticos, como los inversores (6.7.1).</li><li>Sobre 30 kW, un equipo que registre solo la generación, montado en el tablero del grupo (8.2).</li></ul><p class="note">Si es cogeneración conectada a la red de distribución, rige la RGR N°05/2020: sincronización con diferencias de hasta 10°, 0,5 Hz y 10 % de tensión (18.3 y 18.4), protección anti-isla y de potencia inversa (11.3, 11.14 y 14.4.7). Un grupo en paralelo con otra generación necesita protección de potencia inversa o un bloqueo que lo impida (17.3).'
           : 'Con transferencia abierta el grupo nunca queda en paralelo con la red y el RIC N°09 no aplica (5.14). El tablero de transferencia debe impedir el paralelo no intencional (RIC N°09, 6.5.7.8.3) con enclavamiento mecánico y eléctrico entre la red y el grupo.'}</p>`);
 
         // 8. Sala
         out.push(`<h4>Sala o ubicación (RIC N°07, RIC N°08 y OGUC)</h4><ul class="ge-lista">
           <li>Carcasa del grupo conectada sólidamente a tierra (RIC N°07, 5.4.5) y grupo apropiado al uso y al ambiente del lugar (5.4.8).</li>
           <li>Lugar ventilado, de modo que los gases de escape no entren a recintos ocupados, y accesible solo para personal calificado (RIC N°08, 8.4 y 8.5).</li>
-          <li>El escape es un conducto de humo: sale en vertical al menos 1,5 m sobre la cubierta, con resistencia al fuego F-60 y a 20 cm o más de cualquier madera (OGUC, 4.3.15).</li>
+          <li>El escape sale en vertical al menos 1,5 m sobre la cubierta, como todo ducto de humo (OGUC, 4.3.15; en viviendas unifamiliares puede ser menos). Analogía: hazlo con resistencia al fuego F-60 y a 20 cm o más de cualquier madera, que el mismo artículo pide a los ductos de hornos, calderas y chimeneas industriales.</li>
           ${r.interior ? '<li>Muros y losa de la sala con la resistencia al fuego que pide la OGUC para el tipo de edificio (Título 4, Capítulo 3), y entradas de aire y salida del radiador con el caudal que indica el fabricante.</li>' : '<li>Cabina para intemperie con el grado de protección adecuado, sobre base firme y lejos de ventanas y tomas de aire del edificio.</li>'}</ul>
-          ${ref('ISO 8528-1 y 8528-5. RIC N°07, 5.4. RIC N°08, 6.7 a 6.11, 7.1, 8.4, 8.5, 8.8, 8.11, 8.14 y tabla 8.1. RIC N°09. RGR N°05/2020. DS 38/2020 y DS 38/2011 del MMA. DS 160/2008. OGUC, Título 4, Capítulo 3.')}`);
+          ${ref('ISO 8528-1 y 8528-5. RIC N°07, 5.4. RIC N°08, 6.7 a 6.11, 7.1, 8.4, 8.5, 8.7, 8.8, 8.11, 8.14 y tabla 8.1. RIC N°09. RGR N°05/2020. DS 38/2020 y DS 38/2011 del MMA. DS 160/2008. OGUC, Título 4, Capítulo 3.')}`);
         return out.join('');
       },
     },
@@ -193,24 +198,31 @@ export function calcsRespaldo({ fmt, ok, ref }) {
         out.push(`<table class="kv">
           ${fila(`Iluminancia mínima exigida, ${T.corto}`, `${fmt(r.E, 1)} lux${r.zona === 'antipanico' ? ', sin la franja de 0,5 m junto a los muros' : r.zona === 'evacuacion' ? ' en el eje de la vía' : ''}`)}
           ${fila('Mínima lograda', `${fmt(x.Emin, 2)} lux ${ok(true)}`)}
+          ${x.Efranja != null ? fila('Mínima a 0,5 m del eje (nota 2: 0,5 lux)', `${fmt(x.Efranja, 2)} lux ${ok(true)}`) : ''}
           ${fila(`Emáx / Emín (máx. ${T.uni})`, `${fmt(x.uniformidad, 1)} ${ok(true)}`)}
+          ${fila(`Intensidad entre 60° y 90° (tabla 8.4, montaje a ${fmt(r.h, 2)} m)`, `máx. ${fmt(r.Imax, 0)} cd; el equipo genérico da ${fmt(r.I60, 0)} cd ${ok(r.I60 <= r.Imax)}`)}
           ${fila('Bajo un equipo', `${fmt(r.Ebajo, 1)} lux${r.zona !== 'riesgo' ? ` (los puntos a y h piden ${AE.E_PUNTOS} lux) ${ok(r.cumplePuntos5)}` : ''}`)}
           ${r.autonomia ? fila('Autonomía', `${r.autonomia} h${r.autonomia === 2 ? ' (más de 5 pisos, asistencial, educacional o de reunión)' : ''}`) : fila('Autonomía', 'la necesaria para salir de la zona de riesgo')}
           ${r.zona === 'riesgo' ? fila('Encendido', 'ojalá instantáneo; máximo 0,5 s') : fila('Encendido', '50 % en 5 s y 100 % en 60 s')}</table>
           <p class="formula">E = Σ I0 · h² / (h² + r²)², con I0 = Φ · fm / π (equipo lambertiano)</p>
-          <p class="note">Es un cálculo conservador con una óptica genérica. Para el proyecto confírmalo con la fotometría del fabricante. La falla de una sola lámpara no debe dejar ninguna zona totalmente oscura (10.8): por eso conviene que cada punto reciba luz de dos equipos.</p>`);
+          <p class="note">Es un cálculo conservador con una óptica genérica. Para el proyecto confírmalo con la fotometría del fabricante. La falla de una sola lámpara no debe dejar ninguna zona totalmente oscura (10.8): por eso conviene que cada punto reciba luz de dos equipos.${r.zona === 'evacuacion' ? ' La condición es para una vía de hasta 2 m; una más ancha se trata como varias franjas de 2 m o como zona antipánico (nota 1; el pliego dice «de largo», pero la EN 1838, de donde viene la tabla, habla del ancho).' : ''}</p>`);
         if (r.bajo2m) out.push(`<p class="warn">Montaje a ${fmt(r.h, 2)} m: el RIC N°08 (10.9) pide 2 m o más, o a nivel de cielo si no hay esa altura.</p>`);
         if (r.cumplePuntos5 === false) out.push(caja({ que: `bajo un equipo hay ${fmt(r.Ebajo, 1)} lux y junto a extintores, alarmas y tableros se piden ${AE.E_PUNTOS} lux.`, pasos: [`<b>En esos puntos usa equipos de unos ${fmt(Math.ceil((AE.E_PUNTOS * Math.PI * r.h * r.h) / r.fm / 10) * 10, 0)} lm</b> o más, o móntalos más bajo (sin bajar de 2 m).`], ref: 'RIC N°08, tabla 8.3 y punto 10.7 a) y h).' }));
         if (r.puntos.length) out.push(`<h4>Puntos obligatorios (RIC N°08, 10.7)</h4><table class="kv">${r.puntos.map((p) => fila(`${p.letra}) ${p.texto}`, `${p.n}`)).join('')}</table>
-          <p class="note">Cada uno a no más de 2 m del punto. Si un equipo de la vía ya queda a menos de 2 m, sirve para los dos.</p>`);
+          <p class="note">En extintores y alarmas (a), escaleras (c) y cambios de nivel (d), «cerca» es a no más de 2 m medidos en horizontal. Los demás van en el punto mismo: sobre la puerta de salida, en el giro, en el cruce, afuera junto a la salida y en el recinto de los tableros. Si un equipo de la vía ya cumple con eso, sirve para los dos.</p>`);
         if (r.senal) out.push(`<h4>Señal de salida (10.14 a 10.20)</h4><table class="kv">${fila(`Pictograma de ${fmt(r.senal.p, 0)} cm, ${v.senal === 'ext' ? 'iluminado desde afuera' : 'con luz interna'}`, `se identifica hasta ${fmt(r.senal.d, 0)} m`)}</table>
           <p class="note">d = s · p, con s = ${v.senal === 'ext' ? 100 : 200}. Luminancia de 2 cd/m² en el color de seguridad, razón máx/mín hasta 10, razón blanco/color entre 5 y 15, y colores según ISO 3864.</p>`);
+        if (r.zona === 'antipanico') out.push('<p class="note">Junto a la iluminación antipánico se exige la de evacuación con paneles luminosos de señalización que guíen hacia las salidas (10.14).</p>');
         out.push(`<h4>Equipos autónomos (RIC N°08, 8.10)</h4><ul class="ge-lista">
           <li>Batería recargable sin mantención, con cargador y encendido automático al fallar la red (8.10.1). Mantiene el 87,5 % de su tensión durante ${r.autonomia === 2 ? '120' : '60'} min a plena carga (8.10.2).</li>
           <li>Montaje fijo, que no se saque sin herramientas, y conectados en forma permanente a un circuito normal, sin interruptor entre batería y lámparas (8.10.3, 8.10.5 y 8.10.6). Con certificación SEC (8.10.4).</li>
-          <li>Si el alumbrado es centralizado (grupo o banco de baterías), los cables de iluminación de seguridad son RZ1-K (AS+) (tabla 8.1).</li>
+          <li>Cables: RZ1-K con unidades autoenergizadas y RZ1-K (AS+) si el alumbrado es centralizado, desde un grupo o un banco de baterías (tabla 8.1). Canalización retardante a la llama, no propagadora y libre de gases tóxicos y halógenos (9.4).</li>
           <li>Pruebas según el fabricante y al menos una vez al año, con registro escrito; baterías con mantención al menos anual (6.9 a 6.11).</li></ul>
-          ${ref('RIC N°08: 6.9 a 6.11, 8.10, tabla 8.1, tabla 8.3 y 10.7 a 10.20.')}`);
+          <details class="ej"><summary>🚒 Red inerte de bomberos (edificios de 5 o más niveles)</summary>
+          <p class="note">Todo edificio de 5 o más niveles lleva un circuito de uso exclusivo de bomberos, independiente de la red del inmueble y siempre desenergizado: lo alimentan ellos desde afuera (RIC N°08, 9.11).</p>
+          <ul class="ge-lista">${AE.RED_INERTE.map((x) => `<li>${x}</li>`).join('')}</ul></details>
+          <p class="note">Los edificios de 7 o más pisos y los que tengan locales de reunión para 300 o más personas deben tener alumbrado de emergencia automático, independiente de la red pública, con canalizaciones y aparatos de resistencia al fuego F-60 (OGUC, 4.3.10).</p>
+          ${ref('RIC N°08: 6.9 a 6.11, 8.10, 9.4, 9.11, tablas 8.1 a 8.4 y 10.7 a 10.20 y anexo 8.4. OGUC, 4.3.10.')}`);
         return out.join('');
       },
     },

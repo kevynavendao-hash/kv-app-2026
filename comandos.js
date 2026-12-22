@@ -394,7 +394,7 @@ export const FALLAS = [
   {
     id: 'dispara-partida', titulo: 'Dispara el automático o el guardamotor al partir', icon: '⚡',
     causas: ['Curva del automático muy rápida (B o C en un motor)', 'Magnético del guardamotor bajo para la corriente de partida', 'Cortocircuito en el motor o en el cable', 'En estrella-triángulo: paso a triángulo antes de tiempo o bornes mal conectados'],
-    pasos: ['Con todo desenergizado y el motor desconectado, mide aislamiento con megger entre fases y a tierra (ver "Aislamiento del motor").', 'Verifica la curva del automático: para motores, D o K (RIC N°10, 5.1.4.2).', 'Mide la corriente de partida con pinza en modo máximo (inrush) y compárala con el disparo magnético.'],
+    pasos: ['Con todo desenergizado y el motor desconectado, mide aislamiento con megger entre fases y a tierra (ver "Aislamiento del motor").', 'Verifica la curva del automático. Criterio: para motores, D o K; el RIC N°10, 5.1.4.2 nombra como referencia la curva MA para los circuitos con guardamotor.', 'Mide la corriente de partida con pinza en modo máximo (inrush) y compárala con el disparo magnético.'],
     ric: 'RIC N°07, 5.6.2.1 y 5.6.2.2: la protección de cortocircuito debe soportar la partida sin operar.',
   },
   {

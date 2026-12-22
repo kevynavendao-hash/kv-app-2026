@@ -1,5 +1,5 @@
 // Interfaz del asistente "Nueva instalación"
-import { TIPOS_INSTALACION, provisorioDe, RECINTOS, CANALIZACIONES, minimosRecinto, estimarCentros, SUPUESTOS_LUX, calcularInstalacion, manualDesdeAutomaticos, moverCarga, textoParte } from './instalacion.js';
+import { TIPOS_INSTALACION, provisorioDe, RECINTOS, CANALIZACIONES, minimosRecinto, estimarCentros, SUPUESTOS_LUX, calcularInstalacion, manualDesdeAutomaticos, moverCarga, textoParte, textoDuctoMedidor, NOTA_TIPO_DIF } from './instalacion.js';
 import { diagramaUnilineal } from './unilineal.js';
 import { htmlVerificacion } from './ric02.js';
 import { montarPlano } from './plano-ui.js';
@@ -112,7 +112,7 @@ export function paramsDesdeEstado(s) {
     recintos: (s.recintos || []).map((r) => ({ id: r.id, tipo: r.tipo, nombre: r.nombre, area: num(r.area) ?? superficie(r), ancho: num(r.ancho), largo: num(r.largo), centros: num(r.centros), wCentro: num(r.wCentro), enchufes: num(r.enchufes), wEnchufe: num(r.wEnchufe) })),
     equipos: (s.equipos || []).map((e) => ({ id: e.id, nombre: e.nombre, W: num(e.W), motor: !!e.motor, portatil: !!e.portatil })),
     intemperie: s.intemperie !== false, cc: s.cc || 'no',
-    bancoKvar: num(s.bancoKvar),
+    bancoKvar: num(s.bancoKvar), neutro: s.neutro || 'nl',
     circuitosManual: Array.isArray(s.circuitos) ? { lista: s.circuitos, libres: s.circLibres || {} } : null,
   };
 }
@@ -173,9 +173,10 @@ export function vistaAsistente(app, state, save, setTitle) {
           ${prov === 'feria' ? `<label class="field"><span>¿Algún equipo con componente continua? (variadores trifásicos, cargadores, inversores)</span><select data-g="cc">${[['no', 'No: diferenciales tipo A'], ['si', 'Sí: diferenciales tipo B'], ['nose', 'No sé: tipo A o B']].map(([k, l]) => `<option value="${k}" ${(s.cc || 'no') === k ? 'selected' : ''}>${l}</option>`).join('')}</select><small>RIC N°11, 17.4.2.5 y RIC N°05, 7.8.3.</small></label>` : ''}
         </div>` : ''}
         <label class="field"><span>Empalme</span><div class="seg">${[['mono', 'Monofásico 220 V'], ['tri', 'Trifásico 380 V']].map(([k, l]) => `<button type="button" data-seg="sistema" data-val="${k}" class="${s.sistema === k ? 'on' : ''}">${l}</button>`).join('')}</div></label>
+        ${s.sistema === 'tri' ? `<label class="field"><span>¿Hay cargas no lineales? (luces LED, computadores, variadores)</span><select data-g="neutro">${[['nl', 'Sí, sin filtros de armónicos: neutro 50 % mayor'], ['dist', 'Sí, con filtros en cada carga: neutro igual a la fase'], ['lin', 'No, solo calefacción, incandescentes y fuerza: neutro igual']].map(([k, l]) => `<option value="${k}" ${(s.neutro || 'nl') === k ? 'selected' : ''}>${l}</option>`).join('')}</select><small>Define el neutro del alimentador (RIC N°04, 5.3; RIC N°03, 6.4.2 y 6.4.3).</small></label>` : ''}
         <div class="field"><span>¿Cómo irán las canalizaciones? (marca todas las que apliquen)</span>
           ${Object.entries(CANALIZACIONES).map(([k, l]) => `<label class="chk"><input type="checkbox" data-canal="${k}" ${s.canalizaciones.includes(k) ? 'checked' : ''}> ${l}</label>`).join('')}
-          <label class="chk"><input type="checkbox" data-g="costero" ${s.costero ? 'checked' : ''}> Zona costera o ambiente corrosivo</label></div>
+          <label class="chk"><input type="checkbox" data-g="costero" ${s.costero ? 'checked' : ''}> Zona costera (hasta 10 km de la playa, DS 8/2019, art. 2) o ambiente con químicos corrosivos</label></div>
         <div class="field"><span>¿Aplica alguno de estos casos? (exigen memoria explicativa, RIC N°18 6.2.1)</span>
           <label class="chk"><input type="checkbox" data-g="edificio" ${s.edificio ? 'checked' : ''}> Edificio o conjunto habitacional</label>
           <label class="chk"><input type="checkbox" data-g="explosivo" ${s.explosivo ? 'checked' : ''}> Ambiente explosivo (por ejemplo, estación de servicio)</label>
@@ -454,7 +455,7 @@ const avisosCirc = (lista) => (lista?.length ? `<ul class="avisos-c">${lista.map
 const tituloCirc = (c) => `<b>${c.id}</b> ${c.nombre ? `${esc(c.nombre)} <span class="mute">· ${esc(c.tipo)}</span>` : esc(c.tipo)}${c.fase ? ` · ${c.fase}` : ''}`;
 
 function htmlCircuitos(r) {
-  const nota = `<p class="note">${r.provisorio ? `Cada circuito va en un cable multiconductor o cordón con fase, neutro y tierra (${r.provisorio.tipo === 'feria' ? 'RIC N°11, 17.3.2 y 17.4.5.6' : 'en faenas, los de acometidas e instalaciones exteriores, RIC N°11 16.4.4.3; Criterio: la app lo usa también adentro'}). Si va en tubería, el llenado sale de la tabla 4.21 del RIC N°04 (7.16.1.14).` : 'Cada circuito lleva fase, neutro y tierra en su propio ducto (tabla 4.17 o 4.19). Si juntas varios circuitos en un mismo ducto, usa la calculadora de llenado de ducto y aplica el factor fn de la tabla 4.6 cuando haya más de 3 conductores activos.'} Iluminación en 10 A con 1,5 mm² y enchufes en 16 A con 2,5 mm² (RIC N°04, 5.4). Cada circuito se carga hasta el 90% de su automático (RIC N°10, 5.1.4.4). La caída de los circuitos se limita a ${fmt(5 - 3)}% para que, sumada al 3% del alimentador, no pase del 5%. Curvas de referencia: B para iluminación, C para enchufes y D para equipos con motor (RIC N°10, 5.1.4.2).</p>
+  const nota = `<p class="note">${r.provisorio ? `Cada circuito va en un cable multiconductor o cordón con fase, neutro y tierra (${r.provisorio.tipo === 'feria' ? 'RIC N°11, 17.3.2 y 17.4.5.6' : 'en faenas, los de acometidas e instalaciones exteriores, RIC N°11 16.4.4.3; Criterio: la app lo usa también adentro'}). Si va en tubería, el llenado sale de la tabla 4.21 del RIC N°04 (7.16.1.14).` : 'Cada circuito lleva fase, neutro y tierra en su propio ducto (tabla 4.17 o 4.19). Si juntas varios circuitos en un mismo ducto, usa la calculadora de llenado de ducto y aplica el factor fn de la tabla 4.6 cuando haya más de 3 conductores activos.'} Iluminación en 10 A con 1,5 mm² y enchufes en 16 A con 2,5 mm² (RIC N°04, 5.4). Cada circuito se carga hasta el 90% de su automático (RIC N°10, 5.1.4.4). La caída de los circuitos se limita a ${fmt(5 - 3)}% para que, sumada al 3% del alimentador, no pase del 5%. Curvas de referencia del RIC N°10, 5.1.4.2: B para iluminación y C para enchufes. Criterio: D para equipos con motor, por la corriente de partida.</p>
     ${r.fases ? `<p>Reparto por fase: L1 ${fmt(r.fases.L1, 0)} W · L2 ${fmt(r.fases.L2, 0)} W · L3 ${fmt(r.fases.L3, 0)} W</p>` : ''}`;
   if (!r.manual) {
     return `<div class="result" id="circuitos">
@@ -595,23 +596,28 @@ function resultado(r, p, ej) {
       <li><b>Gabinete</b>: ${r.tablero.modulos} módulos usados + 25% de reserva = ${r.tablero.modulosConReserva} → gabinete de ${r.tablero.gabinete} módulos.</li>
     </ul>
     <p class="note">Máximo 3 circuitos por diferencial, sin que uno solo cubra toda la instalación, y el diferencial debe ser mayor o igual a la protección de arriba o a la suma de los automáticos que alimenta. La curva de la general se define con el estudio de selectividad (RIC N°10 indica D o K como referencia).</p>
+    ${r.provisorio ? '' : `<p class="note">${NOTA_TIPO_DIF}</p>`}
     ${r.provisorio?.tipo === 'feria' ? '<p class="note">Puesta a tierra de protección de resistencia medida no superior a 20 Ω en toda instalación de feria, evento o carro, también con generador (RIC N°11, 17.4.2.3).</p>' : ''}
-    <p class="note">Tierra de servicio: máximo 20 Ω. Con TN-S se acepta hasta 80 Ω si la instalación es de 10 kW o menos, la general corta fase y neutro, el alimentador tiene un diferencial de 300 mA (selectivo, tipo S) y todos los circuitos tienen 30 mA (RIC N°06, 6.2.1).</p>
+    <p class="note">Tierra de servicio: máximo 20 Ω. Con TN-S se acepta hasta 80 Ω si la instalación es de 10 kW o menos, la general corta fase y neutro, todos los alimentadores tienen un diferencial de 300 mA y todos los circuitos uno de 30 mA o menos (RIC N°06, 6.2.1). Criterio: que el de 300 mA sea selectivo (tipo S, que admite el RIC N°05, 8.7.6.9), para que no corte antes que los de 30 mA. También se acepta hasta 80 Ω, sin límite de potencia, con general de corte omnipolar y todos los tableros con protección de sobretensión permanente y transitoria (6.2.2).</p>
     ${htmlVerificacion(r.ric02 || [], esc)}
-    <p class="ref">📘 RIC N°10, 5.1.3.5 a 5.1.3.7, 5.1.4.2 y 5.2 f. RIC N°05, 6.4.3. RIC N°06, 6.1 y 6.2. RIC N°02, 6.1.16.3 (reserva de 25%) y 6.2.6 (diferencial protegido por la termomagnética).</p>
+    <p class="ref">📘 RIC N°10, 5.1.3.5 a 5.1.3.7, 5.1.4.2 y 5.2 f. RIC N°05, 6.4.3 y 7.8.3. RIC N°06, 6.1 y 6.2. RIC N°02, 6.1.16.3 (reserva de 25%) y 6.2.6 (diferencial protegido por la termomagnética).</p>
   </div>
 
   <div class="result">
     <h3>Alimentador</h3>
     ${al && al.S ? `<div class="big">${sec(al.Smm)}</div>
       <table class="kv"><tr><td>Conductor sugerido</td><td>${esc(al.conductor)}</td></tr>
-      <tr><td>Ducto</td><td>${al.ducto ? `Ø ${al.ducto.d} mm (${al.ducto.n} conductores, ${al.ducto.metodo})` : '–'}</td></tr>
+      <tr><td>Ducto</td><td>${!al.ducto ? '–' : al.ducto.d ? `Ø ${al.ducto.d} mm (${al.ducto.n} conductores)` : 'Ninguno de la tabla alcanza'}</td></tr>
       <tr><td>Canalización</td><td>${CANALIZACIONES[p.canalAlimentador]}</td></tr>
-      <tr><td>Fases</td><td>${tri ? '3 fases + neutro' : 'fase + neutro'} de ${sec(al.Smm)}</td></tr>
+      <tr><td>Fases</td><td>${tri && al.SnMm !== al.Smm ? '3 fases' : tri ? '3 fases + neutro' : 'fase + neutro'} de ${sec(al.Smm)}</td></tr>
+      ${tri && al.SnMm !== al.Smm ? `<tr><td>Neutro, 50 % mayor que la fase por las cargas no lineales</td><td>${al.SnMm ? sec(al.SnMm) : 'sobre la mayor de la tabla'}</td></tr>` : ''}
       <tr><td>Conductor de protección</td><td>${sec(al.SpeMm)}</td></tr>
-      <tr><td>Capacidad corregida</td><td>${fmt(al.cap.Ic, 0)} A ≥ ${r.InGeneral} A</td></tr>
-      <tr><td>Caída de tensión</td><td>${fmt(al.caidaMm)} % (máx. 3%)</td></tr></table>
-      <p class="ref">📘 RIC N°03 5.1.2 y 5.1.3, RIC N°04 tablas 4.2, 4.4 (90 °C), 4.19 y 4.21, RIC N°06 anexo 6.7.</p>`
+      <tr><td>Capacidad corregida${al.cap.fEx < 1 ? ' (× 0,85 por ambiente explosivo)' : ''}</td><td>${fmt(al.cap.Ic, 0)} A ≥ ${r.InGeneral} A</td></tr>
+      <tr><td>Caída de tensión</td><td>${fmt(al.caidaMm)} % (máx. ${fmt(al.pctMax)} %)</td></tr></table>
+      ${al.Sfase ? `<p class="note">Con luces LED, computadores o variadores y sin filtros, el neutro va al menos 50 % mayor que la fase (RIC N°04, 5.3). Criterio: en un cable multiconductor todos son iguales, así que se sube de ${sec(al.Sfase)}, que alcanzan para las fases, a ${sec(al.Smm)}.</p>` : ''}
+      <p class="note">${textoDuctoMedidor(al.ducto, al.Smm)}</p>
+      ${al.alAire?.S ? `<p class="note">Criterio: el cordón se calcula dentro de una tubería, con la columna de 70 °C (método ${al.metodo}) de la tabla 4.4 del RIC N°04. Si va al aire, en bandeja perforada o escalerilla, manda su propia tabla, la 4.5: ${al.alAire.S < al.Smm ? `basta con ${sec(al.alAire.S)}, que soporta ${fmt(al.alAire.cap.Ic, 0)} A` : `los mismos ${sec(al.alAire.S)} soportan ${fmt(al.alAire.cap.Ic, 0)} A`} (sin sol directo, nota c).</p>` : ''}
+      <p class="ref">📘 RIC N°03 5.1.2 y 5.1.3, RIC N°04 tablas 4.2, 4.4 (${al.tipoCable} °C, método ${al.metodo})${al.alAire ? ', 4.5' : ''}${!al.ducto ? ' y 4.7' : p.canalAlimentador === 'subterraneo' ? ', 4.7 y 4.29' : ', 4.7, 4.19 y 4.21'}, RIC N°06 anexo 6.7${tri ? `, ${al.neutro.punto} (neutro)` : ''}${al.cap.fEx < 1 ? ', RIC N°12 11.1.5' : ''}, RIC N°01 7.15.</p>`
     : '<p class="placeholder">Indica el largo del alimentador para dimensionarlo.</p>'}
   </div>
 

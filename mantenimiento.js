@@ -27,7 +27,7 @@ export const PLANES = {
       ['M', 'V', 'Sin olor a quemado, ruidos ni protecciones calientes al tacto por fuera de la cubierta', ''],
       ['T', 'D', 'Termografía con carga (sobre 40 % de la nominal) de barras, bornes y protecciones', ''],
       ['T', 'D', 'Medir corriente por fase y desbalance; comparar con la capacidad de los conductores', ''],
-      ['S', 'P', 'Probar cada diferencial con su botón de prueba y registrar', 'RIC N°05'],
+      ['S', 'P', 'Probar cada diferencial con su botón de prueba y registrar', ''],
       ['A', 'P', 'Sin tensión: reapriete de bornes con torque del fabricante, limpieza con aspiradora y brocha seca', ''],
       ['A', 'D', 'Probar el tiempo de disparo de los diferenciales con instrumento (≤ 300 ms a IΔn)', 'RIC N°19'],
       ['A', 'D', 'Medir aislación de los circuitos y continuidad del conductor de protección', 'RIC N°19, tabla 19.1'],
@@ -51,7 +51,7 @@ export const PLANES = {
       ['M', 'V', 'Piloto de carga encendido y señalética de salida visible', ''],
       ['S', 'P', 'Prueba de autonomía (descarga completa) y anotar el tiempo logrado', 'RIC N°08, tabla 8.3'],
       ['A', 'P', 'Baterías de equipos de emergencia: revisar o reemplazar según el fabricante', 'RIC N°08, 6.11'],
-      ['A', 'P', 'Grupo electrógeno: prueba con carga y transferencia automática', 'RIC N°08, 8.8'],
+      ['A', 'P', 'Grupo electrógeno: prueba con carga y transferencia automática', 'RIC N°08, 6.9'],
       ['A', 'P', 'Registro de pruebas disponible para la SEC', 'RIC N°08, 6.10'],
     ],
   },
@@ -59,7 +59,7 @@ export const PLANES = {
     nombre: 'Motor y partidor', ref: 'RIC N°07 y RIC N°17. Hay un checklist más completo en Motores › Checklist de mantenimiento.',
     tareas: [
       ['M', 'V', 'Ruido, vibración, temperatura de carcasa y ventilación despejada', ''],
-      ['T', 'D', 'Medir corriente por fase y desbalance (máx. 10 % de corriente)', 'NEMA MG 1'],
+      ['T', 'D', 'Medir corriente por fase y desbalance: hasta 10 % en corriente, que suele venir de un desbalance de tensión cercano a 1 %', ''],
       ['T', 'D', 'Termografía de bornera, contactor y relé térmico', ''],
       ['S', 'D', 'Aislación con megóhmetro corregida a 40 °C e índice de polarización', 'IEEE 43'],
       ['S', 'P', 'Reapriete de bornes, revisión de contactos del contactor y ajuste del térmico', 'RIC N°07, 5.6'],
@@ -78,7 +78,7 @@ export const PLANES = {
     ],
   },
   fv: {
-    nombre: 'Sistema fotovoltaico', ref: 'RGR N°02/2024 y manual del inversor.',
+    nombre: 'Sistema fotovoltaico', ref: 'RGR N°02/2024, punto 25 (el propietario debe tener procedimientos de operación, mantención y emergencia) y manual del inversor.',
     tareas: [
       ['T', 'V', 'Limpieza de paneles y revisión de sombras nuevas', ''],
       ['S', 'V', 'Estructura, fijaciones y cables (sin roces ni UV dañado)', ''],
@@ -114,18 +114,19 @@ export function corregirCarga({ dT, Imedida, Inominal }) {
 
 // ---------- Calendario de mantenimiento ----------
 // Cada tarea tiene una frecuencia en meses y la fecha en que se hizo por última vez. Fechas ISO (AAAA-MM-DD).
+// El RIC pide las tareas, pero casi nunca fija cada cuánto: donde el plazo no sale de la norma va «Criterio:».
 export const TAREAS_SUGERIDAS = [
-  ['Guantes aislantes: ensayo dieléctrico', 6, 'NFPA 70E, tabla 130.7(C)(7)(c)'],
-  ['Calibración del instrumento de medición', 12, 'RIC N°06, 12.3 y RIC N°19'],
-  ['Probar diferenciales con el botón de prueba', 6, 'RIC N°05'],
-  ['Medir la resistencia de puesta a tierra', 12, 'RIC N°06, 12.2'],
-  ['Alumbrado de emergencia: prueba de encendido', 1, 'RIC N°08, 6.9'],
-  ['Alumbrado de emergencia: prueba de autonomía', 6, 'RIC N°08, 6.9'],
-  ['Termografía del tablero general', 3, 'RIC N°17, 6.1.3'],
-  ['Reapriete y limpieza del tablero (sin tensión)', 12, 'RIC N°17, 6.1.3'],
-  ['Grupo electrógeno: prueba con carga y transferencia', 1, 'RIC N°08, 8.8'],
-  ['Limpieza de paneles fotovoltaicos', 6, 'RGR N°02'],
-  ['Revisar la etiqueta de arco del tablero', 60, 'NFPA 70E 130.5(H)'],
+  ['Guantes aislantes: ensayo dieléctrico', 6, 'NFPA 70E, tabla 130.7(C)(7)(b)'],
+  ['Calibración del instrumento de medición', 12, 'RIC N°06: 1 año para medir la puesta a tierra (anexo 6.3) y 24 meses como máximo (11.4)'],
+  ['Probar diferenciales con el botón de prueba', 6, 'Criterio: o cuando lo indique el fabricante'],
+  ['Medir la resistencia de puesta a tierra', 12, 'RIC N°06, 12.1 y 12.2 (no fija el plazo). Criterio: una vez al año'],
+  ['Alumbrado de emergencia: prueba de encendido', 1, 'RIC N°08, 6.9: según el fabricante y nunca a más de un año. Criterio: mensual'],
+  ['Alumbrado de emergencia: prueba de autonomía', 6, 'RIC N°08, 6.9: según el fabricante y nunca a más de un año. Criterio: semestral'],
+  ['Termografía del tablero general', 3, 'RIC N°17, 6.1.3 (no fija el plazo). Criterio: trimestral'],
+  ['Reapriete y limpieza del tablero (sin tensión)', 12, 'RIC N°17, 6.1.3 (no fija el plazo). Criterio: una vez al año'],
+  ['Grupo electrógeno: prueba con carga y transferencia', 1, 'RIC N°08, 6.9: según el fabricante y nunca a más de un año. Criterio: mensual'],
+  ['Limpieza de paneles fotovoltaicos', 6, 'Criterio: según el polvo del lugar y el fabricante'],
+  ['Revisar la etiqueta de arco del tablero', 60, 'NFPA 70E, 130.5(H): cada 5 años como máximo o cuando cambie el sistema'],
 ];
 
 const aFecha = (iso) => { const [a, m, d] = String(iso || '').split('-').map(Number); return a && m && d ? new Date(Date.UTC(a, m - 1, d)) : null; };

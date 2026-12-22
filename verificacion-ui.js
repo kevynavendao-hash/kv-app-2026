@@ -1,5 +1,5 @@
 // Pantallas de los informes de verificación inicial (RIC N°19) y de puesta a tierra (RIC N°06).
-import { TIPOS_INFORME, ESTADOS_ITEM, PLANTILLAS, nuevoInforme, avance, evaluarCircuito, evaluarSPT, calibracionVigente, conclusionSugerida, plantillaDesde, seccionesDesde, MIN_AISLACION, T_DIF_MAX, CAIDA_MAX, aUTM, textoUTM, ensayoAislacionFV, evaluarString, evaluarTiemposFV, difIRVE, DIF_IRVE, VOC_MAX_STRING, DESVIO_VOC } from './verificacion.js';
+import { TIPOS_INFORME, ESTADOS_ITEM, PLANTILLAS, nuevoInforme, avance, evaluarCircuito, evaluarSPT, calibracionVigente, avisoMetodoSPT, conclusionSugerida, plantillaDesde, seccionesDesde, MIN_AISLACION, T_DIF_MAX, CAIDA_MAX, aUTM, textoUTM, ensayoAislacionFV, evaluarString, evaluarTiemposFV, difIRVE, DIF_IRVE, VOC_MAX_STRING, DESVIO_VOC } from './verificacion.js';
 import { tensionAlCambiarSistema } from './calc.js';
 import { GUIAS_MEDICION, GUIAS_TIPO } from './guias-medicion.js';
 import { qhMedicionCircuito, qhMedicionString, qhSPT } from './que-hacer.js';
@@ -74,7 +74,7 @@ function editor(app, inf, ctx) {
   const g = (p, l, extra = '') => `<label><span>${l}</span><input data-p="${p}" value="${esc(getP(inf, p))}" ${extra}></label>`;
   const sel = (p, l, ops) => `<label><span>${l}</span><select data-p="${p}">${Object.entries(ops).map(([v, t]) => `<option value="${esc(v)}" ${String(getP(inf, p)) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
 
-  const calHTML = () => { const v = calibracionVigente(inf.instrumento.calibracion, inf.fecha); return v == null ? '' : v ? '✓ Calibración vigente (24 meses o menos, RIC N°06 11.4)' : '✗ Calibración vencida: tiene más de 24 meses (RIC N°06 11.4)'; };
+  const calHTML = () => { const v = calibracionVigente(inf.instrumento.calibracion, inf.fecha); const un = calibracionVigente(inf.instrumento.calibracion, inf.fecha, 1); return v == null ? '' : !v ? '✗ Calibración vencida: tiene más de 24 meses (RIC N°06 11.4)' : inf.tipo === 'spt' && !un ? '⚠️ Tiene más de 1 año: el RIC N°06 acepta hasta 24 meses en el 11.4, pero el anexo 6.3 pide no más de 1 año al medir la puesta a tierra' : '✓ Calibración vigente (24 meses o menos, RIC N°06 11.4)'; };
 
   const avanceHTML = () => { const a = avance(inf); return `<b>${a.hechos} de ${a.total}</b> revisados · <span class="ok-t">${a.ok} cumple</span> · <span class="bad-t">${a.no} no cumple</span> · ${a.na} no aplica`; };
 
@@ -95,7 +95,7 @@ function editor(app, inf, ctx) {
 
   // Mediciones de la verificación inicial, una tarjeta por circuito
   const circHTML = (m, i) => {
-    const e = evaluarCircuito(m, d.tensionEnsayo, d.esquema);
+    const e = evaluarCircuito(m, d.tensionEnsayo, d.esquema, d.dobleDif);
     const mal = (k) => (e.malos.includes(k) ? 'class="bad-in"' : '');
     const n = (k, l, ph = '') => `<label><span>${l}</span><input data-m="${k}" inputmode="decimal" value="${esc(m[k])}" placeholder="${ph}" ${mal(k)}></label>`;
     return `<div class="item vf-circ" data-mi="${i}">
@@ -117,7 +117,7 @@ function editor(app, inf, ctx) {
       ${caja(e.promedio ? 'Medido (promedio)' : 'Medido', e.rFinal == null ? '—' : `${String(e.rFinal).replace('.', ',')} Ω`, e.cumple)}
       ${d.uso !== 'proteccion' ? caja('Máx. servicio', `${e.limServicio} Ω`, e.cumpleS) : ''}
       ${d.uso !== 'servicio' ? caja('Máx. protección', e.limProteccion == null ? 'Falta I0' : `${String(e.limProteccion).replace('.', ',')} Ω`, e.cumpleP) : ''}
-    </div>${qhSPT(e)}`;
+    </div>${d.uso !== 'servicio' && e.limProteccion > 80 ? '<p class="note">El máximo de protección sale de RTP = Vs / I0 (RIC N°06, 7.3). En un esquema TT además el bucle de falla completo debe ser inferior a 80 Ω, y la tierra es parte de él (RIC N°19, anexo 19.2).</p>' : ''}${qhSPT(e)}`;
   };
 
   const emergHTML = () => `
@@ -199,6 +199,7 @@ function editor(app, inf, ctx) {
       ${sel('datos.tensionEnsayo', 'Tensión de ensayo aislación', { 250: '250 V (MBTS/MBTP)', 500: '500 V (hasta 500 V)', 1000: '1000 V (sobre 500 V)' })}
       ${g('datos.rTierra', 'Resist. puesta a tierra (Ω)', 'inputmode="decimal"')}
     </div>
+    ${String(d.esquema || '').startsWith('TN') ? `<label class="chk"><input type="checkbox" data-p="datos.dobleDif" ${d.dobleDif ? 'checked' : ''}> Hay doble protección diferencial: la del circuito y una principal de 300 mA o menos. Así el bucle Zs puede llegar a 80 Ω (RIC N°19, 7.6.6.4)</label>` : ''}
     ${circuitosHTML()}`
     : `
     <h3>Sistema de puesta a tierra</h3>
@@ -208,6 +209,7 @@ function editor(app, inf, ctx) {
       ${sel('datos.metodo', 'Método de medición', Object.fromEntries(['Caída de potencial (62%)', 'Tres puntos', 'Pinza (sin estacas)', 'Wenner (resistividad)', 'Otro'].map((x) => [x, x])))}
       ${sel('datos.suelo', 'Terreno al medir', { seco: 'Seco', humedo: 'Húmedo' })}
     </div>
+    ${avisoMetodoSPT(d.metodo) ? `<p class="warn">${avisoMetodoSPT(d.metodo)}</p>` : ''}
     <h4>Lecturas</h4>
     <section id="lects">${d.lecturas.map((l, i) => `<div class="g4 vf-lect" data-li="${i}"><label><span>Punto</span><input data-l="punto" value="${esc(l.punto)}" placeholder="Estaca a 62%"></label><label><span>Dist. (m)</span><input data-l="dist" inputmode="decimal" value="${esc(l.dist)}"></label><label><span>R (Ω)</span><input data-l="r" inputmode="decimal" value="${esc(l.r)}"></label><button type="button" class="del" data-a="dellect" aria-label="Quitar lectura">✕</button></div>`).join('')}</section>
     <button type="button" class="add" data-a="addlect">+ Agregar lectura</button>
@@ -283,7 +285,7 @@ function editor(app, inf, ctx) {
     const cm = t.closest('.vf-circ');
     if (cm && t.dataset.m) {
       const m = d.mediciones[cm.dataset.mi]; m[t.dataset.m] = t.value; guardar();
-      const ev = evaluarCircuito(m, d.tensionEnsayo, d.esquema);
+      const ev = evaluarCircuito(m, d.tensionEnsayo, d.esquema, d.dobleDif);
       cm.querySelector('[data-ev]').innerHTML = evBadge(ev);
       cm.querySelectorAll('[data-m]').forEach((x) => x.classList.toggle('bad-in', ev.malos.includes(x.dataset.m)));
       const q = cm.querySelector('[data-qh]'); if (q) q.innerHTML = qhCirc(ev, m);
@@ -303,7 +305,7 @@ function editor(app, inf, ctx) {
       if (k) inf.cliente = { nombre: k.nombre || '', rut: k.rut || '', direccion: k.direccion || '', comuna: k.comuna || '' };
       guardar(); keep(); return;
     }
-    if (t.dataset.p && t.type === 'checkbox') { setP(inf, t.dataset.p, t.checked); guardar(); host.querySelector('#sptev').innerHTML = sptHTML(); return; }
+    if (t.dataset.p && t.type === 'checkbox') { setP(inf, t.dataset.p, t.checked); guardar(); const q = host.querySelector('#sptev'); if (q) q.innerHTML = sptHTML(); else keep(); return; }
     if (t.dataset.p && t.tagName === 'SELECT') {
       setP(inf, t.dataset.p, t.value);
       // Al pasar de monofásico a trifásico (o al revés) la tensión típica cambia con él

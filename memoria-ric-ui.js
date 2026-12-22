@@ -2,6 +2,7 @@
 // tipo y sistemas, descripción de la obra, suministro, distancias, iluminación, emergencia y sistemas
 // especiales, especificaciones, láminas y cubicación. Las monta memoria-ui.js con sus ayudantes (h).
 import * as R from './memoria-ric.js';
+import { tipoMemoria } from './memoria.js';
 import * as F from './fabricantes.js';
 import { RECINTOS_LUX } from './iluminacion.js';
 import { GRUPOS_RIC08 } from './grupo-electrogeno.js';
@@ -15,6 +16,7 @@ export function htmlTipo(h) {
     ${h.sel('Tipo de instalación', 'tipo', Object.entries(R.TIPOS).map(([k, v]) => [k, v.nombre]), 'data-re')}
     <p class="tref">El tipo y los sistemas definen qué pide la memoria: RIC N°18 (6.2) y los pliegos que aplican a cada caso.</p>
     ${Object.entries(R.SISTEMAS).map(([k, v]) => `<label class="chk"><input type="checkbox" data-p="sistemas.${k}" data-re ${s[k] ? 'checked' : ''}> <span>${v.nombre} <small>(${v.pliegos.join(', ')})</small></span></label>`).join('')}
+    ${R.TIPOS[R.tipoDe(m)].emergencia ? '' : '<p class="tref">Llevan sistema de emergencia, entre otros, los recintos asistenciales y educacionales, hoteles, teatros, cines, recintos deportivos, bares, cafeterías y restaurantes, los edificios de 5 o más pisos, los estacionamientos cubiertos de más de 5 vehículos y las estaciones de servicio (RIC N°08, 6.1).</p>'}
     <div class="result memo-r" id="r-ric"></div>`);
 }
 
@@ -85,7 +87,7 @@ export function resTablero(r, t, ik, fmt, ok) {
   if (!q?.Ik) return '';
   const b = R.barrasTableros(r, ik).find((x) => x.nombre === t.nombre);
   return `<table class="kv"><tr><td>Ik en el tablero</td><td>${fmt(q.Ik, 2)} kA</td></tr>
-    <tr><td>Poder de corte mínimo</td><td>${q.pdcMin ?? '–'} kA${q.pdc ? ` · proyectado ${fmt(q.pdc, 1)} kA ${ok(q.cumplePdc)}` : ''}</td></tr>
+    <tr><td>Poder de corte mínimo</td><td>${q.pdcMin == null ? '–' : fmt(q.pdcMin, 1)} kA${q.pdc ? ` · proyectado ${fmt(q.pdc, 1)} kA ${ok(q.cumplePdc)}` : ''}</td></tr>
     ${q.pdcInfo?.origen === 'catalogo' ? `<tr><td colspan="2"><small>Poder de corte ${textoOrigenPdc(q.pdcInfo, fmt)}${q.pdcInfo.fil ? ` (${q.pdcInfo.fil.fuente})` : ''}.</small></td></tr>` : ''}
     ${b?.res ? `<tr><td>Barras: σ = ${fmt(b.res.sigma, 0)} N/mm² (adm. ${fmt(b.res.adm, 0)})</td><td>${ok(b.res.cumple)}</td></tr><tr><td>Fuerza en cada soporte</td><td>${fmt(b.res.Fsoporte, 0)} N</td></tr>` : ''}</table>`;
 }
@@ -159,7 +161,7 @@ export function resRPT(m, fmt, ok) {
 
 export function htmlEspeciales(h) {
   const m = h.m(); const s = R.sistemasDe(m); const tipo = R.tipoDe(m);
-  const emerg = s.emergencia || tipo === 'asistencial' || tipo === 'reunion';
+  const emerg = R.llevaEmergencia(m);
   if (!(emerg || s.autogen || s.fv || s.ev || tipo === 'explosivo')) return '';
   const partes = [];
   if (emerg) {
@@ -173,7 +175,7 @@ export function htmlEspeciales(h) {
         <div class="g2">${h.inp('Clase o grupo', `emergencia.circuitos.${j}.clase`, { txt: true })}${h.inp('Sistema de emergencia', `emergencia.circuitos.${j}.sistema`, { txt: true })}</div></div>`).join('')}
       <button type="button" class="add" data-add="emergencia.circuitos">+ Circuito respaldado</button>`);
   }
-  if (s.autogen) partes.push(`<h4>Autogeneración en paralelo (RIC N°09)</h4>${h.area('Equipos y ajustes de protección', 'autogen.descripcion', 'Generador, potencia (≤ capacidad del empalme), relés 50/51, 51N, 27/59, 81O/U, anti-isla, 32 e inyección cero')}`);
+  if (s.autogen) partes.push(`<h4>Autogeneración en paralelo (RIC N°09)</h4>${h.area('Equipos y ajustes de protección', 'autogen.descripcion', 'Generador, potencia (≤ capacidad del empalme), termomagnético omnipolar, diferencial tipo A o B, relé de potencia inversa (32) y acoplamiento con dos elementos en serie. Con inversores, además: 27/59, 81O/U, anti-isla e inyección cero')}`);
   if (s.fv) partes.push(`<h4>Generación fotovoltaica</h4><div class="g2">${h.inp('Potencia (kWp)', 'fv.kWp')}${h.inp('Inversor (marca, modelo, kW)', 'fv.inversor', { txt: true })}${h.inp('Módulos (cantidad y modelo)', 'fv.modulos', { txt: true })}${h.inp('Punto de conexión y protecciones', 'fv.conexion', { txt: true })}</div>`);
   if (s.ev) partes.push(`<h4>Carga de vehículos eléctricos (RIC N°15)</h4>${h.area('Puntos de carga', 'ev.descripcion', 'Cantidad, potencia, modo de carga, circuito y diferencial (tipo A o B) de cada punto')}`);
   if (tipo === 'explosivo') partes.push(`<h4>Ambiente explosivo (RIC N°12)</h4>${h.area('Clasificación de áreas y equipos', 'especificaciones.zonas', 'Zonas 0/1/2 o 20/21/22, planos de clasificación, sustancias y equipos Ex certificados')}`);
@@ -219,6 +221,10 @@ export const NUEVOS = (nuevoId) => ({
 
 // Completa las partes nuevas de una memoria guardada antes de esta versión
 export function completar(m) {
+  // Hasta la 1.65.0, lo traído de Nueva instalación quedaba como vivienda (un local, un taller, un carro) o, si era un
+  // centro asistencial, como local de reunión: se corrige una vez
+  if (!m._tipoRev && m.origen === 'instalacion' && ['vivienda', 'reunion'].includes(m.tipo)) m.tipo = tipoMemoria(m.tipoInstalacion, m.exigencias) || m.tipo;
+  m._tipoRev = true;
   m.tipo ??= R.tipoDe(m);
   m.sistemas ??= R.sistemasDe(m);
   m.desc ??= {}; m.suministro ??= {}; m.distancias ??= {};

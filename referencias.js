@@ -43,7 +43,8 @@ export const IP_EXIGENCIAS = [
   { donde: 'Piscina, zona 1 (IPX4 si es interior y no se limpia con chorros)', ip: 'IPX5', ref: 'RIC N°11, 5.7.3.4' },
   { donde: 'Cargador de vehículo eléctrico al exterior (IP44 en viviendas)', ip: 'IP54', ref: 'RIC N°15, 16.3.5' },
   { donde: 'Cargador de vehículo eléctrico en interior (además IK08)', ip: 'IP44', ref: 'RIC N°15, 16.3.6' },
-  { donde: 'Inversor o equipo de baterías a la intemperie', ip: 'IP55', ref: 'RGR N°06' },
+  { donde: 'Inversor fotovoltaico a la intemperie', ip: 'IP55', ref: 'RGR N°02, 12.8' },
+  { donde: 'Sistema de baterías (BESS) a la intemperie', ip: 'IP55', ref: 'RGR N°06, 8.2.4' },
 ];
 
 // Cumple un grado IP con lo exigido. Las cifras de agua 7 y 8 no incluyen por sí solas las 5 y 6.

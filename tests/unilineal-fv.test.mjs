@@ -6,22 +6,26 @@ import { unilinealFVRed, unilinealFVAislada } from '../unilineal-fv.js';
 const limpio = (svg) => assert.ok(!svg.includes('undefined') && !svg.includes('NaN'));
 const casa = { kWhMes: 350, ciudad: 'Santiago', sistema: 'mono', Iempalme: 25, Ldc: 20, Lac: 15, panel: {}, inversor: {} };
 
-test('on-grid: medidor bidireccional, TN-S, desconexión con la red, diferencial, inversor, caja CC y strings', () => {
+test('on-grid: medidor bidireccional, TN-S, desconexión con la red, diferencial, inversor, seccionador CC y strings', () => {
   const r = FV.fvInstalacion(casa);
   const svg = unilinealFVRed(r, casa);
   limpio(svg);
   assert.match(svg, /^<svg[^>]+viewBox="0 0 \d+ \d+"/);
   for (const t of ['RED DE DISTRIBUCIÓN', 'LÍMITE PROPIEDAD', 'EMPALME', 'Medidor bidireccional', 'T.D.A.', 'Neutralización TN-S',
-    'Interruptor de desconexión con la red', 'AFCI', 'Caja de conexión CC', 'DPS tipo 2', 'String N°1', 'DIAGRAMA REFERENCIAL']) assert.ok(svg.includes(t), t);
+    'Interruptor de desconexión con la red', 'AFCI', 'Seccionador y DPS integrados en el inversor', 'DPS tipo 2', 'String N°1', 'DIAGRAMA REFERENCIAL']) assert.ok(svg.includes(t), t);
   assert.ok(svg.includes(`2×${r.ac.In} A`));
   assert.ok(svg.includes(`2×${r.ac.InDif} A · ${r.ac.IDn} mA · tipo ${r.ac.tipoDif}`));
   assert.ok(svg.includes(`Empalme monofásico 220 V, 25 A`));
   assert.ok(!svg.includes('T.F.V.'), 'sin tablero FV con 15 m');
   assert.equal((svg.match(/String N°/g) || []).length, r.cfg.strings);
+  // La caja CC se dibuja solo si va: con el seccionador del inversor no hay caja (RGR N°02, 6.3 y 9.5.1)
+  assert.ok(!svg.includes('Caja de conexión CC'));
+  const conCaja = { ...casa, sinSeccInv: true };
+  assert.ok(unilinealFVRed(FV.fvInstalacion(conCaja), conCaja).includes('Caja de conexión CC'));
 });
 
 test('on-grid: inversor a más de 30 m dibuja el tablero FV; trifásico tetrapolar', () => {
-  const p = { kWhMes: 2500, ciudad: 'Rancagua', sistema: 'tri', Iempalme: 63, Ldc: 35, Lac: 40, panel: {}, inversor: {} };
+  const p = { kWhMes: 2400, ciudad: 'Rancagua', sistema: 'tri', Iempalme: 63, Ldc: 35, Lac: 40, panel: {}, inversor: {} };
   const r = FV.fvInstalacion(p);
   const svg = unilinealFVRed(r, p);
   limpio(svg);

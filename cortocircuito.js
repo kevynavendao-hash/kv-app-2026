@@ -1,7 +1,8 @@
 // Cortocircuito en un punto de la instalación (método de impedancias, simplificado).
-// Máxima en el tablero (para el poder de ruptura del automático) y mínima fase-neutro al final del
+// Máxima en el tablero (para el poder de ruptura del automático) y mínima de una falla a tierra al final del
 // circuito (para comprobar que el disparo magnético actúa). Funciones puras.
 import { CURVAS } from './data.js';
+import { seccionProteccion } from './calc.js';
 
 const SQRT3 = Math.sqrt(3);
 export const PODER_RUPTURA = [3, 4.5, 6, 10, 15, 20, 25, 36, 50];
@@ -33,9 +34,12 @@ const cable = ({ L, S, material = 'cu' }, cual, ida) => {
   if (!(L > 0 && S > 0)) return { R: 0, X: 0 };
   return { R: ida * ((RHO[material]?.[cual] ?? 0.018) * L / S) * 1000, X: ida * X_CABLE * L };
 };
+// Cuántas veces cuenta la resistencia de la fase en la falla a tierra del circuito: la vuelta es por la tierra de
+// protección mínima, que en cobre sobre 25 mm² es más chica que la fase (RIC N°06, anexo 6.7)
+const idaVuelta = (S, material = 'cu') => (S > 0 && material === 'cu' ? 1 + S / seccionProteccion(S) : 2);
 
 // tramos: [alimentador hasta el tablero, circuito hasta el punto final]
-// srcMin (opcional): impedancia del bucle fase-neutro en el origen ya calculada con el conductor caliente (la de la
+// srcMin (opcional): impedancia del bucle de falla en el origen ya calculada con el conductor caliente (la de la
 // barra de un tablero del proyecto); si no se da, el bucle de la fuente es su impedancia por fase.
 export function cortocircuitoPunto({ src, srcMin = null, alim = {}, circ = {}, curva = 'C', In, Icu, c = 1.05, cmin = 0.95 }) {
   if (!src) return null;
@@ -45,9 +49,11 @@ export function cortocircuitoPunto({ src, srcMin = null, alim = {}, circ = {}, c
   const Rt = src.R + a1.R; const Xt = src.X + a1.X;
   const Zt = Math.hypot(Rt, Xt);
   const IkTab = tri ? (c * src.U) / (SQRT3 * Zt) : (c * src.U0) / Zt; // kA (Z en mΩ)
-  // Mínima fase-neutro al final: la fuente aporta su impedancia de bucle (≈ Z por fase en un Dyn) y
-  // los cables de ida y vuelta con el conductor caliente
-  const a2 = cable(alim, 'min', 2); const c2 = cable(circ, 'min', 2);
+  // Mínima al final, falla a tierra (RIC N°05, 8.7.6.2): la fuente aporta su impedancia de bucle (≈ Z por fase en un
+  // Dyn) y los cables de ida y vuelta con el conductor caliente. El alimentador vuelve por el neutro (se supone la
+  // neutralización en el tablero) y el circuito por su tierra de protección.
+  const a2 = cable(alim, 'min', 2);
+  const c2 = { R: cable(circ, 'min', idaVuelta(circ.S, circ.material)).R, X: cable(circ, 'min', 2).X };
   const b0 = srcMin || src;
   const Rm = b0.R + a2.R + c2.R; const Xm = b0.X + a2.X + c2.X;
   const Zm = Math.hypot(Rm, Xm);
@@ -66,7 +72,7 @@ function largoMaximo({ src, alim, circ, disparo, cmin }) {
   const a2 = cable(alim, 'min', 2);
   const Zmax = (cmin * src.U0) / (disparo / 1000); // mΩ
   const R0 = src.R + a2.R; const X0 = src.X + a2.X;
-  const rpm = 2 * ((RHO[circ.material || 'cu'].min) / circ.S) * 1000; const xpm = 2 * X_CABLE;
+  const rpm = idaVuelta(circ.S, circ.material) * ((RHO[circ.material || 'cu'].min) / circ.S) * 1000; const xpm = 2 * X_CABLE;
   // |(R0 + r·L) + j(X0 + x·L)| = Zmax → ecuación cuadrática en L
   const A = rpm * rpm + xpm * xpm; const B = 2 * (R0 * rpm + X0 * xpm); const C = R0 * R0 + X0 * X0 - Zmax * Zmax;
   const disc = B * B - 4 * A * C;

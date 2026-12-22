@@ -211,7 +211,7 @@ export const PLANTILLAS = {
     items: [
       it('mat', 'Gabinete de tablero con riel DIN, barra de neutro y barra de tierra', 'un'),
       it('mat', 'Interruptor termomagnético general 2P', 'un'),
-      it('mat', 'Protector diferencial 2P 40 A 30 mA', 'un', 2),
+      it('mat', 'Protector diferencial 2P 40 A 30 mA tipo A', 'un', 2),
       it('mat', 'Interruptor termomagnético 1P 10 A curva B', 'un', 2),
       it('mat', 'Interruptor termomagnético 1P 16 A curva C', 'un', 2),
       it('mat', 'Terminales, peinetas y rotulación', 'gl'),
@@ -225,7 +225,7 @@ export const PLANTILLAS = {
     items: [
       it('mat', 'Barra Copperweld 5/8" x 1,5 m con conector', 'un'),
       it('mat', 'Conductor de cobre desnudo o aislado para tierra', 'm', 10),
-      it('mat', 'Conductores de bajada de tierra de servicio y de protección, mínimo 4 mm² cada uno (RIC N°06 6.6.2)', 'm', 6),
+      it('mat', 'Conductores de bajada independientes: tierra de servicio (RIC N°06 6.6.2) y tierra de protección, igual a la fase del alimentador (RIC N°06 7.11 b), los dos de 4 mm² como mínimo', 'm', 6),
       it('mat', 'Camarilla de registro (Ø mínimo 160 mm, RIC N°06 5.15)', 'un'),
       it('mat', 'Aditivo mejorador de terreno', 'un'),
       itT('puesta_tierra'),
@@ -293,10 +293,11 @@ export const PLANTILLAS = {
     nombre: 'Cargador de vehículo eléctrico',
     descripcion: 'Instalación de punto de carga para vehículo eléctrico con circuito exclusivo y protecciones según RIC N°15.',
     items: [
-      it('mat', 'Cargador (wallbox) de vehículo eléctrico', 'un'),
-      it('mat', 'Conductor para circuito exclusivo del cargador', 'm', 20),
+      it('mat', 'Cargador (wallbox) de vehículo eléctrico, autorizado por la SEC (RIC N°15, 16.1)', 'un'),
+      it('mat', 'Conductor para circuito exclusivo del cargador: 450/750 V en monofásico o 0,6/1 kV en trifásico (RIC N°15, 10.4)', 'm', 20),
       it('mat', 'Canalización del circuito', 'm', 15),
-      it('mat', 'Protección termomagnética y diferencial para el cargador', 'gl'),
+      it('mat', 'Termomagnético omnipolar de 1,10 veces la corriente del cargador (RIC N°15, 12.6.2 y 12.6.4)', 'un'),
+      it('mat', 'Diferencial tipo B, o tipo A de 30 mA si el cargador detecta la fuga de 6 mA CC (RIC N°15, 12.5.4 y 12.5.5)', 'un'),
       it('mo', 'Instalación de circuito exclusivo y cargador', 'gl'),
       it('otros', 'Declaración TE6 ante la SEC', 'gl'),
     ],
@@ -354,8 +355,10 @@ export function materialesDesdeInstalacion(r, p, tarifas = TARIFAS_MO, est = nul
       const kf = `${al.conductor} ${tri ? 5 : 3}×${fmtS(al.Smm)} mm² (alimentación)`;
       cond[kf] = (cond[kf] || 0) + La;
     } else {
-      const kf = `Conductor ${al.conductor} ${fmtS(al.Smm)} mm² (alimentador)`;
-      cond[kf] = (cond[kf] || 0) + (tri ? 4 : 2) * La;
+      for (const [S, n] of [[al.Smm, tri ? 3 : 1], [al.SnMm ?? al.Smm, 1]]) { // fases y neutro
+        const kf = `Conductor ${al.conductor} ${fmtS(S)} mm² (alimentador)`;
+        cond[kf] = (cond[kf] || 0) + n * La;
+      }
       const kt = `Conductor de protección ${fmtS(al.SpeMm)} mm² (alimentador)`;
       cond[kt] = (cond[kt] || 0) + La;
     }
@@ -363,10 +366,10 @@ export function materialesDesdeInstalacion(r, p, tarifas = TARIFAS_MO, est = nul
   }
   for (const [k, m] of Object.entries(cond)) add('mat', k, 'm', red5(m));
   for (const [k, m] of Object.entries(duct)) add('mat', k, 'm', red5(m));
-  // Tramos sobrepuestos: abrazaderas cada 1,2 m (PVC de 16 a 25 mm) y una junto a cada caja (RIC N°04, tabla 4.24)
+  // Tramos sobrepuestos: abrazaderas cada 1,2 m (PVC de 16 a 25 mm, RIC N°04, tabla 4.24) y una junto a cada caja (7.16.4.5)
   if (est?.total?.porTipo?.vista > 0) {
     const pv = est.lista.reduce((a, x) => a + (x.puntosTipo?.vista || 0), 0);
-    add('mat', 'Abrazaderas para tubería sobrepuesta (cada 1,2 m y a 0,4 m de cada caja, RIC N°04 tabla 4.24)', 'un', red5(est.total.porTipo.vista / 1.2 + pv));
+    add('mat', 'Abrazaderas para tubería sobrepuesta (cada 1,2 m y a 0,4 m de cada caja, RIC N°04 7.16.4.5 y tabla 4.24)', 'un', red5(est.total.porTipo.vista / 1.2 + pv));
   }
 
   // Puntos
@@ -442,11 +445,11 @@ export const MATERIALES_COMUNES = [
   ...[12, 18, 24].map((n) => m('tab', `Gabinete de tablero ${n} módulos con riel DIN, barra de neutro y barra de tierra`)),
   m('tab', 'Interruptor termomagnético 1P 10 A curva B'), m('tab', 'Interruptor termomagnético 1P 16 A curva C'), m('tab', 'Interruptor termomagnético 1P 20 A curva C'),
   ...[25, 32, 40].map((a) => m('tab', `Interruptor termomagnético general 2P ${a} A`)),
-  m('tab', 'Protector diferencial 2P 25 A 30 mA'), m('tab', 'Protector diferencial 2P 40 A 30 mA'), m('tab', 'Peineta de conexión para automáticos'),
+  m('tab', 'Protector diferencial 2P 25 A 30 mA tipo A'), m('tab', 'Protector diferencial 2P 40 A 30 mA tipo A'), m('tab', 'Peineta de conexión para automáticos'),
   m('art', 'Enchufe doble o triple 10/16 A con caja'), m('art', 'Interruptor de iluminación con caja (revisar según comandos)'),
   m('art', 'Interruptor 9/15 de escalera'), m('art', 'Enchufe exterior IP44 con tapa'), m('art', 'Panel LED 18 W embutido'),
   m('art', 'Foco LED exterior 30 W'), m('art', 'Portalámpara con ampolleta LED 9 W'),
-  m('tierra', 'Puesta a tierra: barra Copperweld, conector y camarilla de registro', 'kit'), m('tierra', 'Conductor de cobre desnudo 16 mm²', 'm'),
+  m('tierra', 'Puesta a tierra: barra Copperweld, conector y camarilla de registro', 'kit'), m('tierra', 'Conductor de cobre desnudo 25 mm² (electrodo o malla)', 'm'), m('tierra', 'Conductor de cobre desnudo 16 mm²', 'm'),
   m('tierra', 'Gel o sales para mejorar la puesta a tierra'),
   m('fv', 'Panel fotovoltaico 550 Wp'), m('fv', 'Cable solar H1Z2Z2-K 4 mm² rojo (+)', 'm'), m('fv', 'Cable solar H1Z2Z2-K 4 mm² negro (−)', 'm'),
   m('fv', 'Conectores MC4 (par macho y hembra)'), m('fv', 'Estructura de montaje por panel'),
@@ -466,7 +469,9 @@ export const coincideMaterial = (x, q) => { const t = sinTildes(x.desc); return 
 export function aplicarPrecios(items, lista = []) {
   const mapa = new Map(lista.map((x) => [x.desc.trim().toLowerCase(), x]));
   return items.map((i) => {
-    const m = mapa.get(String(i.desc).trim().toLowerCase());
+    const k = String(i.desc).trim().toLowerCase();
+    // Desde la 1.66.0 los diferenciales dicen «tipo A»: también calzan con el precio que tenías guardado sin el tipo
+    const m = mapa.get(k) || (k.startsWith('protector diferencial') ? mapa.get(k.replace(/ tipo a$/, '')) : undefined);
     return m && (i.precio === '' || i.precio == null) ? { ...i, precio: m.precio, unidad: i.unidad || m.unidad } : i;
   });
 }

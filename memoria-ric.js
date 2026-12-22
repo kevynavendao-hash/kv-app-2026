@@ -4,7 +4,7 @@
 // 6.2.8), iluminación (RIC N°18, 6.2.3.2.8), medición de la resistencia de puesta a tierra (RIC N°06, anexo 6.3),
 // distancias de seguridad (RIC N°18, 6.2.3.2.6) y cubicación de materiales (6.2.5).
 // Funciones puras, sin interfaz, para poder probarlas.
-import { n, DISYUNTORES } from './memoria.js';
+import { n, DISYUNTORES, tipoMemoria } from './memoria.js';
 import { selectividad } from './selectividad.js';
 import * as F from './fabricantes.js';
 import { lumenes, recinto } from './iluminacion.js';
@@ -19,10 +19,15 @@ export const TIPOS = {
   vivienda: { nombre: 'Vivienda unifamiliar', pliegos: ['RIC N°10'] },
   edificio: { nombre: 'Edificio o conjunto habitacional', pliegos: ['RIC N°01', 'RIC N°10'], edificio: true },
   comercio: { nombre: 'Local comercial u oficinas', pliegos: ['RIC N°10'] },
+  bodega: { nombre: 'Bodega', pliegos: ['RIC N°10'] },
   industrial: { nombre: 'Industria o taller', pliegos: ['RIC N°07'] },
-  reunion: { nombre: 'Local de reunión de personas', pliegos: ['RIC N°08', 'RIC N°10'], reunion: true },
-  asistencial: { nombre: 'Recinto asistencial (uso médico)', pliegos: ['RIC N°08', 'RIC N°11'], reunion: true },
+  // emergencia: el RIC N°08, 6.1 nombra este tipo de recinto entre los que llevan sistema de emergencia
+  hotel: { nombre: 'Hotel o motel', pliegos: ['RIC N°08', 'RIC N°10'], emergencia: true },
+  reunion: { nombre: 'Local de reunión de personas', pliegos: ['RIC N°08', 'RIC N°10'], reunion: true, emergencia: true },
+  asistencial: { nombre: 'Recinto asistencial (uso médico)', pliegos: ['RIC N°08', 'RIC N°11'], reunion: true, emergencia: true },
   explosivo: { nombre: 'Ambiente explosivo', pliegos: ['RIC N°12'], explosivo: true },
+  provisorio: { nombre: 'Suministro provisorio: feria, evento, stand o carro', pliegos: ['RIC N°11'] },
+  faena: { nombre: 'Faena de construcción (instalación provisional)', pliegos: ['RIC N°11'] },
 };
 
 // Sistemas que se suman al tipo (casillas)
@@ -41,7 +46,7 @@ export function tipoDe(m = {}) {
   if (ex.explosivo) return 'explosivo';
   if (ex.reunion) return 'reunion';
   if (ex.edificio) return 'edificio';
-  return m.origen === 'instalacion' ? 'vivienda' : 'industrial';
+  return tipoMemoria(m.tipoInstalacion) || (m.origen === 'instalacion' ? 'vivienda' : 'industrial');
 }
 
 export function sistemasDe(m = {}) {
@@ -50,6 +55,9 @@ export function sistemasDe(m = {}) {
   if (m.tierra?.subestacion) s.mt = true;
   return s;
 }
+
+// Lleva sistema de emergencia: marcado en los sistemas o por el tipo de recinto (RIC N°08, 6.1)
+export const llevaEmergencia = (m = {}) => !!(sistemasDe(m).emergencia || TIPOS[tipoDe(m)].emergencia);
 
 // Las exigencias de RIC N°18, 6.2.1, a partir del tipo y los sistemas
 export function exigenciasDe(m = {}) {
@@ -257,11 +265,11 @@ export function distanciasSeguridad(m = {}) {
     { id: 'cruce', texto: 'Cruces con tuberías de otros servicios separados 0,50 m (0,20 m con capa de hormigón)', ref: 'RIC N°04, 7.9.9.1' },
     { id: 'bandeja', texto: 'Escalerillas superpuestas a 0,30 m; cruces con otros ductos eléctricos a 0,15 m', ref: 'RIC N°04, 7.11.21' },
   ];
-  if (['vivienda', 'edificio', 'comercio', 'reunion', 'asistencial'].includes(tipo)) l.push({ id: 'banos', texto: 'Volúmenes de seguridad en baños (equipos e interruptores fuera de los volúmenes 0 a 2 según corresponda)', ref: 'RIC N°10 y RIC N°11, sección 6' });
+  if (['vivienda', 'edificio', 'comercio', 'bodega', 'hotel', 'reunion', 'asistencial'].includes(tipo)) l.push({ id: 'banos', texto: 'Volúmenes de seguridad en baños (equipos e interruptores fuera de los volúmenes 0 a 2 según corresponda)', ref: 'RIC N°10 y RIC N°11, sección 6' });
   if (tipo === 'edificio') l.push({ id: 'empalmes', texto: 'Recinto de empalmes y medidores a 20 cm como mínimo de las paredes colindantes', ref: 'RIC N°01, anexo 1.2' });
   if (tipo === 'explosivo') l.push({ id: 'zonas', texto: 'Extensión de las zonas clasificadas (0, 1, 2 / 20, 21, 22) en planta y elevación, y equipos aptos para cada zona', ref: 'RIC N°12, 4.3 y sección 5' });
   if (s.mt) {
-    l.push({ id: 'se-pasillo', texto: 'Espacio libre frente a equipos de la subestación: 1,0 m de ancho (equipos a un lado) o 1,2 m (a ambos lados)', ref: 'RIC N°13, 6.4.8' });
+    l.push({ id: 'se-pasillo', texto: 'Espacio libre frente a equipos de la subestación, entre piso y cielo: 1,0 m de ancho y 3,0 m de alto (equipos a un lado) o 1,2 m de ancho y 2,0 m de alto (a ambos lados)', ref: 'RIC N°13, 6.4.8' });
     l.push({ id: 'se-cierre', texto: 'Cierre de protección de 2,0 m de alto (2,5 m si colinda con sitio público) a 1,5 m de los equipos', ref: 'RIC N°13, 7.2.6' });
   }
   const est = m.distancias || {};
@@ -305,7 +313,7 @@ export function cubicacion(m = {}, r = null) {
     for (const [k, L] of porSec) add(`Conductor de cobre ${k} (fases, neutro y tierra)`, 'm', Math.ceil(L * 1.1));
   }
   for (const c of m.canalizaciones || []) if (c.ducto && n(c.largo) > 0) add(`${c.ducto} (${c.nombre || 'canalización'})`, 'm', Math.ceil(n(c.largo) * 1.1));
-  if (m.bandeja && n(m.bandeja.ancho) > 0) add(`Bandeja portaconductores ${m.bandeja.ancho} × ${m.bandeja.alto} mm`, 'gl', 1);
+  if (m.bandeja && n(m.bandeja.ancho) > 0) add(`Bandeja portaconductores ${m.bandeja.ancho} × ${m.bandeja.alto} mm con tapa; si es metálica, con conductor de protección desnudo de 8,37 mm² o más (RIC N°04, 7.10.27)`, 'gl', 1);
   const ti = r?.ti;
   if (ti) {
     if (ti.electrodo === 'malla' && ti.L > 0) {
@@ -345,7 +353,7 @@ export function contenidoExigido(m = {}, r = null) {
   add('cc', 'Cortocircuito o niveles informados por la distribuidora', 'RIC N°18, 6.2.3.2.7', !!r?.cc);
   const ik = ikTableros(r);
   add('pdc', 'Poder de corte de las protecciones de cada tablero', 'RIC N°18, 6.2.3.2.7; IEC 60364-4-43, 434.5', !!r?.cc && !!tab?.tableros.length && tab.tableros.every((t) => ik[t.id]?.pdc));
-  add('fp', 'Factor de potencia (0,93 como mínimo)', 'RIC N°03', !!tab);
+  add('fp', 'Factor de potencia (0,93 inductivo como mínimo en el empalme)', 'Norma técnica de distribución (CNE, 2024), art. 3-10', !!tab);
   if (sobre20) {
     const motivo = s.mt ? 'empalme en MT' : 'sobre 20 kW';
     const sel = selectividadTableros(r, ik);
@@ -370,13 +378,13 @@ export function contenidoExigido(m = {}, r = null) {
   if (m.datos?.ric14) add('ric14', 'Exigencias de eficiencia energética del edificio', 'RIC N°14', !!m.especificaciones?.ric14);
   if (tipo === 'asistencial') add('asist', 'Listado de circuitos, cargas o recintos con su sistema de emergencia', 'RIC N°11, 3.4.5', (m.emergencia?.circuitos || []).some((c) => c.nombre));
   if (tipo === 'explosivo') add('zonas', 'Clasificación de áreas peligrosas (planos de zonas) y equipos certificados', 'RIC N°12, 4.3', !!m.especificaciones?.zonas);
-  if (s.emergencia || tipo === 'asistencial' || tipo === 'reunion') {
+  if (llevaEmergencia(m)) {
     const e = m.emergencia || {};
-    add('emerg', 'Sistema de emergencia: fuente, grupo de consumos, transferencia y autonomía', 'RIC N°08, 5.1, 7.1 y 8.8', !!(e.fuente && n(e.kW) > 0));
+    add('emerg', 'Sistema de emergencia: fuente, grupo de consumos, transferencia y autonomía', 'RIC N°08, 5.1, 6.1, 7.1 y 8.8', !!(e.fuente && n(e.kW) > 0));
     add('alumbrado-emerg', 'Alumbrado de emergencia y señalización de evacuación', 'RIC N°08, sección 10', !!e.alumbrado);
   }
-  if (s.autogen) add('autogen', 'Protecciones de la autogeneración en paralelo: 50/51, falla a tierra, 27/59, 81O/U, anti-isla, 32 e inyección cero; potencia ≤ capacidad del empalme', 'RIC N°09, 5.2 y 6.2', !!m.autogen?.descripcion);
-  if (s.fv) add('fv', 'Generación fotovoltaica: potencia, inversor, protecciones y punto de conexión', 'Ley 21.118; RGR N°02', !!(m.fv?.kWp && m.fv?.inversor));
+  if (s.autogen) add('autogen', 'Protecciones de la autogeneración en paralelo: 50/51, falla a tierra (diferencial tipo A o B), 27/59, 81O/U y anti-isla (no se exigen a grupos electrógenos), 32 e inyección cero (con inversores); potencia ≤ capacidad del empalme', 'RIC N°09, 5.2, 6.2, 6.4.1, 6.5.1 y 6.7.1', !!m.autogen?.descripcion);
+  if (s.fv) add('fv', 'Generación fotovoltaica: potencia, inversor, protecciones y punto de conexión', 'Ley 20.571 (modificada por la Ley 21.118), DS 57/2019, RGR N°01 y RGR N°02', !!(m.fv?.kWp && m.fv?.inversor));
   if (s.ev) add('ev', 'Puntos de carga de vehículos eléctricos: circuitos, modo de carga y diferencial (tipo A o B)', 'RIC N°15, 12.5', !!m.ev?.descripcion);
   add('esptec', 'Especificaciones técnicas de los componentes y certificados', 'RIC N°18, 6.2.4.1 y 6.2.4.2', (m.especificaciones?.items || []).some((x) => x.componente) || !!tab?.tableros.length);
   add('esp-pt', 'Descripción del sistema de puesta a tierra: ubicación, conductor, uniones, registro e interconexiones', 'RIC N°18, 6.2.4.3; RIC N°06, anexo 6.5', !!(m.tierra?.ubicacion));

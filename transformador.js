@@ -14,6 +14,17 @@ export function placa({ tri = true, S, V1, V2, ucc }) {
   return { a, I1, I2, Ik2, Ik1: Ik2 != null ? Ik2 / a : null };
 }
 
+// Límites de la protección del transformador de una subestación (primario en media tensión), en amperes.
+// Individual en el primario: fusible 1,5 · I1 o automático 3 · I1 (RIC N°13, 13.2). Sin protección individual:
+// alimentador primario y secundario de 600 V o menos con los múltiplos de la tabla N°13.3 (13.5).
+export function limitesProteccion({ I1, I2, ucc }) {
+  const t = ucc > 0 ? (ucc <= 6 ? { auto: 6, fusible: 3 } : { auto: 4, fusible: 2 }) : null;
+  return {
+    fusible: 1.5 * I1, auto: 3 * I1,
+    alimentador: t ? { auto: t.auto * I1, fusible: t.fusible * I1, sec: 2.5 * I2, kAuto: t.auto, kFusible: t.fusible } : null,
+  };
+}
+
 // Ensayo de vacío (lado de baja, secundario abierto). Por fase en trifásico.
 // cos φ0 = P0 / (k · V0 · I0); Rfe = Vf² / Pf; Xm = Vf / Iµ
 export function ensayoVacio({ tri = false, V0, I0, P0, In }) {

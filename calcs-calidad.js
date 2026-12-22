@@ -46,8 +46,8 @@ export function calcsCalidad({ fmt, ok, ref }) {
       },
     },
     {
-      id: 'armonicos', icon: '〰️', titulo: 'Armónicos y neutro', sub: 'RIC N°03 · 6.4',
-      nota: 'Corriente por el neutro de un alimentador trifásico con cargas no lineales (LED, computadores, variadores) y la sección del neutro según el RIC N°03 (6.4) y el anexo E de IEC 60364-5-52.',
+      id: 'armonicos', icon: '〰️', titulo: 'Armónicos y neutro', sub: 'RIC N°04, 5.3 · RIC N°03, 6.4',
+      nota: 'Corriente por el neutro de un alimentador trifásico con cargas no lineales (LED, computadores, variadores) y la sección del neutro según el RIC N°04 (5.3), el RIC N°03 (6.4) y el anexo E de IEC 60364-5-52.',
       fields: [
         { id: 'Ib', label: 'Corriente de fase Ib (A)', hint: 'La corriente eficaz que mides o calculas en cada fase (circuito equilibrado).' },
         { id: 'h3', label: 'Tercer armónico (% de la corriente de fase)', def: '30', hint: 'Mídelo con un analizador. Orientativo: oficinas con computadores y LED, 25 a 45 %; solo fuentes conmutadas sin corrección, sobre 50 %; variadores trifásicos, casi 0.' },
@@ -71,11 +71,14 @@ export function calcsCalidad({ fmt, ok, ref }) {
           ${fila('Se dimensiona por (IEC 60364-5-52, tabla E.52.1)', `${r.base === 'fase' ? 'la corriente de fase' : 'la corriente del neutro'}, factor ${fmt(r.f, 2)}`)}
           ${fila('Corriente para elegir el cable', `${fmt(r.Idis, 1)} A`)}
           ${sec ? fila('Sección de fase (tabla 4.4 del RIC N°04, 3 conductores cargados)', `${fmt(sec.S)} mm² (Ic ${fmt(sec.Ic, 0)} A)`) : fila('Sección', 'sobre la mayor de la tabla: usa conductores en paralelo')}
-          ${SN ? fila(`Neutro mínimo (RIC N°03, ${ric.punto})`, `${fmt(SN)} mm²${ric.k > 1 ? ' (al menos 50 % mayor que la fase)' : ' (igual a la fase)'}`) : ''}</table>`];
-        if (ric.sinFiltros) out.push('<p class="note">El RIC N°03 trata el neutro con filtros concentrados (6.4.3 a, al menos 50 % mayor que la fase) o repartidos (6.4.3 b, igual a la fase). Sin filtros, la corriente armónica recorre todo el alimentador, igual que con un filtro concentrado lejos de las cargas: se aplica el criterio más exigente.</p>');
-        if (ric.k > 1 && sec) out.push(`<p class="note">Con cable multiconductor el neutro tiene la misma sección que las fases: usa monopolares, o un cable de ${fmt(SN)} mm² en todas las fases.</p>`);
-        if (r.h3 > 33) out.push(caja({ titulo: 'Para bajar la corriente del neutro', que: `con ${fmt(r.h3, 0)} % de tercer armónico el neutro lleva ${fmt(r.IN, 1)} A, ${r.IN > r.Ib ? 'más que' : 'cerca de'} la corriente de fase, y calienta el cable y el transformador.`, pasos: ['<b>Usa equipos con corrección del factor de potencia</b> (drivers LED y fuentes con PFC activo): bajan mucho el tercer armónico.', '<b>Pon filtros en las cargas</b> (6.4.3 b) o un filtro activo en el tablero.', 'Reparte las cargas electrónicas en circuitos y alimentadores distintos.'], ref: 'RIC N°03, 6.4.3; IEC 60364-5-52, anexo E.' }));
-        out.push(ref('RIC N°03, 6.4 (neutro en alimentadores) y 3.3.2 (carga no lineal). IEC 60364-5-52, anexo E. RIC N°04, tabla 4.4.'));
+          ${SN ? fila(`Neutro mínimo (${ric.punto})`, `${fmt(SN)} mm²${ric.k > 1 ? ' (al menos 50 % mayor que la fase)' : ' (igual a la fase)'}`) : ''}</table>`];
+        if (r.h3 > 0 && v.filtros === 'no') out.push('<p class="note">Sin filtros, el neutro de un circuito trifásico con cargas no lineales va al menos 50 % mayor que la fase (RIC N°04, 5.3). En alimentadores, el RIC N°03 pide lo mismo con filtros concentrados (6.4.3 a) y un neutro igual a la fase con filtros repartidos o en cada carga (6.4.3 b).</p>');
+        if (r.h3 > 0 && v.filtros === 'dist') out.push('<p class="note">El RIC N°04 (5.3) libera del neutro 50 % mayor solo si el filtro va directo en la carga y evita que los armónicos se propaguen. Criterio: si los filtros están repartidos en los tableros, deja el neutro 50 % mayor en los circuitos que van del filtro a las cargas.</p>');
+        if (ric.k > 1 && sec) out.push(`<p class="note">En un cable multiconductor el neutro tiene la misma sección que las fases: usa conductores monopolares. Criterio: otra salida es un cable de ${fmt(SN)} mm² en todos sus conductores.</p>`);
+        if (r.h3 > 33) out.push(caja({ titulo: 'Para bajar la corriente del neutro', que: `con ${fmt(r.h3, 0)} % de tercer armónico el neutro lleva ${fmt(r.IN, 1)} A, ${r.IN > r.Ib ? 'más que' : 'cerca de'} la corriente de fase, y calienta el cable y el transformador.`, pasos: ['<b>Usa equipos con corrección del factor de potencia</b> (drivers LED y fuentes con PFC activo): bajan mucho el tercer armónico.', '<b>Pon filtros en las cargas</b> (6.4.3 b) o un filtro activo en el tablero.', 'Reparte las cargas electrónicas en circuitos y alimentadores distintos.'], ref: 'RIC N°04, 5.3; RIC N°03, 6.4.3; IEC 60364-5-52, anexo E.' }));
+        const h1 = r.h3 < 100 ? r.h3 / Math.sqrt(1 - (r.h3 / 100) ** 2) : null;
+        if (r.h3 > 0) out.push(`<p class="note"><b>Límite en el empalme:</b> la norma técnica de distribución permite a los usuarios de baja tensión un tercer armónico de hasta 16,6 % de la corriente fundamental y una distorsión total (THD) de hasta 20 %, medidos una semana en el punto de conexión (en tarifa BT1, hasta 4,6 A de tercer armónico).${h1 ? ` El de este alimentador equivale a ${fmt(h1, 1)} % de la fundamental${h1 > Q.H3_MAX_BT ? ': si es casi todo el consumo del empalme, no cumpliría' : ''}.` : ''} En media tensión rige otra tabla (art. 3-7).</p>`);
+        out.push(ref('RIC N°03, 6.4 (neutro en alimentadores) y 3.3.2 (carga no lineal). IEC 60364-5-52, anexo E. RIC N°04, 5.3 y tabla 4.4. Norma técnica de calidad de servicio para sistemas de distribución (CNE, 2024), art. 3-8 y tabla 11.'));
         return out.join('');
       },
     },
@@ -90,13 +93,15 @@ export function calcsCalidad({ fmt, ok, ref }) {
         { id: 'aerea', label: 'Llega por línea aérea', type: 'seg', options: [['no', 'No (subterránea)'], ['si', 'Sí']], def: 'si' },
         { id: 'sensibles', label: 'Hay equipos sensibles (computadores, control, telecomunicaciones)', type: 'seg', options: [['no', 'No'], ['si', 'Sí']], def: 'si' },
         { id: 'dEq', label: 'Distancia de cable del tablero a esos equipos (m)', def: '15' },
-        { id: 'ascensor', label: 'Hay ascensores', type: 'seg', options: [['no', 'No'], ['si', 'Sí']], def: 'no' },
-        { id: 't80', label: 'Tierra de servicio entre 20 y 80 Ω (RIC N°06, 6.2.2)', type: 'seg', options: [['no', 'No'], ['si', 'Sí']], def: 'no' },
+        { id: 'uso', label: '¿Alimenta alguno de estos?', type: 'select', options: [['no', 'Ninguno'], ...Object.entries(Q.USOS_DPS).map(([k, x]) => [k, x[0]])], def: 'no', hint: 'En estos usos el RIC exige la protección contra sobretensiones.' },
+        { id: 't80', label: 'Tierra de servicio entre 20 y 80 Ω por el punto 6.2.2', type: 'seg', options: [['no', 'No'], ['si', 'Sí']], def: 'no', hint: 'El RIC N°06 da dos caminos para pasar de 20 Ω. Marca Sí solo con el 6.2.2 (DPS en todos los tableros). El otro es el 6.2.1: 10 kW o menos, general que corta el neutro, 300 mA en los alimentadores y 30 mA en todos los circuitos.' },
       ],
-      ejemplo: { esquema: 'TN-S', sistema: 'tri', V: '380', pararrayos: 'no', aerea: 'si', sensibles: 'si', dEq: '15', ascensor: 'no', t80: 'no' },
+      ejemplo: { esquema: 'TN-S', sistema: 'tri', V: '380', pararrayos: 'no', aerea: 'si', sensibles: 'si', dEq: '15', uso: 'no', t80: 'no' },
       ejemploTxt: 'Oficina trifásica TN-S alimentada por línea aérea, con computadores a 15 m del tablero.',
       // Hasta la 1.48.3 se pedía la tensión fase-neutro U0; ahora la del sistema (220 mono, 380 tri)
+      // y hasta la 1.65.0, «Hay ascensores» en vez de la lista de usos
       migrar(s) {
+        if (s.ascensor !== undefined) { s.uso ??= s.ascensor === 'si' ? 'ascensor' : 'no'; delete s.ascensor; }
         if (s.V !== undefined || s.U0 === undefined) return;
         const u0 = Number(String(s.U0).replace(',', '.'));
         s.V = s.sistema === 'mono' || !(u0 > 0) ? String(s.U0 || '220') : String(Math.round(u0 * Math.sqrt(3) / 5) * 5);
@@ -104,8 +109,8 @@ export function calcsCalidad({ fmt, ok, ref }) {
       },
       calc(v) {
         const U0 = Q.tensionFaseNeutro(v.V, v.sistema !== 'mono', v.U0);
-        const r = Q.dps({ esquema: v.esquema, U0, tri: v.sistema !== 'mono', pararrayos: v.pararrayos === 'si', aerea: v.aerea === 'si', sensibles: v.sensibles === 'si', dEquipos: v.dEq || 0, ascensor: v.ascensor === 'si', tierra80: v.t80 === 'si' });
-        const ex = { tierra80: 'la tierra de servicio sobre 20 Ω (hasta 80 Ω) exige protección contra sobretensiones transitorias (IEC 61643-11) y permanentes (UNE-EN 50550) en cada tablero (RIC N°06, 6.2.2)', ascensor: 'los circuitos de ascensores llevan protección contra sobretensiones transitorias y permanentes (RIC N°11, 8.3.12)', pararrayos: 'con pararrayos (RIC N°06, sección 13) el DPS de tipo 1 es obligatorio en el tablero general (IEC 60364-5-53)' };
+        const r = Q.dps({ esquema: v.esquema, U0, tri: v.sistema !== 'mono', pararrayos: v.pararrayos === 'si', aerea: v.aerea === 'si', sensibles: v.sensibles === 'si', dEquipos: v.dEq || 0, uso: v.uso, tierra80: v.t80 === 'si' });
+        const ex = { ...Object.fromEntries(Object.entries(Q.USOS_DPS).map(([k, x]) => [k, x[1]])), tierra80: 'para pasar de 20 Ω (y hasta 80 Ω) por el punto 6.2.2 del RIC N°06, todos los tableros llevan protección contra sobretensiones permanentes (UNE-EN 50550) y transitorias (IEC 61643-11), con neutralización e interruptor general que corte también el neutro', pararrayos: 'con pararrayos (RIC N°06, sección 13) el DPS de tipo 1 es obligatorio en el tablero general (IEC 60364-5-53)' };
         const out = [`<div class="big">${r.tipo}</div>${r.recom1 ? '<p class="formula">Con acometida aérea los rayos cercanos entran por la línea: un DPS tipo 1 + 2 en el tablero general protege mejor.</p>' : ''}`];
         if (r.exigido.length) out.push(`<p class="note"><b>Exigido:</b> ${r.exigido.map((k) => ex[k]).join('; ')}.</p>`);
         else out.push('<p class="note">El RIC no lo exige en este caso, pero IEC 60364-4-44 (443) lo pide cuando una sobretensión puede afectar servicios, equipos valiosos o actividades: es lo habitual en comercios, oficinas e industrias, y en zonas con tormentas eléctricas.</p>');
@@ -163,7 +168,7 @@ export function calcsCalidad({ fmt, ok, ref }) {
         const c = r.caida;
         out.push(`<h4>Caída de tensión (5.1)</h4><table class="kv">
           ${fila('Alimentadores, a carga nominal', `máx. ${EF.CAIDA_RIC14.alim} %${c.alim != null ? ` · ${fmt(c.alim, 2)} % ${ok(c.cumpleAlim)}` : ''}`)}
-          ${fila('Ramales, al punto más desfavorable', `máx. ${EF.CAIDA_RIC14.ramal} %${c.ramal != null ? ` · ${fmt(c.ramal, 2)} % ${ok(c.cumpleRamal)}` : ''}`)}</table>
+          ${fila('Derivaciones (ramales), al punto más desfavorable', `máx. ${EF.CAIDA_RIC14.ramal} %${c.ramal != null ? ` · ${fmt(c.ramal, 2)} % ${ok(c.cumpleRamal)}` : ''}`)}</table>
           <p class="note">Es más exigente que el 3 % y 5 % del RIC N°03: dimensiona los alimentadores con 2 %.</p>`);
         if (c.cumpleAlim === false || c.cumpleRamal === false) out.push(caja({ que: 'la caída pasa los límites del RIC N°14.', pasos: ['<b>Sube la sección</b> del tramo que no cumple: usa la calculadora Caída de tensión con 2 % para alimentadores.', 'Acerca los tableros a las cargas (subtableros por piso) para acortar los ramales.'], ref: 'RIC N°14, 5.1.1 y 5.1.2.' }));
         out.push(`<h4>Medición separada (5.2)</h4><ul class="ge-lista">${r.medicion.map((m) => `<li>${m.texto} (${m.punto})</li>`).join('')}</ul>
@@ -177,6 +182,7 @@ export function calcsCalidad({ fmt, ok, ref }) {
           <li>Cada sensor con mando manual y un interruptor en la entrada; IP20 en oficinas, IP42 en circulaciones e IP44 en recintos húmedos (5.3.2.1 y 5.3.2.3).</li>
           <li>Espacios comunes: bajar la potencia tras 20 minutos sin actividad (5.3.2.7). Estacionamientos: bajar al menos 30 % tras 20 minutos (5.3.3.2).</li>
           ${si('luzExt') ? '<li>Exterior: apagado automático con luz natural (5.3.4.2); fachada y paisajismo apagados de medianoche a 6:00 (5.3.4.3); el resto baja al menos 30 % en ese horario o tras 15 minutos sin actividad (5.3.4.4); relojes con 10 h de reserva (5.3.4.5).</li>' : ''}</ul>`);
+        out.push(`<h4>Documentos para el propietario (5.2.4)</h4><p class="note">Dentro de 30 días desde la recepción del sistema de medición: planos «as built» con el diagrama unilineal y la ubicación por piso de lo que se mide o controla, manuales de usuario, de operación y de mantenimiento, llaves de los tableros y claves del software.</p>`);
         out.push(`<p class="note">Motores con las menores pérdidas posibles según IEC TS 60034-31 (5.5). Preparación para electromovilidad según el punto 13.2.1 del RIC N°15 (5.6).</p>
           ${ref('RIC N°14: 2.1 a 2.3, 5.1 a 5.6 y 5.9.')}`);
         return out.join('');

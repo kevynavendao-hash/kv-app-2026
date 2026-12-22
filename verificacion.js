@@ -97,9 +97,16 @@ export const PLANTILLAS = {
       ['Conductores y conexiones sin esfuerzos mecánicos permanentes ni accidentales', 'RGR N°02 24'],
       ['Conductores y canalización según RIC N°03 y N°04 y la sección 11 de la instrucción', 'RGR N°02 24 y 11'],
       ['La capacidad del conductor CC de la UG es mayor que la de su protección de sobrecorriente', 'RGR N°02 24'],
-      ['Código de colores CC: rojo positivo, negro negativo, verde o verde/amarillo tierra', 'RGR N°02 24 y 11.24'],
+      ['Código de colores CC: rojo positivo, negro negativo, verde o verde/amarillo tierra', 'RGR N°02 24 y 11.25'],
       ['Código de colores de CA según el RIC N°04', 'RGR N°02 24'],
       ['Conductor fotovoltaico H1Z2Z2-K o equivalente, aislación de 1.000 V o más en CC', 'RGR N°02 24 y 11'],
+    ] },
+    { titulo: 'Tablero donde se conecta', items: [
+      ['Tablero existente: todos sus circuitos con diferencial (en instalaciones inscritas antes del DS 8, solo los de enchufes)', 'RGR N°02 19.4.1'],
+      ['Tablero existente: las protecciones de cada circuito protegen la capacidad de sus conductores', 'RGR N°02 19.4.2'],
+      ['Tablero existente sin puntos calientes: inspección visual hasta 10 kW, termografía sobre 10 kW', 'RGR N°02 19.4.3'],
+      ['Tablero general nuevo: general bipolar o tetrapolar y protección de la instalación de consumo, las dos de la capacidad del empalme, y general del fotovoltaico', 'RGR N°02 19.5.2'],
+      ['Tablero general nuevo: diferencial de 30 mA o menos para el consumo si la instalación se declaró antes de 2003 y no lo tiene', 'RGR N°02 19.5.3'],
     ] },
     { titulo: 'Equipos, cajas y tableros', items: [
       ['Caja de diodos de los módulos, inversores y demás componentes con el grado IP exigido', 'RGR N°02 24'],
@@ -136,18 +143,34 @@ export const PLANTILLAS = {
   ],
   irve: [
     { titulo: 'Tablero existente donde se conecta (si aplica)', items: [
-      ['Todos los circuitos del tablero intervenido con protección diferencial (en instalaciones anteriores al DS 8, al menos los enchufes)', 'RIC N°15 13.2.1'],
+      ['Todos los circuitos del tablero intervenido con protección diferencial (en instalaciones inscritas antes del DS 8, al menos los enchufes)', 'RIC N°15 13.2.1'],
       ['Las protecciones de cada circuito existente protegen la capacidad de sus conductores', 'RIC N°15 13.2.2'],
-      ['Tablero sin puntos calientes: inspección visual hasta 10 kW, termografía sobre 10 kW', 'RIC N°15 13.2.3'],
-      ['Si no se interviene el tablero: nuevo tablero general con protecciones según 13.3 y diferencial de 300 mA o menos para la instalación de consumo', 'RIC N°15 13.3'],
+      ['Tablero sin puntos calientes: inspección visual en instalaciones de menos de 10 kW, termografía en las de más de 10 kW', 'RIC N°15 13.2.3'],
+      ['Si no se interviene el tablero: nuevo tablero general con general omnipolar, protección de la instalación de consumo (con diferencial de 300 mA o menos si no los tiene en todos sus circuitos) y general omnipolar de la IRVE', 'RIC N°15 13.3.1 a 13.3.3'],
+      ['Alimentador continuo entre el tablero nuevo y el existente, o con una sola unión', 'RIC N°15 13.3.4'],
     ] },
     { titulo: 'Circuitos y protecciones', items: [
       ['Circuito exclusivo e individual para cada SAVE o PCS', 'RIC N°15 12.1 y 12.2'],
       ['Conductores de 2,5 mm² o más, protegidos por su protección de sobrecorriente', 'RIC N°15 12.3 y 12.4'],
+      ['Protección de cada cargador ajustada a 1,10 veces su corriente nominal, bipolar en monofásico o tetrapolar en trifásico', 'RIC N°15 12.6.2 y 12.6.4'],
+      ['Conductores de 450/750 V en monofásico o de 0,6/1 kV en trifásico, canalizados en todo su recorrido', 'RIC N°15 10.3 y 10.4'],
+      ['Estudio de coordinación y selectividad entre la protección general y la de cada cargador', 'RIC N°15 12.6.5'],
       ['Modo 1 y 2: diferencial al menos tipo A (o de tipo superior, como el B) de 30 mA o menos', 'RIC N°15 12.5.2 y 12.5.3'],
       ['Modo 3: diferencial tipo B, o tipo A de 30 mA más detección de fuga CC de 6 mA (en el cargador o aparte)', 'RIC N°15 12.5.4 y 12.5.5'],
       ['Modo 4: diferencial al menos tipo A (o de tipo superior, como el B) de 30 mA (hasta 300 mA sobre 100 kW)', 'RIC N°15 12.5.6'],
       ['Protección general del tablero de la IRVE con corte omnipolar', 'RIC N°15 13.3.2'],
+      ['Tablero con puerta, cubierta cubre equipos, placa «Alimentación de infraestructura de recarga de vehículos eléctricos IRVE» y protecciones identificadas', 'RIC N°15 8.3 y 8.4'],
+      ['DPS tipo 2 en el tablero o en cada cargador (obligatorio en recarga pública)', 'RIC N°15 12.7'],
+    ] },
+    { titulo: 'Montaje y rotulación del cargador', items: [
+      ['Cargador y cables de carga autorizados por la SEC, con el grado IP e IK del lugar', 'RIC N°15 16.1, 16.3.5, 16.3.6, 16.4.3 y 16.4.4'],
+      ['A más de 10 cm del suelo y a no más de 5 m de la entrada de carga del vehículo', 'RIC N°15 15.2 y 15.3'],
+      ['Conectores entre 1 y 1,3 m del piso en muro, o entre 0,6 y 1,3 m en tótem, con soporte para que el cable no toque el suelo', 'RIC N°15 15.4 y 15.6'],
+      ['Protegido de golpes de vehículos: ubicación sin riesgo, topes de rueda o barreras', 'RIC N°15 15.8'],
+      ['Iluminación de 20 lux en exterior o 50 lux en interior, a nivel de suelo', 'RIC N°15 15.1'],
+      ['Placa del cargador con sus parámetros eléctricos', 'RIC N°15 18.2'],
+      ['Edificios: potencia gestionable con SGC y SPA remoto, y autorización del administrador si usa los servicios comunes', 'RIC N°15 14.2.7 y 7.3'],
+      ['Recarga pública: conectores exigidos, comunicación OCPP, parada de emergencia o aviso remoto, señalética, numeración e instrucciones', 'RIC N°15 14.3, 16.3.9, 16.4.11 y 18.3'],
     ] },
     { titulo: 'Puesta a tierra', items: [
       ['Tomas de modo 1 y PCS en esquema TN-S; SAVE en TN-S o TT', 'RIC N°15 11.2 y 11.3'],
@@ -245,7 +268,7 @@ export const PLANTILLAS = {
       ['Prueba de continuidad de los conductores de protección', 'RIC N°06 12.2 d'],
     ] },
     { titulo: 'Registro de la inspección', items: [
-      ['Instrumento con certificado de calibración de 24 meses o menos', 'RIC N°06 11.4'],
+      ['Instrumento con certificado de calibración vigente (24 meses o menos; el anexo 6.3 pide no más de 1 año al medir)', 'RIC N°06 11.4 y anexo 6.3'],
       ['Registro fotográfico de la medición', 'RIC N°06 11.4 y 12.3 h'],
       ['Estado general de los conductores y nivel de corrosión', 'RIC N°06 12.3 a y b'],
       ['Estado de las uniones y componentes', 'RIC N°06 12.3 c'],
@@ -307,11 +330,19 @@ export function zsMaxCircuito(prot) {
   return Math.round((220 / ({ B: 5, C: 10, D: 20 }[p.curva] * p.In)) * 100) / 100;
 }
 
-export function evaluarCircuito(m, tensionEnsayo = '500', esquema = 'TN-S') {
+// Límite del bucle: TT menos de 80 Ω (RIC N°19, anexo 19.2); TN, tabla 19.2.1 del automático, u 80 Ω con doble protección
+// diferencial, la del circuito y la principal, de 300 mA o menos (7.6.6.4)
+export function limiteZs(prot, esquema = 'TN-S', doble = false) {
+  if (esquema === 'TT') return 80;
+  if (!String(esquema).startsWith('TN')) return null;
+  return doble ? 80 : zsMaxCircuito(prot);
+}
+
+export function evaluarCircuito(m, tensionEnsayo = '500', esquema = 'TN-S', doble = false) {
   const min = MIN_AISLACION[tensionEnsayo] ?? 0.5;
   const malos = [];
-  const zsMax = String(esquema).startsWith('TN') ? zsMaxCircuito(m.prot) : null;
-  const zs = num(m.zs); if (zs != null && zsMax != null && zs > zsMax) malos.push('zs');
+  const zsMax = limiteZs(m.prot, esquema, doble);
+  const zs = num(m.zs); if (zs != null && zsMax != null && (esquema === 'TT' ? zs >= zsMax : zs > zsMax)) malos.push('zs');
   for (const k of ['aFF', 'aFN', 'aFT', 'aNT']) { const v = num(m[k]); if (v != null && v < min) malos.push(k); }
   const t = num(m.tdis); if (t != null && t > T_DIF_MAX) malos.push('tdis');
   const c = num(m.caida); if (c != null && c > CAIDA_MAX) malos.push('caida');
@@ -371,11 +402,18 @@ export function evaluarSPT(d) {
   return { rFinal, limServicio, limProteccion, cumpleS, cumpleP, cumple: partes.length ? partes.every(Boolean) : null, promedio: !num(d.rFinal) && lects.length > 0 };
 }
 
-// Calibración vigente: 24 meses o menos (RIC N°06 11.4)
-export function calibracionVigente(fechaCal, hoy = new Date().toISOString().slice(0, 10)) {
+// Avisos sobre el método con que se midió la puesta a tierra
+export function avisoMetodoSPT(metodo) {
+  if (/^Pinza/.test(metodo || '')) return 'La pinza solo se acepta para inspeccionar una puesta a tierra existente: no es un método válido para la recepción inicial (RIC N°06, anexo 6.3, 3). Para una instalación nueva mide por caída de potencial.';
+  if (/^Wenner/.test(metodo || '')) return 'Wenner mide la resistividad del terreno, no la resistencia de la puesta a tierra. La resistencia se mide por caída de potencial (RIC N°06, anexo 6.3, 1).';
+  return '';
+}
+
+// Calibración vigente: 24 meses o menos (RIC N°06 11.4). Con años = 1, el límite del anexo 6.3 para medir la puesta a tierra.
+export function calibracionVigente(fechaCal, hoy = new Date().toISOString().slice(0, 10), anos = 2) {
   if (!fechaCal) return null;
   const [y, m, d] = fechaCal.split('-').map(Number);
-  const vence = new Date(y + 2, m - 1, d);
+  const vence = new Date(y + anos, m - 1, d);
   const [hy, hm, hd] = hoy.split('-').map(Number);
   return new Date(hy, hm - 1, hd) <= vence;
 }
@@ -386,7 +424,7 @@ export function conclusionSugerida(inf) {
   const d = inf.datos || {};
   const t = evaluarTiemposFV(d);
   const malas = inf.tipo === 'inicial' || inf.tipo === 'irve'
-    ? (d.mediciones || []).filter((m) => evaluarCircuito(m, d.tensionEnsayo, d.esquema).cumple === false).length + (inf.tipo === 'irve' && !difIRVE(d.modo, d.difTipo).ok ? 1 : 0)
+    ? (d.mediciones || []).filter((m) => evaluarCircuito(m, d.tensionEnsayo, d.esquema, d.dobleDif).cumple === false).length + (inf.tipo === 'irve' && !difIRVE(d.modo, d.difTipo).ok ? 1 : 0)
     : inf.tipo === 'fvRed' ? stringsMalos(d) + (t.reconexion === false ? 1 : 0) + (t.limitacion === false ? 1 : 0)
       : inf.tipo === 'fvAislada' ? stringsMalos(d)
         : inf.tipo === 'spt' ? (evaluarSPT(d).cumple === false ? 1 : 0) : 0;

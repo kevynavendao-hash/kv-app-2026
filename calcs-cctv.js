@@ -59,8 +59,8 @@ export function calcsCctv({ fmt, ok, ref }) {
         if (!r.puertoOk) out.push(caja({ que: `cada cámara pide ${fmt(r.wCam, 1)} W y un puerto ${r.poe.nombre} entrega hasta ${fmt(r.poe.util, 1)} W.`, pasos: ['Usa un switch con puertos PoE+ (802.3at) o PoE++ (802.3bt) para esas cámaras.', 'O alimenta las PTZ con su propia fuente o inyector.'] }));
       }
       out.push(`<p class="formula">GB al día = kbps × 1000 / 8 × 3600 × horas × % de actividad / 10⁹, por cámara.</p>
-        <p class="note">Alimenta el grabador, el switch PoE y la UPS desde un circuito del tablero con su protección y diferencial, y conecta todo a tierra. Las cámaras en exterior necesitan grado IP65 o más.</p>
-        ${ref('Estimación con bitrates típicos de catálogo. Puertos PoE según IEEE 802.3af, 802.3at y 802.3bt. Grado IP: RIC N°04, anexo 4.1.')}`);
+        <p class="note">Alimenta el grabador, el switch PoE y la UPS desde un circuito del tablero con su protección y diferencial, y conecta todo a tierra. En el exterior, los artefactos y sus conexiones llevan IPX4 como mínimo (RIC N°11, 5.6.3 a 5.6.5); en viviendas, IP44 bajo alero e IP54 expuestos a la lluvia (RIC N°10, 5.2.4). Criterio: cámaras IP65 o más, por el polvo y la lluvia con viento.</p>
+        ${ref('Estimación con bitrates típicos de catálogo. Puertos PoE según IEEE 802.3af, 802.3at y 802.3bt. Grado IP: RIC N°11, 5.6 (instalaciones a la intemperie), RIC N°10, 5.2.4 (viviendas) y RIC N°04, anexo 4.1.')}`);
       return out.join('');
     },
   }];

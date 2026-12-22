@@ -3,13 +3,14 @@
 
 export const GUIAS_MEDICION = {
   aislacion: {
-    titulo: 'Resistencia de aislamiento (megóhmetro)', ref: 'RIC N°19 7.3 y tabla 19.1',
+    titulo: 'Resistencia de aislamiento (megóhmetro)', ref: 'RIC N°19 7.3 y tabla 19.1; RIC N°05 8.2',
     equipo: 'Megóhmetro según IEC 61557-2, capaz de entregar la tensión de ensayo con 1 mA.',
     pasos: [
       'Trabaja sin tensión: abre el automático general, bloquéalo y comprueba ausencia de tensión con el tester.',
       'Desconecta todo lo que se pueda dañar o falsear la lectura: equipos, ampolletas LED, cargadores, timers y protectores de sobretensión (7.3.5).',
       'Separa el neutro del conductor de protección para medir (nota 1 del 7.3). En TN-S, suelta el neutro del circuito en la barra de neutro.',
       'Elige la tensión de ensayo de la tabla 19.1: 500 V CC para circuitos de 220 V o 380 V (250 V si es MBTS o MBTP, 1000 V sobre 500 V).',
+      'Si la instalación tiene más de 100 m de extensión, sepárala en tramos de 100 m o menos y mide cada uno: todos deben llegar al mínimo (RIC N°05, 8.2.2).',
       'Mide durante 1 minuto entre fase y fase, fase y neutro, fase y tierra, y neutro y tierra. Anota cada valor en MΩ.',
       'Si el circuito tiene electrónica que no puedes sacar, une fase y neutro y mide ese par contra tierra (7.3.4).',
       'Si hay un enchufe con protector de sobretensión que no se puede desconectar, ensaya a 250 V y exige 1 MΩ o más (7.3.6).',
@@ -31,15 +32,16 @@ export const GUIAS_MEDICION = {
   },
   spt: {
     titulo: 'Resistencia de puesta a tierra (caída de potencial 62 %)', ref: 'RIC N°06 anexo 6.3 y 11',
-    equipo: 'Telurómetro según IEC 61557-5 con estacas auxiliares, o pinza de tierra.',
+    equipo: 'Telurómetro según IEC 61557-5 con estacas auxiliares. La pinza de tierra solo se acepta para inspeccionar una puesta a tierra existente, no para la recepción inicial (anexo 6.3, 3).',
     pasos: [
       'Con la instalación sin tensión, suelta en la cámara de inspección el conductor que une el electrodo con la instalación, para medir solo el electrodo.',
-      'Clava la estaca de corriente (C) en línea recta, lo más lejos que permita el terreno: para una barra o una malla chica, unos 20 a 40 m.',
+      'Clava la estaca de corriente (C) en línea recta, a 6 veces o más la diagonal mayor de la puesta a tierra (anexo 6.3, 1). Criterio: para una barra sola o una malla chica, unos 20 a 40 m.',
       'Clava la estaca de potencial (P) al 62 % de esa distancia, en la misma línea.',
       'Conecta E al electrodo, P y C a sus estacas y lee la resistencia.',
       'Mueve P un 10 % hacia adelante y hacia atrás (52 % y 72 %). Si las tres lecturas son parecidas, el valor es válido. Si cambian mucho, aleja C y repite.',
-      'Pinza de tierra: solo sirve si el electrodo forma un lazo con otras tierras en paralelo (por ejemplo, el neutro de la red). En un electrodo solo no mide.',
-      'Vuelve a apretar la unión y anota la condición del terreno (seco o húmedo). Toma una foto de la medición (11.4).',
+      'Repite la medición en otra dirección, ojalá perpendicular a la primera: el anexo 6.3 lo aconseja para que el resultado sea más confiable.',
+      'Con pinza de tierra (solo en una inspección): mide si el electrodo forma un lazo con otras tierras en paralelo, por ejemplo el neutro de la red. En un electrodo solo no sirve.',
+      'Vuelve a apretar la unión y anota la condición del terreno (seco o húmedo). Toma una foto de la medición y guarda el certificado de calibración del instrumento: hasta 24 meses (11.4), pero el anexo 6.3 pide que no tenga más de 1 año al medir.',
     ],
     criterio: 'Tierra de servicio: 20 Ω o menos (80 Ω si se cumple el 6.2 del RIC N°06). Tierra de protección: RTP ≤ Vs / I0 (50 V en lugar seco, 24 V en húmedo).',
   },
@@ -66,7 +68,7 @@ export const GUIAS_MEDICION = {
       'Mide fase-tierra (Zs). Si el instrumento lo permite, anota también la corriente de cortocircuito prevista.',
       'Compara con el máximo: Zs ≤ 220 V / Ia, con Ia = 5 × In (curva B), 10 × In (curva C) o 20 × In (curva D). La app lo calcula al escribir la protección (ej: C16).',
     ],
-    criterio: 'En TN-S, Zs ≤ 220 V / Ia. Si no cumple, el automático no corta a tiempo una falla a tierra: sube la sección, acorta el circuito o baja la protección.',
+    criterio: 'En TN-S, Zs ≤ 220 V / Ia (tabla 19.2.1), o hasta 80 Ω si hay doble protección diferencial: la del circuito y la principal, de 300 mA o menos (7.6.6.4). En TT, Zs inferior a 80 Ω (anexo 19.2). Si no cumple, el automático no corta a tiempo una falla a tierra: revisa el conductor de protección, sube la sección, acorta el circuito o baja la protección.',
   },
   polaridad: {
     titulo: 'Polaridad y tensión', ref: 'RIC N°19 7.8',

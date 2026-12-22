@@ -87,6 +87,10 @@ export function factorTercerArmonico(h3) {
   if (h3 <= 45) return { f: 0.86, base: 'neutro' };
   return { f: 1, base: 'neutro' };
 }
+// Límites de la norma técnica de calidad de servicio para sistemas de distribución (CNE, 2024), art. 3-8, tabla 11, en
+// el punto de conexión de usuarios de BT: tercer armónico hasta 16,6 % de la fundamental (4,6 A en tarifa BT1) y THD
+// de corriente hasta 20 % (no aplica a BT1), el 95 % del tiempo de una semana, en promedios de 10 minutos.
+export const H3_MAX_BT = 16.6;
 // Corriente de neutro por triples armónicos en un circuito trifásico equilibrado: IN = 3 · h3 · Ib
 export function neutroArmonicos({ Ib, h3 }) {
   if (!(Ib > 0)) return null;
@@ -96,11 +100,13 @@ export function neutroArmonicos({ Ib, h3 }) {
   const Idis = (base === 'fase' ? Ib : IN) / f;
   return { Ib, h3: h, IN, f, base, Idis };
 }
-// RIC N°03, 6.4: neutro mínimo respecto de la fase. filtros: 'no' | 'conc' | 'dist'
+// Neutro mínimo respecto de la fase en alimentadores y circuitos trifásicos. filtros: 'no' | 'conc' | 'dist'.
+// Cargas lineales: igual a la fase (RIC N°03, 6.4.2). No lineales (LED, computadores, variadores): 50 % mayor sin filtros
+// (RIC N°04, 5.3) o con filtro concentrado (RIC N°03, 6.4.3 a), e igual con filtros repartidos o en cada carga (6.4.3 b).
 export function neutroMinimoRIC({ noLineal = true, filtros = 'no' }) {
-  if (!noLineal) return { k: 1, punto: '6.4.2' };
-  if (filtros === 'dist') return { k: 1, punto: '6.4.3 b' };
-  return { k: 1.5, punto: '6.4.3 a', sinFiltros: filtros === 'no' };
+  if (!noLineal) return { k: 1, punto: 'RIC N°03, 6.4.2' };
+  if (filtros === 'dist') return { k: 1, punto: 'RIC N°03, 6.4.3 b' };
+  return { k: 1.5, punto: filtros === 'conc' ? 'RIC N°03, 6.4.3 a' : 'RIC N°04, 5.3' };
 }
 
 // ---------- Sobretensiones (DPS) ----------
@@ -117,7 +123,16 @@ export function tensionFaseNeutro(V, tri = true, U0prev) {
   return NOMINALES_U0[x] ?? x / Math.sqrt(3);
 }
 
-export function dps({ esquema = 'TN-S', U0 = 220, tri = true, pararrayos = false, aerea = false, sensibles = false, dEquipos = 0, ascensor = false, tierra80 = false } = {}) {
+// Usos en que el RIC exige el DPS: nombre y exigencia con su punto
+const AMBAS = 'protección contra sobretensiones transitorias (IEC 61643-11) y permanentes (UNE-EN 50550)';
+export const USOS_DPS = {
+  ascensor: ['Ascensores', `los circuitos de ascensores llevan ${AMBAS} (RIC N°11, 8.3.12 y 9.5.3.3)`],
+  datacenter: ['Data center', `los data center llevan ${AMBAS} (RIC N°11, 9.5.3.3)`],
+  ccm: ['Centro de control de motores (CCM)', `los centros de control de motores llevan ${AMBAS} (RIC N°07, 5.6.2.10)`],
+  ve: ['Recarga pública de vehículos eléctricos', 'la recarga pública lleva un DPS de tipo 2 como mínimo, en el tablero que alimenta los SAVE o dentro de cada uno, aguas abajo de la protección contra sobrecorriente que recomiende el fabricante (RIC N°15, 12.7)'],
+};
+
+export function dps({ esquema = 'TN-S', U0 = 220, tri = true, pararrayos = false, aerea = false, sensibles = false, dEquipos = 0, uso = 'no', tierra80 = false } = {}) {
   // Con pararrayos el tipo 1 es obligatorio; con línea aérea se recomienda (IEC 60364-5-53, 534.4.1)
   const tipo1 = pararrayos;
   const recom1 = !pararrayos && aerea;
@@ -137,6 +152,6 @@ export function dps({ esquema = 'TN-S', U0 = 220, tri = true, pararrayos = false
   return {
     tipo: tipo1 ? 'Tipo 1 + 2' : recom1 ? 'Tipo 2, mejor tipo 1 + 2' : 'Tipo 2', tipo1, recom1, Iimp, IimpNPE, In, InNPE,
     UcLPE, UcLN, UcNPE, polos, ct2, Up: 2.5, Uw, adicional: sensibles || lejos, tipo3: sensibles, lejos,
-    secPE: tipo1 || recom1 ? 16 : 6, exigido: [tierra80 && 'tierra80', ascensor && 'ascensor', pararrayos && 'pararrayos'].filter(Boolean),
+    secPE: tipo1 || recom1 ? 16 : 6, exigido: [tierra80 && 'tierra80', USOS_DPS[uso] && uso, pararrayos && 'pararrayos'].filter(Boolean),
   };
 }

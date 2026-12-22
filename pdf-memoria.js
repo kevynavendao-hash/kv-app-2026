@@ -131,12 +131,12 @@ export async function generarPDFMemoria(m, r) {
       ['Potencia aparente S = √(P² + Q²)', `${fmt(f.S / 1000, 2)} kVA`],
       ['Factor de potencia FP = P / S', fmt(f.fp, 3)],
     ]);
-    p('El factor de potencia cumple el mínimo de 0,93: no se requiere banco de condensadores.');
+    p('El factor de potencia cumple el mínimo de 0,93 inductivo que la norma técnica de calidad de servicio para sistemas de distribución (art. 3-10) pide en el empalme: no se requiere banco de condensadores.');
   } else kv([
     ['Potencia activa de demanda P', `${fmt(r.tab.P / 1000, 2)} kW`],
     ['Potencia reactiva Q', `${fmt(r.tab.Q / 1000, 2)} kvar`],
     ['Potencia aparente S = √(P² + Q²)', `${fmt(f.S / 1000, 2)} kVA`],
-    ['Factor de potencia FP = P / S', `${fmt(f.fp, 3)} (${f.cumple ? 'cumple' : 'no cumple'} el mínimo de 0,93)`],
+    ['Factor de potencia FP = P / S', `${fmt(f.fp, 3)} (${f.cumple ? 'cumple' : 'no cumple'} el mínimo de 0,93 inductivo de la norma técnica de distribución, art. 3-10)`],
     [`Banco para FP ${fmt(d.fpObj)}: Qc = P · (tan φ1 − tan φ2)`, `${fmt(f.Qc / 1000, 2)} kvar`],
     ['Banco mínimo para FP 0,93', `${fmt(f.Qc93 / 1000, 2)} kvar`],
     ['Condensador por fase en triángulo: C = Qc / (3 · V² · ω)', `${fmt(f.Ctri, 1)} µF`],
@@ -149,12 +149,13 @@ export async function generarPDFMemoria(m, r) {
     const pasos = bco.automatico && bco.escalones ? bco.escalones.pasos : null;
     h2(`Banco de condensadores en el ${nomTG}`);
     kv([
-      ['Banco normalizado', `${fmt(bco.kvar, 1)} kvar (calculado ${fmt(bco.Qc, 1)} kvar) -> FP ${fmt(bco.fpFinal, 3)}`],
+      ['Banco normalizado', `${fmt(bco.kvar, 1)} kvar (calculado ${fmt(bco.Qc, 1)} kvar) -> FP ${fmt(bco.fpFinal, 3)}${bco.capacitivo ? ' capacitivo' : ''}`],
       ['Tipo', pasos ? `Automático, ${pasos.length} escalones: ${pasos.map((x) => fmt(x, 1)).join(' + ')} kvar, con regulador` : 'Fijo'],
       ['Corriente nominal In = Q / (√3 · V)', `${fmt(bco.In, 1)} A`],
       ['Conductores y desconexión >= 135 % de In (RIC N°07, 6.2.4 y 6.2.6)', `${fmt(bco.I135, 1)} A`],
       ['Protección en cada fase (6.2.5)', bco.prot ? `3×${bco.prot} A curva ${bco.curva}` : '-'],
       [`Conductor (tabla 4.4, método del ${nomTG})`, bco.S ? `3×${fmt(bco.S, 2)} mm² + T · Iz ${fmt(bco.Iz, 0)} A` : 'ninguna sección alcanza'],
+      ['Conexión y descarga', 'Resistencias de inserción (6.1.4) y de descarga a 75 V en 3 minutos (6.2.2); carcasa a tierra (6.1.3)'],
     ]);
     const anchoB = Math.min(ANCHO, 175); const altoB = anchoB * (figuraBanco({ ...bco, pasos }).H / figuraBanco({ ...bco, pasos }).W);
     espacio(altoB + 4);
@@ -163,13 +164,15 @@ export async function generarPDFMemoria(m, r) {
 
   // ---------- 4. Alimentadores y caída de tensión ----------
   h1('4. Alimentadores y caída de tensión');
-  p(`Ic = k · In (k = 1,25 con motores, RIC N°07); se elige el disyuntor inmediatamente superior; It = I disyuntor / (ft · fa · fs); la sección se obtiene de la tabla 4.4 del RIC N°04 según el método de instalación. Caída de tensión ΔV = k · I · L · (ρ / S · cos φ + x · sen φ), con k = √3 en trifásico y 2 en monofásico, ρ a la temperatura de servicio del conductor y x la reactancia del cable (IEC 60364-5-52, anexo G); máximo 3 % hasta cada tablero y 5 % hasta el punto más lejano (RIC N°03, 5.1.3)${d.ric14 ? '; por el RIC N°14 (5.1), 2 % en alimentadores y 3 % en cada ramal' : ''}.`, { gris: true });
+  p(`Ic = k · In (k = 1,25 con motores, RIC N°07); se elige el disyuntor inmediatamente superior; It = I disyuntor / (ft · fa · fs)${r.tab.tableros.some((t) => t.alim.fEx < 1) ? ', con 0,85 más en los alimentadores que pasan por áreas clasificadas (RIC N°12, 11.1.5)' : ''}; la sección se obtiene de la tabla 4.4 del RIC N°04 según el método de instalación. Caída de tensión ΔV = k · I · L · (ρ / S · cos φ + x · sen φ), con k = √3 en trifásico y 2 en monofásico, ρ a la temperatura de servicio del conductor y x la reactancia del cable (IEC 60364-5-52, anexo G); máximo 3 % hasta cada tablero y 5 % hasta el punto más lejano (RIC N°03, 5.1.3)${d.ric14 ? '; por el RIC N°14 (5.1), 2 % en alimentadores y 3 % en cada ramal' : ''}.`, { gris: true });
   const nombre = (id) => r.tab.tableros.find((x) => x.id === id)?.nombre || 'Empalme';
   tabla(['Tablero', 'Desde', 'P dem. kW', 'FP', 'In A', 'Ic A', 'Disy. A', 'ft·fa·fs', 'It A', 'Mét.', 'Sección', 'L m', 'ΔV %', 'Acum. %'],
     r.tab.tableros.map((tb) => {
       const a = tb.alim; const tt = tb.tablero;
-      return [tb.nombre, tb.desde ? nombre(tb.desde) : 'Empalme', fmt(tb.Pd / 1000, 2), fmt(a.fp, 2), fmt(a.In, 1), fmt(a.Ic, 1), a.Id ?? '-', fmt(a.ft * a.fa * a.fs, 2), fmt(a.It, 1), tt.metodo || 'B1', a.S == null ? '-' : `${fmt(a.S)} mm²`, fmt(Number(String(tt.L || 0).replace(',', '.')), 0), fmt(a.pct, 2), fmt(tb.pctAcum, 2)];
+      return [tb.nombre, tb.desde ? nombre(tb.desde) : 'Empalme', fmt(tb.Pd / 1000, 2), fmt(a.fp, 2), fmt(a.In, 1), fmt(a.Ic, 1), a.Id ?? '-', fmt(a.ft * a.fa * a.fs * a.fEx, 2), fmt(a.It, 1), tt.metodo || 'B1', a.S == null ? '-' : `${fmt(a.S)} mm²`, fmt(Number(String(tt.L || 0).replace(',', '.')), 0), fmt(a.pct, 2), fmt(tb.pctAcum, 2)];
     }), [0.12, 0.1, 0.07, 0.05, 0.07, 0.07, 0.06, 0.07, 0.07, 0.05, 0.09, 0.05, 0.06, 0.07], { size: 7 });
+  const conN = r.tab.tableros.filter((tb) => tb.tablero.fases !== '1' && tb.alim.S && tb.alim.kN);
+  if (conN.length) p(`Neutro de los alimentadores trifásicos: ${conN.map((tb) => `${tb.nombre}, ${tb.alim.Sn ? `${fmt(tb.alim.Sn)} mm²` : 'conductores en paralelo'}${tb.alim.kN > 1 ? ' (50 % mayor que la fase o más)' : ' (igual a la fase)'}`).join('; ')}. Con cargas no lineales sin filtros, como iluminación LED, computadores o variadores, el neutro es al menos 50 % mayor que la fase (RIC N°04, 5.3; RIC N°03, 6.4.3 a); con cargas lineales o con filtros en cada carga, igual a la fase (RIC N°03, 6.4.2 y 6.4.3 b).`, { gris: true, size: 8 });
   const metodos = [...new Set(r.tab.tableros.map((tb) => tb.tablero.metodo || 'B1'))];
   p(`Métodos: ${metodos.map((k) => METODOS[k] || k).join('; ')}.`, { gris: true, size: 8 });
   const conCaida = r.tab.tableros.flatMap((tb) => tb.circ.filter((c) => c.caida).map((c) => [`${tb.nombre}: ${c.nombre || 'Circuito'}`, `${fmt(c.L)} m`, `${fmt(c.Sc)} mm²`, fmt(c.I, 2), fmt(c.caida.pct, 2), fmt(c.pctTotal, 2), c.cumpleCirc ? 'Cumple' : 'No cumple']));
@@ -189,6 +192,7 @@ export async function generarPDFMemoria(m, r) {
     ], [0.7, 0.15, 0.15]);
     p(`Ik = c · U / (${c.tri ? '√3 · ' : ''}Z), con c = ${fmt(c.c)} y U = ${fmt(c.U, 0)} V${c.tri ? '' : ' (falla fase-neutro)'}.`, { gris: true });
     kv(c.puntos.map((q) => [q.nombre, `${fmt(q.Ik, 2)} kA`]));
+    p(`Protección o limitador del empalme: poder de corte de ${fmt(1.2 * c.IkEmp, 2)} kA o más, 1,2 veces la corriente de cortocircuito de ese punto (RIC N°01, 8.2).`, { gris: true });
   } else if (r.cc) {
     const c = r.cc;
     h1('5. Cortocircuito');
@@ -266,7 +270,7 @@ export async function generarPDFMemoria(m, r) {
       [0.4, 0.15, 0.13, 0.16, 0.16]);
     kv([
       ['Área útil de la bandeja', `${fmt(b.util, 0)} mm²`],
-      ['40 % del área útil (RIC N°04, 7.7.9)', `${fmt(b.limite, 0)} mm²`],
+      ['40 % del área útil (RIC N°04, 7.10.19)', `${fmt(b.limite, 0)} mm²`],
       ['Ocupación', `${fmt(b.pct, 1)} % (${b.cumple ? 'cumple' : 'no cumple'})`],
     ]);
   }
@@ -321,6 +325,7 @@ export async function generarPDFMemoria(m, r) {
       kv([
         ['Corriente de falla', `${fmt(ti.If / 1000, 2)} kA`],
         [`K (temperatura máxima de la unión ${ti.ond.Tm} °C)`, fmt(ti.ond.K, 2)],
+        ['Tiempo de falla t (máximo 0,5 s, RIC N°06, 8.8)', `${fmt(ti.tFalla, 2)} s${ti.tExcede ? ' (NO CUMPLE)' : ''}`],
         ['Smin = K · I · √t / 1973', `${fmt(ti.ond.Smin, 2)} mm²`],
         ['Mínimo RIC N°06, 8.7', '25 mm²'],
         ['Conductor adoptado', `${fmt(ti.Sc, 1)} mm²`],

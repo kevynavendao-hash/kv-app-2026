@@ -51,4 +51,20 @@ test('verificación inicial evalúa Zs en TN-S con la protección del circuito',
   assert.ok(V.evaluarCircuito({ prot: 'C16', zs: '1,8' }, '500', 'TN-S').malos.includes('zs'));
   assert.equal(V.evaluarCircuito({ prot: 'C16', zs: '1,2' }, '500', 'TN-S').cumple, true);
   assert.equal(V.evaluarCircuito({ prot: 'C16', zs: '1,8' }, '500', 'TT').cumple, true);
+  // RIC N°19: 7.6.6.4 (doble protección diferencial, hasta 80 Ω) y anexo 19.2 (TT, inferior a 80 Ω)
+  assert.equal(V.evaluarCircuito({ prot: 'C16', zs: '1,8' }, '500', 'TN-S', true).cumple, true);
+  assert.equal(V.evaluarCircuito({ prot: 'C16', zs: '80' }, '500', 'TN-S', true).cumple, true);
+  assert.equal(V.evaluarCircuito({ prot: 'C16', zs: '81' }, '500', 'TN-S', true).cumple, false);
+  assert.equal(V.evaluarCircuito({ prot: 'C16', zs: '80' }, '500', 'TT').cumple, false);
+  assert.equal(V.evaluarCircuito({ prot: 'C16', zs: '300' }, '500', 'IT').cumple, true);
+});
+
+test('la pinza no vale para la recepción inicial de una puesta a tierra (RIC N°06, anexo 6.3, 3)', () => {
+  assert.match(V.avisoMetodoSPT('Pinza (sin estacas)'), /recepción inicial/);
+  assert.match(V.avisoMetodoSPT('Wenner (resistividad)'), /resistividad/);
+  assert.equal(V.avisoMetodoSPT('Caída de potencial (62%)'), '');
+  // Calibración: 24 meses (11.4), pero 1 año al medir la puesta a tierra (anexo 6.3)
+  assert.equal(V.calibracionVigente('2025-06-01', '2026-12-01'), true);
+  assert.equal(V.calibracionVigente('2025-06-01', '2026-12-01', 1), false);
+  assert.equal(V.calibracionVigente('2025-12-01', '2026-12-01', 1), true);
 });

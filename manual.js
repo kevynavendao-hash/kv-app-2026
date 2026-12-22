@@ -54,8 +54,45 @@ export const MANUAL = [
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.65.0)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.66.0)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
+    <h3>Versión 1.66.0: auditoría completa de cálculos y reglamento</h3>
+    <p>Se recalculó cada calculadora por separado y se contrastó cada cita con el texto de los pliegos RIC, las instrucciones RGR y los decretos. Si un proyecto guardado ahora da otro resultado, la razón está en esta lista.</p>
+    <p><b>Protecciones, conductores y canalizaciones</b></p>
+    ${lista([
+      `<b>Diferenciales:</b> en la ${ver('memoria', 'Memoria de cálculo')}, «Automático» pone 30 mA a todos los circuitos, también a los trifásicos, que antes quedaban sin diferencial. Uno sin diferencial o con más de 30 mA queda ❌ con el punto que lo exige. Cada diferencial indica su tipo, A o B (RIC N°05, 7.8.3), y la memoria conserva los de ${ver('instalacion', 'Nueva instalación')}: en colegios, uno por circuito de enchufes (RIC N°11, 4.3.5).`,
+      '<b>Corte por falla a tierra:</b> 0,4 s o menos en alimentadores y circuitos con 220 V a tierra (RIC N°05, 8.7.6.2 y tabla 5.1). Antes se aceptaban 5 s en los alimentadores, que es una regla de la IEC y no del RIC. La falla se calcula con la vuelta por la tierra de protección.',
+      '<b>Alimentador desde el medidor:</b> el tubo admite el doble de la sección instalada y es de 32 mm o más (RIC N°01, 7.15), y la protección del empalme corta 1,2 veces el cortocircuito (8.2).',
+      '<b>Neutro trifásico:</b> 50 % mayor que la fase si hay luces LED, computadores o variadores sin filtros de armónicos (RIC N°04, 5.3; RIC N°03, 6.4.3). Lo eliges en Nueva instalación y en la memoria.',
+      '<b>Ambientes explosivos:</b> los conductores llevan un 15 % menos de corriente (RIC N°12, 11.1.5 y 12.3.3).',
+      '<b>Ferias, carros de comida, eventos y faenas:</b> el alimentador en cordón H07RN-F se elige con la tabla 4.5 del RIC N°04. Antes se usaba la columna de 90 °C de la tabla 4.4 y salía más delgado: revisa los que hayas proyectado.',
+      '<b>Escalerillas y canastillos:</b> avisa si eliges H07V o H07Z1, porque piden conductores con chaqueta y 1000 V (RIC N°04, 7.11.2 y 7.12.3).',
+      '<b>Factor de potencia:</b> el 0,93 viene de la norma técnica de distribución y no del RIC, y un banco pasado se muestra como capacitivo.',
+    ])}
+    <p><b>Fotovoltaico y baterías</b></p>
+    ${lista([
+      `<b>Máximo 1.000 V en corriente continua</b> (RGR N°02, 5.7; ITG RIC N°9.1, 5.3): ${ver('instalacion-fv', 'Nueva instalación FV')} ya no arma strings que lo pasen en frío. Antes solo miraba el inversor, y el ejemplo de comercio daba 1.022 V.`,
+      '<b>Sistemas aislados:</b> fusibles siempre en el positivo y el negativo de cada string (ITG RIC N°9.1, 9.6 y 14.3), largo máximo de los cables del banco de baterías y una lista de montaje y rotulación.',
+      '<b>Cable de corriente continua:</b> el tramo de la caja al inversor se elige con la corriente de todos los strings, y su capacidad baja con la temperatura del lugar (RGR N°02, 11.23).',
+      '<b>Lo que faltaba pedir:</b> requisitos del tablero donde se conecta (19.4 y 19.5), monitor de corriente residual (14.2) y, en baterías, su conexión, montaje y rotulación (RGR N°06).',
+    ])}
+    <p><b>Trámites</b></p>
+    ${lista([
+      `<b>TE4:</b> ${ver('tramites', 'Preparar TE1 a TE4')} dice qué clase de instalador puede declarar, pide el check list de autoevaluación y los instrumentos calibrados, y explica qué hacer si los paneles superan el empalme (RGR N°01/2024).`,
+      '<b>Net billing:</b> casos, plazos y vigencias del DS N°57/2019. Antes seguía el DS N°71/2014, que está derogado.',
+      '<b>Alumbrado público:</b> clases de los DS N°2/2014 y N°51/2015, contaminación lumínica según el DS N°1/2022 del Ministerio del Medio Ambiente y memoria del TE2 según la resolución SEC 43.184/2026.',
+      '<b>TE1 con la NCh 4/2003:</b> pide la carta de la Dirección de Obras si el permiso de edificación es anterior al 12-07-2018 (oficio SEC 120076/2022).',
+    ])}
+    <p><b>Terreno, seguridad y equipos</b></p>
+    ${lista([
+      `<b>Tierra antes de tocar:</b> las fases se ponen a tierra siempre antes de tocarlas (RIC N°17, 6.3.2.4). La app lo pedía solo si el circuito podía energizarse por otra vía. Ver ${ver('seguridad', 'Seguridad eléctrica')}.`,
+      '<b>Mediciones:</b> aislación por tramos de 100 m como máximo (RIC N°05, 8.2.2) y bucle de falla contra la tabla 19.2.1 del RIC N°19, o menos de 80 Ω en TT.',
+      `<b>Zonas de seguridad:</b> se corrigieron y completaron colegios, recintos de salud, lugares públicos (portones), ambientes explosivos e islas de combustible. Ver ${ver('zonas', 'Zonas de seguridad')}.`,
+      '<b>Cargadores de vehículos:</b> eliges si es vivienda, edificio, privado o recarga pública, y cambian los modos, conectores y grados IP (RIC N°15). Se agregan los electroterminales (14.4).',
+      '<b>Equipos:</b> correcciones en motores (IE4 de 6 polos y aislación desde 1 kV), protecciones del transformador, barras de tierra en paralelo, DPS, grupo electrógeno en paralelo, baterías de emergencia, iluminación industrial y banco de condensadores.',
+      `<b>${ver('partidas', '¿Cuánto cobrar?')}:</b> cargador, empalme, puesta a tierra, diferenciales y transferencia con los materiales que pide el RIC.`,
+    ])}
+    <p>Después de actualizar, vuelve a calcular los proyectos que aún no declaras, sobre todo sistemas fotovoltaicos, ferias y faenas, y memorias con circuitos trifásicos.</p>
     <h3>Versión 1.65.0: circuitos RLC mixtos</h3>
     ${lista([
       `<b>Impedancia y circuitos RLC</b> ahora tiene <b>Mixto (armar)</b>: combina resistencias, bobinas y condensadores en serie y en paralelo en el mismo circuito, por ejemplo un motor con su condensador en paralelo. Ver ${ver('circuitos', 'Circuitos y leyes')}.`,
@@ -189,7 +226,7 @@ export const MANUAL = [
     <h3>Nuevo en la versión 1.53</h3>
     ${lista([
       `<b>Proyecto paso a paso:</b> diseña la instalación en orden, desde el suministro hasta el PDF: suministro y cortocircuito de la distribuidora, cuadro de cargas, alimentadores y caída, factor de potencia, cortocircuito por tablero, protecciones y selectividad, puesta a tierra y el resto de la memoria. Cada paso usa lo calculado en los anteriores, muestra su unilineal, curvas o malla en 2D y 3D, y llena su sección de la memoria. Si cambias algo antes, los pasos siguientes quedan marcados 🔁 para revisar. Ver ${ver('paso-a-paso', 'Proyecto paso a paso')}.`,
-      `<b>Revisión de cada protección:</b> Ib ≤ In ≤ Iz con el cable, poder de corte frente a la Ik máxima de su barra y tiempo de apertura con la Ik mínima al final de cada alimentador y circuito (0,4 s o 5 s, IEC 60364-4-41). Ver ${ver('paso-a-paso', 'Proyecto paso a paso')}.`,
+      `<b>Revisión de cada protección:</b> Ib ≤ In ≤ Iz con el cable, poder de corte frente a la Ik máxima de su barra y tiempo de apertura con la Ik mínima al final de cada alimentador y circuito (0,4 s o menos, RIC N°05, 8.7.6.2 y tabla 5.1). Ver ${ver('paso-a-paso', 'Proyecto paso a paso')}.`,
       `<b>Usar con el proyecto:</b> Caída de tensión, Cortocircuito en un punto y Selectividad traen un tablero, un circuito o un par de tableros del proyecto, y desde Caída de tensión puedes agregar un circuito nuevo a un tablero (ampliaciones). Ver ${ver('paso-a-paso', 'Proyecto paso a paso')}.`,
       `<b>Nuevo ejemplo completo:</b> un local comercial con empalme en baja tensión que pasa todos los pasos. Ver ${ver('paso-a-paso', 'Proyecto paso a paso')}.`,
       `<b>Selectividad en la memoria con caja moldeada:</b> corregido el disparo magnético Im, que se tomaba como múltiplo de In y dejaba la curva muy a la derecha. Ver ${ver('memoria', 'Memoria de cálculo')}.`,
@@ -324,11 +361,11 @@ export const MANUAL = [
   },
   {
     id: 'instalacion', icon: '🏗️', titulo: 'Nueva instalación', rutas: ['instalacion'],
-    html: `<p>Asistente para proyectar una vivienda, local o restaurante paso a paso según los RIC N°02, 03, 04 y 10.</p>
+    html: `<p>Asistente para proyectar una vivienda, un local, un recinto de salud, un taller o un suministro provisorio paso a paso, según los RIC N°02, 03, 04, 05, 10 y 11.</p>
     <h3>Crear una instalación</h3>
     ${pasos([
       'Abre Proyectar › <b>Nueva instalación</b>. Si quieres ver cómo funciona, toca <b>Ejemplo casa</b>, <b>Ejemplo local</b> o <b>Ejemplo restaurante</b>.',
-      '<b>1. Tipo de instalación:</b> elige el tipo de consumidor, el empalme y la canalización (embutida, a la vista, intemperie o subterránea).',
+      '<b>1. Tipo de instalación:</b> elige el tipo de consumidor, el empalme y la canalización (embutida, a la vista, intemperie o subterránea). En trifásico indica si hay cargas no lineales (LED, computadores, variadores): define si el neutro va 50 % mayor que la fase (RIC N°04, 5.3). Si marcas ambiente explosivo, los conductores se calculan con un 15 % menos de corriente (RIC N°12, 11.1.5).',
       '<b>2. Alimentador y distancias:</b> largo desde el empalme al tablero y otros datos que pida.',
       '<b>3. Recintos:</b> toca <b>+ Agregar recinto</b> por cada pieza (dormitorio, cocina, baño…), con sus centros y enchufes. Si pones ancho y largo, la superficie se calcula sola y luego puedes dibujar el plano.',
       '<b>4. Equipos:</b> con <b>+ Agregar equipo</b> suma horno, calefont, aire acondicionado, bombas, etc. En trifásico, si el proyecto lleva banco de condensadores, escribe sus kvar (calcúlalos en Compensación de reactivos): se dibuja en el tablero con su automático y su cable al 135 % (RIC N°07, 6.2).',
@@ -338,7 +375,8 @@ export const MANUAL = [
     ${lista([
       'Mínimos por recinto del RIC N°10 y la demanda (RIC N°03). En vivienda, centros y enchufes mínimos (5.2.2); en locales y oficinas, el nivel de iluminación de cada recinto (5.3 y anexo 10.1) y, en locales comerciales, los enchufes del local completo.',
       'Circuitos propuestos con automático (polos, corriente y curva), diferencial, conductor, ducto y caída de tensión.',
-      'Tablero de ejemplo con reserva del 25 %, alimentador, diagrama unilineal y lista de materiales.',
+      'Tablero de ejemplo con reserva del 25 %, diagrama unilineal y lista de materiales.',
+      '<b>Alimentador:</b> sección de las fases, del neutro y de la tierra, caída de tensión y el tubo desde el medidor, que admite el doble de la sección y es de 32 mm o más (RIC N°01, 7.15).',
       '<b>Diferenciales según el RIC N°02, 6.2.6:</b> cada uno con su In igual o mayor que la general, o que la suma de los automáticos que protege, con ✅ o ❌. En el unilineal los circuitos de un mismo diferencial cuelgan de su peine, y el tablero lleva luces piloto con protección de 10 A (salvo una vivienda de hasta 3 circuitos).',
       '<b>Revisión del RIC N°02</b> bajo el tablero de ejemplo: lo que cumple, lo que no y lo que el tablero debe llevar (placa, luces piloto, regletas, tablero general si el alimentador pasa de 30 m, etc.).',
       'Datos que faltan y supuestos que tomó la app.',
@@ -374,14 +412,15 @@ export const MANUAL = [
       'Elige <b>Conectado a la red (on-grid)</b> o <b>Aislado (off-grid)</b>. Puedes partir con <b>Ejemplo casa</b>, <b>Ejemplo comercio</b> o <b>Ejemplo parcela sin red</b>.',
       '<b>1. Consumo y lugar:</b> consumo mensual, ciudad, empalme, inclinación y orientación de los paneles.',
       '<b>2. Panel</b> y <b>3. Inversor</b> (o baterías y controlador en off-grid): elígelos de la lista de modelos o escribe los datos de la ficha. Con ⭐ guardas tus propios modelos.',
-      '<b>4. Temperaturas y distancias.</b>',
+      '<b>4. Temperaturas y distancias:</b> la mínima del lugar define la Voc en frío, que no puede pasar de la tensión del inversor ni de 1.000 V (RGR N°02, 5.7), y la máxima donde va el cable de CC define cuánta corriente soporta.',
       'Toca <b>Calcular proyecto</b>.',
     ])}
     <p>Obtienes cantidad de paneles, strings, inversor sugerido, lado de corriente continua y alterna con sus protecciones, montaje, tierra y rotulación, documentos del TE4, diagrama unilineal, el armado de los tableros y materiales.</p>
     ${lista([
-      '<b>Armado de los tableros:</b> la caja de conexión CC (si va), el tablero FV de CA y, en off-grid, el tablero CC del banco de baterías, con los equipos en riel DIN, los cables con sus colores, la revisión de la norma y los materiales de cada uno. Con un string por entrada MPPT (o 2 sin fusibles) los strings van directo al inversor (RGR N°02, 9.5.1); si tu inversor no trae seccionador de CC, marca esa opción en el paso 3 y se agrega la caja.',
+      '<b>Armado de los tableros:</b> la caja de conexión CC (si va), el tablero FV de CA y, en off-grid, el tablero CC del banco de baterías, con los equipos en riel DIN, los cables con sus colores, la revisión de la norma y los materiales de cada uno. Con un string por entrada MPPT (o 2 sin fusibles) los strings van directo al inversor (RGR N°02, 9.5.1 y 9.8); si tu inversor no trae seccionador de CC, marca esa opción en el paso 3 y se agrega la caja. En los sistemas aislados la caja siempre lleva fusibles en el positivo y el negativo de cada string (ITG RIC N°9.1, 9.6 y 14.3).',
       '<b>🧾 Crear cotización con estos materiales:</b> arma la cotización con materiales, mano de obra y trámite TE4, y el PDF lleva el unilineal y el armado de los tableros.',
       '<b>🖼 Guardar o compartir imagen</b> del unilineal.',
+      '<b>En sistemas aislados</b> agrega el largo máximo de los cables del banco de baterías y una lista de montaje y rotulación (ITG RIC N°9.1).',
       `Para el informe de ensayos del punto 24 usa ${ver('informes', 'Informes de verificación')}.`,
     ])}
     ${ir('instalacion-fv', 'Abrir Nueva instalación FV')}`,
@@ -394,8 +433,8 @@ export const MANUAL = [
       '<b>Cuadro de cargas:</b> tableros, desde dónde se alimenta cada uno, factor de demanda y circuitos. Sale la potencia y la corriente de cada tablero.',
       '<b>Alimentadores, conductores y caída:</b> con esa corriente se elige el disyuntor y la sección (tabla 4.4 del RIC N°04 con sus factores) y se revisa la caída acumulada: 3 % hasta cada tablero y 5 % al final de cada circuito. Escribe el largo y la sección de cada circuito.',
       '<b>Factor de potencia:</b> mínimo 0,93 y el banco de condensadores si hace falta, con su protección, su cable al 135 % (RIC N°07, 6.2), su esquema y su salida en el unilineal del tablero general.',
-      '<b>Cortocircuito:</b> IEC 60909 en la barra de cada tablero: Ik máxima (para el poder de corte) e Ik mínima fase-neutro (para que la protección abra a tiempo). Si falta, la app propone poner el alimentador del tablero general como tramo.',
-      '<b>Protecciones y selectividad:</b> por tablero y circuito revisa Ib ≤ In ≤ Iz, el poder de corte y el tiempo de apertura con la Ik mínima (0,4 s en circuitos finales hasta 32 A y 5 s en alimentadores, IEC 60364-4-41). En cada circuito eliges también su diferencial, su grupo y su In: la app revisa el RIC N°02, 6.2.6 y muestra la revisión del RIC N°02 de cada tablero y la del tablero general. Muestra las curvas tiempo-corriente de cada par de tableros.',
+      '<b>Cortocircuito:</b> IEC 60909 en la barra de cada tablero: Ik máxima (para el poder de corte) e Ik mínima de la falla a tierra, con la vuelta por la tierra de protección (para que la protección abra a tiempo). Si falta, la app propone poner el alimentador del tablero general como tramo.',
+      '<b>Protecciones y selectividad:</b> por tablero y circuito revisa Ib ≤ In ≤ Iz, el poder de corte y el tiempo de apertura con la Ik mínima (0,4 s o menos en alimentadores y circuitos, RIC N°05, 8.7.6.2 y tabla 5.1; el RIC no recoge los 5 s que la IEC 60364-4-41 admite en algunos casos). En cada circuito eliges también su diferencial, su grupo y su In: la app revisa el RIC N°02, 6.2.6 y muestra la revisión del RIC N°02 de cada tablero y la del tablero general. Muestra las curvas tiempo-corriente de cada par de tableros.',
       '<b>Puesta a tierra:</b> mediciones, capas del SEV, malla (con su vista en 2D y 3D), conductor, resistencia y paso y contacto. La malla es la misma del SEV y de Tensiones de paso y contacto.',
       '<b>Resto de la memoria y PDF:</b> distancias, iluminación, emergencia, especificaciones, láminas, cubicación, resumen y PDF.',
     ])}
@@ -437,9 +476,10 @@ export const MANUAL = [
     ${lista([
       '<b>Caída de tensión:</b> con la resistencia y la reactancia del cable y el cos φ de cada circuito y alimentador (IEC 60364-5-52, anexo G). Por defecto usa cobre a temperatura de servicio (0,0225 Ω·mm²/m) y 0,08 mΩ/m de reactancia; puedes cambiarlos en Datos generales.',
       '<b>Cortocircuito en cada tablero:</b> parte de la Ik del punto de suministro y suma la impedancia de cada alimentador. Compara cada Ik con el poder de corte que escribiste. Si eliges el tiempo de despeje, agrega la energía de arco y la ropa mínima por tablero.',
-      '<b>Factor de potencia y banco de condensadores:</b> compara el cos φ con el objetivo de Datos generales (0,95 por defecto; el mínimo es 0,93). Si queda bajo y está marcado el banco (viene marcado), calcula los kvar normalizados, los escalones, la protección y el cable al 135 % de su corriente (RIC N°07, 6.2) y dibuja su esquema, también en el PDF.',
+      '<b>Factor de potencia y banco de condensadores:</b> compara el cos φ con el objetivo de Datos generales (0,95 por defecto; el mínimo de la norma técnica de distribución es 0,93 inductivo). Si queda bajo y está marcado el banco (viene marcado), calcula los kvar normalizados, los escalones, la protección y el cable al 135 % de su corriente (RIC N°07, 6.2) y dibuja su esquema, también en el PDF.',
       '<b>Diagrama unilineal:</b> en el resumen se dibuja el unilineal de todos los tableros, con sus diferenciales y peines, las luces piloto, y el banco como salida del tablero general cuando lo lleva. Se guarda con <b>🖼️ Guardar como imagen</b> y también va en el PDF.',
-      '<b>Diferenciales (RIC N°02, 6.2.6):</b> en cada circuito eliges Diferencial (Automático pone 30 mA a los monofásicos y nada a los trifásicos; también 30 mA, 300 mA o Sin diferencial) y Grupo dif. (mismo número = mismo diferencial). La In la propone la app: el diferencial más chico que es igual o mayor que la general del tablero o que la suma de sus automáticos. Si escribes una In menor, queda ❌ y en rojo en el unilineal.',
+      '<b>Diferenciales (RIC N°02, 6.2.6):</b> en cada circuito eliges Diferencial (Automático pone 30 mA a todos, y a los trifásicos su propio tetrapolar; también 10, 30 o 300 mA o Sin diferencial). Un circuito sin diferencial o con más de 30 mA queda ❌ con el punto que lo exige: RIC N°10, 5.1.3.5 (alumbrado y enchufes), RIC N°07, 5.6.2.9 (motores) y 7.4.5 (climatización) y RIC N°05, 8.7.6.3 (el resto). También eliges su Grupo dif. (mismo número = mismo diferencial). La In la propone la app: el diferencial más chico que es igual o mayor que la general del tablero o que la suma de sus automáticos. Si escribes una In menor, queda ❌ y en rojo en el unilineal.',
+      '<b>Neutro y áreas clasificadas:</b> en cada alimentador trifásico eliges si el neutro va 50 % mayor que la fase por cargas no lineales (RIC N°04, 5.3) o igual. En una instalación con ambientes explosivos, la corriente de los conductores baja un 15 % (RIC N°12, 11.1.5); marca los que van completos fuera de las áreas clasificadas.',
       '<b>Revisión del RIC N°02</b> bajo cada tablero (lo que cumple, no cumple y debe llevar) y del tablero general (6.5.1 y 6.5.2). En Datos generales marca el edificio del punto 6.6.4 (aeropuerto, hotel grande, espectáculos, centro comercial, gran altura o ambiente explosivo) para agregar el diferencial general de 300 mA en cada tablero de distribución.',
       '<b>Selectividad:</b> sobre 20 kW o con media tensión revisa la protección de cada tablero contra la del tablero que lo alimenta (RIC N°18, 6.2.3.2.8 n.º 1).',
       '<b>Esfuerzos en barras</b> para tableros de más de 500 A (RIC N°02, 6.2.8).',
@@ -518,12 +558,14 @@ export const MANUAL = [
       'Abre Calculadoras › Respaldo y emergencia › <b>Alumbrado de emergencia</b>.',
       'Elige el <b>recinto</b> (define la autonomía de 1 o 2 h) y la <b>zona</b>: vía de evacuación (1 lux en el eje), local antipánico (0,5 lux) o trabajo riesgoso (10 % de la iluminación normal, mínimo 15 lux).',
       'Escribe el largo (y el ancho del local), el <b>flujo del equipo en modo emergencia</b> y la altura de montaje.',
-      'Agrega cuántos extintores, puertas de salida, escaleras, cambios de nivel, giros, cruces y tableros hay: en cada uno va un equipo a no más de 2 m.',
+      'Agrega cuántos extintores, puertas de salida, escaleras, cambios de nivel, giros, cruces y tableros hay: en cada uno va un equipo. Junto a extintores, alarmas, escaleras y cambios de nivel, a no más de 2 m medidos en horizontal.',
     ])}
     ${lista([
       'El cálculo es punto por punto con una óptica genérica (lambertiana), del lado seguro. Para el proyecto confírmalo con la fotometría del fabricante.',
       'Junto a extintores, alarmas y tableros se piden 5 lux; la app revisa si el equipo los da justo debajo.',
       'Con el alto del pictograma calcula hasta qué distancia se identifica la señal de salida (d = 200 · p con luz interna).',
+      'Compara la intensidad del equipo con el límite de deslumbramiento de la tabla 8.4, según la altura de montaje.',
+      'Abajo trae lo que pide el RIC N°08 (9.11) para la <b>red inerte de bomberos</b> en edificios de 5 o más niveles.',
     ])}
     ${ir('iluminacion-emergencia', 'Abrir Alumbrado de emergencia')}`,
   },
@@ -532,9 +574,9 @@ export const MANUAL = [
     html: `<p>Cuatro herramientas para el tablero, en Calculadoras › Tableros, calidad y eficiencia y en Protecciones.</p>
     ${pasos([
       '<b>Balance de fases:</b> escribe los circuitos monofásicos con su potencia separados por punto y coma, por ejemplo «Cocina 3500 R; Enchufes 1,5 kW S; Termo 12 A T». La letra final es la fase actual (opcional). La app propone la repartición entre R, S y T con menos desequilibrio, dice qué circuitos cambiar y calcula la corriente del neutro (RIC N°10, 5.1.1.5).',
-      '<b>Armónicos y neutro:</b> con la corriente de fase y el porcentaje de tercer armónico calcula la corriente del neutro (IN = 3 · h3 · Ib), por qué corriente se elige el cable (IEC 60364-5-52, anexo E) y el neutro mínimo del RIC N°03 (6.4).',
-      '<b>Compensación de reactivos:</b> con los kWh y kvarh de la boleta (o los kW y el cos φ medidos) calcula el cos φ medio, el recargo (1 % por cada 0,01 bajo 0,93), cuánto se paga al año y el banco de condensadores normalizado, con sus escalones si conviene automático y la corriente de sus conductores (135 %, RIC N°07). Dibuja el esquema del banco de compensación: protección y desconexión general, y por escalón su automático, contactor y condensador, con el regulador de FP; se puede guardar como imagen.',
-      '<b>Protección contra sobretensiones (DPS):</b> con el esquema de tierra, si hay pararrayos o línea aérea y equipos sensibles, da el tipo de DPS, Iimp, In, Uc, Up, la conexión y la sección de los cables, y avisa cuando el RIC lo exige (RIC N°06, 6.2.2; RIC N°11, 8.3.12).',
+      '<b>Armónicos y neutro:</b> con la corriente de fase y el porcentaje de tercer armónico calcula la corriente del neutro (IN = 3 · h3 · Ib), por qué corriente se elige el cable (IEC 60364-5-52, anexo E) y el neutro mínimo: 50 % mayor que la fase con cargas no lineales sin filtros (RIC N°04, 5.3; RIC N°03, 6.4.3).',
+      '<b>Compensación de reactivos:</b> con los kWh y kvarh de la boleta (o los kW y el cos φ medidos) calcula el cos φ medio, el recargo (1 % por cada 0,01 bajo 0,93, salvo en tarifas residenciales), cuánto se paga al año y el banco de condensadores normalizado, con sus escalones si conviene automático y la corriente de sus conductores (135 %, RIC N°07). Dibuja el esquema del banco de compensación: protección y desconexión general, y por escalón su automático, contactor y condensador, con el regulador de FP; se puede guardar como imagen.',
+      '<b>Protección contra sobretensiones (DPS):</b> con el esquema de tierra, si hay pararrayos o línea aérea y equipos sensibles, da el tipo de DPS, Iimp, In, Uc, Up, la conexión y la sección de los cables, y avisa cuando el RIC lo exige: tierra de servicio sobre 20 Ω por el punto 6.2.2 del RIC N°06, ascensores y centros de datos (RIC N°11, 8.3.12 y 9.5.3.3), centros de control de motores (RIC N°07, 5.6.2.10) y recarga pública de vehículos (RIC N°15, 12.7).',
     ])}
     ${lista([
       'El RIC no fija un porcentaje de desequilibrio: la app usa 10 % como meta, y puedes cambiarla.',
@@ -812,10 +854,10 @@ export const MANUAL = [
   {
     id: 'tramites', icon: '📜', titulo: 'Trámites SEC', inicio: 'tramites', rutas: ['declarar', 'ev-te6', 'conexion-nb', 'alumbrado', 'catastrofe'],
     html: `${lista([
-      '<b>Preparar TE1 a TE4:</b> responde unas preguntas sobre la obra y la app te dice qué formulario corresponde, qué adjuntos necesitas y un checklist para no olvidar nada antes de declarar en la SEC.',
+      '<b>Preparar TE1 a TE4:</b> responde unas preguntas sobre la obra y la app te dice qué formulario corresponde, qué adjuntos necesitas y un checklist para no olvidar nada antes de declarar en la SEC. En el TE4 dice también qué clase de instalador puede declarar y enlaza las planillas de revisión de la SEC.',
       '<b>Alimentador y trámite TE6:</b> para cargadores de autos eléctricos, con los errores frecuentes del TE6.',
-      '<b>Conexión net billing:</b> pasos, plazos y documentos (SI, SC, procedimiento expeditivo) según la Ley 21.118.',
-      '<b>Alumbrado público:</b> clase de alumbrado, prediseño y lo que debe traer la memoria TE2 (DS 2 y DS 51).',
+      '<b>Conexión net billing:</b> pasos, plazos y documentos (SI, SC, proceso expeditivo) según la Ley 21.118 y su reglamento, el DS N°57/2019.',
+      '<b>Alumbrado público:</b> clase de alumbrado (DS N°2/2014 y DS N°51/2015), prediseño, límites de contaminación lumínica (DS N°1/2022 del Ministerio del Medio Ambiente) y lo que debe traer la memoria del TE2 (resolución SEC 43.184/2026).',
       '<b>Catástrofe Ñuble y Biobío:</b> el procedimiento de excepción 2026 y sus anexos.',
     ])}
     ${tip('Estas guías resumen la normativa. Revisa siempre la versión vigente en la SEC antes de declarar.')}`,

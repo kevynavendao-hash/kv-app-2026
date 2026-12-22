@@ -69,6 +69,9 @@ test('permisos: límites de choque, faltantes y bloqueo activo', () => {
   b.personas[0].retirado = '12:30';
   assert.equal(P.bloqueoActivo(b), false);
   b.equipo = 'TG'; b.fuentes[0] = { fuente: 'Red', punto: 'General', candado: '12', verificado: true }; b.firmas.responsable = 'data:';
+  // RIC N°17, 6.3.2.4 y 6.3.2.5: poner a tierra antes de tocar y delimitar la zona no son opcionales
+  assert.equal(P.faltantes(b).length, 2);
+  b.tierraTemporal = true; b.zona = true;
   assert.deepEqual(P.faltantes(b), []);
   assert.match(P.nombreArchivoPermiso(b), /^Registro-bloqueo-TG-2026-12-07\.pdf$/);
 });

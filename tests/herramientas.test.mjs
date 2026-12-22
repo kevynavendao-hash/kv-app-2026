@@ -36,7 +36,8 @@ test('caída DC de un string de 10 paneles a 30 m en 4 mm²', () => {
   assert.equal(r.cumple, true);
   near(r.Imax, 17.5); // RGR 02 punto 10: 1,25 · Isc
   near(r.Idis, 21.875); // punto 11: conductor para 1,25 · corriente máxima
-  assert.equal(r.Iz, 55);
+  near(r.Iz, 37 * 0.71); // RIC N°04, tabla 4.4 (90 °C, B1) por el factor de la tabla N°1 de la RGR N°02 a 60 °C
+  assert.equal(r.cumpleI, true);
   assert.equal(r.nec.S, 4);
 });
 
@@ -57,6 +58,7 @@ test('protecciones DC: tres strings en paralelo requieren fusible gPV', () => {
   assert.equal(r.tensionFusible, 600);
   near(r.Isecc, 65.625);
   assert.equal(r.seccionador, 80);
+  near(r.IcableArreglo, 1.25 ** 3 * 3 * 14); // circuito de salida: 10.2 (× 1,25 otra vez) y 11.17
 });
 
 test('protecciones DC: dos strings se pueden omitir solo si la suma no supera la corriente inversa', () => {
@@ -207,9 +209,10 @@ test('fvInstalacion: casa de 350 kWh en Santiago', () => {
   assert.ok(!r.docs.some((d) => d.ref === 'e')); // sin memoria explicativa bajo 10 kW
 });
 
-test('fvInstalacion: comercio trifásico de 2.500 kWh exige memoria explicativa', () => {
-  const r = FV.fvInstalacion({ kWhMes: 2500, ciudad: 'Rancagua', sistema: 'tri', Ldc: 35, Lac: 40 });
-  assert.equal(r.cfg.Ns, 19);
+test('fvInstalacion: comercio trifásico de 2.400 kWh exige memoria explicativa', () => {
+  const r = FV.fvInstalacion({ kWhMes: 2400, ciudad: 'Rancagua', sistema: 'tri', Ldc: 35, Lac: 40 });
+  assert.equal(r.cfg.Ns, 18); // con 19 la Voc en frío pasa 1.000 V (RGR N°02, 5.7)
+  assert.ok(r.invr.VocFrio <= 1000);
   assert.equal(r.cfg.m, 2);
   assert.equal(r.Pac, 17);
   assert.equal(r.ac.polos, 4);
@@ -218,12 +221,12 @@ test('fvInstalacion: comercio trifásico de 2.500 kWh exige memoria explicativa'
   assert.equal(r.exig.tableroFV, true); // inversor a más de 30 m de sus protecciones CA
   assert.equal(r.exig.modbus, true);
   assert.ok(r.docs.some((d) => d.ref === 'e'));
-  assert.ok(!r.docs.some((d) => d.ref === 'f')); // estructural desde 30 kW
+  assert.match(r.docs.find((d) => d.ref === 'f').doc, /solo si .* 10 % o más del peso sísmico/); // estructural: desde 30 kW siempre
 });
 
 test('fvInstalacion: avisa datos faltantes y capacidad del inversor', () => {
   assert.deepEqual(FV.fvInstalacion({ ciudad: 'Santiago' }).faltan, ['el consumo mensual']);
-  assert.match(FV.fvInstalacion({ kWhMes: 9000, ciudad: 'Santiago', sistema: 'tri' }).error, /caben como máximo 40 paneles/);
+  assert.match(FV.fvInstalacion({ kWhMes: 9000, ciudad: 'Santiago', sistema: 'tri' }).error, /caben como máximo 36 paneles/);
 });
 
 test('diferencial del lado CA según potencia (RGR N°02 punto 14)', () => {
@@ -235,7 +238,7 @@ test('diferencial del lado CA según potencia (RGR N°02 punto 14)', () => {
 });
 
 test('materiales FV: fusibles en ambos polos cuando hay strings en paralelo', () => {
-  const r = FV.fvInstalacion({ kWhMes: 2500, ciudad: 'Rancagua', sistema: 'tri', Ldc: 35, Lac: 40, inversor: { ImaxMppt: 40, nMppt: 1, Pac: 17 } });
+  const r = FV.fvInstalacion({ kWhMes: 2400, ciudad: 'Rancagua', sistema: 'tri', Ldc: 35, Lac: 40, inversor: { ImaxMppt: 40, nMppt: 1, Pac: 17 } });
   assert.equal(r.cfg.Np, 2);
   assert.equal(r.prot.requiereFusibles, true);
   const m = FV.materialesFV(r);
@@ -277,8 +280,12 @@ test('materiales comunes: se cargan sin repetir y calzan con Nueva instalación'
   assert.equal(n, MATERIALES_COMUNES.length - 1);
   assert.equal(agregarComunes(l), 0);
   assert.equal(l[0].precio, 120000); // no pisa lo que ya tenías
-  const it = aplicarPrecios([{ desc: 'Protector diferencial 2P 25 A 30 mA', precio: '' }], [{ ...l.find((x) => x.desc === 'Protector diferencial 2P 25 A 30 mA'), precio: 18000 }]);
+  const it = aplicarPrecios([{ desc: 'Protector diferencial 2P 25 A 30 mA tipo A', precio: '' }], [{ ...l.find((x) => x.desc === 'Protector diferencial 2P 25 A 30 mA tipo A'), precio: 18000 }]);
   assert.equal(it[0].precio, 18000);
+  // un precio guardado antes de la 1.66.0, sin el tipo, sigue calzando; el de un tipo B no toma ese precio
+  const viejo = [{ desc: 'Protector diferencial 2P 25 A 30 mA', precio: 17000 }];
+  assert.equal(aplicarPrecios([{ desc: 'Protector diferencial 2P 25 A 30 mA tipo A', precio: '' }], viejo)[0].precio, 17000);
+  assert.equal(aplicarPrecios([{ desc: 'Protector diferencial 2P 25 A 30 mA tipo B', precio: '' }], viejo)[0].precio, '');
   assert.ok(MATERIALES_COMUNES.every((x) => x.precio === '' && x.grupo === 'mat'));
 });
 

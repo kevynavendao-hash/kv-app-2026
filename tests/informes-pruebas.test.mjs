@@ -28,7 +28,8 @@ test('Informe FV conectada a la red (RGR N°02, punto 24)', () => {
   assert.equal(V.TIPOS_INFORME.fvRed.pliego, 'RGR N°02/2024');
   const items = inf.secciones.flatMap((s) => s.items);
   assert.ok(items.length >= 30);
-  assert.ok(items.every((it) => it.ref.startsWith('RGR N°02 24')));
+  // Todo sale del punto 24, salvo el tablero donde se conecta, que también se verifica (19.4 y 19.5)
+  assert.ok(items.every((it) => /^RGR N°02 (24|19\.[45]\.\d)/.test(it.ref)));
   assert.ok(items.some((it) => /anti-isla/.test(it.texto)));
   items.forEach((it) => { it.estado = 'ok'; });
   assert.match(V.conclusionSugerida(inf), /punto 24/);

@@ -50,6 +50,7 @@ import { rutaPermisos } from './permisos-ui.js';
 import { vistaManual, seccionAyuda } from './manual.js';
 import * as INI from './inicio.js';
 import { svgIcono } from './iconos.js';
+import { textoDuctoMedidor } from './instalacion.js';
 import { vistaSEV } from './sev-ui.js';
 import { botonEjemplo, marcarEjemplo } from './ejemplos-ui.js';
 import { vistaAlumbrado, vistaNormaAplica, vistaEmpalmes, vistaCatastrofe, vistaDeclarar, vistaConexionNB } from './guias-ui.js';
@@ -92,6 +93,7 @@ const listaCaida = (v) => (v.material === 'al' ? C.SECCIONES_AL : v.material ===
 const labelCaida = (x, v) => (v.material === 'al' ? `${fmt(x)} mm² Al` : v.material === 'pre' ? C.PREENSAMBLADO.find(([y]) => y === x)?.[1] ?? `${fmt(x)} mm²` : secLabelC(x, v.calibre));
 const ok = (b, si = 'Cumple', no = 'No cumple') => `<span class="badge ${b ? 'ok' : 'bad'}">${b ? si : no}</span>`;
 const ref = (t) => `<p class="ref">📘 ${t}</p>`;
+const NOTA_CORDON = '<p class="note">La tabla 4.5 es la de los cordones y cables de uso móvil y solo da su capacidad al aire (método E: colgado, en bandeja perforada o escalerilla) y sin sol directo (nota c). Criterio: si va dentro de una tubería, caso que el RIC no trae, elige «Servicio 70 °C» de la tabla 4.4 con el método B1 en monofásico o A1 en trifásico.</p>';
 
 // Caída DC: sección mínima que cumple la caída (< 1,5 %) y la corriente, con la caída de las secciones vecinas
 function sugerenciaSeccionDC(v, r) {
@@ -102,9 +104,9 @@ function sugerenciaSeccionDC(v, r) {
   const i = lista.indexOf(Math.max(nec.S, S));
   const filas = lista.slice(Math.max(0, i - 3), Math.min(lista.length, i + 2)).map((s) => {
     const c = FV.caidaDC({ L: v.L, I: r.I, V: r.V, S: s, rho: Number(v.rho) || 0.0206 });
-    const Iz = FV.AMPACIDAD_FV[s];
-    const bien = c.pct < FV.CAIDA_DC_MAX && Iz >= r.Idis;
-    return `<tr class="${s === S ? 'sel' : ''}"><td>${fmt(s)} mm²${s === nec.S ? ' · <b>mínima</b>' : ''}${s === S ? ' · elegida' : ''}</td><td>${fmt(c.pct)} % · ${Iz} A ${ok(bien, 'Sí', 'No')}</td></tr>`;
+    const Iz = FV.capacidadCC(s, { canal: v.canal || 'tubo', T: v.Tcc || FV.TCABLE_CC });
+    const bien = c.pct < FV.CAIDA_DC_MAX && Iz >= r.Idis - 1e-9;
+    return `<tr class="${s === S ? 'sel' : ''}"><td>${fmt(s)} mm²${s === nec.S ? ' · <b>mínima</b>' : ''}${s === S ? ' · elegida' : ''}</td><td>${fmt(c.pct)} % · ${fmt(Iz, 1)} A ${ok(bien, 'Sí', 'No')}</td></tr>`;
   }).join('');
   const limita = nec.porCorriente > nec.porCaida ? 'la corriente (1,25 · corriente máxima)' : nec.Smin > 2.5 ? `la caída (${fmt(nec.Smin, 2)} mm² calculados)` : 'el mínimo de 2,5 mm²';
   const txt = S === nec.S ? 'Es la que elegiste.'
@@ -225,7 +227,7 @@ const CALCS = [
     },
   },
   {
-    id: 'conductor', icon: '🧵', titulo: 'Sección de conductor', sub: 'RIC N°04 · Tablas 4.4, 4.6, 4.7',
+    id: 'conductor', icon: '🧵', titulo: 'Sección de conductor', sub: 'RIC N°04 · Tablas 4.4 a 4.7',
     fields: [
       sistemaField,
       { id: 'uso', label: 'Uso', type: 'select', options: [['circuito', 'Circuito de iluminación (mín. 1,5 mm²)'], ['enchufes', 'Circuito de enchufes o mixto (mín. 2,5 mm²)'], ['subalimentador', 'Subalimentador (mín. 2,5 mm²)'], ['alimentador', 'Alimentador (mín. 4 mm²)'], ['motor3hp', 'Motor sobre 3 HP (mín. 2,5 mm²)']], def: 'circuito' },
@@ -234,10 +236,11 @@ const CALCS = [
       { id: 'L', label: 'Largo (m)' },
       { id: 'fp', label: 'Factor de potencia', def: '1' },
       { id: 'pctMax', label: 'Caída máxima permitida (%)', type: 'select', options: [['3', '3% (alimentador)'], ['5', '5% (total)']], def: '3' },
-      { id: 'tipo', label: 'Tipo de cable', type: 'select', options: opts(D.TIPOS_CABLE), def: '70' },
+      { id: 'tipo', label: 'Tipo de cable', type: 'select', options: D.TIPOS_CABLE_CORDON, def: '70' },
       { id: 'metodo', label: 'Método de instalación', type: 'select', options: (v) => Object.keys(D.AMPACIDAD[v.tipo || 70]).map((k) => [k, D.METODOS[k]]), def: 'B1' },
       { id: 'temp', label: 'Temperatura ambiente (°C)', hint: 'En D1/D2 usa la temperatura del suelo.', def: '30' },
       { id: 'nConductores', label: 'Conductores activos en el ducto', hint: 'El neutro de un circuito trifásico y la tierra no se cuentan.', def: '2' },
+      { id: 'explosivo', label: '¿Pasa por un área con riesgo de explosión?', type: 'seg', options: [['no', 'No'], ['si', 'Sí']], def: 'no', hint: 'Por ejemplo, estación de servicio, pinturas o polvo combustible. La capacidad del conductor se baja un 15 % (RIC N°12, 11.1.5 y 12.3.3).' },
       calibreField,
     ],
     ejemplo: { sistema: 'tri', uso: 'alimentador', I: '45', V: '380', L: '60', fp: '0,9', pctMax: '3', tipo: '90', metodo: 'B1', temp: '35', nConductores: '3' },
@@ -246,20 +249,27 @@ const CALCS = [
       if (!v.I || !v.V || !v.L) return null;
       const lista = C.listaCalibres(v.calibre);
       const sl = (x) => secLabelC(x, v.calibre);
-      const r = C.dimensionarConductor({ ...v, tipo: Number(v.tipo), rho: C.RHO_CAIDA_CU, X: C.X_CAIDA, lista });
-      if (!r.porCorriente) return `<p class="warn">Ninguna sección de la tabla 4.4 alcanza esa corriente con estas condiciones. Revisa método, temperatura o usa conductores en paralelo.</p>`;
+      const r = C.dimensionarConductor({ ...v, tipo: Number(v.tipo), fEx: v.explosivo === 'si' ? C.F_EXPLOSIVO : 1, rho: C.RHO_CAIDA_CU, X: C.X_CAIDA, lista });
+      const tab = D.tablaIz(v.tipo);
+      if (!r.porCorriente) return `<p class="warn">Ninguna sección de la tabla ${tab} alcanza esa corriente con estas condiciones. Revisa método, temperatura o usa conductores en paralelo.</p>`;
+      const Sn = r.S ? C.seccionNormalizada(1.5 * r.S, lista) : null;
       return `<div class="big">${sl(r.S)}</div>
         <table class="kv">
         <tr><td>Por capacidad de corriente</td><td>${sl(r.porCorriente.S)}</td></tr>
         <tr><td>Por caída de tensión (${v.pctMax}%)</td><td>${r.porCaida.Snorm ? sl(r.porCaida.Snorm) : `sobre ${sl(lista.at(-1))}`}</td></tr>
         <tr><td>Mínimo reglamentario</td><td>${fmt(r.minimo)} mm²</td></tr>
-        <tr><td>It tabla 4.4</td><td>${fmt(r.cap.It)} A</td></tr>
+        <tr><td>It tabla ${tab}</td><td>${fmt(r.cap.It)} A</td></tr>
         <tr><td>fn (tabla 4.6) · ft (tabla 4.7)</td><td>${fmt(r.cap.fn)} · ${fmt(r.cap.ft)}</td></tr>
+        ${r.cap.fEx < 1 ? `<tr><td>Ambiente explosivo (RIC N°12, 11.1.5)</td><td>× ${fmt(r.cap.fEx)}</td></tr>` : ''}
         <tr><td>Capacidad corregida Ic</td><td>${fmt(r.cap.Ic)} A</td></tr>
         <tr><td>Caída con esta sección</td><td>${fmt(r.caida.pct)} %</td></tr>
+        ${v.sistema === 'tri' && v.uso !== 'motor3hp' ? `<tr><td>Neutro con LED, computadores o variadores sin filtros: 50 % mayor que la fase (RIC N°04, 5.3)</td><td>${Sn ? sl(Sn) : `sobre ${sl(lista.at(-1))}`}</td></tr>` : ''}
         <tr><td>Conductor de protección</td><td>${sl(r.Spe)}</td></tr></table>
-        <p class="formula">Ic = It · fn · ft ≥ I</p>
-        ${ref('RIC N°04 tablas 4.4, 4.6 y 4.7, punto 6.2.6. RIC N°04 punto 5.4 y RIC N°03 punto 5.1.2 (mínimos). RIC N°06 anexo 6.7 (protección).')}
+        <p class="formula">Ic = It · fn · ft${r.cap.fEx < 1 ? ' · 0,85' : ''} ≥ I</p>
+        ${ref(`RIC N°04 tablas ${tab}, 4.6 y 4.7, punto 6.2.6. RIC N°04 punto 5.4 y RIC N°03 punto 5.1.2 (mínimos). RIC N°06 anexo 6.7 (protección).${r.cap.fEx < 1 ? ' RIC N°12 punto 11.1.5 (y 12.3.3 en islas de combustible).' : ''}`)}
+        ${tab === '4.5' ? NOTA_CORDON : ''}
+        ${v.metodo === 'F' && r.cap.ft !== 1 ? '<p class="note">Criterio: la tabla 4.7 no nombra el método F. Se usa la columna de los métodos en aire (A1, A2, B1, B2 y E), porque también va al aire.</p>' : ''}
+        ${v.sistema === 'tri' && v.uso !== 'motor3hp' ? '<p class="note">El neutro va igual a la fase si el circuito trifásico solo tiene cargas lineales (calefacción, incandescentes, fuerza) o filtros de armónicos en cada carga (RIC N°03, 6.4.2 y 6.4.3 b). Más detalle en <a href="#/armonicos">Armónicos y neutro</a>.</p>' : ''}
         <p class="note">La protección del circuito debe quedar entre la corriente de diseño y Ic (usa la calculadora de protecciones).</p>`;
     },
   },
@@ -321,37 +331,40 @@ const CALCS = [
         ${rg ? `<tr><td>Disparo magnético curva ${curva}</td><td>${fmt(rg.Imin)} a ${fmt(rg.Imax)} A</td></tr>` : ''}
         ${cen ? `<tr><td>Centros máximos (90% de capacidad)</td><td>${cen.n} de ${fmt(v.Pcentro)} W</td></tr>` : ''}
         <tr><td>Diferencial</td><td>30 mA por circuito, máx. 3 circuitos por diferencial</td></tr></table>
-        <p class="note">${D.CURVAS[curva].uso}. Rangos de disparo según IEC 60898-1.</p>
+        <p class="note">${D.CURVAS[curva].uso} (referencia del RIC N°10, 5.1.4.2; la curva final sale del estudio de selectividad). ${'BCD'.includes(curva) ? 'Rango de disparo según IEC 60898-1.' : 'La IEC 60898-1 solo define las curvas B, C y D: este rango es el típico de los fabricantes, confírmalo en el catálogo.'}</p>
         ${cumpleIz === false ? QH.qhProteccionConductor({ In: r.In, Ic: v.Iz, Ib: r.Ib, maxIn: [...D.PROTECCIONES].reverse().find((x) => x <= v.Iz + 1e-9) ?? null }) : ''}
         ${ref('RIC N°10 puntos 5.1.3.7, 5.1.4.1, 5.1.4.2, 5.1.4.4 a 5.1.4.6. RIC N°05 punto 7.8.')}`;
     },
   },
   {
-    id: 'tt', icon: '🔌', titulo: 'Diferencial y tierra (TN-S o TT)', sub: 'RIC N°05 · Zs × Ia ≤ UL o RA × Ia ≤ UL',
+    id: 'tt', icon: '🔌', titulo: 'Diferencial y tierra (TN-S o TT)', sub: 'RIC N°05 y N°19 · tensión de contacto y bucle de falla',
     fields: [
       { id: 'esquema', label: 'Esquema de conexión a tierra', type: 'seg', options: [['tns', 'TN-S (neutralización)'], ['tt', 'TT (otros casos)']], def: 'tns', hint: 'En viviendas siempre TN-S (RIC N°10, 5.2 f). TT solo en instalaciones que no son vivienda o en casas antiguas hechas con la NCh 4/2003.' },
       { id: 'Zs', label: 'Impedancia del bucle de falla Zs (Ω)', hint: 'Medida con instrumento IEC 61557-3 entre fase y tierra de protección (RIC N°19, 7.6.6).', show: (v) => v.esquema !== 'tt' },
       { id: 'disp', label: 'Protección que debe cortar la falla', type: 'seg', options: [['dif', 'Diferencial'], ['aut', 'Automático']], def: 'dif', show: (v) => v.esquema !== 'tt' },
-      { id: 'curva', label: 'Curva del automático', type: 'select', options: [['B', 'B'], ['C', 'C'], ['D', 'D']], def: 'C', show: (v) => v.esquema !== 'tt' && v.disp === 'aut' },
-      { id: 'In', label: 'Corriente nominal del automático (A)', show: (v) => v.esquema !== 'tt' && v.disp === 'aut' },
+      { id: 'doble', label: 'Protección diferencial', type: 'seg', options: [['no', 'Solo la del circuito'], ['si', 'Doble: circuito y principal']], def: 'no', hint: 'Doble: además del diferencial del circuito hay uno principal de 300 mA o menos. Así el bucle puede llegar a 80 Ω (RIC N°19, 7.6.6.4).', show: (v) => v.esquema !== 'tt' && v.disp !== 'aut' },
+      { id: 'curva', label: 'Curva del automático', type: 'select', options: [['B', 'B'], ['C', 'C'], ['D', 'D']], def: 'C', show: (v) => v.esquema !== 'tt' && (v.disp === 'aut' || v.doble !== 'si') },
+      { id: 'In', label: 'Corriente nominal del automático (A)', hint: 'El del mismo circuito: con él se busca el bucle máximo en la tabla 19.2.1 del RIC N°19.', show: (v) => v.esquema !== 'tt' && (v.disp === 'aut' || v.doble !== 'si') },
       { id: 'RA', label: 'Resistencia de tierra RA (Ω)', show: (v) => v.esquema === 'tt' },
+      { id: 'ZsTT', label: 'Impedancia del bucle de falla Zs (Ω), opcional', hint: 'Si la mediste. En TT debe ser inferior a 80 Ω (RIC N°19, anexo 19.2); sin ese dato se compara RA, que es parte del bucle.', show: (v) => v.esquema === 'tt' },
       { id: 'Ia', label: 'Sensibilidad del diferencial (mA)', type: 'select', options: [['30', '30 mA'], ['100', '100 mA'], ['300', '300 mA'], ['500', '500 mA']], def: '30', show: (v) => v.esquema === 'tt' || v.disp !== 'aut' },
       { id: 'UL', label: 'Tensión de contacto límite UL', type: 'select', options: [['50', '50 V (lugares secos)'], ['24', '24 V (lugares húmedos)']], def: '50', show: (v) => v.esquema === 'tt' || v.disp !== 'aut' },
     ],
-    ejemplo: { esquema: 'tns', Zs: '1,2', disp: 'dif', Ia: '30', UL: '50' }, ejemploTxt: 'Vivienda TN-S: bucle de 1,2 Ω medido en un enchufe, circuito con diferencial de 30 mA.',
+    ejemplo: { esquema: 'tns', Zs: '1,2', disp: 'dif', doble: 'no', curva: 'C', In: '16', Ia: '30', UL: '50' }, ejemploTxt: 'Vivienda TN-S: bucle de 1,2 Ω medido en un enchufe, circuito con automático C16 y diferencial de 30 mA.',
     calc(v) {
       const tabla = `<h4>Tiempos máximos de desconexión (Tabla 5.1)</h4>
         <table class="grid"><tr><th>U0</th><th>CA (s)</th><th>CC (s)</th></tr>${D.TIEMPOS_DESCONEXION.map((t) => `<tr><td>${t.u0}</td><td>${fmt(t.ca)}</td><td>${fmt(t.cc)}</td></tr>`).join('')}</table>`;
       if (v.esquema === 'tt') {
         if (v.RA == null || !v.Ia) return null;
-        const r = C.verificarTT({ RA: v.RA, Ia: v.Ia / 1000, UL: v.UL });
+        const r = C.verificarTT({ RA: v.RA, Ia: v.Ia / 1000, UL: Number(v.UL) || 50, Zs: v.ZsTT });
         return `<div class="big">${fmt(r.Ut)} V ${ok(r.cumple)}</div>
-          <table class="kv"><tr><td>Tensión de contacto RA × Ia</td><td>${fmt(r.Ut)} V</td></tr>
-          <tr><td>RA máxima admisible</td><td>${fmt(r.RAmax, 1)} Ω</td></tr></table>
-          ${QH.qhTT({ RA: v.RA, Ia: v.Ia / 1000, UL: Number(v.UL) || 50 })}
+          <table class="kv"><tr><td>Tensión de contacto RA × Ia (RIC N°05, 8.7.7.3)</td><td>${fmt(r.Ut)} V, máx. ${fmt(v.UL)} V ${ok(r.cumpleUL)}</td></tr>
+          <tr><td>${v.ZsTT > 0 ? 'Bucle de falla Zs' : 'RA, que es parte del bucle de falla'} (RIC N°19, anexo 19.2)</td><td>${fmt(r.bucle, 1)} Ω, menos de ${C.ZS_80} Ω ${ok(r.cumpleBucle)}</td></tr>
+          <tr><td>RA máxima admisible</td><td>${r.RAmaxUL < C.ZS_80 ? `${fmt(r.RAmaxUL, 1)} Ω` : `menos de ${C.ZS_80} Ω (la fórmula sola daría ${fmt(r.RAmaxUL, 0)} Ω)`}</td></tr></table>
+          ${QH.qhTT({ RA: v.RA, Ia: v.Ia / 1000, UL: Number(v.UL) || 50, Zs: v.ZsTT })}
           ${DG.diagramaEsquemaTierra({ esquema: 'tt' })}
           <p class="note">En TT las masas van a una tierra separada de la del neutro, y la protección contra contactos indirectos la dan los diferenciales de 30 mA o menos (8.7.7.4). Las viviendas no usan TT: usan TN-S (RIC N°10, 5.2 f).</p>
-          ${tabla}${ref('RIC N°05, puntos 5.8, 6.5 y 8.7.7. Tensión de seguridad 50 V CA en lugares secos y 24 V CA en húmedos.')}`;
+          ${tabla}${ref('RIC N°05, puntos 5.8, 6.5 y 8.7.7. RIC N°19, 7.6.5.3 y anexo 19.2 (bucle inferior a 80 Ω en TT). Tensión de seguridad 50 V CA en lugares secos y 24 V CA en húmedos.')}`;
       }
       if (v.Zs == null) return null;
       const nota = `<p class="note">En TN-S (neutralización) una falla a masa es un cortocircuito por el conductor de protección. Neutro y tierra de protección van separados en toda la instalación y se unen solo en el electrodo y en el tablero principal, con bajadas independientes; los diferenciales siempre van aguas abajo de esa unión (RIC N°05, 6.4.3 y 8.7.6.6). Usa diferenciales de 30 mA o menos (8.7.6.3).</p>`;
@@ -370,16 +383,17 @@ const CALCS = [
       }
       if (!v.Ia) return null;
       const Ia = v.Ia / 1000;
-      const r = C.verificarTN({ Zs: v.Zs, Ia, UL: v.UL });
-      return `<div class="big">${fmt(r.Ut)} V ${ok(r.cumple)}</div>
-        <table class="kv"><tr><td>Sensibilidad del diferencial (${v.Ia} mA)</td><td>${fmt(Ia, 3)} A</td></tr>
-        <tr><td>Zs × IΔn</td><td>${fmt(r.Ut)} V (máx. ${fmt(v.UL)} V)</td></tr>
-        <tr><td>Zs máxima admisible</td><td>${fmt(r.ZsMax, 2)} Ω</td></tr>
+      const doble = v.doble === 'si' && v.Ia <= 300;
+      const r = C.verificarTNDif({ Zs: v.Zs, Ia, UL: Number(v.UL) || 50, doble, curva: v.curva || 'C', In: v.In });
+      return `<div class="big">Zs ${fmt(v.Zs, 2)} Ω ${r.cumple == null ? '<span class="warn-s">falta el automático</span>' : ok(r.cumple)}</div>
+        <table class="kv"><tr><td>Zs × IΔn con ${v.Ia} mA (RIC N°05, 8.7.6.2)</td><td>${fmt(r.Ut)} V, máx. ${fmt(v.UL)} V ${ok(r.cumpleUL)}</td></tr>
+        <tr><td>Bucle máximo (RIC N°19, ${doble ? '7.6.6.4, doble protección diferencial' : `tabla 19.2.1${v.In ? `, ${v.curva || 'C'}${fmt(v.In)}` : ''}`})</td><td>${r.lim == null ? 'escribe el automático del circuito' : `${fmt(r.lim, 2)} Ω ${ok(r.cumpleBucle)}`}</td></tr>
         ${r.Ipcc ? `<tr><td>Corriente de falla fase–tierra Ipcc = 220 × 1,06 / Zs</td><td>${fmt(r.Ipcc, 0)} A</td></tr>` : ''}</table>
-        ${QH.qhTNdif({ Zs: v.Zs, Ia, UL: Number(v.UL) || 50 })}
+        ${QH.qhTNdif({ Zs: v.Zs, Ia, UL: Number(v.UL) || 50, lim: r.lim, tabla: r.tabla })}
+        <p class="note">Con 30 mA la fórmula del RIC N°05 aceptaría más de 1.600 Ω, pero el RIC N°19 pide que el bucle cumpla la tabla 19.2.1 del automático. Si hay doble protección diferencial (la del circuito y la principal, de 300 mA o menos) se acepta hasta 80 Ω (7.6.6.4).</p>
         ${nota}
         ${DG.diagramaEsquemaTierra({ esquema: 'tns' })}
-        ${tabla}${ref('RIC N°05, puntos 6.4, 6.7.1.2 y 8.7.6. RIC N°10, 5.2 f. RIC N°19, 7.6.2 y 7.6.6.')}`;
+        ${tabla}${ref('RIC N°05, puntos 6.4, 6.7.1.2 y 8.7.6. RIC N°10, 5.2 f. RIC N°19, 7.6.2, 7.6.6, anexo 19.2 y tabla 19.2.1.')}`;
     },
   },
   {
@@ -395,6 +409,7 @@ const CALCS = [
       { id: 'L', label: 'Longitud L (m)', show: (v) => v.modo === 'electrodo' && v.tipo !== 'placa' },
       { id: 'P', label: 'Perímetro de la placa (m)', show: (v) => v.modo === 'electrodo' && v.tipo === 'placa' },
       { id: 'I0', label: 'Corriente de operación de la protección I0 (A), opcional', hint: 'Para verificar RTP = VS / I0. Con diferencial usa su sensibilidad.', show: (v) => v.modo === 'electrodo' },
+      { id: 'VS', label: 'Tensión de seguridad VS', type: 'seg', options: [['50', '50 V (lugar seco)'], ['24', '24 V (lugar húmedo)']], def: '50', hint: 'RIC N°06, 7.3 y RIC N°05, 5.8.', show: (v) => v.modo === 'electrodo' && v.I0 > 0 },
     ],
     ejemplo: { modo: 'electrodo', tipo: 'pica', rho: '50', L: '1,5', I0: '0,3' },
     ejemploTxt: 'Barra Copperweld de 1,5 m en terreno cultivable, diferencial de 300 mA.',
@@ -411,11 +426,13 @@ const CALCS = [
       if (!v.rho || (v.tipo === 'placa' ? !v.P : !v.L)) return null;
       const R = C.resistenciaElectrodo(v);
       const f = { pica: 'R = ρ / L', placa: 'R = 0,8 · ρ / P', horizontal: 'R = 2 · ρ / L' }[v.tipo];
-      const rtp = v.I0 ? C.resistenciaProteccionMax({ VS: 50, I0: v.I0 }) : null;
+      const VS = Number(v.VS) || 50;
+      const rtp = v.I0 ? C.resistenciaProteccionMax({ VS, I0: v.I0 }) : null;
       return `<div class="big">${fmt(R, 1)} Ω</div><p class="formula">${f}</p>
         <table class="kv"><tr><td>Tierra de servicio ≤ 20 Ω</td><td>${ok(R <= 20)}</td></tr>
         <tr><td>Tierra de servicio ≤ 80 Ω (casos del punto 6.2)</td><td>${ok(R <= 80)}</td></tr>
-        ${rtp ? `<tr><td>RTP máx. = 50 V / I0</td><td>${fmt(rtp, 1)} Ω ${ok(R <= rtp)}</td></tr>` : ''}</table>
+        ${rtp ? `<tr><td>Tierra de protección: RTP máx. = ${VS} V / I0 (7.3)</td><td>${fmt(rtp, 1)} Ω ${ok(R <= rtp)}</td></tr>` : ''}</table>
+        ${rtp > 80 ? '<p class="note">En esquema TT, además, el bucle de falla completo debe ser inferior a 80 Ω y esta tierra es parte de él (RIC N°19, anexo 19.2).</p>' : ''}
         <p class="note">Es una estimación. El valor real se debe medir al poner en servicio (RIC N°06, 8.14 y 9.2).</p>
         ${QH.qhTierra({ tipo: v.tipo, rho: v.rho, R, L: v.L, P: v.P, criterios: [{ id: 'servicio', max: 20, cumple: R <= 20 }, ...(rtp ? [{ id: 'proteccion', max: rtp, cumple: R <= rtp, texto: 'RTP' }] : [])] })}
         ${ref('RIC N°06, tabla 6.4, puntos 6.1, 6.2 y 7.3.')}`;
@@ -665,8 +682,9 @@ const CALCS = [
         <ul><li>Si el condensador se conecta después del relé térmico, la corriente por el térmico baja: ajústalo a la corriente nueva (${fmt(r.Idespues, 1)} A).</li>
         <li>No conectes condensadores en la salida de un variador ni en motores con partida estrella-triángulo sin un contactor propio.</li>
         <li>El conductor del condensador no puede ser menor que 1/3 de la capacidad del conductor del motor (6.2.4).</li>
-        <li>Debe descargarse a 75 V o menos en 3 minutos (6.2.2) y su carcasa metálica va a tierra (6.1.3).</li></ul>
-        ${ref('RIC N°07, puntos 6.1.3, 6.2.2, 6.2.4, 6.2.5 y 6.2.6.')}`;
+        <li>Debe descargarse a 75 V o menos en 3 minutos (6.2.2) y su carcasa metálica va a tierra (6.1.3).</li>
+        <li>Se conecta a través de resistencias de inserción (6.1.4). Criterio: las trae incorporadas un contactor para condensadores (AC-6b).</li></ul>
+        ${ref('RIC N°07, puntos 6.1.3, 6.1.4, 6.2.2, 6.2.4, 6.2.5 y 6.2.6.')}`;
     },
   },
   {
@@ -717,11 +735,12 @@ const CALCS = [
       const r = M.evaluarAislamientoMotor({ Vn: v.Vn || 380, R1: v.R1, R30: v.R30, R10: v.R10, T: v.T ?? 40 });
       return `${r.R40 != null ? `<div class="big">${fmt(r.R40, 1)} MΩ a 40 °C ${ok(r.cumple, 'Cumple', 'Bajo')}</div>` : ''}
         <table class="kv"><tr><td>Tensión de ensayo</td><td>${r.ensayo}</td></tr>
-        ${r.R40 != null ? `<tr><td>Mínimo recomendado</td><td>${fmt(r.minimo)} MΩ</td></tr>` : ''}
+        ${r.R40 != null ? `<tr><td>Mínimo recomendado a 40 °C</td><td>${fmt(r.minimo)} MΩ</td></tr>` : ''}
         ${r.DAR != null ? `<tr><td>Índice de absorción DAR (1 min / 30 s)</td><td>${fmt(r.DAR, 2)} · ${r.nivelDAR}</td></tr>` : ''}
         ${r.IP != null ? `<tr><td>Índice de polarización IP (10 min / 1 min)</td><td>${fmt(r.IP, 2)} · ${r.nivelIP} ${ok(r.IP >= 2, 'OK', 'Bajo')}</td></tr>` : ''}
         ${db ? `<tr><td>Desbalance de resistencia de bobinas</td><td>${fmt(db.pct, 1)} % ${ok(db.pct <= 2, 'Bien', db.pct <= 5 ? 'Revisar' : 'Falla')}</td></tr>` : ''}</table>
         <p class="formula">R40 = R · 0,5^((40 − T) / 10) · IP = R10min / R1min</p>
+        ${(v.Vn || 380) >= 1000 && r.R40 != null ? `<p class="note">Los 100 MΩ son para bobinas preformadas fabricadas desde 1970 aproximadamente. En un motor más antiguo, IEEE 43 recomienda kV + 1 = ${fmt((v.Vn || 380) / 1000 + 1, 1)} MΩ.</p>` : ''}
         ${r.ipNoAplica ? '<p class="note">Sobre 5.000 MΩ el IP puede no ser representativo: basta con el valor de 1 minuto.</p>' : ''}
         ${r.cumple === false ? '<p class="warn">Aislamiento bajo: no energices. Seca el motor (horno, resistencia calefactora o baja tensión) y vuelve a medir. Si no sube, va a rebobinado.</p>' : ''}
         <ul><li>IP menor a 2 o DAR menor a 1,25 indica humedad, suciedad o aislamiento envejecido.</li>
@@ -729,7 +748,7 @@ const CALCS = [
         <li>Desconecta el motor del variador, partidor suave y condensadores antes de medir. Mide cada fase contra carcasa y entre fases si tiene las 6 puntas.</li>
         <li>Al terminar, descarga el bobinado a tierra al menos 4 veces el tiempo que duró la prueba.</li>
         <li>Anota temperatura y lecturas en la ficha: lo que más sirve es comparar con las mediciones anteriores del mismo motor.</li></ul>
-        ${ref('Criterios de IEEE 43 (aislamiento de máquinas rotatorias). Para circuitos de la instalación usa la calculadora de resistencia de aislamiento (RIC N°19, tabla 19.1).')}`;
+        ${ref('Criterios de IEEE 43-2013 (aislamiento de máquinas rotatorias); el RIC no fija un mínimo para el bobinado. Para circuitos de la instalación usa la calculadora de resistencia de aislamiento (RIC N°19, tabla 19.1).')}`;
     },
   },
   {
@@ -771,6 +790,7 @@ const CALCS = [
       { id: 'S2', label: 'Otra sección, opcional (mm²)', type: 'select', options: [['', 'Ninguna'], ...Object.keys(D.DUCTOS.dom.filas).map((k) => [k, `${k.replace('.', ',')} mm²`])], def: '', show: (v) => v.modo === 'tabla' },
       { id: 'n2', label: 'Cantidad de esa otra sección', show: (v) => v.modo === 'tabla' && v.S2 },
       { id: 'cond', label: '¿Cómo irá el ducto?', type: 'select', options: Object.entries(D.TIPO_DUCTO).map(([k, t]) => [k, t.nombre]), def: 'embutido', show: (v) => v.modo === 'tabla' },
+      { id: 'medidor', label: '¿Une el medidor con el primer tablero?', type: 'seg', options: [['no', 'No'], ['si', 'Sí']], def: 'no', hint: 'En ese tramo el tubo debe admitir el doble de la sección instalada y ser de 32 mm o más (RIC N°01, 7.15).', show: (v) => v.modo === 'tabla' },
       { id: 'transito', label: '¿Qué pasa sobre la zanja?', type: 'seg', options: [['peatonal', 'Personas o jardín'], ['vehicular', 'Vehículos']], def: 'peatonal', show: (v) => v.modo === 'tabla' && v.cond === 'subterraneo' },
       { id: 'dDucto', label: 'Diámetro interior del ducto (mm)', show: (v) => v.modo === 'manual' },
       { id: 'c1', label: 'Cantidad de conductores tipo 1', show: (v) => v.modo === 'manual' }, { id: 'd1', label: 'Diámetro exterior tipo 1 (mm)', hint: 'Con aislación. Ver ficha del fabricante o tablas 4.17 a 4.20.', show: (v) => v.modo === 'manual' },
@@ -784,15 +804,17 @@ const CALCS = [
         const cables = [{ familia: v.familia, S: v.S1, n: v.n1 }];
         if (v.S2 && v.n2) cables.push({ familia: v.familia, S: v.S2, n: v.n2 });
         const sub = v.cond === 'subterraneo';
-        const r = C.dimensionarDucto(cables, { subterraneo: sub });
-        if (!r || r.d == null) return '<p class="warn">Supera el ducto más grande de la tabla. Divide en más ductos o usa bandeja.</p>';
+        const medidor = v.medidor === 'si';
+        const r = medidor ? C.ductoDesdeMedidor(cables, { subterraneo: sub }) : C.dimensionarDucto(cables, { subterraneo: sub });
+        if (!r || r.d == null) return `<p class="warn">${medidor && r?.dHoy ? `Ningún ducto de la tabla admite el doble de la sección, como pide el RIC N°01, 7.15 (para la sección de hoy bastaría Ø ${r.dHoy} mm).` : 'Supera el ducto más grande de la tabla.'} Divide en más ductos o usa bandeja.</p>`;
         const activos = cables.reduce((a, c) => a + c.n, 0);
         const td = D.TIPO_DUCTO[v.cond || 'embutido'];
         const tabla = sub ? 'tabla 4.29 (cables RV-K / RZ1-K)' : `tabla ${D.DUCTOS[v.familia].tabla} (cables ${D.DUCTOS[v.familia].cables})`;
         return `<div class="big">Ducto Ø ${r.d} mm</div>
           ${sub && v.familia === 'dom' ? '<p class="warn">Enterrado no se pueden usar H07V, H07Z1 ni THHN. Usa RV-K o RZ1-K; el diámetro se calculó con esos cables.</p>' : ''}
           <table class="kv"><tr><td>Conductores</td><td>${r.n}</td></tr><tr><td>Criterio</td><td>${r.metodo}</td></tr>
-          ${sub ? '<tr><td>Diámetro mínimo enterrado</td><td>25 mm</td></tr>' : ''}</table>
+          ${sub && !medidor ? '<tr><td>Diámetro mínimo enterrado</td><td>25 mm</td></tr>' : ''}${medidor ? `<tr><td>Solo para la sección de hoy</td><td>Ø ${r.dHoy} mm</td></tr>` : ''}</table>
+          ${medidor ? `<p class="note">${textoDuctoMedidor(r, v.S1)}</p>` : ''}
           <h4>Tipo de ducto: ${td.nombre.toLowerCase()}</h4>
           <p>${td.ducto}</p>
           <ul>${td.items.map((x) => `<li>${x}</li>`).join('')}</ul>
@@ -800,7 +822,7 @@ const CALCS = [
           <p class="note">${DG.etiqueta('cri')} El corte es ilustrativo: toma el Ø interior como 0,82 veces el nominal y los diámetros exteriores de la tabla. El diámetro del ducto lo da la tabla, no el dibujo.</p>
           ${sub ? DG.diagramaZanja({ transito: v.transito || 'peatonal', dMm: r.d }) : ''}
           <p class="note">Diámetro nominal del ducto. ${activos > 3 ? 'Con más de 3 conductores activos en el mismo ducto aplica el factor fn de la tabla 4.6 (0,8 de 4 a 6 conductores) a la capacidad de cada conductor. El neutro de un circuito trifásico y la tierra no se cuentan como activos. ' : ''}En lugares de reunión de personas, la tubería no metálica debe ser libre de halógenos (5.5).</p>
-          ${ref(`${td.ref}; ${tabla}.`)}`;
+          ${ref(`${td.ref}; ${tabla}.${medidor ? ' RIC N°01, punto 7.15.' : ''}`)}`;
       }
       if (!v.dDucto || !v.c1 || !v.d1) return null;
       const cond = [{ cantidad: v.c1, diametro: v.d1 }];
@@ -820,26 +842,30 @@ const CALCS = [
     fields: [
       { id: 'id', label: 'Tensión nominal del circuito', type: 'select', options: D.AISLAMIENTO.map((a) => [a.id, a.nombre]), def: 'bt' },
       { id: 'MOhm', label: 'Valor medido (MΩ)' },
+      { id: 'L', label: 'Extensión de lo que mediste (m), opcional', hint: 'Sobre 100 m se mide por tramos (RIC N°05, 8.2.2).' },
     ],
-    ejemplo: { id: 'bt', MOhm: '0,8' }, ejemploTxt: 'Circuito de 220 V medido con megóhmetro a 500 V CC.',
+    ejemplo: { id: 'bt', MOhm: '0,8', L: '35' }, ejemploTxt: 'Circuito de 220 V y 35 m medido con megóhmetro a 500 V CC.',
     calc(v) {
       if (v.MOhm == null) return null;
       const r = C.verificarAislamiento(v);
       return `<div class="big">${fmt(v.MOhm)} MΩ ${ok(r.cumple)}</div>
-        <table class="kv"><tr><td>Tensión de ensayo</td><td>${r.ensayo} V CC</td></tr><tr><td>Mínimo exigido</td><td>≥ ${fmt(r.min)} MΩ</td></tr></table>
+        <table class="kv"><tr><td>Tensión de ensayo</td><td>${r.ensayo} V CC</td></tr><tr><td>Mínimo exigido</td><td>≥ ${fmt(r.min)} MΩ</td></tr>
+        ${v.L > 100 ? `<tr><td>Tramos a medir por separado (RIC N°05, 8.2.2)</td><td>${Math.ceil(v.L / 100 - 1e-9)} o más, de hasta 100 m</td></tr>` : ''}</table>
+        ${v.L > 100 ? `<p class="${r.cumple ? 'note' : 'warn'}">La tabla vale para una extensión de hasta 100 m. Con ${fmt(v.L, 0)} m, separa la instalación en tramos de 100 m o menos y mide cada uno: todos deben llegar a ${fmt(r.min)} MΩ (RIC N°05, 8.2.2).${r.cumple ? ' Criterio: si el conjunto completo ya llega al mínimo, cada tramo por separado también, porque los tramos quedan en paralelo.' : ''}</p>` : '<p class="note">El mínimo vale para una extensión de hasta 100 m. Si es mayor, se separa en tramos de 100 m o menos y cada uno debe cumplirlo (RIC N°05, 8.2.2).</p>'}
         <p class="note">Mide con los aparatos desconectados, entre conductores activos y entre cada uno y tierra.</p>
         ${QH.qhAislamiento({ MOhm: v.MOhm, min: r.min })}
-        ${ref('RIC N°19, punto 7.3 y tabla 19.1.')}`;
+        ${ref('RIC N°19, punto 7.3 y tabla 19.1. RIC N°05, 8.2.')}`;
     },
   },  {
     id: 'cableprot', icon: '🔗', titulo: 'Conductor vs protección', sub: 'RIC N°10 · Ib ≤ In ≤ Ic',
     fields: [
-      { id: 'tipo', label: 'Tipo de cable', type: 'select', options: opts(D.TIPOS_CABLE), def: '70' },
+      { id: 'tipo', label: 'Tipo de cable', type: 'select', options: D.TIPOS_CABLE_CORDON, def: '70' },
       { id: 'metodo', label: 'Método de instalación', type: 'select', options: (v) => Object.keys(D.AMPACIDAD[v.tipo || 70]).map((k) => [k, D.METODOS[k]]), def: 'B1' },
       calibreField,
       { id: 'S', label: 'Sección del conductor', type: 'select', options: opcionesCalibre, def: '2.5' },
       { id: 'temp', label: 'Temperatura ambiente (°C)', def: '30' },
       { id: 'nConductores', label: 'Conductores activos en el ducto', hint: 'El neutro de un circuito trifásico y la tierra no se cuentan.', def: '2' },
+      { id: 'explosivo', label: '¿Pasa por un área con riesgo de explosión?', type: 'seg', options: [['no', 'No'], ['si', 'Sí']], def: 'no', hint: 'Por ejemplo, estación de servicio, pinturas o polvo combustible. La capacidad del conductor se baja un 15 % (RIC N°12, 11.1.5 y 12.3.3).' },
       { id: 'In', label: 'Protección (A)', type: 'select', options: D.PROTECCIONES.map((x) => [String(x), `${x} A`]), def: '16' },
       { id: 'Ib', label: 'Corriente de diseño Ib (A), opcional', hint: 'Corriente que consume el circuito.' },
     ],
@@ -849,23 +875,27 @@ const CALCS = [
     calc(v) {
       if (!v.S || !v.In) return null;
       const S = Number(v.S);
-      const cap = C.capacidadCorregida({ S, tipo: Number(v.tipo), metodo: v.metodo, temp: v.temp ?? 30, nConductores: v.nConductores || 2 });
-      if (!cap) return '<p class="warn">La tabla 4.4 no tiene esa sección para este método o temperatura.</p>';
+      const fEx = v.explosivo === 'si' ? C.F_EXPLOSIVO : 1;
+      const cap = C.capacidadCorregida({ S, tipo: Number(v.tipo), metodo: v.metodo, temp: v.temp ?? 30, nConductores: v.nConductores || 2, fEx });
+      const tab = D.tablaIz(v.tipo);
+      if (!cap) return `<p class="warn">La tabla ${tab} no tiene esa sección para este método o temperatura.</p>`;
       const maxIn = [...D.PROTECCIONES].reverse().find((x) => x <= cap.Ic + 1e-9) ?? null;
       const sl = (x) => secLabelC(x, v.calibre);
-      const minS = C.listaCalibres(v.calibre).find((s) => { const c = C.capacidadCorregida({ S: s, tipo: Number(v.tipo), metodo: v.metodo, temp: v.temp ?? 30, nConductores: v.nConductores || 2 }); return c && c.Ic >= v.In; }) ?? null;
+      const minS = C.listaCalibres(v.calibre).find((s) => { const c = C.capacidadCorregida({ S: s, tipo: Number(v.tipo), metodo: v.metodo, temp: v.temp ?? 30, nConductores: v.nConductores || 2, fEx }); return c && c.Ic >= v.In; }) ?? null;
       const okCable = v.In <= cap.Ic + 1e-9;
       const okIb = v.Ib == null ? null : v.Ib <= v.In;
       return `<div class="big">${okCable && okIb !== false ? 'Bien coordinado' : 'No coordina'} ${ok(okCable && okIb !== false, 'Cumple', 'Revisar')}</div>
         <table class="kv"><tr><td>Capacidad del conductor Ic</td><td>${fmt(cap.Ic)} A</td></tr>
-        <tr><td>It tabla 4.4 · fn · ft</td><td>${fmt(cap.It)} A · ${fmt(cap.fn)} · ${fmt(cap.ft)}</td></tr>
+        <tr><td>It tabla ${tab} · fn · ft</td><td>${fmt(cap.It)} A · ${fmt(cap.fn)} · ${fmt(cap.ft)}</td></tr>
+        ${fEx < 1 ? `<tr><td>Ambiente explosivo (RIC N°12, 11.1.5)</td><td>× ${fmt(fEx)}</td></tr>` : ''}
         <tr><td>In ${fmt(v.In)} A ≤ Ic</td><td>${ok(okCable)}</td></tr>
         ${okIb == null ? '' : `<tr><td>Ib ${fmt(v.Ib)} A ≤ In</td><td>${ok(okIb)}</td></tr>`}
         <tr><td>Protección máxima para este conductor</td><td>${maxIn ? `${maxIn} A` : 'Ninguna de la serie'}</td></tr>
         <tr><td>Sección mínima para ${fmt(v.In)} A</td><td>${minS ? sl(minS) : 'Sobre la mayor de la tabla'}</td></tr></table>
-        <p class="formula">Ib ≤ In ≤ Ic, con Ic = It · fn · ft</p>
+        <p class="formula">Ib ≤ In ≤ Ic, con Ic = It · fn · ft${fEx < 1 ? ' · 0,85' : ''}</p>
         ${QH.qhProteccionConductor({ In: v.In, Ic: cap.Ic, Ib: v.Ib, maxIn, minS: minS ? sl(minS) : null })}
-        ${ref('RIC N°10, 5.1.3.4 (la protección debe ser adecuada a la capacidad del conductor). RIC N°03, 5.2.2. RIC N°04, tablas 4.4, 4.6 y 4.7.')}`;
+        ${ref(`RIC N°10, 5.1.3.4 (la protección debe ser adecuada a la capacidad del conductor). RIC N°03, 5.2.2. RIC N°04, tablas ${tab}, 4.6 y 4.7.${fEx < 1 ? ' RIC N°12, 11.1.5 (y 12.3.3 en islas de combustible).' : ''}`)}
+        ${tab === '4.5' ? NOTA_CORDON : ''}`;
     },
   },
   {
@@ -998,33 +1028,39 @@ const CALCS = [
       modeloField('panel'),
       { id: 'Vmp', label: 'Vmp del módulo (V)', def: '41,9', de: 'modeloPanel' },
       { id: 'Imp', label: 'Imp del módulo (A)', hint: 'Corriente de trabajo (Impp). La caída se calcula con ella, no con la Isc.', def: '13,13', de: 'modeloPanel' },
-      { id: 'Isc', label: 'Isc del módulo (A)', hint: 'Se usa para la capacidad del cable (1,25 · 1,25 · Isc).', def: '14', de: 'modeloPanel' },
+      { id: 'Isc', label: 'Isc del módulo (A)', hint: 'Se usa para la capacidad del cable: 1,25 · 1,25 · Isc en un string y otro 1,25 si junta varios.', def: '14', de: 'modeloPanel' },
       guardarField('modeloPanel'),
       { id: 'Ns', label: 'Módulos en serie por string', def: '10' },
       { id: 'Np', label: 'Strings que van por este cable', hint: '1 para el cable de un string. Más si es el cable que junta varios strings.', def: '1' },
       { id: 'L', label: 'Largo del tramo (m)', hint: 'Distancia de ida, la fórmula ya considera el retorno.' },
       { id: 'S', label: 'Sección del cable solar (mm²)', type: 'select', options: FV.SECCIONES_FV.map((s) => [String(s), `${fmt(s)} mm²`]), def: '4' },
+      { id: 'canal', label: 'Cómo va el cable', type: 'select', options: [['tubo', 'En tubería o bandeja con tapa (RIC N°04, tabla 4.4)'], ['aire', 'Al aire, sujeto a la estructura (EN 50618)']], def: 'tubo' },
+      { id: 'Tcc', label: 'Temperatura máxima donde va el cable (°C)', type: 'select', options: FV.FT_CC.map(([t]) => [String(t), `${t} °C`]), def: '60', hint: 'Criterio: 60 °C bajo los paneles o en una tubería al sol.' },
       { id: 'rho', label: 'Resistividad del cobre', type: 'select', options: [['0.0206', '0,0206 a 70 °C (techo al sol)'], ['0.0221', '0,0221 a 90 °C'], ['0.018', '0,018 Ω·mm²/m']], def: '0.0206' },
     ],
-    ejemplo: { Ns: '10', Vmp: '41,9', Imp: '13,13', Isc: '14', Np: '1', L: '30', S: '4', rho: '0.0206' },
+    ejemplo: { Ns: '10', Vmp: '41,9', Imp: '13,13', Isc: '14', Np: '1', L: '30', S: '4', canal: 'tubo', Tcc: '60', rho: '0.0206' },
     ejemploTxt: 'String de 10 paneles de 550 W, a 30 m del inversor, en cable solar de 4 mm².',
     calc(v) {
       if (!v.Ns || !v.Vmp || !v.Imp || !v.L || !v.S) return null;
-      const r = FV.tramoDC({ Ns: v.Ns, Vmp: v.Vmp, Imp: v.Imp, Isc: v.Isc || v.Imp, Np: v.Np || 1, L: v.L, S: Number(v.S), rho: Number(v.rho) || 0.0206 });
+      const canal = v.canal || 'tubo'; const T = v.Tcc || FV.TCABLE_CC;
+      const r = FV.tramoDC({ Ns: v.Ns, Vmp: v.Vmp, Imp: v.Imp, Isc: v.Isc || v.Imp, Np: v.Np || 1, L: v.L, S: Number(v.S), rho: Number(v.rho) || 0.0206, canal, T });
       return `<div class="big">${fmt(r.pct)} % ${ok(r.cumple)}</div>
         <table class="kv"><tr><td>Tensión del string (Vmp)</td><td>${fmt(r.V, 1)} V</td></tr>
         <tr><td>Corriente (Imp)</td><td>${fmt(r.I)} A</td></tr>
         <tr><td>Caída ΔV</td><td>${fmt(r.dV)} V · pierde ${fmt(r.Pperd, 0)} W</td></tr>
         <tr><td>Límite en CC</td><td>menor a ${fmt(FV.CAIDA_DC_MAX, 1)} %</td></tr>
-        <tr><td>Corriente máxima del circuito (1,25 · Isc${(v.Np || 1) > 1 ? ' · strings' : ''})</td><td>${fmt(r.Imax)} A</td></tr>
+        <tr><td>Corriente máxima del circuito ${(v.Np || 1) > 1 ? 'de salida (1,25 · 1,25 · Isc · strings, 10.2)' : '(1,25 · Isc, 10.1)'}</td><td>${fmt(r.Imax)} A</td></tr>
         <tr><td>El conductor debe llevar 1,25 · esa corriente</td><td>${fmt(r.Idis)} A</td></tr>
-        <tr><td>Capacidad del cable (referencial)</td><td>${r.Iz ? `${r.Iz} A ${ok(r.cumpleI)}` : '–'}</td></tr>
+        <tr><td>Capacidad del cable a ${fmt(T)} °C</td><td>${r.Iz ? `${fmt(r.Iz, 1)} A ${ok(r.cumpleI)}` : '–'}</td></tr>
         <tr><td>Sección mínima por caída y corriente</td><td>${r.nec.S ? `${fmt(r.nec.S)} mm²` : 'Sobre 120 mm²'}</td></tr></table>
         ${sugerenciaSeccionDC(v, r)}
         ${QH.qhCaidaDC({ pct: r.pct, L: v.L, S: Number(v.S), nec: r.nec })}
         <p class="formula">ΔV = 2 · L · I · ρ / S · % = ΔV / (Ns · Vmp)</p>
-        <p class="note">Capacidad de cable solar H1Z2Z2-K unipolar al aire a 60 °C (EN 50618). Agrupado o en ducto es menor: revisa la ficha del fabricante. Del inversor al empalme, en CA, la caída debe ser menor a 3 % (usa la calculadora de caída de tensión).</p>
-        ${ref('RGR N°02/2024: caída en CC menor a 1,5 %, conductores para 1,25 veces la corriente máxima del circuito, mínimo 2,5 mm² (tierra 4 mm²) y cobre estañado de 1,8 kV CC.')}`;
+        ${(v.Np || 1) > 1 ? '<p class="note">El cable que junta strings es un circuito de salida: el punto 10.2 suma las corrientes máximas de cada string y las vuelve a multiplicar por 1,25. Criterio: se toma esa lectura literal, la más exigente. En un sistema aislado la ITG RIC N°9.1 pide menos: 1,25 veces la suma de las Isc (10.2 y 11.17).</p>' : ''}
+        <p class="note">${canal === 'aire'
+          ? `Capacidad del positivo y el negativo juntos sobre una superficie a 60 °C (EN 50618)${T > 60 ? `, por ${fmt(r.ft)} a ${fmt(T)} °C` : ''}. Vale solo para el tramo afianzado a la estructura (11.9): lo demás va canalizado (11.1).`
+          : `Capacidad de la tabla 4.4 del RIC N°04 a 90 °C, método B1 (criterio de la app: la RGR N°02, 11.1, pide canalizar según el RIC N°04), por el factor ${fmt(r.ft)} de la tabla N°1 de la RGR a ${fmt(T)} °C (11.23).`} Del inversor al empalme, en CA, la caída debe ser menor a 3 % (usa la calculadora de caída de tensión).</p>
+        ${ref('RGR N°02/2024: corriente máxima (10.1 y 10.2), cable H1Z2Z2-K (11.12), caída en CC menor a 1,5 % (11.16), conductores para 1,25 veces la corriente máxima del circuito (11.17), mínimo 2,5 mm² y tierra 4 mm² (11.22), y factor por temperatura (11.23).')}`;
     },
     despues(res, raw, rerender) {
       const b = res.querySelector('[data-usar-seccion]');
@@ -1042,31 +1078,44 @@ const CALCS = [
       guardarField('modeloPanel'),
       { id: 'Ns', label: 'Módulos en serie por string', def: '10' },
       { id: 'Np', label: 'Strings en paralelo por entrada MPPT o caja', def: '1' },
+      { id: 'tipo', label: 'Cómo llegan los strings', type: 'select', def: 'directo', options: [['directo', 'Conectado a la red: directo al inversor'], ['caja', 'Conectado a la red: juntados en una caja CC'], ['aislada', 'Aislado (off-grid): al controlador de carga']] },
       { id: 'Tmin', label: 'Temperatura mínima del lugar (°C)', type: 'select', options: TEMPS_MIN, def: '-5', hint: 'La mínima histórica. En el altiplano y en la Patagonia baja de −10 °C.' },
       { id: 'S', label: 'Sección del cable de cada string (mm²)', type: 'select', options: FV.SECCIONES_FV.map((s) => [String(s), `${fmt(s)} mm²`]), def: '4' },
     ],
-    ejemplo: { Isc: '14', Voc: '49,6', Ns: '10', Np: '3', Irev: '25', coefVoc: '0,27', Tmin: '-5', S: '4' },
+    ejemplo: { Isc: '14', Voc: '49,6', Ns: '10', Np: '3', tipo: 'caja', Irev: '25', coefVoc: '0,27', Tmin: '-5', S: '4' },
     ejemploTxt: 'Tres strings de 10 paneles en paralelo en una caja de conexión.',
     calc(v) {
       if (!v.Isc || !v.Voc || !v.Ns) return null;
-      const r = FV.proteccionesDC({ Isc: v.Isc, Voc: v.Voc, Ns: v.Ns, Np: v.Np || 1, coefVoc: -Math.abs(v.coefVoc ?? 0.28), Tmin: v.Tmin ?? -5, Irev: v.Irev || 20, S: Number(v.S) });
-      return `<div class="big">${r.requiereFusibles ? 'Fusible gPV por string' : 'Fusibles no obligatorios'}</div>
+      const Np = v.Np || 1; const Irev = v.Irev || 20;
+      const aislada = v.tipo === 'aislada'; const caja = v.tipo === 'caja';
+      const r = FV.proteccionesDC({ Isc: v.Isc, Voc: v.Voc, Ns: v.Ns, Np, coefVoc: -Math.abs(v.coefVoc ?? 0.28), Tmin: v.Tmin ?? -5, Irev, S: Number(v.S), aislada, directo: !caja });
+      const maximo = aislada ? (r.inversa > Irev ? 'corriente inversa del módulo, 9.4' : 'lo que transporta el cable, 14.2') : 'corriente inversa del módulo, 14.5';
+      const nota = aislada
+        ? 'En un sistema aislado los fusibles o disyuntores de CC van siempre en la conexión de los paneles, también con uno o dos strings (ITG RIC N°9.1, 14.3), en el positivo y el negativo de cada string (9.6 c y d). Criterio: el mínimo usa 1,25 · 1,25 · Isc, como en la RGR N°02; la ITG pide no menos que la Isc.'
+        : r.requiereFusibles
+          ? `${Np > 1 ? `Con ${fmt(Np)} strings en paralelo, la corriente inversa de los demás puede dañar un string con falla. ` : ''}Pon fusibles gPV (IEC 60269-6) o interruptores de CC en cada string, en el polo positivo y en el negativo.${caja && Np === 2 && r.suma <= Irev ? ' La omisión de los fusibles es solo para strings conectados directo al inversor, sin caja (9.8).' : ''}`
+          : Np === 1
+            ? 'Con un string por entrada no hay otros strings que le devuelvan corriente, así que no necesita fusibles.'
+            : 'Con hasta dos strings por entrada MPPT conectados directo al inversor, y si la suma de sus corrientes máximas no supera la corriente inversa del módulo ni la capacidad del cable, se pueden omitir los fusibles (9.8).';
+      return `<div class="big">${r.requiereFusibles ? 'Fusible gPV por string, en + y −' : 'Fusibles no obligatorios'}</div>
         <table class="kv"><tr><td>Voc máxima del string a ${fmt(v.Tmin ?? -5)} °C</td><td>${fmt(r.VocMax, 0)} V</td></tr>
+        <tr><td>Máximo en el lado de CC (${aislada ? 'ITG RIC N°9.1, 5.3' : '5.7'})</td><td>${fmt(FV.VMAX_CC, 0)} V ${ok(r.limiteOk)}</td></tr>
         <tr><td>Corriente máxima del string (1,25 · Isc)</td><td>${fmt(r.Imax, 1)} A</td></tr>
-        <tr><td>Strings en paralelo</td><td>${fmt(v.Np || 1)} · suman ${fmt(r.suma, 1)} A</td></tr>
-        <tr><td>Fusible: mínimo 1,25 · corriente máxima</td><td>${fmt(r.fusibleMin, 1)} A → ${r.fusible ?? '–'} A gPV ${ok(r.fusibleOk, 'Cumple', 'Supera Irev')}</td></tr>
-        <tr><td>Fusible: máximo (corriente inversa)</td><td>${fmt(v.Irev || 20)} A</td></tr>
-        ${r.requiereFusibles && !r.fusibleOk ? `<tr><td colspan="2">${QH.qhFusibleFV({ fusible: r.fusible, fusibleMin: r.fusibleMin, Irev: v.Irev || 20, Np: v.Np || 1 })}</td></tr>` : ''}
+        <tr><td>Strings en paralelo</td><td>${fmt(Np)} · suman ${fmt(r.suma, 1)} A</td></tr>
+        <tr><td>Fusible: mínimo 1,25 · corriente máxima</td><td>${fmt(r.fusibleMin, 1)} A → ${r.fusible ?? '–'} A gPV ${ok(r.fusibleOk, 'Cumple', 'Supera el máximo')}</td></tr>
+        <tr><td>Fusible: máximo (${maximo})</td><td>${fmt(r.fusibleMax)} A</td></tr>
+        ${r.requiereFusibles && !r.fusibleOk ? `<tr><td colspan="2">${QH.qhFusibleFV({ fusible: r.fusible, fusibleMin: r.fusibleMin, Irev, Np, aislada, ok: r.fusibleOk })}</td></tr>` : ''}
         <tr><td>Tensión del fusible y portafusible</td><td>${r.tensionFusible ? `${r.tensionFusible} V CC o más` : 'Sobre 1.500 V'}</td></tr>
         <tr><td>Seccionador bajo carga (1,25 · corriente máxima total)</td><td>${fmt(r.Isecc, 1)} A → ${r.seccionador ?? '–'} A, ${fmt(r.VocMax, 0)} V CC o más</td></tr>
         <tr><td>Descargador (DPS) tipo 2 en CC</td><td>Ucpv ≥ ${fmt(r.VocMax, 0)} V</td></tr>
         <tr><td>Cable de cada string</td><td>≥ ${fmt(r.Icable, 1)} A</td></tr>
-        ${(v.Np || 1) > 1 ? `<tr><td>Cable que junta los strings</td><td>≥ ${fmt(r.IcableArreglo, 1)} A</td></tr>` : ''}</table>
-        <p class="note">${r.requiereFusibles
-          ? `Con ${fmt(v.Np || 1)} strings en paralelo, la corriente inversa de los demás puede dañar un string con falla. Pon fusibles gPV (IEC 60269-6) o interruptores de CC en cada string, en el polo positivo y en el negativo.`
-          : 'Con hasta dos strings por entrada MPPT conectados directo al inversor, y si la suma de sus corrientes máximas no supera la corriente inversa del módulo ni la capacidad del cable, se pueden omitir los fusibles.'}
-          El seccionador debe ser para CC (IEC 60947-3) y capaz de cortar el arco. En inversores string se acepta el seccionador que trae el inversor. Si hay caja de conexión (junction box), debe ser IP65 (IP54 bajo techo) y resistente a la radiación UV.</p>
-        ${ref('RGR N°02/2024: protecciones contra corriente inversa, dispositivos de sobrecorriente en CC (≥ 1,25 · corriente máxima del string, ≤ corriente inversa del módulo, gPV) y caja de conexión con seccionador bajo carga y DPS tipo 2.')}`;
+        ${Np > 1 ? `<tr><td>Cable que junta los strings${aislada ? '' : ' (10.2 y 11.17)'}</td><td>≥ ${fmt(r.IcableArreglo, 1)} A</td></tr>` : ''}</table>
+        ${r.limiteOk ? '' : `<p class="warn-s">El string pasa los ${fmt(FV.VMAX_CC, 0)} V que se admiten en CC: pon menos módulos en serie (hasta ${Math.floor((v.Ns * FV.VMAX_CC) / r.VocMax + 1e-9)} con este panel).</p>`}
+        <p class="note">${nota}
+          El seccionador debe ser para CC (IEC 60947-3) y capaz de cortar el arco. ${aislada ? 'Es exigido si hay más de 30 m entre la caja y el controlador, y el DPS si la Voc pasa de 250 V (9.6).' : 'En inversores string se acepta el seccionador que trae el inversor (6.3).'} Si hay caja de conexión (junction box), debe ser IP65 (IP54 bajo techo), resistente a la radiación UV, con el seccionador accionable desde fuera o con contratapa, y con su posición marcada.</p>
+        ${ref(aislada
+          ? 'ITG RIC N°9.1: tensión máxima (5.3), corrientes inversas (9.4), caja de conexión (9.6 y 9.7), sobrecorriente en CC (14.2 y 14.3), fusibles gPV (14.4), seccionadores (14.6) y DPS (14.7).'
+          : 'RGR N°02/2024: tensión máxima (5.7), corrientes inversas y omisión de fusibles (9.4 y 9.8), caja de conexión (9.9 a 9.13), sobrecorriente en CC (14.5), fusibles gPV (14.6), seccionadores (14.8) y DPS tipo 2 (14.9).')}`;
     },
   },
   {
@@ -1104,7 +1153,8 @@ const CALCS = [
       return `<div class="big">${r.cumple ? 'Compatible' : 'No compatible'} ${ok(r.cumple)}</div>
         <table class="kv"><tr><td>Paneles</td><td>${r.n} · ${fmt(r.Pdc, 2)} kWp</td></tr>
         <tr><td>Relación kWp / kW del inversor</td><td>${fmt(r.ratio, 2)} ${ok(r.ok.ratio, 'Bien', 'Revisar')}</td></tr>
-        <tr><td>Voc en frío (${fmt(v.Tmin ?? -5)} °C) ≤ ${fmt(v.Vmax)} V</td><td>${fmt(r.VocFrio, 0)} V ${ok(r.ok.vmax)}</td></tr>
+        <tr><td>Voc en frío (${fmt(v.Tmin ?? -5)} °C) ≤ ${fmt(v.Vmax)} V del inversor</td><td>${fmt(r.VocFrio, 0)} V ${ok(r.ok.vmax)}</td></tr>
+        <tr><td>Voc en frío ≤ ${fmt(FV.VMAX_CC, 0)} V, el máximo en CC de la RGR N°02 (5.7)</td><td>${fmt(r.VocFrio, 0)} V ${ok(r.ok.limite)}</td></tr>
         <tr><td>Vmp en calor (${fmt(v.Tcel ?? 70)} °C) ≥ ${fmt(v.mpptMin)} V</td><td>${fmt(r.VmpCalor, 0)} V ${ok(r.ok.mpptMin)}</td></tr>
         <tr><td>Vmp en frío ≤ ${fmt(v.mpptMax)} V</td><td>${fmt(r.VmpFrio, 0)} V ${ok(r.ok.mpptMax)}</td></tr>
         ${r.ok.operacion == null ? '' : `<tr><td>Corriente de trabajo por MPPT (${fmt(v.Np || 1, 0)} × Impp) ≤ ${fmt(v.ImaxMppt)} A</td><td>${fmt(r.Iop, 2)} A ${ok(r.ok.operacion, 'Bien', 'Recorta')}</td></tr>`}
@@ -1114,7 +1164,7 @@ const CALCS = [
         ${QH.qhInversor({ r, Ns: v.Ns, Np: v.Np || 1, Isc: v.Isc, IscMppt: v.IscMppt, ImaxMppt: v.ImaxMppt, Wp: v.Wp, Pac: v.Pac })}
         <p class="note">${rat}. Revisa también la potencia CC máxima que admite el inversor en su ficha. Desde el 1 de enero de 2026 la SEC solo acepta en el TE4 inversores con protección contra arco eléctrico (AFCI, IEC 63027 o UL 1699B), o un AFCI externo como proyecto especial.</p>
         <p class="formula">V(T) = V · (1 + coef · (T − 25) / 100)</p>
-        ${ref('RGR N°02/2024 (V11, con REX N°33.038/2025): tensión de los equipos igual o superior a la tensión máxima del sistema fotovoltaico, y AFCI en inversores. Las autorizaciones SEC de inversores sin AFCI vencieron el 31-12-2025.')}`;
+        ${ref('RGR N°02/2024 (V11, con REX N°33.038/2025): máximo 1 kV en el lado de CC (5.7), rangos de entrada del inversor (24.3.21) y AFCI en inversores (12.4). Las autorizaciones SEC de inversores sin AFCI vencieron el 31-12-2025.')}`;
     },
   },
   {
@@ -1131,10 +1181,11 @@ const CALCS = [
       { id: 'protDC', label: '¿El cargador detecta fugas de CC de 6 mA?', type: 'seg', options: [['no', 'No o no sé'], ['si', 'Sí (RDC-DD integrado)']], def: 'no', show: (v) => String(v.modo) === '3' },
       { id: 'Ptotal', label: 'Potencia total de los cargadores del circuito o instalación (kW)', hint: 'Sobre 100 kW se permite diferencial de hasta 300 mA.', def: '0', show: (v) => Number(v.modo) >= 3 },
       { id: 'ubic', label: 'Ubicación del cargador', type: 'seg', options: [['interior', 'Interior'], ['exterior', 'Exterior']], def: 'exterior' },
-      { id: 'servicio', label: 'Servicio', type: 'seg', options: [['vivienda', 'Vivienda o edificio'], ['privado', 'Otro privado'], ['publico', 'Público']], def: 'vivienda' },
+      { id: 'servicio', label: 'Servicio', hint: 'Es recarga pública si la puede usar el público general, gratis o pagando, también en estacionamientos de hoteles, malls u oficinas (4.24 y 4.33).', type: 'select', options: Object.entries(EV.SERVICIOS_IRVE), def: 'vivienda' },
       { id: 'tablero', label: 'Conexión', type: 'seg', options: [['existente', 'A un tablero existente'], ['nuevo', 'Tablero general nuevo']], def: 'existente' },
+      { id: 'Pexist', label: 'Potencia instalada donde se conecta, sin el cargador (kW), opcional', hint: 'Define si el tablero existente se revisa a la vista o con termografía (13.2.3).', show: (v) => v.tablero !== 'nuevo' },
     ],
-    ejemplo: { modo: '3', save: '7.4', L: '18', pctMax: '3', metodo: 'B1', temp: '30', protDC: 'no', Ptotal: '7,4', ubic: 'exterior', servicio: 'vivienda', tablero: 'existente' },
+    ejemplo: { modo: '3', save: '7.4', L: '18', pctMax: '3', metodo: 'B1', temp: '30', protDC: 'no', Ptotal: '7,4', ubic: 'exterior', servicio: 'vivienda', tablero: 'existente', Pexist: '6' },
     ejemploTxt: 'Cargador de pared de 7,4 kW en el estacionamiento de una casa, a 18 m del tablero.',
     calc(v) {
       const m = v.modo || 3;
@@ -1144,8 +1195,10 @@ const CALCS = [
       if (!In) return null;
       const r = EV.circuitoRecarga({ modo: m, In, sistema, L: v.L || 0, metodo: v.metodo || 'B1', temp: v.temp ?? 30, pctMax: v.pctMax || 3, protDCIntegrada: v.protDC === 'si', Ptotal: v.Ptotal || 0 });
       if (!r) return null;
-      const ex = EV.exigenciasIRVE({ modo: m, ubicacion: v.ubic, vivienda: v.servicio === 'vivienda', publico: v.servicio === 'publico', Ptotal: v.Ptotal || (r.tri ? Math.sqrt(3) * 380 * In : 220 * In) / 1000, tableroExistente: v.tablero !== 'nuevo' });
-      return `<div class="big">${r.polos}P ${r.Iprot ?? '–'} A · ${r.S ? `${fmt(r.S)} mm²` : '–'}</div>
+      const ex = EV.exigenciasIRVE({ modo: m, ubicacion: v.ubic, servicio: v.servicio, Ptotal: v.Ptotal || (r.tri ? Math.sqrt(3) * 380 * In : 220 * In) / 1000, Pexist: v.Pexist > 0 ? v.Pexist : null });
+      const noVa = EV.modoNoPermitido({ modo: m, servicio: v.servicio, In });
+      const calor = ex.termografia ? 'verificado con <b>termografía</b>, porque la instalación pasa de 10 kW' : ex.termografia == null ? 'verificado a la vista si la instalación es de menos de 10 kW, o con <b>termografía</b> si es de más' : 'verificado a la vista, porque la instalación no pasa de 10 kW';
+      return `${noVa ? `<p class="warn">${noVa}</p>` : ''}<div class="big">${r.polos}P ${r.Iprot ?? '–'} A · ${r.S ? `${fmt(r.S)} mm²` : '–'}</div>
         <table class="kv">
           <tr><td>Corriente nominal del equipo</td><td>${fmt(r.I, 1)} A ${r.tri ? 'por fase (trifásico)' : '(monofásico)'}</td></tr>
           <tr><td>Protección termomagnética${m >= 3 ? ' (1,10 · In)' : ''}</td><td>${r.polos === 4 ? 'Tetrapolar' : 'Bipolar'} ${r.Iprot ?? '–'} A${m >= 3 ? ` (≥ ${fmt(r.Iajuste, 1)} A)` : ''}, curva C</td></tr>
@@ -1154,26 +1207,32 @@ const CALCS = [
           ${r.caida ? `<tr><td>Caída de tensión (${fmt(v.L)} m) ≤ ${fmt(r.pctMax)} %</td><td>${fmt(r.caida.pct)} % ${ok(r.cumpleCaida)}</td></tr>` : ''}
           <tr><td>Conductor de protección</td><td>${fmt(r.Spe)} mm²</td></tr>
           <tr><td>Aislación mínima del conductor</td><td>${r.aislacion}</td></tr>
-          <tr><td>Grado de protección del cargador</td><td>${ex.ip} · ${ex.ik}</td></tr>
+          ${ex.ip ? `<tr><td>Grado de protección ${m === 2 ? 'de la caja del cable de carga' : 'del cargador'} (${ex.refIp})</td><td>${ex.ip} · ${ex.ik}</td></tr>` : ''}
         </table>
         ${r.limita === 'caida' ? '<p class="note">La sección la fija la caída de tensión, no la corriente.</p>' : ''}
         ${r.caida && r.S ? QH.qhCaida({ sistema: r.tri ? 'tri' : 'mono', V: r.V, I: r.I, L: v.L, S: r.S, pct: r.caida.pct, pctMax: r.pctMax, lista: C.SECCIONES_MM2, tramo: 'circuito del cargador' }) : ''}
         <ul class="small">
           <li>Circuito exclusivo para cada cargador o enchufe de recarga, sin otros consumos (12.1 y 12.2). Mínimo 2,5 mm² (12.4).</li>
           <li>Protecciones en un tablero con puerta, cubierta y placa "Alimentación de infraestructura de recarga de vehículos eléctricos IRVE", identificadas también en el unilineal (8.3 y 8.4). Conexión a barras o borneras dedicadas, nunca derivando desde otro circuito (8.2).</li>
-          <li>Todo el cable canalizado, salvo el cable de salida del cargador (10.3). No compartas ductos de CC con CA (10.6).</li>
-          ${v.tablero === 'nuevo' ? '<li><b>Tablero general nuevo</b> entre el medidor y la instalación: protección general para el empalme, protección para la instalación existente y protección para la IRVE, todas omnipolares. Si la instalación existente no tiene diferenciales en todos sus circuitos, agrega uno de máximo 300 mA (13.3).</li>' : `<li><b>Tablero existente:</b> todos sus circuitos con diferencial (en instalaciones anteriores al DS N°8, al menos los de enchufes), conductores protegidos contra sobrecarga y sin puntos calientes${ex.termografia ? ', verificado con <b>termografía</b> por ser sobre 10 kW' : ' (inspección visual hasta 10 kW)'} (13.2).</li>`}
+          <li>Dispositivos del tablero entre 0,45 y 2 m del piso${v.servicio === 'publico' ? ', o hasta 4 m con acceso seguro' : ''} (8.6). Tableros y cajas a la intemperie: todos los cables entran por abajo, salvo que estén bajo techo sin riesgo de lluvia (8.5).</li>
+          <li>Todo el cable canalizado, salvo el cable de salida del cargador (10.3). No compartas ductos de CC con CA (10.6). Donde circulan vehículos, tubos de compresión 5 e impacto 4 (10.9, tabla 15.2). En el exterior de la zona costera, hasta 10 km del borde, los tubos metálicos van con protección alta contra la corrosión, código 4 (5.12 y nota de la tabla 15.2).</li>
+          ${m >= 3 ? '<li>La protección general de los circuitos de recarga y la de cada cargador van respaldadas por un estudio de coordinación y selectividad (12.6.5).</li>' : ''}
+          ${v.tablero === 'nuevo' ? '<li><b>Tablero general nuevo</b> entre el medidor y la instalación, con una protección general omnipolar para el empalme, una para la instalación existente y una omnipolar para la IRVE: bipolar en monofásico, tetrapolar en trifásico (13.3.1 y 13.3.2). Si la instalación existente no tiene diferenciales en todos sus circuitos, agrega uno de 300 mA como máximo aguas abajo de su protección (13.3.3). El alimentador entre los dos tableros va continuo; si no se puede, con una sola unión (13.3.4).</li>' : `<li><b>Tablero existente:</b> todos sus circuitos con diferencial (en instalaciones inscritas antes del DS N°8, al menos los de enchufes), conductores protegidos contra sobrecarga y tablero sin puntos calientes, ${calor} (13.2). Criterio: esos 10 kW se comparan con la suma de la instalación y los cargadores.</li>`}
           <li>Puesta a tierra según RIC N°06, todas las partes metálicas conectadas. Si usas la tierra existente, mídela con caída de potencial o pinza y verifica que cumple con la IRVE (11.5 a 11.7).</li>
-          <li>Cargador a más de 10 cm del suelo, a no más de 5 m de la entrada de carga del vehículo; iluminación mínima de ${ex.lux} lux en el suelo (15.1 a 15.3).</li>
-          ${ex.conector ? `<li>Conector: ${ex.conector} (14.1.5).</li>` : ''}
-          ${ex.dps ? '<li>Recarga pública: DPS tipo 2 (IEC 61643-11) en el tablero de los cargadores o en cada cargador (12.7).</li>' : ''}
-          ${ex.paradaEmergencia ? '<li>Recarga pública: aviso de desconexión remota o botón de parada de emergencia visible (16.3.9).</li>' : ''}
-          ${ex.sgcRemoto ? '<li>Sobre 100 kW los cargadores deben poder gestionar su potencia con un SGC remoto (16.3.10).</li>' : ''}
-          ${m === 2 ? '<li>Modo 2: el cable de carga (IC-CPD) trae su propio diferencial de 30 mA sensible a CC de 6 mA. En enchufe doméstico (tipo L o F) su corriente no puede pasar de 10 A (16.2).</li>' : ''}
+          ${m >= 3 ? `<li>Cargador a más de 10 cm del suelo y a no más de 5 m de la entrada de carga del vehículo; iluminación mínima de ${ex.lux} lux en el suelo (15.1 a 15.3). Conectores entre 1 y 1,3 m del piso si va en muro, o entre 0,6 y 1,3 m si es tótem (15.4).</li>
+          <li>Soporte para que el cable no toque el suelo (15.6), y protección contra golpes de vehículos: ubicación sin riesgo, topes o barreras (15.8).</li>
+          <li>Cargador autorizado por la SEC (16.1) y con placa de sus parámetros eléctricos (18.2).</li>` : `<li>Iluminación mínima de ${ex.lux} lux en el suelo (15.1).${v.ubic === 'interior' ? '' : ` Enchufe a la intemperie: ${v.servicio === 'vivienda' ? 'IP44 bajo alero o IP54 si recibe lluvia (RIC N°10, 5.2.4)' : 'IPX4 como mínimo (RIC N°11, 5.6.4)'}.`}</li>`}
+          ${ex.conector ? `<li>Conectores: ${ex.conector}.</li>` : ''}
+          ${ex.dps ? '<li>DPS tipo 2 como mínimo (IEC 61643-11) en el tablero de los cargadores o en cada cargador (12.7).</li>' : ''}
+          ${ex.parada ? `<li>Aviso de desconexión remota, o botón de parada de emergencia visible y accesible (${ex.parada}).</li>` : ''}
+          ${ex.extra.map((t) => `<li>${t}</li>`).join('')}
+          ${ex.sgcRemoto ? `<li>Sobre 100 kW los cargadores deben poder gestionar su potencia a distancia con un sistema de gestión de carga, SGC (${ex.sgcRemoto}).</li>` : ''}
+          ${m === 2 ? '<li>Modo 2: el cable de carga (IC-CPD) trae su propio diferencial de 30 mA sensible a CC de 6 mA. En enchufe doméstico (tipo L o F) su corriente no puede pasar de 10 A (16.2). El cable de carga va autorizado por la SEC (16.1).</li>' : ''}
+          <li>El proyecto lo hace un instalador autorizado de ${ex.instalador} (5.14).</li>
         </ul>
         <p><a class="linkbtn" href="#/verificacion/nueva?tipo=irve">🔌 Hacer el informe de pruebas del cargador (RIC N°15 y N°19) ›</a></p>
         <p><a class="linkbtn" href="#/ev-te6">📝 Varios cargadores: alimentador y trámite TE6 ›</a></p>
-        ${ref(`RIC N°15 (2024), puntos ${r.dif.ref}, 12.1 a 12.6, 10.4, 13, 15 y 16.3.`)}`;
+        ${ref(`RIC N°15 (2024), puntos ${r.dif.ref}, 5.14, 8, 10 a 13, ${v.servicio === 'publico' ? '14.3' : v.servicio === 'edificio' ? '14.2' : '14.1'}, 15, ${m === 4 ? '16.4' : m === 2 ? '16.2' : '16.3'} y 18.`)}`;
     },
   },
   {
@@ -1209,19 +1268,27 @@ const CALCS = [
         ${a.caida && a.S ? QH.qhCaida({ sistema: v.sistema, V: v.sistema === 'tri' ? 380 : 220, I: a.I, L: v.L, S: a.S, pct: a.caida.pct, pctMax: 3, lista: C.SECCIONES_MM2, tramo: 'alimentador' }) : ''}
         ${d.demanda > d.instalada + 1e-9 ? `<p class="note">La demanda del alimentador (${fmt(d.demanda, 1)} kW) sale mayor que la potencia instalada con SGC (${fmt(d.instalada, 1)} kW) y no es un error: la potencia instalada (7.5) usa el factor de gestión mínimo del SGC y es la que define el empalme, pero el alimentador se dimensiona con los factores de la tabla 15.1 (9.4.1), cada uno con su mínimo por tramo.</p>` : ''}
         ${v.sgc === 'si' ? '<p class="note">Con SGC se aplican como mínimo los factores de la tabla 15.1 (se usa el menor de cada rango). Sin SGC el factor es 1. Los subalimentadores van con factor 1 (9.4.2).</p>' : '<p class="note">Sin sistema de gestión de carga el factor de demanda es 1 (9.4.1).</p>'}
+        ${v.tipo === 'terminal' ? `<h4>Electroterminal o centro de carga (RIC N°15, 14.4)</h4>
+        <ul class="small">
+          <li>Manual de operación, manual de mantenimiento preventivo, protocolo de emergencia y datos de contacto (14.4.3).</li>
+          <li>Transporte público: respaldo de energía ante cortes de la red, dimensionado con criterios del operador (14.4.4), y cargadores repartidos entre los transformadores según la capacidad de cada uno (14.4.6).</li>
+          <li>Transporte público con más de 1 MW de cargadores: dos transformadores como mínimo, y la falla de uno no puede afectar a más de la mitad de los cargadores, salvo que haya un respaldo de emergencia del 100 % (14.4.5).${d.instalada > 1000 ? ` <b>Aquí aplica: ${fmt(d.instalada, 0)} kW.</b>` : ''}</li>
+          <li>Factibilidad técnica de suministro ante la distribuidora, según el Título 5-1 de la norma técnica de distribución (14.4.7).</li>
+        </ul>` : ''}
         <h4>Antes de declarar el TE6 (errores frecuentes de la SEC)</h4>
         <ul class="small">
           <li>Declara en el e-Declarador de la SEC con tus datos de instalador (correo, teléfono y dirección) al día.</li>
           <li>Si la instalación ya tiene un TE6 inscrito, no hagas una declaración nueva: usa la de instalación existente.</li>
           <li>"Unitaria" es uno o varios cargadores en la misma ubicación y número de cliente; "Múltiple", varios cargadores en un recinto, por ejemplo cada estacionamiento con su empalme.</li>
           <li>La potencia total declarada debe ser igual al cuadro de cargas del plano. La potencia existente del empalme (${fmt(v.kWExist || 0, 1)} kW) se declara aparte.</li>
-          <li>En servicios comunes de edificios adjunta la autorización firmada por la administración o el comité, con la energía y potencia que agrega la IRVE.</li>
+          <li>En servicios comunes de edificios adjunta la autorización firmada por la administración o el comité, con la energía y potencia que agrega la IRVE. Si se supera la capacidad del empalme y no se cambia, un SGC debe impedirlo (RIC N°15, 7.3).</li>
+          <li>El proyecto de cargadores en CC (modo 4) lo hace un instalador clase A o B; en modo 1, 2 o 3, clase A, B, C o D según la potencia y la tensión (RIC N°15, 5.14).</li>
           <li>Usa solo cargadores autorizados por la SEC y copia marca, modelo, tipo de diferencial, conectores y protocolo tal como están en su resolución.</li>
           <li>Si necesitas empalme nuevo o aumento de capacidad, pide antes la factibilidad técnica a la distribuidora.</li>
           <li>Lo que más se sanciona en terreno: datos falsos o erróneos, conductores subdimensionados (protección a 1,10 · In), diferenciales que no operan o son del tipo incorrecto y partes metálicas sin tierra.</li>
         </ul>
         <p><a class="linkbtn" href="#/ev-cargador">🚗 Circuito, protección y diferencial de cada cargador ›</a></p>
-        ${ref('RIC N°15 (2024), puntos 7.5, 9.2 y 9.4, tabla N°15.1. Guía SEC de buenas y malas prácticas TE6.')}`;
+        ${ref('RIC N°15 (2024), puntos 7.5, 9.2, 9.4 y 14.4, tabla N°15.1. Guía SEC de buenas y malas prácticas TE6.')}`;
     },
   },
   {
@@ -1229,8 +1296,8 @@ const CALCS = [
     fields: [
       { id: 'quimica', label: 'Tecnología', type: 'seg', options: Object.entries(BESS.QUIMICAS), def: 'litio' },
       { id: 'ubicacion', label: 'Ubicación', type: 'select', options: Object.entries(BESS.UBICACIONES), def: 'exterior' },
-      { id: 'intemperie', label: '¿Queda a la intemperie?', type: 'seg', options: [['no', 'No'], ['si', 'Sí']], def: 'no', show: (v) => v.ubicacion !== 'caseta' },
-      { id: 'kWh', label: 'Capacidad nominal (kWh)' },
+      { id: 'intemperie', label: '¿Queda a la intemperie?', type: 'seg', options: [['no', 'No'], ['si', 'Sí']], def: 'no', show: (v) => v.ubicacion === 'exterior' },
+      { id: 'kWh', label: 'Capacidad nominal (kWh)', hint: 'Litio: la que indica el fabricante. Plomo ácido: capacidad C10 por la tensión nominal del banco.' },
       { id: 'Vbanco', label: 'Tensión nominal del banco (V CC)', def: '51,2' },
       { id: 'Pnom', label: 'Potencia nominal del inversor (W)', show: (v) => v.quimica === 'litio' },
       { id: 'Ppeak', label: 'Potencia peak del inversor (W), opcional', show: (v) => v.quimica === 'litio' },
@@ -1241,7 +1308,8 @@ const CALCS = [
     ejemploTxt: 'Dos baterías de litio de 5,12 kWh (51,2 V) en el lavadero, con inversor híbrido de 5 kW.',
     calc(v) {
       if (!v.kWh && !v.Vbanco) return null;
-      const r = BESS.resumenBESS({ quimica: v.quimica, kWh: v.kWh, Vbanco: v.Vbanco, ubicacion: v.ubicacion, intemperie: v.intemperie === 'si' });
+      const r = BESS.resumenBESS({ quimica: v.quimica, kWh: v.kWh, Vbanco: v.Vbanco, ubicacion: v.ubicacion, intemperie: v.ubicacion === 'exterior' && v.intemperie === 'si' });
+      const lista = (l) => `<ul class="small">${l.map((a) => `<li>${a.t} (${a.p})</li>`).join('')}</ul>`;
       const mp = v.quimica === 'litio' && v.Pnom && v.Idc ? BESS.modulosParalelo({ Pnom: v.Pnom, Ppeak: v.Ppeak, Vbanco: v.Vbanco, Idc: v.Idc, Idp: v.Idp }) : null;
       return `<div class="big">${r.ubic.permitido ? 'Ubicación permitida' : 'Ubicación no permitida'} ${ok(r.ubic.permitido, 'Cumple', 'No cumple')}</div>
         <table class="kv">
@@ -1252,21 +1320,26 @@ const CALCS = [
           <tr><td>Módulos en paralelo mínimos</td><td>${mp.n ?? '–'}</td></tr>` : ''}
         </table>
         ${!r.ubic.permitido ? QH.caja({
-          que: 'dentro de una vivienda o local de reunión de personas solo se aceptan baterías de litio y de 20 kWh nominales como máximo, por el riesgo de incendio y de gases.',
+          que: `${r.ubic.motivos.join(', y ')}.`,
           pasos: [
-            v.quimica !== 'litio' ? '<b>Las baterías de plomo ácido van fuera de la vivienda</b>: en un muro exterior o dependencia anexa, en una sala eléctrica (muros RF120) o en una caseta o gabinete exclusivo IP55 o más.' : '',
+            v.quimica !== 'litio' ? '<b>El banco de plomo ácido va fuera de la vivienda</b>: en un muro exterior, una bodega o garaje separado de la zona habitable, una sala de acceso restringido (paredes RF120) o una caseta o gabinete exclusivo.' : '',
             v.quimica === 'litio' && v.kWh > 20 ? `<b>Deja dentro de la vivienda 20 kWh como máximo</b> (tienes ${fmt(v.kWh)} kWh) y el resto en una ubicación exterior, o instala todo el banco fuera.` : '',
             'Elige la nueva ubicación arriba y revisa las exigencias que aparecen para ella.',
           ],
-          ref: 'RGR N°06/2024, sección 8 (ubicación de los sistemas de almacenamiento).',
+          ref: 'RGR N°06/2024, puntos 8.5.2 y 8.6 a 8.8.',
         }) : ''}
         ${r.tension ? `<p class="${r.tension.id === 'at' ? 'warn-s' : 'note'}">${r.tension.txt}.</p>` : ''}
+        ${r.ubic.mayor.length ? `<h4>Por tener más de ${BESS.LIMITE_KWH[v.quimica]} kWh</h4>${lista(r.ubic.mayor)}` : ''}
         <h4>Exigencias de esta ubicación</h4>
-        <ul class="small">${r.ubic.avisos.map((a) => `<li>${a}</li>`).join('')}</ul>
+        ${lista(r.ubic.avisos)}
+        <h4>En cualquier ubicación</h4>
+        ${lista(r.ubic.comunes)}
         <h4>Nunca instalar</h4>
-        <ul class="small">${r.ubic.restringidas.map((a) => `<li>${a}</li>`).join('')}</ul>
-        <p class="note">Respeta las cantidades máximas en serie y paralelo del fabricante. Programa en el inversor la profundidad de descarga (litio 90 %, plomo 80 %, salvo otra indicación del fabricante). En el TE4 se declara junto con la generación (RGR N°01/2024).</p>
-        ${ref('RGR N°06/2024 v4 (REX N°33.038/2025), puntos 5.9, 8 y 12.23.3, anexo D.')}`;
+        ${lista(r.ubic.restringidas)}
+        <h4>Conexión, montaje y rotulación</h4>
+        ${lista(r.electricas)}
+        <p class="note">Entre paréntesis va el punto de la RGR N°06. Respeta las cantidades máximas en serie y paralelo del fabricante. Programa en el inversor la profundidad de descarga: litio 90 % y plomo ácido 80 % como máximo (anexo D; en litio, salvo que el fabricante indique otra). En el TE4 se declara junto con la generación (RGR N°01/2024). La RGR N°06 cubre plomo ácido VRLA y litio: otra tecnología se presenta como proyecto especial (5.12 y 5.13).</p>
+        ${ref('RGR N°06/2024 v4 (REX N°33.038/2025), puntos 5.9, 7 a 13 y 15, y anexo D.')}`;
     },
   },
   {
@@ -1275,7 +1348,7 @@ const CALCS = [
       { id: 'C10', label: 'Capacidad C10 de cada batería o celda (Ah)' },
       { id: 'nSerie', label: 'Baterías o celdas en serie', def: '4' },
       { id: 'nParalelo', label: 'Ramas en paralelo', def: '1' },
-      { id: 'nCeldas', label: 'Total de celdas de 2 V', hint: 'Una batería de 12 V tiene 6 celdas.', def: '24' },
+      { id: 'nCeldas', label: 'Celdas de 2 V en serie (una rama)', hint: 'Una batería de 12 V tiene 6 celdas. Las ramas en paralelo ya se cuentan en la capacidad.', def: '24' },
       { id: 'igas', label: 'Tipo y estado de carga', type: 'select', options: Object.entries(BESS.IGAS).map(([k, x]) => [k, `${x.nombre} · ${x.v} mA/Ah`]), def: 'vrla_boost' },
       { id: 'vAire', label: 'Velocidad del aire en las aberturas (m/s)', def: '0,1' },
       { id: 'Vabs', label: 'Tensión de absorción por batería (V), opcional', hint: 'De la ficha del fabricante.' },
@@ -1289,6 +1362,8 @@ const CALCS = [
       const c = BESS.cargaPlomo({ C10: v.C10, nParalelo: v.nParalelo || 1, nSerie: v.nSerie || 1, Vabs: v.Vabs, Vflot: v.Vflot, compMv: v.comp });
       const g = BESS.IGAS[v.igas] ?? BESS.IGAS.vrla_boost;
       const ve = v.nCeldas ? BESS.ventilacionPlomo({ nCeldas: v.nCeldas, C10: c.C, Igas: g.v, vAire: v.vAire || 0.1 }) : null;
+      const kWh = v.nCeldas ? (c.C * v.nCeldas * 2) / 1000 : null;
+      const amin = BESS.aberturaMinima(kWh);
       return `<div class="big">Carga máx. ${fmt(c.Imax, 1)} A${ve ? ` · ${fmt(ve.Q, 2)} m³/h` : ''}</div>
         <table class="kv">
           <tr><td>Capacidad C10 del banco</td><td>${fmt(c.C, 0)} Ah</td></tr>
@@ -1297,12 +1372,17 @@ const CALCS = [
           ${c.Vflot ? `<tr><td>Flotación del banco</td><td>${fmt(c.Vflot, 2)} V</td></tr>` : ''}
           ${c.comp ? `<tr><td>Compensación del banco</td><td>${fmt(c.comp, 0)} mV/°C</td></tr>` : ''}
           ${ve ? `<tr><td>Caudal de ventilación (H₂ bajo 2 %)</td><td>${fmt(ve.Q, 3)} m³/h</td></tr>
-          <tr><td>Área de cada abertura (entrada y salida)</td><td>${fmt(ve.A, 0)} cm²</td></tr>` : ''}
+          <tr><td>Área de cada abertura (entrada y salida), anexo C</td><td>${fmt(ve.A, 0)} cm²</td></tr>
+          <tr><td>Energía nominal del banco (C10 × tensión)</td><td>${fmt(kWh, 1)} kWh</td></tr>` : ''}
+          ${amin ? `<tr><td>Apertura mínima si el fabricante no da instrucciones (${amin.p})</td><td>${amin.cm2} cm²</td></tr>` : ''}
         </table>
+        ${g.fueraRGR ? '<p class="warn-s">La RGR N°06 solo cubre plomo ácido regulado por válvula (VRLA) y litio (5.3). Un banco de baterías abiertas se presenta a la SEC como proyecto especial (5.12 y 5.13).</p>' : ''}
+        ${amin && ve.A > amin.cm2 ? `<p class="note">Criterio: usa la mayor de las dos aberturas, ${fmt(ve.A, 0)} cm².</p>` : ''}
+        ${kWh > BESS.LIMITE_KWH.plomo ? '<p class="warn-s">Con más de 40 kWh el banco va en un lugar cerrado solo para mantenimiento, con evaluación de peligros, memoria de ventilación, sensor de flujo, detección de humo, iluminación de emergencia, extintor y alarma (7.1 y 7.10).</p>' : ''}
         ${c.paraleloMal ? '<p class="warn-s">La RGR N°06 indica no conectar baterías de plomo en paralelo: usa celdas OPzV de 2 V en serie o cambia a litio.</p>' : ''}
         ${ve ? `<p class="formula">Q = 49 · ${fmt(ve.q * 1000, 3)}·10⁻³ · 5 · ${fmt(v.nCeldas, 0)} celdas · ${g.v} mA/Ah · ${fmt(c.C, 0)} Ah · 10⁻³ · A = Q / (3600 · v) · 10⁴</p>` : ''}
-        <p class="note">Las VRLA no se ecualizan: deja la tensión de ecualización igual a la de absorción. Profundidad de descarga máxima 80 %, recomendada 50 %. Paredes de sala RF120 para plomo ácido.</p>
-        ${ref('RGR N°06/2024 v4, anexo C (ventilación) y anexo D 4.2 a 4.6 (carga). Valores de Igas típicos de IEC 62485-2.')}`;
+        <p class="note">Las VRLA no se ecualizan: deja la tensión de ecualización igual a la de absorción. Profundidad de descarga máxima 80 %, recomendada 50 %. En una sala, paredes RF120 para plomo ácido (8.7.5). La ventilación que indica el fabricante manda; este cálculo sirve cuando no la entrega.</p>
+        ${ref('RGR N°06/2024 v4, puntos 7.9 y 7.10.2, anexo C (ventilación) y anexo D 4.2 a 4.6 (carga). Valores de Igas típicos de IEC 62485-2.')}`;
     },
   },
   {
@@ -1334,6 +1414,8 @@ const CALCS = [
         <ul><li>Circuito exclusivo de climatización, separado de alumbrado y enchufes (7.1.2).</li>
           <li>Protección termomagnética y diferencial (7.4.5 y 7.6.5.4).</li>
           <li>Equipos de más de 1 kW con interruptor incorporado o conectados desde un tablero de comando (7.2.8).</li>
+          <li>Un circuito de enchufes para dos o más equipos es de 16, 20, 25 o 32 A; un equipo que necesite más se alimenta desde un tablero de comando (7.3.1 y 7.3.3).</li>
+          <li>Desconexión a la vista del equipo o en su frente; sirve la termomagnética del circuito si queda a la vista y es fácil de alcanzar (7.4.1 y 7.4.2).</li>
           <li>Conductor para al menos 1,25 veces la corriente del circuito y mínimo 2,5 mm² (7.3.4).</li></ul>
         <p class="note">Es una estimación rápida para recintos residenciales y oficinas. Usa los datos de la placa del equipo (corriente y potencia) para el circuito definitivo.</p>
         ${ref('RIC N°07, sección 7 (climatización).')}`;
@@ -1526,7 +1608,7 @@ const PANTALLAS = [
   { id: 'sev', icon: '🪨', titulo: 'Sondeo eléctrico vertical (SEV)', sub: 'Capas del terreno, curvas patrón y ρ para la malla' },
   { id: 'iviv', icon: '📸', titulo: 'Informe visual IVIV', sub: 'Fotos con GPS para el TE4 · RGR N°01' },
   { id: 'declarar', icon: '🗂️', titulo: 'Preparar TE1 a TE4', sub: 'Preguntas, adjuntos y checklist SEC' },
-  { id: 'conexion-nb', icon: '🔆', titulo: 'Conexión net billing', sub: 'SI, SC, plazos y expeditivo · Ley 21.118' },
+  { id: 'conexion-nb', icon: '🔆', titulo: 'Conexión net billing', sub: 'SI, SC, plazos y expeditivo · DS 57/2019' },
   { id: 'alumbrado', icon: '🛣️', titulo: 'Alumbrado público', sub: 'Clases, lux y memoria TE2 · DS 2 y 51' },
   { id: 'permisos', icon: '📝', titulo: 'Permisos y bloqueos', sub: 'Registro de bloqueo y permiso energizado, con firma y PDF' },
   { id: 'catastrofe', icon: '🔥', titulo: 'Catástrofe Ñuble y Biobío', sub: 'Procedimiento de excepción 2026' },
@@ -1853,8 +1935,8 @@ function ensureDefaults(calc) {
   const s = state[calc.id];
   calc.migrar?.(s); // datos guardados con campos de versiones anteriores
   for (const f of calc.fields) if (f.def != null && s[f.id] === undefined) s[f.id] = f.def;
-  // Método válido para el tipo de cable
-  if ((calc.id === 'conductor' || calc.id === 'cableprot') && !(s.metodo in D.AMPACIDAD[s.tipo])) s.metodo = 'B1';
+  // Método con columna en la tabla del tipo de cable elegido (al pasar de 90 a 70 °C no quedan A2, B2, D1, D2 ni F)
+  if ('metodo' in s && s.tipo in D.AMPACIDAD) s.metodo = D.metodoValido(s.tipo, s.metodo);
   calc.ajustar?.(s);
 }
 

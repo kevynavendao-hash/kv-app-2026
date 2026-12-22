@@ -92,16 +92,17 @@ export function protecciones(c, m, r, ik) {
   const TN = PS.esquemaTN(m);
   const t = (x) => (x == null ? '-' : Number.isFinite(x) ? `${c.fmt(x, 2)} s` : '> 1 h');
   c.h2('Verificación de las protecciones');
-  c.p(`Sobrecarga: Ib ≤ In ≤ Iz (IEC 60364-4-43, 433.1). Corte por falla: con la Ik mínima fase-neutro al final del tramo protegido (c = 0,95, conductor caliente ρ = 0,0225 ohm·mm²/m, ida y vuelta; IEC 60909-0) la protección debe abrir en 5 s en alimentadores y en 0,4 s en circuitos finales hasta 32 A (IEC 60364-4-41, 411.3.2)${TN ? '' : '; en esquema TT la protección contra contactos indirectos la dan los diferenciales y el tiempo es informativo'}. Tiempos según las curvas típicas IEC 60898-1 e IEC 60947-2.`, { gris: true, size: 8 });
+  c.p(`Sobrecarga: Ib ≤ In ≤ Iz (IEC 60364-4-43, 433.1). Corte por falla a tierra: con la Ik mínima al final del tramo protegido (c = 0,95, conductor caliente ρ = 0,0225 ohm·mm²/m, vuelta por la tierra de protección mínima del RIC N°06, anexo 6.7; IEC 60909-0) la protección debe abrir en 0,4 s o menos (RIC N°05, 8.7.6.2 y tabla 5.1, 220 V a tierra)${TN ? '' : '; en esquema TT la protección contra contactos indirectos la dan los diferenciales y el tiempo es informativo'}. Tiempos según las curvas típicas IEC 60898-1 e IEC 60947-2.`, { gris: true, size: 8 });
   c.tabla(['Alimentador', 'Ib A', 'In A', 'Iz A', 'Ik mín A', 'Abre en', 'Verificación'],
     ps.map((p) => [p.nombre, c.fmt(p.Ib, 1), p.In ?? '-', p.Iz != null ? c.fmt(p.Iz, 1) : '-', p.IkMin != null ? c.fmt(p.IkMin * 1000, 0) : '-', t(p.t),
       [p.sobrecargaOk, p.corteOk].some((x) => x === false) ? 'No cumple' : p.sobrecargaOk == null ? '-' : 'Cumple']),
     [0.2, 0.1, 0.1, 0.1, 0.14, 0.14, 0.22]);
   const filas = ps.flatMap((p) => p.circuitos.filter((x) => x.In).map((x) => [`${p.nombre}: ${x.cant > 1 ? `${x.cant} × ` : ''}${x.nombre}`, c.fmt(x.Ib, 1), `${x.curva}${x.In}${x.sugerido ? '*' : ''}`, x.Iz != null ? c.fmt(x.Iz, 0) : '-', x.IkMin != null ? c.fmt(x.IkMin * 1000, 0) : '-', t(x.t),
-    [x.sobrecargaOk, x.corteOk].some((y) => y === false) ? 'No cumple' : 'Cumple']));
+    // Sin sección no hay Iz y sin largo no hay Ik mínima: eso no se da por cumplido
+    [x.sobrecargaOk, x.corteOk].some((y) => y === false) ? 'No cumple' : x.Iz == null ? 'Falta sección' : TN && x.corteOk == null ? 'Falta largo' : 'Cumple']));
   if (filas.length) {
     c.tabla(['Circuito', 'Ib A', 'Prot.', 'Iz A', 'Ik mín A', 'Abre en', 'Verificación'], filas, [0.3, 0.09, 0.1, 0.09, 0.12, 0.12, 0.18]);
-    c.p('* Automático sugerido: el primero normalizado mayor o igual que la corriente del circuito. Iz de la tabla 4.4 del RIC N°04 con el método y la temperatura del tablero, sin factor de agrupamiento.', { gris: true, size: 8 });
+    c.p('* Automático sugerido: el primero normalizado mayor o igual que la corriente del circuito. Iz de la tabla 4.4 del RIC N°04, sin factor de agrupamiento, con el cable de los circuitos de cada tablero: ' + ps.filter((p) => p.circuitos.length).map((p) => `${p.nombre}, ${PS.textoCableCircuitos(p.cableC)}`).join('; ') + '.', { gris: true, size: 8 });
   }
 }
 
@@ -267,7 +268,7 @@ export function descripcionPT(c, m, r) {
 // RIC N°08, N°09, N°11, N°15 y generación distribuida, según el tipo y los sistemas
 export function sistemasEspeciales(c, m, r) {
   const s = R.sistemasDe(m); const tipo = R.tipoDe(m);
-  const emerg = s.emergencia || tipo === 'asistencial' || tipo === 'reunion';
+  const emerg = R.llevaEmergencia(m);
   if (!(emerg || s.autogen || s.fv || s.ev || tipo === 'explosivo')) return;
   c.h1('Sistemas de emergencia, autogeneración y especiales');
   if (emerg) {
@@ -296,7 +297,7 @@ export function sistemasEspeciales(c, m, r) {
   }
   if (s.autogen) {
     c.h2('Autogeneración en paralelo con la red (RIC N°09)');
-    c.p('Potencia no superior a la capacidad del empalme (5.2). Protecciones (6.2): sobrecorriente de fases, falla a tierra, protección de red e instalación con sobre y baja tensión (59/27), sobre y baja frecuencia (81O/81U) y anti-isla, potencia inversa (32) y control de inyección cero.', { gris: true, size: 8 });
+    c.p('Potencia no superior a la capacidad del empalme (5.2). Protecciones (6.2): sobrecorriente de fases con termomagnético omnipolar, bipolar o tetrapolar (6.3.1); falla a tierra con diferencial tipo A o B, de 30 mA como máximo bajo 10 kW y de 300 mA como máximo desde 10 kW (6.4.1); protección de red e instalación con sobre y baja tensión (59/27), sobre y baja frecuencia (81O/81U) y anti-isla, que no se exige a los grupos electrógenos (6.5.1); potencia inversa (32); y control de inyección cero en los sistemas con convertidores estáticos (6.7.1). Sobre 30 kW, equipo que registra solo la generación (8.2).', { gris: true, size: 8 });
     if (m.autogen?.descripcion) c.p(m.autogen.descripcion);
   }
   if (s.fv) {

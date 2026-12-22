@@ -21,7 +21,18 @@ const T90 = {
   E:  [19,28,32,38,42,50,54,67,75,89,100,114,127,133,154,158,178,192,207,240,246,278,298,322,346,358,399,402,444,456,483,538,557,621],
   F:  [null,null,null,null,42,50,55,68,77,93,105,126,141,147,172,176,200,216,234,273,279,318,342,371,400,415,464,468,518,533,567,634,657,736],
 };
-export const AMPACIDAD = { 70: T70, 90: T90 };
+// RIC N°04, Tabla N°4.5: cordones, cables planos y otros de uso móvil (H03VV, H05VV, H05RR, H05RN, H07RN y SPT). Solo
+// da el método E (al aire). Clave 60: el H07RN-F, el más usado en obra, trabaja a 60 °C (tabla 4.2).
+const MOVIL = {
+  E: [18.5,22,25,30,34,40,43,53,60,71,80,91,101,106,122,126,142,153,165,191,196,222,238,257,276,286,319,321,355,364,386,430,446,497],
+};
+export const AMPACIDAD = { 60: MOVIL, 70: T70, 90: T90 };
+// Método que tiene columna para ese tipo de cable: el pedido, B1 o el primero que haya
+export const metodoValido = (tipo, metodo) => {
+  const cols = AMPACIDAD[tipo] || T90;
+  return metodo in cols ? metodo : 'B1' in cols ? 'B1' : Object.keys(cols)[0];
+};
+export const tablaIz = (tipo) => (Number(tipo) === 60 ? '4.5' : '4.4');
 
 export const METODOS = {
   A1: 'A1: hasta 3 monopolares en ducto embutido en pared',
@@ -38,6 +49,8 @@ export const TIPOS_CABLE = {
   70: 'Servicio 70 °C (H07V, H07Z1, THWN, NYIFY, acometida)',
   90: 'Servicio 90 °C (THHN, RV, RV-K, RZ1, RZ1-K)',
 };
+// Los mismos más los cordones de la tabla 4.5, para las calculadoras de un solo conductor
+export const TIPOS_CABLE_CORDON = [...Object.entries(TIPOS_CABLE), ['60', 'Cordón o cable de uso móvil (H07RN-F, H05VV-F, SPT)']];
 
 // RIC N°04, Tabla N°4.6: fn por cantidad de conductores activos en ducto
 export function factorFn(n) {
@@ -48,7 +61,9 @@ export function factorFn(n) {
   return 0.5;
 }
 
-// RIC N°04, Tabla N°4.7: ft por temperatura ambiente (o del suelo en D1/D2)
+// RIC N°04, Tabla N°4.7: ft por temperatura ambiente (o del suelo en D1/D2). La columna de 70 °C nombra también los cordones
+// de la tabla 4.5. Las de aire nombran A1, A2, B1, B2 y E; el método F no aparece: por criterio usa la misma columna,
+// porque también va al aire.
 const FT_RANGOS = [[5,10],[11,15],[16,20],[21,25],[26,30],[31,35],[36,40],[41,45],[46,50],[51,55],[56,60]];
 const FT = {
   t70: [1.22,1.17,1.12,1.06,1.00,0.94,0.87,0.79,0.71,0.61,0.50],
@@ -56,7 +71,7 @@ const FT = {
   t90D:[1.07,1.04,1.00,0.96,0.93,0.89,0.85,0.80,0.76,0.71,0.65],
 };
 export function factorFt(temp, tipo, metodo) {
-  const col = tipo == 70 ? FT.t70 : (metodo === 'D1' || metodo === 'D2') ? FT.t90D : FT.t90;
+  const col = tipo == 90 ? ((metodo === 'D1' || metodo === 'D2') ? FT.t90D : FT.t90) : FT.t70;
   const t = Math.round(temp);
   if (t < 5 || t > 60) return null;
   const i = FT_RANGOS.findIndex(([a, b]) => t >= a && t <= b);
@@ -189,7 +204,7 @@ export const TIPO_DUCTO = {
     nombre: 'Embutido u oculto en muros, tabiques o cielos',
     ducto: 'Tubería rígida o curvable, metálica o no metálica (PVC conduit), de compresión media (código 3), impacto medio, -5 °C a +90 °C, IP 54 y no propagadora de la llama.',
     items: [
-      'Cubierta por al menos 1 cm de mortero o yeso (7.16.5.3).',
+      'Recubierta por una capa de 1 cm de espesor como mínimo (7.16.5.3).',
       'Tramos verticales u horizontales, a 0,30 m del cielo y 0,20 m del piso (7.16.3.3).',
       'Cambios de dirección con curvas o con codos y "T" con tapa de registro (7.16.5.5).',
     ],
@@ -209,7 +224,7 @@ export const TIPO_DUCTO = {
     ducto: 'Preferentemente tubería rígida (PVC conduit o metálica tipo EMT o galvanizada) de compresión fuerte (código 4), impacto medio, IP 54 y no propagadora de la llama. Flexible solo en casos especiales.',
     items: [
       'Fijada con abrazaderas protegidas contra la corrosión (7.16.4.3).',
-      'Soportes: metálica cada 1,5 m como máximo (7.16.4.4); PVC de 16 a 25 mm cada 1,2 m y de 32 a 63 mm cada 1,5 m, y a 0,4 m de cajas y tableros (tabla 4.24).',
+      'Soportes: metálica cada 1,5 m como máximo (7.16.4.4); PVC de 16 a 25 mm cada 1,2 m, de 32 a 63 mm cada 1,5 m y de 75 a 90 mm cada 1,8 m (tabla 4.24), con abrazaderas a 0,4 m de cajas, tableros y extremos (7.16.4.5).',
       'La tubería metálica va conectada a tierra y no sirve como conductor de protección ni neutro (7.16.2.4 y 7.16.2.5).',
       'Molduras o bandejas livianas solo en recintos secos, a 0,20 m o más del piso (7.7.5).',
     ],
@@ -220,7 +235,8 @@ export const TIPO_DUCTO = {
     ducto: 'Tubería metálica galvanizada con protección a la corrosión, o tubería no metálica marcada en forma indeleble como resistente a la radiación solar. El PVC común no puede quedar expuesto al sol.',
     items: [
       'En ambientes húmedos, con agentes químicos o en zona costera, la tubería metálica debe tener protección alta interior y exterior (código 4) (notas de las tablas 4.23 y 4.27).',
-      'Conductores aptos para humedad y UV: THWN-2, RV-K o RZ1-K (tabla 4.2).',
+      'Conductores: dentro de ducto con humedad, THWN-2, RV-K o RZ1-K; al aire libre, RV, RV-K, RZ1 o RZ1-K (tabla 4.2), resistentes al sol si quedan expuestos (7.1.3.3 y 7.7.2).',
+      'La capacidad de la tabla 4.4 vale para ductos y cables sin sol directo (nota c). Criterio: con sol directo, corrige por la temperatura que alcanza el ducto o dale sombra.',
       'Cajas, enchufes, interruptores y luminarias IP44 bajo alero e IP54 expuestos a la lluvia (RIC N°10, 5.2.4, sección de viviendas; en otros recintos es analogía).',
       'Tubería flexible al aire solo para alimentar máquinas: máximo 4 m, desde 2 m de altura y hasta 16 mm² (7.16.6.3).',
     ],

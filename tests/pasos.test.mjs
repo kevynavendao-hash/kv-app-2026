@@ -52,11 +52,14 @@ test('Ik mínima con transformador: T.G. del ejemplo del taller (630 kVA, red de
   cerca(p.IkMin, 2.631, 0.002);
 });
 
-test('tiempo de desconexión: 0,4 s en circuitos finales hasta 32 A y 5 s en distribución (IEC 60364-4-41)', () => {
-  assert.equal(P.tLimite(16, false), 0.4);
-  assert.equal(P.tLimite(32, false), 0.4);
-  assert.equal(P.tLimite(40, false), 5);
-  assert.equal(P.tLimite(16, true), 5);
+test('tiempo de desconexión en TN: 0,4 s en todos los tramos (RIC N°05, 8.7.6.2 y tabla 5.1)', () => {
+  assert.equal(P.T_DESCONEXION, 0.4);
+  // Los 5 s de la IEC 60364-4-41 (alimentadores y circuitos de más de 32 A) no están en el RIC: solo se explican
+  assert.equal(P.soloCumpleIEC(2, 63, true), true);
+  assert.equal(P.soloCumpleIEC(2, 40, false), true);
+  assert.equal(P.soloCumpleIEC(2, 32, false), false);
+  assert.equal(P.soloCumpleIEC(0.3, 63, true), false);
+  assert.equal(P.soloCumpleIEC(6, 63, true), false);
   // C16 con 200 A: sobre 10 × In abre en la zona magnética (0,1 s); con 100 A solo el térmico
   assert.equal(P.tiempoDespeje({ In: 16, curva: 'C' }, 200), SL.T_INST_MAX_MCB);
   assert.ok(P.tiempoDespeje({ In: 16, curva: 'C' }, 100) > 0.4);

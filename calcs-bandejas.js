@@ -53,12 +53,15 @@ export function calcsBandejas({ fmt, ok, ref }) {
       const { cables, errores } = BJ.leerCables(v.cables, v.familia);
       if (!cables.length) return errores.length ? `<p class="warn">No entendí: ${errores.join(', ')}. Escribe por ejemplo «3x50; 2 Ø24».</p>` : null;
       const r = BJ.canalizacion({ tipo: v.tipo, ancho: v.ancho, alto: v.alto, cables });
+      // Escalerilla y canastillo: solo conductores con chaqueta y 1000 V (7.11.2 y 7.12.3); H07V y H07Z1 son de 450/750 V sin cubierta
+      const sinChaqueta = v.tipo !== 'bandeja' && v.familia === 'dom' && cables.some((c) => c.S);
       const out = [];
+      if (sinChaqueta) out.push(`<p class="warn">H07V y H07Z1 no van en ${v.tipo === 'escalerilla' ? 'escalerilla' : 'canastillo'}: los conductores deben tener chaqueta exterior (doble aislación) y 1000 V de servicio como mínimo (RIC N°04, 7.11.2${v.tipo === 'canastillo' ? ' y 7.12.3' : ''}). Usa RV-K o RZ1-K, o cambia a bandeja con tapa.</p>`);
       if (v.tipo === 'bandeja') {
         if (r.pct != null) out.push(`<div class="big">${fmt(r.pct, 1)} % ${ok(r.cumple)}</div><p class="formula">Ocupación de la bandeja de ${fmt(v.ancho)} × ${fmt(v.alto)} mm (máximo 40 %).</p>`);
         else out.push(r.sugerida ? `<div class="big">${r.sugerida.ancho} × ${r.sugerida.alto} mm</div><p class="formula">Bandeja mínima con los cables bajo el 40 % de la sección.</p>` : '<div class="big">Más de 600 mm</div><p class="formula">No cabe en una bandeja estándar: divide en dos.</p>');
       } else if (v.ancho) {
-        out.push(`<div class="big">${r.capas} capa${r.capas > 1 ? 's' : ''} ${ok(r.cumple)}</div><p class="formula">En ${v.tipo === 'escalerilla' ? 'la escalerilla' : 'el canastillo'} de ${fmt(v.ancho)} mm (máximo 2 capas).</p>`);
+        out.push(`<div class="big">${r.capas} capa${r.capas > 1 ? 's' : ''} ${ok(r.cumple && !sinChaqueta)}</div><p class="formula">En ${v.tipo === 'escalerilla' ? 'la escalerilla' : 'el canastillo'} de ${fmt(v.ancho)} mm (máximo 2 capas).</p>`);
       } else out.push(`<div class="big">${r.sugerida1 ?? '> 900'} mm</div><p class="formula">Ancho para llevar los cables en una sola capa${r.sugerida2 ? ` (en dos capas bastan ${r.sugerida2} mm)` : ''}.</p>`);
       out.push(svgCorte(r, { ancho: v.ancho, alto: v.alto, cables }));
       const filas = [
@@ -90,12 +93,18 @@ export function calcsBandejas({ fmt, ok, ref }) {
       }
       if (r.sMin != null && r.sMin < r.minSeccion) out.push(`<p class="warn">Hay conductores bajo ${fmt(r.minSeccion)} mm²: ${v.tipo === 'bandeja' ? 'en bandeja solo se aceptan si son cables multiconductores' : 'en escalerilla solo se aceptan multiconductores o liados en haces por circuito'}.</p>`);
       out.push(`<h4>Al instalar</h4><ul>
-        ${v.tipo === 'bandeja' ? '<li>Bandeja con tapa: no se acepta sin tapa (7.10.1).</li>' : '<li>Conductores de doble aislación, ordenados para minimizar el efecto inductivo (7.11.2 y 7.11.16).</li>'}
+        ${v.tipo === 'bandeja' ? `<li>Bandeja con tapa: no se acepta sin tapa (7.10.1).</li>
+        <li>Bandeja metálica: lleva adentro un conductor de protección desnudo, común a todos los circuitos, según el cortocircuito y de 8,37 mm² como mínimo, unido con prensa de bronce a cada tramo y accesorio (7.10.27). El cuerpo de la bandeja no sirve como conductor de protección (7.10.28).</li>
+        <li>Cables de comunicaciones solo en un compartimento separado (7.10.24). Al atravesar muros, sello cortafuego F60 (7.10.25).</li>${v.familia === 'dom' ? '<li>H07V y H07Z1: la tabla 4.2 los admite en bandeja de tipo liviana y en ambiente seco. En otra bandeja o con humedad, usa RV-K o RZ1-K.</li>' : ''}` : `<li>Conductores con chaqueta exterior (doble aislación) y 1000 V de servicio como mínimo (7.11.2), en dos capas como máximo y ordenados para minimizar el efecto inductivo (7.11.16).</li>
+        <li>Fuera del alcance de personas no calificadas, y nunca en escotillas ni pozos de ascensores (7.11.10.1 y 7.11.10.2).</li>
+        <li>Sin cables de comunicaciones junto a los de potencia, salvo que tengan blindaje a tierra o un separador en toda la longitud (7.11.10.3).</li>
+        <li>Tramos verticales: cubierta removible desde el piso hasta 1,80 m como mínimo y conductores amarrados a los travesaños (7.11.18).</li>`}
         <li>Soportes cada 1,5 m como máximo (hasta 3 m justificado), sin soldar tensores a la estructura (7.10.12 y 7.10.14).</li>
         <li>0,30 m libres sobre el borde superior y 2 m sobre el piso de tránsito (7.10.18).</li>
         <li>Junta de dilatación en tramos rectos de más de 50 m (7.10.17); transposición de fases sobre 50 m (5.29).</li>
-        <li>Partes metálicas unidas al conductor de protección en todo su recorrido${v.tipo === 'canastillo' ? ', cada 3 m como máximo (7.12.4)' : ' (7.11.19)'}.</li>
-        <li>Corrige la capacidad de los conductores por agrupamiento con la tabla 4.6${v.tipo === 'bandeja' ? '' : ' o 4.7'}: usa <a href="#/conductor">Sección de conductor</a>.</li>
+        <li>Partes metálicas unidas al conductor de protección en todo su recorrido${v.tipo === 'canastillo' ? ', cada 3 m como máximo (7.12.4)' : v.tipo === 'bandeja' ? ' (7.10.26)' : ' (7.11.19)'}.</li>
+        <li>Alimentadores a departamentos, oficinas o locales en edificios de altura: RZ1 o RZ1-K de un solo tramo y sin ocupar más del 40 % de la sección, también en escalerilla y canastillo (RIC N°03, 5.1.7).</li>
+        <li>Corrige la capacidad de los conductores por agrupamiento con la tabla 4.6${v.tipo === 'bandeja' ? ' (7.10.19)' : ' y por temperatura con la 4.7 (7.11.16)'}: usa <a href="#/conductor">Sección de conductor</a>.</li>
       </ul>
       <p class="note">Elige la bandeja o escalerilla con una carga admisible (kg/m, en la ficha del fabricante) mayor que el peso de los cables a la distancia entre soportes (7.10.5 y 7.11.8).</p>
       ${ref(`RIC N°04, ${v.tipo === 'bandeja' ? '7.7.9 y 7.10' : v.tipo === 'escalerilla' ? '7.11' : '7.11 y 7.12'}; diámetros de las tablas ${v.familia === 'dom' ? '4.17' : '4.19'}.`)}`);

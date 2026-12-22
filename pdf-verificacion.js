@@ -1,7 +1,7 @@
 // PDF de los informes de verificación inicial (RIC N°19) y de puesta a tierra (RIC N°06), con jsPDF.
 import { cargarJsPDF, fechaLarga } from './pdf-cotizacion.js';
 import { formatearRut } from './cotizacion.js';
-import { TIPOS_INFORME, ESTADOS_ITEM, avance, evaluarCircuito, evaluarSPT, calibracionVigente, MIN_AISLACION, T_DIF_MAX, CAIDA_MAX, ensayoAislacionFV, evaluarString, evaluarTiemposFV, difIRVE, DIF_IRVE } from './verificacion.js';
+import { TIPOS_INFORME, ESTADOS_ITEM, avance, evaluarCircuito, evaluarSPT, calibracionVigente, avisoMetodoSPT, MIN_AISLACION, T_DIF_MAX, CAIDA_MAX, ensayoAislacionFV, evaluarString, evaluarTiemposFV, difIRVE, DIF_IRVE } from './verificacion.js';
 
 const t = (s) => String(s ?? '').replace(/−/g, '-').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/→/g, '->').replace(/Ω/g, 'ohm').replace(/Δ/g, 'D').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[^\x09\x0A\x0D\x20-\x7E -ÿ•–—€]/g, '');
 const AZUL = [15, 61, 94]; const GRIS = [242, 244, 246]; const VERDE = [29, 122, 70]; const ROJO = [179, 38, 30];
@@ -180,13 +180,13 @@ export async function generarPDFInforme(inf, perfil = {}) {
     titulo('Mediciones por circuito'); y += 3;
     const min = MIN_AISLACION[d.tensionEnsayo] ?? 0.5;
     doc.setFontSize(7.8); doc.setTextColor(70); doc.setFont('helvetica', 'normal');
-    const ley = lineas(`Aislación medida a ${d.tensionEnsayo || 500} V CC durante 1 minuto, mínimo ${coma(min)} MΩ (tabla 19.1). Disparo del diferencial a IΔn: máximo ${T_DIF_MAX} ms. Caída de tensión total: máximo ${CAIDA_MAX}%.${String(d.esquema || '').startsWith('TN') ? ' Bucle Zs en TN-S: máximo según tabla 19.2.1 (220 V / Ia del automático).' : ''} Resistencia de puesta a tierra: ${d.rTierra ? `${coma(d.rTierra)} Ω` : 'ver informe de puesta a tierra'}.`, ANCHO);
+    const ley = lineas(`Aislación medida a ${d.tensionEnsayo || 500} V CC durante 1 minuto, mínimo ${coma(min)} MΩ (tabla 19.1). Disparo del diferencial a IΔn: máximo ${T_DIF_MAX} ms. Caída de tensión total: máximo ${CAIDA_MAX}%.${String(d.esquema || '').startsWith('TN') ? (d.dobleDif ? ' Bucle Zs: máximo 80 Ω, por doble protección diferencial (RIC N°19, 7.6.6.4).' : ' Bucle Zs en TN-S: máximo según tabla 19.2.1 (220 V / Ia del automático).') : d.esquema === 'TT' ? ' Bucle Zs en TT: menos de 80 Ω (RIC N°19, anexo 19.2).' : ''} Resistencia de puesta a tierra: ${d.rTierra ? `${coma(d.rTierra)} Ω` : 'ver informe de puesta a tierra'}.`, ANCHO);
     texto(ley, M, y); y += ley.length * 3.4 + 2;
     if (ms.length) {
       const cols = [{ t: 'Tablero', w: 15 }, { t: 'Circuito', w: 21 }, { t: 'Protección', w: 16 }, { t: 'Aisl. F-F MΩ', w: 13 }, { t: 'Aisl. F-N MΩ', w: 13 }, { t: 'Aisl. F-T MΩ', w: 13 }, { t: 'Aisl. N-T MΩ', w: 13 },
         { t: 'Contin. PE Ω', w: 13 }, { t: 'Bucle Zs Ω', w: 12 }, { t: 'Dif. mA', w: 11 }, { t: 'Disparo ms', w: 12 }, { t: 'Caída %', w: 11 }, { t: 'Result.', w: 17 }];
       const keys = ['tablero', 'circuito', 'prot', 'aFF', 'aFN', 'aFT', 'aNT', 'cont', 'zs', 'dif', 'tdis', 'caida'];
-      tabla(cols, ms.map((m) => { const e = evaluarCircuito(m, d.tensionEnsayo, d.esquema); return [...keys.map((k) => (k.length > 4 || ['tablero', 'prot'].includes(k) ? m[k] || '-' : coma(m[k]))), e.cumple == null ? '-' : e.cumple ? 'Cumple' : 'No cumple', e.malos]; }),
+      tabla(cols, ms.map((m) => { const e = evaluarCircuito(m, d.tensionEnsayo, d.esquema, d.dobleDif); return [...keys.map((k) => (k.length > 4 || ['tablero', 'prot'].includes(k) ? m[k] || '-' : coma(m[k]))), e.cumple == null ? '-' : e.cumple ? 'Cumple' : 'No cumple', e.malos]; }),
         (r) => Object.fromEntries([...r[13].map((k) => [keys.indexOf(k), true]), [12, r[12] === 'No cumple']]));
     } else { doc.setTextColor(110); texto('Sin mediciones registradas.', M, y); y += 6; }
   } else {
@@ -210,7 +210,7 @@ export async function generarPDFInforme(inf, perfil = {}) {
     caja(`Máx. tierra de protección (${coma(d.vs || 50)} V / ${coma(d.i0)} A)`, d.uso === 'servicio' || e.limProteccion == null ? 'No aplica' : `${coma(e.limProteccion)} Ω`, e.cumpleP, M + 2 * (w3 + 4), w3);
     y += 24;
     doc.setFontSize(7.5); doc.setTextColor(90); doc.setFont('helvetica', 'normal');
-    const nota = lineas('Tierra de servicio: máximo 20 Ω (RIC N°06 6.1), o 80 Ω si cumple las condiciones del punto 6.2. Tierra de protección: RTP = Vs / I0, con Vs = 50 V en lugares secos o 24 V en lugares húmedos (RIC N°05 5.8) e I0 la corriente de operación de la protección (RIC N°06 7.3).', ANCHO);
+    const nota = lineas('Tierra de servicio: máximo 20 Ω (RIC N°06 6.1), o 80 Ω si cumple las condiciones del punto 6.2. Tierra de protección: RTP = Vs / I0, con Vs = 50 V en lugares secos o 24 V en lugares húmedos (RIC N°05 5.8) e I0 la corriente de operación de la protección (RIC N°06 7.3); en esquema TT el bucle de falla completo debe ser además inferior a 80 Ω (RIC N°19, anexo 19.2).' + (avisoMetodoSPT(d.metodo) ? ` ${avisoMetodoSPT(d.metodo)}` : ''), ANCHO);
     texto(nota, M, y); y += nota.length * 3.4 + 2;
   }
 

@@ -49,18 +49,30 @@ const B = (x, y, s, size = 8.5) => T(x, y, s, size, 'font-weight="700"');
 
 const MAX_STRINGS = 8;
 
-// Strings: columnas de módulos colgando de una barra colectora en yColl. Devuelve [svg, ancho usado].
-function dibujarStrings(L, { x0, yColl, cfg, panel, xBus, arriba = false }) {
-  const n = Math.min(cfg.strings, MAX_STRINGS);
-  const COL = 58;
-  const xs = Array.from({ length: n }, (_, i) => x0 + i * COL);
-  const xa = Math.min(xs[0], xBus); const xb = Math.max(xs[xs.length - 1], xBus);
+// Posición de las columnas de strings, centradas en la línea principal
+const xsStrings = (cfg, xBus, xMin) => {
+  const n = Math.min(cfg.strings, MAX_STRINGS); const COL = 58;
+  const x0 = Math.max(xMin, xBus - ((n - 1) * COL) / 2);
+  return Array.from({ length: n }, (_, i) => x0 + i * COL);
+};
+
+// Strings: columnas de módulos que cuelgan de la barra que los junta, en yColl (con arriba, quedan sobre ella). Con
+// fusibles, el de cada string va entre la barra y sus módulos, dentro de la caja CC.
+function dibujarStrings(L, { xs, yColl, cfg, panel, xBus, arriba = false, fusibles = false }) {
+  const n = xs.length;
+  const xa = Math.min(xs[0], xBus); const xb = Math.max(xs[n - 1], xBus);
   L.push(`<line x1="${xa}" y1="${yColl}" x2="${xb}" y2="${yColl}" stroke-width="2"/>`);
-  const yM = arriba ? yColl - 14 - 64 : yColl + 14;
+  const sep = fusibles ? 52 : 14;
+  const yM = arriba ? yColl - sep - 64 : yColl + sep;
   const yTxt = arriba ? yM - 18 : yM + 76;
+  const borde = arriba ? yM + 64 : yM; // donde la línea llega a los módulos
   xs.forEach((x, i) => {
     L.push(punto(x, yColl));
-    L.push(arriba ? `<line x1="${x}" y1="${yM + 64}" x2="${x}" y2="${yColl}"/>` : `<line x1="${x}" y1="${yColl}" x2="${x}" y2="${yM}"/>`);
+    if (fusibles) {
+      const yF = arriba ? yColl - 26 : yColl + 6;
+      L.push(fusible(x, yF));
+      L.push(`<line x1="${x}" y1="${yColl}" x2="${x}" y2="${arriba ? yF + 20 : yF}"/><line x1="${x}" y1="${arriba ? yF : yF + 20}" x2="${x}" y2="${borde}"/>`);
+    } else L.push(`<line x1="${x}" y1="${yColl}" x2="${x}" y2="${borde}"/>`);
     L.push(modulo(x, yM)); L.push(modulo(x, yM + 22));
     L.push(`<line x1="${x}" y1="${yM + 18}" x2="${x}" y2="${yM + 22}"/><line x1="${x}" y1="${yM + 40}" x2="${x}" y2="${yM + 46}" stroke-dasharray="2 2"/>`);
     L.push(modulo(x, yM + 46));
@@ -68,39 +80,49 @@ function dibujarStrings(L, { x0, yColl, cfg, panel, xBus, arriba = false }) {
     L.push(T(x, yTxt + 10, `${cfg.Ns} × ${n1(panel.Wp, 0)} Wp`, 7, 'text-anchor="middle"'));
   });
   if (cfg.strings > n) L.push(T(xs[n - 1] + 34, yM + 30, `+${cfg.strings - n}`, 9, 'font-weight="700"'));
-  return { xs, yIni: arriba ? yTxt - 10 : yColl, yFin: arriba ? yColl : yM + 86, yM, xMax: xs[xs.length - 1] };
+  return { yFin: arriba ? yColl : yM + 86, yM, xMax: xs[n - 1] };
 }
 
-// Caja de conexión CC: seccionador bajo carga, DPS tipo 2 y fusibles gPV. Línea entra por arriba en (x, y) y sale por
-// abajo. Devuelve la y de salida.
-function dibujarCajaCC(L, { x, y, prot, xTxt, titulo, ref }) {
-  const h = prot.requiereFusibles ? 108 : 88;
-  L.push(caja(x - 44, y, 88, h));
-  L.push(T(x - 40, y + 10, 'Caja CC', 7.5, 'font-weight="700"'));
-  L.push(`<line x1="${x}" y1="${y - 2}" x2="${x}" y2="${y + 16}"/>`);
-  L.push(seccionador(x, y + 16));
-  L.push(punto(x, y + 48));
-  L.push(`<polyline points="${x},${y + 48} ${x - 26},${y + 48} ${x - 26},${y + 52}" fill="none"/>`);
-  L.push(dps(x - 26, y + 52 - 0));
-  L.push(tierraP(x - 26, y + 78 - 0));
-  let yb = y + 42;
-  L.push(`<line x1="${x}" y1="${yb}" x2="${x}" y2="${y + 62}"/>`);
-  yb = y + 62;
-  if (prot.requiereFusibles) {
-    L.push(fusible(x, yb)); yb += 20;
-    L.push(`<line x1="${x}" y1="${yb}" x2="${x}" y2="${y + h}"/>`);
-  } else L.push(`<line x1="${x}" y1="${yb}" x2="${x}" y2="${y + h}"/>`);
+// Caja de conexión CC: seccionador bajo carga, DPS tipo 2 y, si los lleva, la barra que junta los strings con el fusible
+// de cada uno (los dibuja dibujarStrings en xs). El DPS y los fusibles quedan del lado de los strings, que en la red están
+// abajo y en el aislado arriba. y: borde de arriba de la caja o, con arriba, la barra de los strings. Devuelve la y de la
+// barra y la de salida de la caja.
+// integrado: sin caja, el seccionador y el DPS vienen en el inversor.
+function dibujarCajaCC(L, { x, y, prot, cfg, xTxt, titulo, ref, xs, arriba = false, integrado = false }) {
+  const fus = prot.requiereFusibles;
+  const linea = (a, b) => L.push(`<line x1="${x}" y1="${y + a}" x2="${x}" y2="${y + b}"/>`);
+  const ramaDps = (d) => {
+    L.push(punto(x, y + d));
+    L.push(`<polyline points="${x},${y + d} ${x - 26},${y + d} ${x - 26},${y + d + 4}" fill="none"/>`);
+    L.push(dps(x - 26, y + d + 4));
+    L.push(tierraP(x - 26, y + d + 30));
+  };
+  const xi = x - 44; const xd = x + 44;
+  const xl = Math.min(xi, xs[0] - 16); const xr = Math.max(xd, xs[xs.length - 1] + 16);
+  let borde; let yTxt; let yColl; let ySal;
+  if (arriba) {
+    linea(0, 40); ramaDps(28); L.push(seccionador(x, y + 40)); linea(66, 80);
+    borde = [[xl, -36], [xr, -36], [xr, 10], [xd, 10], [xd, 80], [xi, 80], [xi, 10], [xl, 10]];
+    yTxt = y + 20; yColl = y; ySal = y + 80;
+  } else {
+    linea(-2, 16); L.push(seccionador(x, y + 16)); linea(42, fus ? 94 : 88); ramaDps(48);
+    borde = fus ? [[xi, 0], [xd, 0], [xd, 84], [xr, 84], [xr, 130], [xl, 130], [xl, 84], [xi, 84]] : [[xi, 0], [xd, 0], [xd, 88], [xi, 88]];
+    yTxt = y + 12; ySal = y + (fus ? 130 : 88); yColl = fus ? y + 94 : ySal + 22;
+    if (!fus) linea(88, 110);
+  }
+  L.push(`<polygon points="${borde.map(([a, b]) => `${a},${y + b}`).join(' ')}" fill="none" stroke-dasharray="12 3 2 3"/>`);
+  L.push(T(x - 40, arriba ? y + 21 : y + 10, integrado ? 'Inversor' : 'Caja CC', 7.5, 'font-weight="700"'));
   // Textos a la derecha
   const t = [];
   t.push([titulo, true]);
   t.push([`Seccionador bajo carga ${prot.seccionador ?? '…'} A, ≥ ${n1(prot.VocMax, 0)} V CC`]);
   t.push([`DPS tipo 2 CC, Ucpv ≥ ${n1(prot.VocMax, 0)} V (IEC 61643-11)`]);
-  if (prot.requiereFusibles) t.push([`Fusibles gPV ${prot.fusible ?? '…'} A, ${prot.tensionFusible ?? '…'} V CC en + y − de cada string`]);
-  else t.push(['Sin fusibles: ≤ 2 strings por entrada y su suma ≤ Irev']);
-  t.push(['IP65 (IP54 bajo techo), resistente a UV, clase II']);
+  if (fus) t.push([`Fusibles gPV ${prot.fusible ?? '…'} A, ${prot.tensionFusible ?? '…'} V CC en + y − de cada string`]);
+  else t.push([cfg.Np > 1 ? 'Sin fusibles: 2 strings directo al inversor y su suma ≤ Irev (pto. 9.8)' : 'Sin fusibles: un string por entrada']);
+  if (!integrado) t.push(['IP65 (IP54 bajo techo), UV, clase II, mando exterior o contratapa']);
   t.push([ref]);
-  t.forEach(([s, b], i) => L.push(b ? B(xTxt, y + 12 + i * 12, s, 8) : T(xTxt, y + 12 + i * 12, s, 7.5)));
-  return y + h;
+  t.forEach(([s, b], i) => L.push(b ? B(xTxt, yTxt + i * 12, s, 8) : T(xTxt, yTxt + i * 12, s, 7.5)));
+  return { yColl, ySal };
 }
 
 function svgFinal(L, W, H, opciones, aria) {
@@ -148,8 +170,8 @@ export function unilinealFVRed(r, p = {}, opciones = {}) {
   L.push(`<line x1="${xMain}" y1="${yEmp + 102}" x2="${xMain}" y2="${yNodo}"/>`);
   const ax = xMain + 42;
   L.push(B(ax, yEmp + 26, `Empalme ${tri ? 'trifásico 380 V' : 'monofásico 220 V'}${p.Iempalme ? `, ${n1(p.Iempalme)} A` : ''}`));
-  L.push(T(ax, yEmp + 39, 'Medidor bidireccional (net billing, Ley 20.571):'));
-  L.push(T(ax, yEmp + 51, 'indicar "proyectado" si se cambia (RGR N°01, 5 f1)'));
+  L.push(T(ax, yEmp + 39, 'Medidor bidireccional (net billing, DS 57/2019):'));
+  L.push(T(ax, yEmp + 51, 'indicar "proyectado" si se cambia (RGR N°01, 7.3.2.1 f1)'));
   L.push(T(ax, yEmp + 63, 'Interruptor del empalme: protección para la'));
   L.push(T(ax, yEmp + 75, 'desconexión de la red (RGR N°02, anexo 1)'));
   L.push(T(ax, yEmp + 89, 'Placa "PRECAUCIÓN: ESTA PROPIEDAD CUENTA CON', 7));
@@ -270,21 +292,20 @@ export function unilinealFVRed(r, p = {}, opciones = {}) {
   const yCaja = y + 72;
   L.push(`<line x1="${xPV}" y1="${y}" x2="${xPV}" y2="${yCaja}"/>`);
   L.push(marcas(xPV, y + 22, 2));
-  L.push(B(xPV + 12, y + 24, `CC: 2 × ${mm(r.Sdc)} H1Z2Z2-K (+ rojo, − negro) + T 4 mm² por string`, 8));
-  L.push(T(xPV + 12, y + 35, `${r.Ldc ? `${n1(r.Ldc)} m · ΔV ${r.dc ? n1(r.dc.pct, 2) : '…'} % (< 1,5 %) · ` : ''}${cfg.strings} string${cfg.strings > 1 ? 's' : ''} en ${cfg.m} MPPT`, 7.5));
+  L.push(B(xPV + 12, y + 24, `CC: 2 × ${mm(r.Ssalida ?? r.Sdc)} H1Z2Z2-K (+ rojo, − negro) + T 4 mm² por ${r.Ssalida ? `entrada (strings ${mm(r.Sdc)})` : 'string'}`, 8));
+  L.push(T(xPV + 12, y + 35, `${r.Ldc ? `${n1(r.Ldc)} m · ΔV ${r.dc ? n1(r.dc.pct, 2) : '…'} % (< 1,5 %) · ` : ''}${cfg.strings} string${cfg.strings > 1 ? 's' : ''} en ${cfg.m} MPPT${cfg.m > 1 ? ', cada entrada por separado' : ''}`, 7.5));
   L.push(T(xPV + 12, y + 46, 'Canalizado (RIC N°04), sin pasar por tableros de CA', 7.5));
-  const yFinCaja = dibujarCajaCC(L, { x: xPV, y: yCaja, prot, xTxt, titulo: 'Caja de conexión CC (pto. 14)', ref: 'Si el inversor los integra, indicar "integrado"' });
+  const xs = xsStrings(cfg, xPV, M + 26);
+  const { yColl } = dibujarCajaCC(L, { x: xPV, y: yCaja, prot, cfg, xTxt, xs, integrado: !r.cajaCC, ...(r.cajaCC
+    ? { titulo: 'Caja de conexión CC (pto. 9.9 y 14)', ref: 'Lo más cerca posible de los paneles (pto. 9.11)' }
+    : { titulo: 'Seccionador y DPS integrados en el inversor (pto. 6.3 y 12.10)', ref: 'Sin caja CC: los strings llegan directo al inversor (pto. 9.5.1). Confirmar en su ficha' }) });
 
   // Strings
-  const yColl = yFinCaja + 22;
-  L.push(`<line x1="${xPV}" y1="${yFinCaja}" x2="${xPV}" y2="${yColl}"/>`);
-  const n = Math.min(cfg.strings, MAX_STRINGS);
-  const x0 = Math.max(M + 26, xPV - ((n - 1) * 58) / 2);
-  const st = dibujarStrings(L, { x0, yColl, cfg, panel, xBus: xPV });
+  const st = dibujarStrings(L, { xs, yColl, cfg, panel, xBus: xPV, fusibles: prot.requiereFusibles });
   W = Math.max(W, st.xMax + 60);
   // Tierra de estructuras y marcos
   const xGe = st.xMax + 50;
-  const yGe = yColl + 40;
+  const yGe = st.yM + 26;
   L.push(`<polyline points="${st.xMax + 15},${yGe} ${xGe},${yGe} ${xGe},${yGe + 30}" fill="none" stroke-dasharray="10 3 2 3"/>`);
   L.push(tierraP(xGe, yGe + 30));
   L.push(T(xGe, yGe + 44, 'T.P. 4 mm²', 7, 'text-anchor="middle"'));
@@ -293,7 +314,7 @@ export function unilinealFVRed(r, p = {}, opciones = {}) {
   L.push(T(M, yN + 12, `Panel ${n1(panel.Wp, 0)} Wp · Marca … Modelo … · Voc ${n1(panel.Voc, 2)} V · Isc ${n1(panel.Isc, 2)} A · estructuras y marcos a T.P.`, 7.5));
   yN += 32;
   L.push(B(M, yN, 'DIAGRAMA REFERENCIAL generado por Calculadoras RIC: puede tener errores, el instalador debe comprobarlo siempre.', 7.5));
-  L.push(T(M, yN + 11, 'Completar kA, curvas, marcas y modelos y valores medidos. RGR N°01/2024 (5 f) y RGR N°02/2024 V11 (anexos 1 y 2).', 7, 'opacity=".75"'));
+  L.push(T(M, yN + 11, 'Completar kA, curvas, marcas y modelos y valores medidos. RGR N°01/2024 (7.3.2.1 f) y RGR N°02/2024 V11 (anexos 1 y 2).', 7, 'opacity=".75"'));
   return svgFinal(L, W, yN + 22, opciones, 'Diagrama unilineal fotovoltaico on-grid de referencia');
 }
 
@@ -310,10 +331,9 @@ export function unilinealFVAislada(r, p = {}, opciones = {}) {
   L.push(T(M, 30, 'Sin empalme ni medidor: no se conecta a la red de distribución. ITG RIC N°9.1/2021, arquitectura T2I (anexo 7).', 7.5));
 
   // Strings arriba
-  const n = Math.min(cfg.strings, MAX_STRINGS);
-  const x0 = Math.max(M + 26, xPV - ((n - 1) * 58) / 2);
-  const yColl = 150;
-  const st = dibujarStrings(L, { x0, yColl, cfg, panel, xBus: xPV, arriba: true });
+  const xs = xsStrings(cfg, xPV, M + 26);
+  const yColl = 190;
+  const st = dibujarStrings(L, { xs, yColl, cfg, panel, xBus: xPV, arriba: true, fusibles: prot.requiereFusibles });
   W = Math.max(W, st.xMax + 60);
   const xGe = st.xMax + 50;
   L.push(`<polyline points="${st.xMax + 15},${st.yM + 30} ${xGe},${st.yM + 30} ${xGe},${st.yM + 50}" fill="none" stroke-dasharray="10 3 2 3"/>`);
@@ -324,16 +344,14 @@ export function unilinealFVAislada(r, p = {}, opciones = {}) {
   L.push(T(xGe + 40, st.yM + 32, `Panel ${n1(panel.Wp, 0)} Wp · Marca … Modelo …`, 7.5));
   W = Math.max(W, xGe + 200);
 
-  // Caja CC
-  const yCaja = yColl + 22;
-  L.push(`<line x1="${xPV}" y1="${yColl}" x2="${xPV}" y2="${yCaja}"/>`);
-  let y = dibujarCajaCC(L, { x: xPV, y: yCaja, prot, xTxt, titulo: 'Caja de conexión CC (ITG 9.1, pto. 9 y 14)', ref: 'Seccionamiento de todas las fuentes (pto. 6.3)' });
+  // Caja CC, desde la barra que junta los strings
+  let y = dibujarCajaCC(L, { x: xPV, y: yColl, prot, cfg, xTxt, xs, titulo: 'Caja de conexión CC (ITG 9.1, pto. 9.6 y 14)', ref: 'Seccionamiento de todas las fuentes (pto. 6.3)', arriba: true }).ySal;
 
   // Cable FV → controlador
   const yCtrl = y + 66;
   L.push(`<line x1="${xPV}" y1="${y}" x2="${xPV}" y2="${yCtrl}"/>`);
   L.push(marcas(xPV, y + 20, 2));
-  L.push(B(xPV + 12, y + 22, `CC FV: 2 × ${mm(r.Sdc)} H1Z2Z2-K (+ rojo, − negro) + T 4 mm²`, 8));
+  L.push(B(xPV + 12, y + 22, `CC FV: 2 × ${mm(r.Ssalida ?? r.Sdc)} H1Z2Z2-K (+ rojo, − negro) + T 4 mm²${r.Ssalida ? ` (strings ${mm(r.Sdc)})` : ''}`, 8));
   L.push(T(xPV + 12, y + 33, `${r.Ldc ? `${n1(r.Ldc)} m · ΔV ${r.dc ? n1(r.dc.pct, 2) : '…'} % · ` : ''}Voc en frío ${n1(r.VocFrio, 0)} V · Isc ${n1(cfg.Np * panel.Isc, 1)} A`, 7.5));
 
   // Controlador de carga

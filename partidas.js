@@ -1,6 +1,7 @@
 // Cotizador por partidas: cada partida pide unos pocos datos, aplica lo que exige el pliego que corresponde
 // (con su referencia) y arma la mano de obra y los materiales con precios de referencia editables.
 import { corrienteDesdePotencia, caidaTension, seccionNormalizada, seccionPorCorriente, dimensionarDucto, corrienteMotor, SECCIONES_MM2 } from './calc.js';
+import { DIFS_IN } from './ric02.js';
 
 // Diferenciales mínimos para n circuitos: hasta 3 por diferencial, y si agrupa varios no puede cubrir toda la instalación (RIC N°10, 5.1.3.7)
 export const difsMinimos = (n) => (n <= 1 ? n : Math.max(2, Math.ceil(n / 3)));
@@ -8,8 +9,27 @@ export const difsMinimos = (n) => (n <= 1 ? n : Math.max(2, Math.ceil(n / 3)));
 const num = (v) => { const x = Number(String(v ?? '').trim().replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 const red = (x, d = 2) => Math.round(x * 10 ** d) / 10 ** d;
 const coma = (x) => String(x).replace('.', ',');
-const PROT = [6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125];
-const protSiguiente = (I) => PROT.find((x) => x >= I) ?? null;
+const PROT = [6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250];
+const protSiguiente = (I) => PROT.find((x) => x >= I - 1e-9) ?? null;
+// Diferencial de In igual o mayor que el automático que lo protege (RIC N°10, 5.1.3.6)
+const difDe = (In, tri) => `Diferencial ${tri ? '4P' : '2P'} ${DIFS_IN.find((d) => d >= Math.max(40, In)) ?? '…'} A, 30 mA, tipo A`;
+// Tubo del circuito según las tablas 4.17 (H07) y 4.19 (RV-K, RZ1-K) del RIC N°04; 20 mm como mínimo
+function addTubo(A, m, { familia, S, n }) {
+  const d = Math.max(20, (S && dimensionarDucto([{ familia, S, n }])?.d) || 20);
+  if (d === 20) A.add('tubo', m); else A.libre('mat', `Tubo conduit PVC ${d} mm`, 'm', m, PRECIO_TUBO[d] || 0, `tubo${d}`);
+}
+
+// RIC N°01, anexo 1.3: empalmes normalizados de baja tensión, [interruptor (A), potencia a contratar (kW)]
+export const EMPALMES_BT = {
+  mono: [[6, 1], [10, 2], [16, 3], [20, 4], [25, 5], [30, 6], [32, 6.5], [35, 7], [40, 8], [50, 10], [63, 13]],
+  tri: [[6, 3.6], [10, 6], [16, 9.7], [20, 12], [25, 15], [30, 18], [32, 19], [35, 21], [40, 24], [50, 30], [63, 38], [80, 48], [90, 55], [100, 61], [125, 76],
+    [150, 91], [160, 97], [200, 122], [225, 137], [250, 153], [320, 195], [350, 214], [400, 244], [450, 275], [500, 306], [630, 385], [800, 489], [1000, 612]],
+};
+// Empalme normalizado para una potencia a contratar. La protección mínima en viviendas es de 25 A (RIC N°10, 5.2)
+export function empalmeNormalizado(kW, tri = false, vivienda = false) {
+  const x = EMPALMES_BT[tri ? 'tri' : 'mono'].find(([A, k]) => k >= kW - 1e-9 && (!vivienda || A >= 25));
+  return x ? { A: x[0], kW: x[1] } : null;
+}
 
 // ---------- Precios de referencia (pesos chilenos, netos). Se editan en la app y quedan guardados ----------
 const pr = (desc, unidad, precio, grupo = 'mo') => ({ desc, unidad, precio, grupo });
@@ -143,10 +163,11 @@ export function armador(precios = {}, tarifas = []) {
   return { P, add, libre, items, usados, libres };
 }
 
-// Conductor de un circuito: por corriente (RIC N°04, tablas 4.4 y 4.5) y por caída de tensión (RIC N°03 5.1.3)
-export function conductorCircuito({ I, L, V = 220, sistema = 'mono', fp = 1, pctMax = 3, Smin = 2.5, metodo = 'B1', tipo = 70, temp = 30 }) {
+// Conductor de un circuito: por corriente (RIC N°04, tablas 4.4 y 4.7) y por caída de tensión (RIC N°03 5.1.3).
+// In: automático del circuito; el conductor lo aguanta completo para quedar protegido (RIC N°10, 5.1.3.4 y 5.1.5.1).
+export function conductorCircuito({ I, In = 0, L, V = 220, sistema = 'mono', fp = 1, pctMax = 3, Smin = 2.5, metodo = 'B1', tipo = 70, temp = 30 }) {
   const lista = SECCIONES_MM2.filter((s) => s >= Smin && s <= 35);
-  const pc = seccionPorCorriente({ I, tipo, metodo, temp, nConductores: sistema === 'tri' ? 3 : 2, lista });
+  const pc = seccionPorCorriente({ I: Math.max(I, In || 0), tipo, metodo, temp, nConductores: sistema === 'tri' ? 3 : 2, lista });
   const k = sistema === 'tri' ? Math.sqrt(3) : 2;
   const pk = seccionNormalizada((k * I * L * 0.0225 * fp) / (V * pctMax / 100), lista);
   const S = pc && pk ? Math.max(pc.S, pk) : null;
@@ -182,7 +203,8 @@ export const PARTIDAS = [
       const n = Math.round(num(v.n)); const W = num(v.W); const Pt = n * W;
       const I = Pt ? corrienteDesdePotencia({ P: Pt, V: 220, fp: 0.9, sistema: 'mono' }) : 0;
       const Leq = v.reparto === 'repartida' && n > 1 ? L * (n + 1) / (2 * n) : L;
-      const cc = I ? conductorCircuito({ I, L: Leq, fp: 0.9, metodo: 'D1', tipo: 90, temp: 20 }) : { S: 2.5, caida: null };
+      const In = protSiguiente(Math.max(I * 1.1, 10)) ?? 10;
+      const cc = I ? conductorCircuito({ I, In, L: Leq, fp: 0.9, metodo: 'D1', tipo: 90, temp: 20 }) : { S: 2.5, caida: null };
       const S = cc.S;
       const d = (S && dimensionarDucto([{ familia: 'fuerza', S, n: 3 }], { subterraneo: true })?.d) || 25;
       const cub = v.zona === 'vehicular' ? 0.8 : 0.45;
@@ -206,18 +228,18 @@ export const PARTIDAS = [
       if (S) A.libre('mat', `Cable RV-K 3 x ${coma(S)} mm²`, 'm', Math.ceil(L * 1.1 + n * 1.5), PRECIO_RVK3[S] || 0, `rvk3_${S}`);
       A.add('arena', red(L * ancho * 0.12, 2)); A.add('mortero', red(L * ancho * 0.1, 2)); A.add('cinta', Math.ceil(L)); A.add('camara', cam); A.add('caja_ip65', n);
       if (v.conEquipos) A.add('proyector', n, { desc: `Proyector LED exterior IP65${W ? ` de ${W} W` : ''}` });
-      A.add('automatico_1p', 1, { desc: `Automático 1P ${protSiguiente(Math.max(I * 1.1, 10)) || 10} A curva B o C` }); A.add('diferencial_2p', 1);
+      A.add('automatico_1p', 1, { desc: `Automático 1P ${In} A curva B o C` }); A.add('diferencial_2p', 1, { desc: difDe(In) });
       return {
         cant: L, unidad: 'm',
         diagrama: { tipo: 'zanja', transito: v.zona === 'vehicular' ? 'vehicular' : 'peatonal', dMm: d },
         tecnico: [
           ['Profundidad de la zanja', `${coma(prof)} m: ducto a ${coma(cub)} m bajo la superficie${v.zona === 'vehicular' ? ', con protección mecánica' : ''}, sobre cama de arena y con pendiente de 0,25% hacia las cámaras`, 'RIC N°04 7.9.7.2 y 7.9.7.3'],
-          ['Ducto', `${d} mm subterráneo, mínimo 25 mm, resistente a 750 N`, 'RIC N°04 tabla 4.29 y 7.9.7.1'],
+          ['Ducto', `${d} mm subterráneo, mínimo 25 mm, resistente a 750 N`, 'RIC N°04 7.9.7.1, 7.9.7.2 y tabla 4.28'],
           ['Conductor', S ? `RV-K 3 x ${coma(S)} mm² (apto para subterráneo, no THHN ni H07V)` : 'Ninguna sección hasta 35 mm² cumple: acorta el tramo o divide la carga', 'RIC N°04 tabla 4.2 y 7.9.1'],
           I ? ['Corriente y caída de tensión', `${coma(red(I, 1))} A para ${Pt} W · caída ${cc.caida != null ? coma(cc.caida) : '-'}% (máx. 3%)`, 'RIC N°03 5.1.3'] : ['Carga', 'Ingresa cantidad y potencia de los equipos para calcular el conductor', ''],
           ['Protección y señalización', `Capa de mortero coloreado de 10 cm que sobresale 0,30 m a cada lado (zanja de ${coma(ancho)} m de ancho) y cinta de peligro eléctrico encima`, 'RIC N°04 7.9.7.12'],
           ['Cámaras de registro', `${cam}: hasta 90 m entre cámaras con máximo 2 curvas de 60°; tramos de 20 m o menos pueden ir sin cámara`, 'RIC N°04 7.9.7.8 y 7.9.7.10'],
-          ['Protección', 'Circuito exclusivo con termomagnético y diferencial de 30 mA; equipos exteriores IP65', 'RIC N°10 5.1.3.5 y RIC N°05'],
+          ['Protección', `Termomagnético de ${In} A y diferencial de 30 mA. Equipos y conexiones a la intemperie IPX4 como mínimo; en viviendas, IP54 si reciben lluvia. Criterio: circuito propio y proyectores IP65`, 'RIC N°11 5.6.1 a 5.6.5, RIC N°10 5.1.3.5 y 5.2.4'],
         ],
         alertas: [S == null ? 'El largo es demasiado para la carga: la caída supera el 3% aun con 35 mm².' : null, !n ? 'Sin equipos ingresados se usa cable 3 x 2,5 mm², el mínimo para este tipo de circuito.' : null].filter(Boolean),
         descripcion: `Zanja de ${L} m de ${coma(prof)} m de profundidad con ducto de ${d} mm, cama de arena, capa de mortero coloreado y cinta de advertencia, cable RV-K 3 x ${coma(S || 2.5)} mm²${n ? ` para ${n} proyector${n > 1 ? 'es' : ''}${W ? ` de ${W} W` : ''}` : ''} y ${cam} cámaras de registro (RIC N°04 7.9).`,
@@ -256,9 +278,9 @@ export const PARTIDAS = [
         tecnico: [
           ['Circuitos', `${cAlum} de iluminación (10 A, curva B), ${cEnch} de enchufes (16 A, curva C)${v.cocina ? ' y 1 exclusivo de cocina o lavadero (16 A)' : ''}`, 'RIC N°10 5.1.4.2, 5.1.4.4 a 5.1.4.6 y 5.2 d)'],
           ['Diferenciales', `${difs} de 30 mA: todo circuito de alumbrado y enchufes, máximo 3 circuitos por diferencial`, 'RIC N°10 5.1.3.5 y 5.1.3.7'],
-          ['Conductores', '1,5 mm² en iluminación y 2,5 mm² en enchufes; neutro igual a la fase; tierra de protección en todos los centros', 'RIC N°10 5.1.2.13 y 5.1.5.3 y RIC N°04'],
+          ['Conductores', '1,5 mm² en iluminación y 2,5 mm² en enchufes; neutro igual a la fase; tierra de protección en todos los centros', 'RIC N°04 5.4 y RIC N°10 5.1.2.13 y 5.1.5.3'],
           ['Enchufes', 'Alvéolos protegidos, en puntos accesibles; en cocina al menos 3 dobles o triples', 'RIC N°10 5.1.2.7, 5.1.2.8 y 5.2'],
-          ['Centros', 'Terminan en caja de derivación', 'RIC N°10 5.1.2.12'],
+          ['Centros', 'Terminan en caja de derivación, salvo las luminarias embutidas', 'RIC N°10 5.1.2.12'],
         ],
         alertas: [],
         descripcion: `${pts} puntos ${v.tipo === 'vista' ? 'a la vista' : 'embutidos'}: ${ne} enchufes, ${nc} centros y ${ni} interruptores, en ${circ} circuitos con ${difs} diferencial${difs > 1 ? 'es' : ''} de 30 mA (RIC N°10).`,
@@ -275,19 +297,19 @@ export const PARTIDAS = [
       const tri = v.sistema === 'tri'; const V = tri ? 380 : 220;
       const I = corrienteDesdePotencia({ P, V, fp: 1, sistema: v.sistema });
       const In = Math.max(16, protSiguiente(I * 1.1) || 16);
-      const cc = conductorCircuito({ I: In, L, V, sistema: v.sistema, Smin: 2.5 });
+      const cc = conductorCircuito({ I: In, L, V, sistema: v.sistema, Smin: 2.5, metodo: 'B1' });
       A.add('circ_exclusivo', 1);
       if (L > 15) A.libre('mo', 'Metros adicionales de circuito sobre 15 m', 'm', L - 15, 3000, 'circ_extra');
       if (cc.S) A.libre('mat', `Conductor H07Z1-K ${coma(cc.S)} mm²`, 'm', Math.ceil(L * 1.1 * (tri ? 5 : 3)), PRECIO_CABLE_1C[cc.S] || 0, `c1_${cc.S}`);
-      A.add('tubo', Math.ceil(L * 1.05));
+      addTubo(A, Math.ceil(L * 1.05), { familia: 'dom', S: cc.S, n: tri ? 5 : 3 });
       A.add(tri ? 'automatico_3p' : 'automatico_1p', 1, { desc: `Automático ${tri ? '3P' : '1P'} ${In} A curva C` });
-      A.add(tri ? 'diferencial_4p' : 'diferencial_2p', 1);
+      A.add(tri ? 'diferencial_4p' : 'diferencial_2p', 1, { desc: difDe(In, tri) });
       return {
         cant: 1, unidad: 'circuito',
         tecnico: [
-          ['Corriente', `${coma(red(I, 1))} A → protección de ${In} A (potencia + 10%, mínimo 16 A)`, 'RIC N°10 5.1.4.1 y 5.2 e)'],
+          ['Corriente', `${coma(red(I, 1))} A → protección de ${In} A (potencia + 10%; 16 A como mínimo para horno o cocina eléctrica)`, 'RIC N°10 5.1.4.1 y 5.2 e)'],
           ['Conductor', cc.S ? `${coma(cc.S)} mm² (por corriente ${coma(cc.porCorriente)} mm², por caída ${coma(cc.porCaida)} mm²), caída ${coma(cc.caida)}%` : 'Ninguna sección hasta 35 mm² cumple', 'RIC N°04 tabla 4.4 y RIC N°03 5.1.3'],
-          ['Protección', 'Circuito exclusivo con termomagnético y diferencial de 30 mA', 'RIC N°10 5.1.3.5 y 5.2 e)'],
+          ['Protección', 'Termomagnético y diferencial de 30 mA, de corriente igual o mayor que el automático. En viviendas, el horno o la cocina eléctrica llevan un circuito independiente', 'RIC N°10 5.1.3.5, 5.1.3.6 y 5.2 c) y e)'],
         ],
         alertas: cc.S ? [] : ['La distancia es demasiado larga para esa potencia.'],
         descripcion: `Circuito exclusivo de ${In} A ${tri ? 'trifásico' : 'monofásico'} para equipo de ${P} W a ${L} m del tablero, conductor ${coma(cc.S || '-')} mm², con termomagnético y diferencial 30 mA (RIC N°10 5.2 e).`,
@@ -299,7 +321,7 @@ export const PARTIDAS = [
     base: 'tablero',
     campos: [s('trabajo', 'Trabajo', { cambio: 'Cambiar el tablero completo', nuevo: 'Tablero nuevo', ampliar: 'Agregar circuitos o diferenciales al existente' }, 'cambio'),
       s('sistema', 'Sistema', { mono: 'Monofásico', tri: 'Trifásico' }, 'mono'),
-      f('circuitos', 'Circuitos', 6), f('difs', 'Diferenciales', '', { ph: 'Automático (1 cada 3 circuitos)' }), c('reserva', 'Dejar 25% de espacio libre para ampliaciones', true)],
+      f('circuitos', 'Circuitos', 6), f('difs', 'Diferenciales', '', { ph: 'Automático (1 cada 3 circuitos)' }), c('reserva', 'Dejar 25% de espacio para ampliaciones (obligatorio si la instalación es nueva)', true)],
     calc(v, A) {
       const nc = Math.round(num(v.circuitos)); if (!nc) return null;
       const tri = v.sistema === 'tri';
@@ -315,11 +337,12 @@ export const PARTIDAS = [
         cant: v.trabajo === 'ampliar' ? nc : 1, unidad: v.trabajo === 'ampliar' ? 'circuito' : 'tablero',
         tecnico: [
           ['Tablero', `${modsStd} módulos DIN, con cubierta cubre equipos y puerta exterior`, 'RIC N°02 6.1.3'],
-          ['Protección general', 'Corte omnipolar (fases y neutro)', 'RIC N°10 5.1.3.3 y RIC N°06 6.5'],
+          ['Espacio para ampliar', v.reserva ? '25% de la capacidad libre para crecer, exigido en instalaciones nuevas' : 'Sin espacio de reserva: solo se acepta si la instalación no es nueva', 'RIC N°02 6.1.16.3'],
+          ['Protección general', 'Corte omnipolar (fases y neutro)', 'RIC N°10 5.1.3.3, RIC N°02 6.6.2 y RIC N°06 6.5'],
           ['Diferenciales', `${nd} de 30 mA, máximo 3 circuitos por diferencial`, 'RIC N°10 5.1.3.5 y 5.1.3.7'],
-          ['Rotulación', 'Cuadro indicador con número y función de cada circuito, y rotulado de cada protección', 'RIC N°02 5.3.6.1 y 5.3.7'],
+          ['Rotulación', 'Cuadro indicador con número y función de cada circuito, diagrama unilineal actualizado y rotulado de cada protección', 'RIC N°02 5.3.6.1, 5.3.6.2 y 5.3.7'],
         ],
-        alertas: [...(nd * 3 < nc ? ['Hay más de 3 circuitos por diferencial (RIC N°10 5.1.3.7).'] : []), ...(v.trabajo !== 'ampliar' && nd === 1 && nc > 1 ? ['Un solo diferencial para todos los circuitos: si agrupa varios circuitos no puede cubrir el 100 % de la instalación (RIC N°10 5.1.3.7). Usa al menos 2.'] : [])],
+        alertas: [...(v.trabajo === 'nuevo' && !v.reserva ? ['En una instalación nueva el tablero debe prever una ampliación del 25% (RIC N°02 6.1.16.3).'] : []), ...(nd * 3 < nc ? ['Hay más de 3 circuitos por diferencial (RIC N°10 5.1.3.7).'] : []), ...(v.trabajo !== 'ampliar' && nd === 1 && nc > 1 ? ['Un solo diferencial para todos los circuitos: si agrupa varios circuitos no puede cubrir el 100 % de la instalación (RIC N°10 5.1.3.7). Usa al menos 2.'] : [])],
         descripcion: `${{ cambio: 'Cambio de tablero', nuevo: 'Tablero nuevo', ampliar: 'Ampliación de tablero' }[v.trabajo]} ${tri ? 'trifásico' : 'monofásico'} con ${nc} circuitos y ${nd} diferencial${nd > 1 ? 'es' : ''} de 30 mA, rotulado según RIC N°02.`,
       };
     },
@@ -335,17 +358,22 @@ export const PARTIDAS = [
       const mat = { nuevo_mono: 'empalme_mono_mat', nuevo_tri: 'empalme_tri_mat', aumento: 'aumento_mat', traslado: 'empalme_mono_mat' }[v.trabajo];
       A.add(mo, 1); A.add(mat, 1); A.add('tramite_distrib', 1);
       if (v.te1) { A.add('te1', 1); if (kW > 10) A.add('te1_kw', kW - 10); }
-      const tri = v.trabajo === 'nuevo_tri';
-      const I = kW ? corrienteDesdePotencia({ P: kW * 1000, V: tri ? 380 : 220, fp: 1, sistema: tri ? 'tri' : 'mono' }) : null;
+      // El monofásico normalizado llega a 13 kW (63 A); en un aumento o traslado sobre eso se toma trifásico
+      const tri = v.trabajo === 'nuevo_tri' || (v.trabajo !== 'nuevo_mono' && kW > EMPALMES_BT.mono.at(-1)[1]);
+      const e = kW ? empalmeNormalizado(kW, tri) : null;
       return {
         cant: 1, unidad: 'empalme',
         tecnico: [
-          I ? ['Capacidad', `${coma(red(I, 1))} A para ${coma(kW)} kW → protección de ${Math.max(25, protSiguiente(I) || 25)} A`, 'RIC N°01 5.3 y RIC N°10 5.2'] : ['Capacidad', 'Se determina por la potencia total instalada', 'RIC N°01 5.3'],
+          e ? ['Capacidad', `Empalme ${tri ? 'trifásico' : 'monofásico'} normalizado de ${e.A} A, para contratar hasta ${coma(e.kW)} kW. No puede superar la potencia total instalada que se declara, salvo el mínimo de 25 A de las viviendas`, 'RIC N°01 5.3 y anexo 1.3']
+            : ['Capacidad', 'Se ajusta a un valor normalizado según la potencia total instalada, sin superarla', 'RIC N°01 5.3 y anexo 1.3'],
           ['Viviendas', 'Protección mínima de 25 A y alimentador de 4 mm² como mínimo', 'RIC N°10 5.2 y RIC N°03 5.1.2'],
-          ['Ubicación del medidor', 'Accesible para lectura desde el exterior; caja y canalización resistentes al sol', 'RIC N°01 6.3, 7.1 y 7.3'],
-          ['Energización', 'La distribuidora puede negarla si la instalación no cumple o está inconclusa', 'RIC N°01 5.2 y 5.4'],
+          ['Ubicación del medidor', 'En la fachada, o junto a la línea de cierre, a 15 m como máximo de la puerta de acceso y con lectura fácil desde la calle. En zonas rurales se acuerda con la distribuidora', 'RIC N°01 7.1 a 7.4'],
+          ['Caja de empalme', 'Resistencia mecánica IK 09 como mínimo; caja, mica y canalización no metálica con protección UV si les da el sol', 'RIC N°01 6.3 y 6.5'],
+          ['Tubo entre el medidor y el primer tablero', 'Si el alimentador va en tubo, el diámetro debe permitir ampliar al doble la sección instalada, con 32 mm como mínimo', 'RIC N°01 7.15'],
+          ['Protección del empalme', 'Poder de corte de 1,2 veces la corriente de cortocircuito del punto o más, y la curva más lenta de operación (otra curva solo con un estudio de coordinación y selectividad)', 'RIC N°01 8.1 y 8.2'],
+          ['Energización', 'Solo con la instalación declarada ante la SEC. La distribuidora debe denegarla si el empalme no cumple, si la protección opera al energizar o si la instalación no existe o está inconclusa', 'RIC N°01 5.2 y 5.4'],
         ],
-        alertas: ['Los cargos y la conexión de la distribuidora se cobran aparte.'],
+        alertas: ['Los cargos y la conexión de la distribuidora se cobran aparte.', kW && !e ? (tri ? 'Sobre 612 kW no hay empalme normalizado en baja tensión (RIC N°01, anexo 1.3): se estudia en media tensión.' : 'El empalme monofásico normalizado llega a 63 A, 13 kW a contratar (RIC N°01, anexo 1.3): con más potencia va trifásico.') : null].filter(Boolean),
         descripcion: `${{ nuevo_mono: 'Empalme nuevo monofásico', nuevo_tri: 'Empalme nuevo trifásico', aumento: 'Aumento de capacidad del empalme', traslado: 'Traslado de medidor' }[v.trabajo]}${kW ? ` para ${coma(kW)} kW` : ''}, según RIC N°01${v.te1 ? ', con declaración TE1' : ''}. No incluye los cargos de la distribuidora.`,
       };
     },
@@ -362,7 +390,7 @@ export const PARTIDAS = [
       if (v.te === 'te1' && kW > 10) A.add('te1_kw', kW - 10);
       if (v.memoria) A.add('memoria', 1);
       if (v.mediciones) A.add('mediciones', 1);
-      const ref = { te1: 'RIC N°18 (presentación de proyectos) y RIC N°19', te4: 'RGR N°02 y Ley 20.571 (Netbilling)', te6: 'RIC N°15 y RIC N°18' }[v.te];
+      const ref = { te1: 'RIC N°18 (presentación de proyectos) y RIC N°19', te4: 'RGR N°01/2024 y DS 57/2019 (Netbilling, Ley 20.571)', te6: 'RIC N°15 y RIC N°18' }[v.te];
       return {
         cant: 1, unidad: 'trámite',
         tecnico: [
@@ -385,22 +413,26 @@ export const PARTIDAS = [
       const kW = num(v.kW); const L = num(v.L); if (!(L > 0)) return null;
       const tri = kW > 8; const V = tri ? 380 : 220;
       const I = { 3.7: 16, 7.4: 32, 11: 16, 22: 32 }[kW] ?? corrienteDesdePotencia({ P: kW * 1000, V, fp: 1, sistema: tri ? 'tri' : 'mono' });
-      const In = protSiguiente(I) || 32;
-      const cc = conductorCircuito({ I: In, L, V, sistema: tri ? 'tri' : 'mono', Smin: 2.5 });
+      // La protección se ajusta a 1,10 veces la corriente nominal del cargador (12.6.2) y el conductor queda protegido por
+      // ella (12.3). En trifásico los conductores son de 0,6/1 kV (10.4): H07Z1-K es de 450/750 V y no sirve.
+      const In = protSiguiente(I * 1.1);
+      const cc = conductorCircuito({ I, In, L, V, sistema: tri ? 'tri' : 'mono', Smin: 2.5, tipo: tri ? 90 : 70 });
       A.add('ev_mo', 1); A.add('circuito_nuevo', 1);
-      if (cc.S) A.libre('mat', `Conductor H07Z1-K ${coma(cc.S)} mm²`, 'm', Math.ceil(L * 1.1 * (tri ? 5 : 3)), PRECIO_CABLE_1C[cc.S] || 0, `c1_${cc.S}`);
-      A.libre('mat', 'Tubo conduit PVC 25 mm', 'm', Math.ceil(L * 1.05), PRECIO_TUBO[25], 'tubo25');
+      if (cc.S && tri) A.libre('mat', `Conductores RV-K 0,6/1 kV 5 x ${coma(cc.S)} mm² (3 fases, neutro y tierra)`, 'm', Math.ceil(L * 1.1), PRECIO_RVK5[cc.S] || 0, `rvk5_${cc.S}`);
+      else if (cc.S) A.libre('mat', `Conductor H07Z1-K ${coma(cc.S)} mm²`, 'm', Math.ceil(L * 1.1 * 3), PRECIO_CABLE_1C[cc.S] || 0, `c1_${cc.S}`);
+      addTubo(A, Math.ceil(L * 1.05), { familia: tri ? 'fuerza' : 'dom', S: cc.S, n: tri ? 5 : 3 });
       A.add(tri ? 'automatico_4p' : 'automatico_2p', 1, { desc: `Automático ${tri ? '4P' : '2P'} ${In} A curva C` });
-      if (v.dc === 'tipoB') A.add('dif_tipo_b', 1); else { A.add(tri ? 'diferencial_4p' : 'diferencial_2p', 1, { desc: `Diferencial ${tri ? '4P' : '2P'} 40 A, 30 mA, tipo A` }); if (v.dc === 'rdc') A.add('dc6ma', 1); }
+      if (v.dc === 'tipoB') A.add('dif_tipo_b', 1, { desc: difDe(In, tri).replace('tipo A', 'tipo B') }); else { A.add(tri ? 'diferencial_4p' : 'diferencial_2p', 1, { desc: difDe(In, tri) }); if (v.dc === 'rdc') A.add('dc6ma', 1); }
       if (v.conCargador) A.add('ev_cargador', 1, { desc: `Cargador de pared (SAVE) modo 3, ${coma(kW)} kW` });
       if (v.te6) A.add('te6', 1);
       return {
         cant: 1, unidad: 'cargador',
         tecnico: [
-          ['Circuito', `Exclusivo para el cargador, ${coma(red(I, 1))} A → protección de ${In} A`, 'RIC N°15 12.1 y 12.3'],
-          ['Conductor', cc.S ? `${coma(cc.S)} mm² (mínimo 2,5 mm²), caída ${coma(cc.caida)}%` : 'Ninguna sección hasta 35 mm² cumple', 'RIC N°15 12.4 y RIC N°03 5.1.3'],
+          ['Circuito', `Exclusivo para el cargador, ${coma(red(I, 1))} A → protección ${tri ? 'tetrapolar' : 'bipolar'} de ${In} A (1,10 veces la corriente del cargador)`, 'RIC N°15 12.1, 12.6.2 y 12.6.4'],
+          ['Conductor', cc.S ? `${coma(cc.S)} mm² (mínimo 2,5 mm²) de ${tri ? '0,6/1 kV' : '450/750 V o más'}, caída ${coma(cc.caida)}%` : 'Ninguna sección hasta 35 mm² cumple', 'RIC N°15 10.4, 12.3 y 12.4 y RIC N°03 5.1.3'],
           ['Diferencial', v.dc === 'tipoB' ? 'Tipo B de 30 mA' : `Tipo A de 30 mA${v.dc === 'rdc' ? ' más detección de 6 mA en corriente continua' : ', el cargador detecta la fuga de 6 mA CC'}`, 'RIC N°15 12.5.4 y 12.5.5'],
-          ['Declaración', 'TE6 ante la SEC', 'RIC N°15'],
+          ['Cargador', 'Autorizado por la SEC, con sus conectores entre 1 y 1,3 m de altura si va en muro, el cable sin tocar el suelo y protegido de golpes de vehículos', 'RIC N°15 15.4, 15.6, 15.8 y 16.1'],
+          ['Declaración', 'TE6 ante la SEC, hecha por un instalador autorizado', 'RIC N°15 5.3 y 5.14'],
         ],
         alertas: [],
         descripcion: `Instalación de cargador de vehículo eléctrico de ${coma(kW)} kW con circuito exclusivo de ${In} A, conductor ${coma(cc.S || '-')} mm² y diferencial ${v.dc === 'tipoB' ? 'tipo B' : 'tipo A con detección de 6 mA CC'} (RIC N°15 12)${v.te6 ? ', con declaración TE6' : ''}.`,
@@ -424,10 +456,10 @@ export const PARTIDAS = [
       return {
         cant: kWreal, unidad: 'kWp',
         tecnico: [
-          ['Paneles', `${np} paneles de ${Wp} Wp = ${coma(kWreal)} kWp`, 'RGR N°02'],
-          ['Inversor', 'Certificado para conexión a red; relación CC/CA cercana a 1,2', 'RGR N°02'],
+          ['Paneles', `${np} paneles de ${Wp} Wp = ${coma(kWreal)} kWp, autorizados por la SEC`, 'RGR N°02 sección 8'],
+          ['Inversor', 'Autorizado por la SEC para conexión a la red. Criterio: relación CC/CA cercana a 1,2', 'RGR N°02 sección 12'],
           ['Protecciones', 'Seccionamiento y protección en CC y CA, puesta a tierra de estructuras', 'RGR N°02 y RIC N°06'],
-          ['Trámite', 'Declaración TE4 y conexión Netbilling con la distribuidora', 'RGR N°02 y Ley 20.571'],
+          ['Trámite', 'Declaración TE4 y conexión Netbilling con la distribuidora', 'RGR N°01/2024 y DS 57/2019 (Ley 20.571)'],
         ],
         alertas: ['Usa "Nueva instalación fotovoltaica" para dimensionar strings, cables y protecciones en detalle.'],
         descripcion: `Sistema fotovoltaico de ${coma(kWreal)} kWp (${np} paneles de ${Wp} Wp) conectado a red, ${v.conEquipos ? 'con suministro de paneles e inversor, ' : ''}estructura, protecciones CC y CA${v.te4 ? ', declaración TE4 y conexión Netbilling' : ''} (RGR N°02).`,
@@ -453,8 +485,8 @@ export const PARTIDAS = [
         cant: 1, unidad: 'puesta a tierra',
         tecnico: [
           ['Conductor del electrodo', 'Cobre desnudo nuevo de 25 mm² como mínimo, clase 2', 'RIC N°06 8.7 y 8.9'],
-          ['Profundidad', 'Malla a 0,5 m como mínimo; barras separadas al menos su largo', 'RIC N°06 8.11'],
-          ['Uniones enterradas', 'Soldadura exotérmica o conector apto para enterrar', 'RIC N°06 7.11 c)'],
+          ['Profundidad y separación', 'Malla a 0,5 m como mínimo; si van varias barras, separadas al menos el doble de su largo y unidas con conductor de 16 mm² o más', 'RIC N°06 8.11 y 8.3.2'],
+          ['Uniones enterradas', 'Soldadura exotérmica o conector apto para enterrar. Si la unión no queda registrable, solo soldadura de alto punto de fusión', 'RIC N°06 7.11 a) y c)'],
           ['Punto de medición', 'Camarilla de 160 mm o cámara de 30 x 30 cm', 'RIC N°06 5.15'],
           ['Valor', 'Tierra de servicio hasta 20 Ω (80 Ω con las condiciones del 6.2); medición con instrumento calibrado y fotos', 'RIC N°06 6.1, 6.2 y 11.4'],
         ],
@@ -482,7 +514,7 @@ export const PARTIDAS = [
       if (v.partida === 'yd') A.add('partida_yd', 1);
       if (v.partida === 'vdf') { A.add('vdf_base', 1); A.add('vdf_kw', kW); }
       if (v.partida === 'suave') { A.add('suave_base', 1); A.add('suave_kw', kW); }
-      if (cc.S) A.libre('mat', `Cable RV-K ${tri ? 4 : 3} x ${coma(cc.S)} mm²`, 'm', Math.ceil(L * 1.1), (tri ? PRECIO_RVK5 : PRECIO_RVK3)[cc.S] || 0, `rvk_${cc.S}`);
+      if (cc.S) A.libre('mat', `Cable RV-K ${tri ? 4 : 3} x ${coma(cc.S)} mm²`, 'm', Math.ceil(L * 1.1), (tri ? PRECIO_RVK5 : PRECIO_RVK3)[cc.S] || 0, `rvk${tri ? 4 : 3}_${cc.S}`);
       return {
         cant: 1, unidad: 'motor',
         tecnico: [
@@ -526,7 +558,7 @@ export const PARTIDAS = [
     campos: [f('kW', 'Potencia instalada (kW)', 6), c('tablero', 'Cambiar el tablero', true), f('circuitos', 'Circuitos del tablero', 5),
       c('spt', 'Hacer puesta a tierra nueva', true), f('recablear', 'Metros de circuito a recablear', ''), c('mediciones', 'Mediciones de verificación', true), c('te1', 'Declaración TE1', true)],
     calc(v, A) {
-      const kW = num(v.kW); const nc = Math.round(num(v.circuitos)) || 4; const nd = Math.ceil(nc / 3);
+      const kW = num(v.kW); const nc = Math.round(num(v.circuitos)) || 4; const nd = difsMinimos(nc);
       A.add('visita', 1);
       if (v.tablero) { A.add('tablero_cambio', 1); A.add('gabinete_mod', [12, 18, 24, 36].find((m) => m >= Math.ceil((nc + nd * 2 + 2) * 1.25)) || 36); A.add('automatico_2p', 1, { desc: 'Protección general 2P de corte omnipolar' }); A.add('automatico_1p', nc); A.add('diferencial_2p', nd); A.add('barras', 1); A.add('rotulacion', 1); }
       if (v.spt) { A.add('spt_barra_mo', 1); A.add('barra_cu', 1); A.add('cu_desnudo', 6); A.add('union_exo', 2); A.add('camarilla', 1); }
@@ -538,7 +570,7 @@ export const PARTIDAS = [
         cant: 1, unidad: 'regularización',
         tecnico: [
           ['Diferenciales', 'Todos los circuitos de alumbrado y enchufes con diferencial de 30 mA', 'RIC N°10 5.1.3.5 y 5.2 c)'],
-          ['Tablero', 'Con cubierta cubre equipos, protección general omnipolar y rotulado', 'RIC N°02 6.1.3 y 5.3.6.1'],
+          ['Tablero', 'Con cubierta cubre equipos y puerta, protección general omnipolar, unilineal y rotulado', 'RIC N°02 6.1.3, 6.6.2 y 5.3.6'],
           ['Puesta a tierra', 'Tierra de protección y de servicio con camarilla de registro', 'RIC N°06 5.15, 6 y 7'],
           ['Conductores', 'Reemplazar cables sin certificación, cordones o empalmes a la vista', 'RIC N°04'],
           ['Verificación y declaración', 'Inspección, mediciones e informe antes de declarar TE1', 'RIC N°19 y RIC N°18'],
@@ -559,15 +591,15 @@ export const PARTIDAS = [
       const I = corrienteDesdePotencia({ P: kVA * 1000, V, fp: 1, sistema: v.sistema });
       const cc = conductorCircuito({ I, L: L || 10, V, sistema: v.sistema, Smin: 4 });
       A.add('generador_mo', 1); A.add('transf_mo', 1); A.add(v.transf === 'auto' ? 'transf_auto' : 'transf_manual', 1);
-      if (cc.S) A.libre('mat', `Cable RV-K ${tri ? 5 : 3} x ${coma(cc.S)} mm²`, 'm', Math.ceil((L || 10) * 1.1), (tri ? PRECIO_RVK5 : PRECIO_RVK3)[cc.S] || 0, `rvk_${cc.S}`);
+      if (cc.S) A.libre('mat', `Cable RV-K ${tri ? 5 : 3} x ${coma(cc.S)} mm²`, 'm', Math.ceil((L || 10) * 1.1), (tri ? PRECIO_RVK5 : PRECIO_RVK3)[cc.S] || 0, `rvk${tri ? 5 : 3}_${cc.S}`);
       return {
         cant: 1, unidad: 'generador',
         tecnico: [
-          ['Transferencia', 'Abierta: el generador nunca queda en paralelo con la red; enclavamiento mecánico o eléctrico', 'RIC N°09 4.19 y RIC N°08'],
+          ['Transferencia', 'Abierta: la carga pasa de la red al generador sin unirlos. Los aparatos del tablero de transferencia deben poder operarse en automático y a mano y cumplir la IEC 61439. Criterio: enclavamiento mecánico y eléctrico entre la red y el generador', 'RIC N°09 4.19 y 5.14 y RIC N°02 6.7.4'],
           ['Conductor', cc.S ? `${coma(cc.S)} mm² para ${coma(red(I, 1))} A, caída ${coma(cc.caida)}%` : 'Ninguna sección hasta 35 mm² cumple', 'RIC N°04 y RIC N°03 5.1.3'],
           ['Puesta a tierra', 'Carcasa del generador conectada a la tierra de protección', 'RIC N°06 7.2'],
         ],
-        alertas: v.transf === 'manual' ? [] : ['La transferencia automática es obligatoria en algunos sistemas de emergencia (RIC N°08).'],
+        alertas: v.transf === 'auto' ? [] : ['Si el generador alimenta sistemas de emergencia de los grupos 1 o 2, la transferencia debe ser automática; la manual solo sirve para el grupo 0 (RIC N°08 8.8.1).'],
         descripcion: `Instalación de generador de respaldo de ${coma(kVA)} kVA con tablero de transferencia ${v.transf === 'auto' ? 'automática' : 'manual con enclavamiento'} (RIC N°09 y N°08).`,
       };
     },

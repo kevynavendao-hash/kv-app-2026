@@ -1,7 +1,8 @@
 // Asistente "Nueva instalación": reglas y cálculo de un proyecto preliminar.
 // Fuentes: RIC N°02, N°03, N°04, N°05, N°10 y N°11. Resultado orientativo, no reemplaza el proyecto.
-import { PROTECCIONES } from './data.js';
-import { demandaAlumbrado, dimensionarConductor, seccionPorCorriente, caidaTension, corrienteDesdePotencia, dimensionarDucto, RHO_CAIDA_CU, X_CAIDA, capacidadCorregida, SECCIONES_MM2 } from './calc.js';
+import { PROTECCIONES, metodoValido } from './data.js';
+import { demandaAlumbrado, dimensionarConductor, seccionPorCorriente, caidaTension, corrienteDesdePotencia, dimensionarDucto, ductoDesdeMedidor, F_EXPLOSIVO, RHO_CAIDA_CU, X_CAIDA, capacidadCorregida, seccionNormalizada, seccionProteccion, SECCIONES_MM2 } from './calc.js';
+import { neutroMinimoRIC } from './calidad.js';
 import { circuitoBanco } from './factor-potencia.js';
 import { DIFS_IN, verificarDiferencial, verificarTablero, verificarInstalacion } from './ric02.js';
 import { recinto as recintoLux, lumenes } from './iluminacion.js';
@@ -25,7 +26,10 @@ export const TIPOS_INSTALACION = {
 
 // 'feria' (RIC N°11 §17), 'faena' (§16) o null si la instalación no es provisoria
 export const provisorioDe = (tipo) => TIPOS_INSTALACION[tipo]?.provisorio || null;
-// Tipo de diferencial según la componente continua del circuito (RIC N°11, 17.4.2.5; RIC N°05, 7.8.3)
+// Tipo de diferencial (RIC N°05, 7.8.3): A cuando se prevén corrientes de fuga no senoidales, como con cargas no lineales
+// (LED, computadores, electrónica), y B si la carga puede no tener paso por cero. En ferias y carros se elige según la
+// componente continua (RIC N°11, 17.4.2.5); en recintos asistenciales, el A es exigencia de los grupos 0 y 1 (3.8.1.1).
+export const NOTA_TIPO_DIF = 'Tipo de diferencial: A cuando la corriente de fuga puede no ser senoidal, como con cargas no lineales (luces LED, computadores, electrodomésticos con electrónica), y B si la carga puede no tener paso por cero (RIC N°05, 7.8.3). En la app: todos salen tipo A; pide tipo B para el circuito de un variador trifásico u otra carga con continua lisa. Los cargadores de vehículos siguen el RIC N°15, 12.5.';
 export const tipoDifPorCC = (cc) => (cc === 'si' ? 'B' : cc === 'nose' ? 'A o B' : 'A');
 
 export const RECINTOS = {
@@ -127,7 +131,8 @@ export function minimosRecinto(tipoInst, r) {
 export const enchufesLocalComercial = (area) => Math.max(3, Math.ceil((area || 0) / 15 - 1e-9));
 
 // ---------- Selección de materiales ----------
-export function materiales({ tipo, canalizaciones = [], costero = false }) {
+const CAJAS_400 = 'Cajas de derivación de 400 cm³ o menos: 12 conductores de hasta 8,37 mm² como máximo y 5 entradas. Con conductores más gruesos se deja libre el 25 % del volumen (RIC N°10, 5.1.2.14).';
+export function materiales({ tipo, canalizaciones = [], canalAlimentador = '', costero = false, explosivo = false }) {
   const reunion = TIPOS_INSTALACION[tipo]?.reunion;
   const conductores = [];
   const canal = [];
@@ -138,6 +143,7 @@ export function materiales({ tipo, canalizaciones = [], costero = false }) {
     conductores.push({ uso: 'Circuitos y alimentador', tipo: prov === 'feria'
       ? 'Cordón o cable multiconductor flexible para uso extrapesado; en exteriores, apto para lugares mojados y resistente a la luz solar (RIC N°11, 17.3.2, 17.3.6 y 17.4.5.6). Por ejemplo H07RN-F (RIC N°04, tabla 4.2: apto para exteriores e instalaciones provisionales).'
       : 'Cable 450/750 V con cubierta de policloropreno o similar, apto para servicio móvil (RIC N°11, 16.4.4.3), por ejemplo H07RN-F (RIC N°04, tabla 4.2: apto para instalaciones provisionales).', ref: prov === 'feria' ? 'RIC N°11, 17.3.2' : 'RIC N°11, 16.4.4.3' });
+    if (canalizaciones.includes('subterraneo') || canalAlimentador === 'subterraneo') conductores.push({ uso: 'Tramos en ducto subterráneo', tipo: `Cable multiconductor RV-K 0,6/1 kV: la tabla 4.2 del RIC N°04 lo da como apto para subterráneo y no dice lo mismo del H07RN-F.${prov === 'feria' ? ' El alimentador va en cable multiconductor adecuado al uso, también el subterráneo (RIC N°11, 17.4.1.6).' : ' Criterio: en faenas el 16.4.4.3 pide cubierta de policloropreno y servicio móvil en acometidas e instalaciones exteriores, sin distinguir las enterradas; confírmalo con la SEC o lleva ese tramo a la vista.'}`, ref: 'RIC N°04, tabla 4.2' });
     if (prov === 'feria') conductores.push({ uso: 'Prohibidos', tipo: 'Conductores desnudos y monopolares de menos de 10 mm² (RIC N°11, 17.3.2): no se cablea con H07V-K ni THHN dentro de tubo.', ref: 'RIC N°11, 17.3.2' });
     canal.push({
       titulo: 'Instalación provisoria',
@@ -162,33 +168,39 @@ export function materiales({ tipo, canalizaciones = [], costero = false }) {
     conductores.push({ uso: 'Circuitos finales en ambiente seco', tipo: 'H07V-U / H07V-K (70 °C) o THHN (90 °C)', ref: 'RIC N°04, tabla 4.2' });
     conductores.push({ uso: 'Alimentadores y subalimentadores', tipo: 'THHN / THWN-2 en ducto, o RV-K (0,6/1 kV)', ref: 'RIC N°04, tabla 4.2' });
   }
-  if (tipo === 'salud') generales.push('Centro asistencial: clasifica los consumos por grupos de continuidad de servicio y considera sistemas de emergencia (RIC N°11 sección 3 y RIC N°08). Requiere estudio de selectividad.');
+  if (explosivo) {
+    generales.push('Ambiente explosivo: en las áreas clasificadas, los cables fijos son de 450/750 V como mínimo en tubería metálica rígida o flexible, o tienen protección mecánica propia: aislación mineral con cubierta metálica, o armadura de alambre de acero galvanizado (RIC N°12, 11.1.2 y 11.2.1). La tubería es de compresión y de impacto «fuerte», código 4 (tabla 12.1); la metálica va conectada a tierra (11.3.4). En la app: los conductores y tuberías de esta lista son los de una instalación convencional, así que en esas áreas cámbialos por estos.');
+    generales.push('Ambiente explosivo: donde una canalización pasa de una zona a otra, o a un lugar no peligroso, se impide el paso de gases, vapores o líquidos inflamables, por ejemplo con sellos (RIC N°12, 11.1.6).');
+  }
+  if (tipo === 'salud') generales.push('Centro asistencial: los circuitos finales de los grupos 0 y 1 llevan diferencial tipo A de hasta 30 mA (RIC N°11, 3.8.1.1). En el grupo 2, los equipos electromédicos y de soporte vital del área del paciente van con sistema IT médico: transformador de aislación y vigilante de aislamiento (3.8.3.1 y 3.8.3.2). En la app: el sistema IT no se dimensiona.', 'Centro asistencial: clasifica los consumos por grupos de continuidad de servicio y considera sistemas de emergencia (RIC N°11 sección 3 y RIC N°08). Requiere estudio de selectividad.');
 
   if (canalizaciones.includes('embutido')) canal.push({
     titulo: CANALIZACIONES.embutido,
     items: [
       'Tubería no metálica rígida o curvable (conduit) con las características de la tabla 4.25; si va en hormigón, la tabla 4.26 (compresión fuerte).',
-      'Cubrir la tubería con al menos 1 cm de mortero (RIC N°04, 7.16.5.3).',
+      'Dejar la tubería recubierta por una capa de 1 cm de espesor como mínimo (RIC N°04, 7.16.5.3).',
       'Recorridos verticales u horizontales: a 0,30 m del cielo o 0,20 m del piso (RIC N°04, 7.16.3.3).',
       'Cambios de dirección con curvas, o con codos y "T" que tengan tapa de registro (7.16.5.5).',
       reunion ? 'Tubería y cajas libres de halógenos, salvo la excepción del punto 5.7.' : 'Cajas de derivación no propagadoras de la llama, con un máximo de 50% de las entradas ocupadas (5.12).',
+      CAJAS_400,
     ],
   });
   if (canalizaciones.includes('vista')) canal.push({
     titulo: CANALIZACIONES.vista,
     items: [
       'Tubería preferentemente rígida (PVC conduit o metálica tipo EMT/galvanizada) según la tabla 4.23, fijada con abrazaderas (RIC N°04, 7.16.4).',
-      'Soportes: tubería metálica cada 1,5 m como máximo; PVC de 16 a 25 mm cada 1,2 m y de 32 a 63 mm cada 1,5 m; abrazadera a 0,4 m de cajas y tableros (tabla 4.24).',
+      'Soportes: tubería metálica cada 1,5 m como máximo (7.16.4.4); PVC de 16 a 25 mm cada 1,2 m, de 32 a 63 mm cada 1,5 m y de 75 a 90 mm cada 1,8 m (tabla 4.24), con abrazaderas a 0,4 m de cajas, tableros y extremos de la tubería (7.16.4.5).',
       'Molduras o bandejas livianas: solo a la vista en recintos secos y limpios, a 0,20 m o más del piso, IP 4X e IK 07 (7.7.2 y 7.7.5).',
       'Las tuberías metálicas se conectan a tierra y no se usan como conductor de protección ni neutro (7.16.2.4 y 7.16.2.5).',
       reunion ? 'Molduras, tuberías y cajas no metálicas libres de halógenos (5.5).' : 'Con conductores aislados sin cubierta (H07V, THHN) siempre usar tubería o moldura, nunca fijación directa (tabla 4.8).',
-    ],
+      canalizaciones.includes('embutido') ? null : CAJAS_400,
+    ].filter(Boolean),
   });
   if (canalizaciones.includes('intemperie')) canal.push({
     titulo: CANALIZACIONES.intemperie,
     items: [
       'Tubería metálica galvanizada, o PVC marcada en forma indeleble como apta para radiación solar. El PVC común no puede quedar expuesto al sol (RIC N°04, 7.16.3.2 c).',
-      'Conductores aptos para ambientes húmedos: THWN-2, RV-K o RZ1-K, y resistentes a UV si quedan expuestos (tabla 4.2 y 7.7.2).',
+      'Conductores: dentro de ducto con humedad, THWN-2, RV-K o RZ1-K; al aire libre, RV, RV-K, RZ1 o RZ1-K (tabla 4.2), resistentes al sol si quedan expuestos (7.1.3.3 y 7.7.2).',
       'Tableros IP44 bajo techo e IP54 a la intemperie (RIC N°02, 6.1.21.3). Enchufes, interruptores y luminarias IP44 bajo alero e IP54 expuestos a lluvia (RIC N°10, 5.2.4, sección de viviendas; en otros recintos es analogía).',
       costero ? 'Zona costera o ambiente agresivo: canalización metálica con protección a la corrosión alta, código 4 (notas de las tablas 4.23 y 4.27).' : 'En zona costera o con agentes químicos, la canalización metálica debe tener protección alta contra la corrosión (código 4).',
     ],
@@ -206,10 +218,25 @@ export function materiales({ tipo, canalizaciones = [], costero = false }) {
   return { conductores, canal, generales };
 }
 
+// Texto del tubo que une el medidor con el primer tablero (RIC N°01, 7.15). d: resultado de ductoDesdeMedidor (null si el
+// alimentador es un cordón o cable multiconductor); S: sección de la fase.
+export function textoDuctoMedidor(d, S) {
+  const mm2 = (x) => `${String(x).replace('.', ',')} mm²`;
+  const regla = 'el diámetro del tubo debe permitir ampliar al doble la sección instalada y nunca ser menor de 32 mm (RIC N°01, 7.15)';
+  if (!d) return `Si este tramo une el medidor con el primer tablero y va en tubo, ${regla}.`;
+  if (!d.d) return `Entre el medidor y el primer tablero, ${regla}. Ningún tubo de las tablas admite el doble de ${mm2(S)}: usa bandeja o escalerilla, o reparte el alimentador en varios tubos con conductores en paralelo.`;
+  return `Entre el medidor y el primer tablero, ${regla}. ${d.dHoy < d.d ? `Para ${mm2(S)} bastaría Ø ${d.dHoy} mm; con Ø ${d.d} mm caben` : `En Ø ${d.d} mm caben`} los mismos conductores con las fases en ${mm2(d.Sfuturo)} (RIC N°04, ${d.metodo.replace(/ \((.*)\)$/, ': $1')}). Criterio: se toma la sección normalizada que llega al doble o la pasa.`;
+}
+
 // ---------- Conductor según instalación (RIC N°04, tabla 4.2 y punto 5.5) ----------
 export function conductorPara(tipoInst, canal, rol) {
-  // Provisorios: solo cable multiconductor o cordón (RIC N°11, 17.3.2, 17.4.1.6 y 17.4.5.6; en faenas, 16.4.4.3)
-  if (provisorioDe(tipoInst)) return { nombre: 'Cordón multiconductor H07RN-F (o equivalente)', familia: 'fuerza', tipo: 70, multi: true };
+  // Provisorios: solo cable multiconductor o cordón (RIC N°11, 17.3.2, 17.4.1.6 y 17.4.5.6; en faenas, 16.4.4.3). En ducto
+  // subterráneo la tabla 4.2 del RIC N°04 no describe el H07RN-F como apto, y sí el RV-K.
+  if (provisorioDe(tipoInst)) {
+    return canal === 'subterraneo'
+      ? { nombre: 'Cable multiconductor RV-K 0,6/1 kV', familia: 'fuerza', tipo: 90, multi: true }
+      : { nombre: 'Cordón multiconductor H07RN-F (o equivalente)', familia: 'fuerza', tipo: 70, multi: true };
+  }
   const reunion = TIPOS_INSTALACION[tipoInst]?.reunion;
   const exterior = canal === 'intemperie' || canal === 'subterraneo';
   if (rol === 'alimentador' || exterior) {
@@ -258,6 +285,18 @@ function siguienteProteccion(I, min = 10) {
 }
 
 const METODO_CANAL = { embutido: 'A1', vista: 'B1', intemperie: 'B1', subterraneo: 'D1' };
+
+// Tipo de cable y método con que se calcula el alimentador. El cordón H07RN-F de los provisorios tiene su tabla propia, la
+// 4.5 del RIC N°04, que solo da valores al aire (método E). Criterio: como va canalizado (RIC N°11, 17.4.5.1 y 16.4.4.1),
+// se calcula dentro de tubería con la columna de 70 °C de la tabla 4.4, porque el RIC no trae un multiconductor de 70 °C en
+// tubería (B2): B1 da lo mismo que la IEC 60364-5-52 con dos conductores cargados (monofásico) y A1 no pasa del valor con
+// tres (trifásico).
+export function cableAlimentador(tipoInst, canal, tri) {
+  const c = conductorPara(tipoInst, canal, 'alimentador');
+  const metodo = METODO_CANAL[canal] || 'B1';
+  if (c.tipo === 90) return { tipo: 90, metodo };
+  return { tipo: 70, metodo: tri ? 'A1' : metodoValido(70, metodo), cordon: true };
+}
 
 const CAP_LUZ = 0.9 * 10 * V_MONO; // 10 A, centros al 90% (RIC N°10, 5.1.4.4)
 const CAP_ENCH = 0.9 * 16 * V_MONO;
@@ -399,7 +438,8 @@ const conEnchufes = (c) => c.partes.some((x) => x.clase === 'ench');
 function avisosCircuito(c, tipoInst) {
   const out = [];
   if (c.tipo === 'Iluminación' && c.In > 10) out.push(`Con ${fmtW(c.W)} W pasa del 90 % de un automático de 10 A (${fmtW(CAP_LUZ)} W), por eso queda en ${c.In} A. Para dejarlo en 10 A con 1,5 mm², pasa centros a otro circuito (RIC N°10, 5.1.4.4).`);
-  if (conEnchufes(c) && c.In > 16) out.push(`Con ${fmtW(c.W)} W pasa del 90 % de un automático de 16 A (${fmtW(CAP_ENCH)} W). Los enchufes son de 10/16 A, así que conviene dividir el circuito en vez de subir el automático (RIC N°10, 5.1.4.4).`);
+  if (conEnchufes(c) && c.In > 16) out.push(`Con ${fmtW(c.W)} W pasa del 90 % de un automático de 16 A (${fmtW(CAP_ENCH)} W). Los enchufes de 10/16 A no pueden quedar con una protección mayor que su corriente (RIC N°10, 5.1.2.9): divide el circuito en vez de subir el automático (5.1.4.4).`);
+  if (c.tipo === 'Equipo dedicado' && c.In > 16) out.push(`Con automático de ${c.In} A no sirve un enchufe de 10/16 A: el módulo no puede ser de menos corriente que la protección (RIC N°10, 5.1.2.9). Usa un enchufe de ${c.In > 32 ? 'mayor corriente' : '32 A'} o conexión fija en caja.`);
   if (tipoInst === 'vivienda') {
     const cocina = c.partes.filter((x) => x.cocina);
     if (cocina.length && c.tipo !== 'Enchufes cocina y lavadero (exclusivo)') out.push('Los enchufes de cocina y lavadero deben ir en un circuito exclusivo de 16 A o más (RIC N°10, 5.2 d).');
@@ -407,7 +447,9 @@ function avisosCircuito(c, tipoInst) {
       if (c.partes.length > 1) out.push(`${h.nombre}: el horno o cocina eléctrica necesita un circuito independiente de 16 A o más (RIC N°10, 5.2 e).`);
     }
   }
-  if (COMERCIAL.includes(tipoInst) && c.partes.some((x) => x.clase === 'luz') && conEnchufes(c)) out.push('En locales comerciales, oficinas e industrias la iluminación y los enchufes van en circuitos exclusivos, separados (RIC N°10, 5.3).');
+  if ((COMERCIAL.includes(tipoInst) || tipoInst === 'salud') && c.partes.some((x) => x.clase === 'luz') && conEnchufes(c)) out.push(tipoInst === 'salud'
+    ? 'En recintos asistenciales la iluminación y los enchufes van en circuitos exclusivos, separados (RIC N°11, 3.5.3).'
+    : 'En locales comerciales, oficinas e industrias la iluminación y los enchufes van en circuitos exclusivos, separados (RIC N°10, 5.3).');
   for (const e of c.partes.filter((x) => x.clase === 'eq' && x.punto && !(tipoInst === 'vivienda' && x.horno))) {
     if (c.partes.length > 1) out.push(`${e.nombre} (${fmtW(e.w)} W) conviene dejarlo en un circuito propio: desde 1.500 W la app lo separa de los demás.`);
   }
@@ -533,11 +575,12 @@ export function calcularInstalacion(p) {
   const canalPrincipal = p.canalizaciones?.[0] || 'embutido';
   const metodoCirc = METODO_CANAL[canalPrincipal] === 'D1' ? 'B1' : METODO_CANAL[canalPrincipal];
   const pctMaxCirc = 5 - Math.min(3, p.pctAlimentador ?? 3);
+  const fEx = p.explosivo ? F_EXPLOSIVO : 1;
   for (const c of circuitos) {
     const Ib = (c.W * 1.1) / V_MONO;
     proteccionCircuito(c, p.tipo);
     const Smin = c.tipo === 'Iluminación' ? 1.5 : 2.5; // RIC N°04, 5.4
-    const porI = seccionPorCorriente({ I: c.In, tipo: 70, metodo: metodoCirc, temp: p.temp || 30, nConductores: 2 });
+    const porI = seccionPorCorriente({ I: c.In, tipo: 70, metodo: metodoCirc, temp: p.temp || 30, nConductores: 2, fEx });
     const SECC = [1.5, 2.5, 4, 6, 10, 16, 25, 35];
     let S = SECC.find((x) => x >= Math.max(Smin, porI?.S ?? Smin)) ?? 35;
     let cd = caidaTension({ sistema: 'mono', V: V_MONO, I: Ib, L: Lcirc, S, rho: RHO_CAIDA_CU, X: X_CAIDA });
@@ -589,25 +632,45 @@ export function calcularInstalacion(p) {
 
   // Alimentador
   const canalAlim = p.canalAlimentador || canalPrincipal;
-  const metodoAlim = METODO_CANAL[canalAlim];
+  const cableAlim = cableAlimentador(p.tipo, canalAlim, tri);
+  const condAlim = conductorPara(p.tipo, canalAlim, 'alimentador');
+  // Neutro del alimentador. En trifásico, con cargas no lineales (LED, computadores, variadores) y sin filtros de
+  // armónicos, 50 % mayor que la fase. p.neutro: 'nl' (o sin dato) | 'dist' (filtros repartidos o en cada carga) | 'lin'
+  const neutro = tri ? neutroMinimoRIC({ noLineal: p.neutro !== 'lin', filtros: p.neutro === 'dist' ? 'dist' : 'no' }) : { k: 1, punto: 'RIC N°03, 6.4.1' };
   let alimentador = null;
   if (p.largoAlimentador && InGeneral) {
-    alimentador = dimensionarConductor({
+    const datosAlim = {
       sistema: tri ? 'tri' : 'mono', uso: 'alimentador', I: InGeneral, V: Vsis, L: p.largoAlimentador, fp: p.fp || 1,
-      pctMax: p.pctAlimentador ?? 3, tipo: 90, metodo: metodoAlim, temp: metodoAlim === 'D1' ? 20 : p.temp || 30, nConductores: tri ? 3 : 2, rho: 0.018,
-    });
+      pctMax: p.pctAlimentador ?? 3, tipo: cableAlim.tipo, metodo: cableAlim.metodo, temp: cableAlim.metodo === 'D1' ? 20 : p.temp || 30, nConductores: tri ? 3 : 2, fEx,
+      // Los mismos valores con que se muestra la caída: si se elige con otros, la sección puede quedar corta
+      rho: RHO_CAIDA_CU, X: X_CAIDA, lista: SECCIONES_MM2,
+    };
+    // En un cordón o cable multiconductor todos los conductores son iguales y manda el neutro. Criterio: se usa el cable
+    // cuya sección llega a 1,5 veces la que piden las fases
+    const dimensionar = (datos) => {
+      const a = dimensionarConductor(datos);
+      const S = condAlim.multi && neutro.k > 1 && a.S ? seccionNormalizada(neutro.k * a.S, SECCIONES_MM2) : null;
+      return S ? { ...a, Sfase: a.S, S, caida: caidaTension({ ...datos, S }), cap: capacidadCorregida({ ...datos, S }), Spe: seccionProteccion(S) } : a;
+    };
+    alimentador = dimensionar(datosAlim);
+    // El mismo cordón al aire, con su tabla (RIC N°04, tabla 4.5)
+    if (cableAlim.cordon) alimentador.alAire = dimensionar({ ...datosAlim, tipo: 60, metodo: 'E' });
   } else faltantes.push('Largo del alimentador, desde el empalme o medidor hasta el tablero.');
-  const condAlim = conductorPara(p.tipo, canalAlim, 'alimentador');
   if (alimentador?.S) {
-    const Sd = [1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185, 240].find((x) => x >= alimentador.S);
-    const Spe = [1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120].find((x) => x >= alimentador.Spe);
+    const Sd = alimentador.S;
+    const Spe = alimentador.Spe;
     alimentador.Smm = Sd;
-    alimentador.caidaMm = caidaTension({ sistema: tri ? 'tri' : 'mono', V: Vsis, I: InGeneral, L: p.largoAlimentador, fp: p.fp || 1, S: Sd, rho: RHO_CAIDA_CU, X: X_CAIDA }).pct;
+    alimentador.caidaMm = alimentador.caida.pct;
+    alimentador.pctMax = p.pctAlimentador ?? 3;
     alimentador.SpeMm = Spe;
     alimentador.conductor = condAlim.nombre;
-    alimentador.ducto = condAlim.multi ? null : dimensionarDucto(Spe === Sd
-      ? [{ familia: condAlim.familia, S: Sd, n: tri ? 5 : 3 }]
-      : [{ familia: condAlim.familia, S: Sd, n: tri ? 4 : 2 }, { familia: condAlim.familia, S: Spe, n: 1 }], { subterraneo: canalAlim === 'subterraneo' });
+    alimentador.tipoCable = cableAlim.tipo; alimentador.metodo = cableAlim.metodo;
+    const Sn = condAlim.multi ? Sd : seccionNormalizada(neutro.k * Sd, SECCIONES_MM2);
+    alimentador.SnMm = Sn; alimentador.neutro = neutro;
+    // Fases, neutro y protección en el mismo tubo, agrupados por sección
+    const enTubo = new Map();
+    for (const [S, n] of [[Sd, tri ? 3 : 1], [Sn ?? Sd, 1], [Spe, 1]]) enTubo.set(S, (enTubo.get(S) || 0) + n);
+    alimentador.ducto = condAlim.multi ? null : ductoDesdeMedidor([...enTubo].map(([S, n]) => ({ familia: condAlim.familia, S, n })), { subterraneo: canalAlim === 'subterraneo' });
   }
 
   // Diferenciales: máximo 3 circuitos por diferencial (RIC N°10, 5.1.3.7)
@@ -624,7 +687,7 @@ export function calcularInstalacion(p) {
   const prov = provisorioDe(p.tipo);
   const intemperie = !!prov && p.intemperie !== false;
   const diez = (c) => intemperie && (conEnchufes(c) || c.partes.some((x) => x.clase === 'eq' && x.portatil));
-  const tipoDif = prov === 'feria' ? tipoDifPorCC(p.cc) : null;
+  const tipoDif = tipoDifPorCC(prov === 'feria' ? p.cc : 'no');
   while (pendientes.length) {
     const fase = pendientes[0].fase;
     // Recintos educacionales: cada circuito de enchufes con su propio diferencial (RIC N°11, 4.3.5)
@@ -655,8 +718,8 @@ export function calcularInstalacion(p) {
   let banco = null;
   if (tri && p.bancoKvar > 0) {
     const metodo = METODO_CANAL[canalPrincipal]; const temp = metodo === 'D1' ? 20 : p.temp || 30;
-    banco = circuitoBanco({ kvar: p.bancoKvar, V: V_TRI, protecciones: PROTECCIONES, secciones: SECCIONES_MM2, iz: (S) => capacidadCorregida({ S, tipo: 90, metodo, temp, nConductores: 3 })?.Ic ?? null });
-    if (banco) avisos.push(`Banco de condensadores de ${banco.kvar} kvar: automático tripolar de ${banco.prot ?? '…'} A curva D y conductores de ${banco.S ?? '…'} mm² (135 % de ${Math.round(banco.In * 10) / 10} A, RIC N°07, 6.2.4 a 6.2.6), resistencias de descarga y carcasa a tierra.`);
+    banco = circuitoBanco({ kvar: p.bancoKvar, V: V_TRI, protecciones: PROTECCIONES, secciones: SECCIONES_MM2, iz: (S) => capacidadCorregida({ S, tipo: 90, metodo, temp, nConductores: 3, fEx })?.Ic ?? null });
+    if (banco) avisos.push(`Banco de condensadores de ${banco.kvar} kvar: automático tripolar de ${banco.prot ?? '…'} A curva D y conductores de ${banco.S ?? '…'} mm² (135 % de ${Math.round(banco.In * 10) / 10} A, RIC N°07, 6.2.4 a 6.2.6), conectado a través de resistencias de inserción (6.1.4), con resistencias de descarga (6.2.2) y carcasa a tierra (6.1.3).`);
     if (banco?.prot && InGeneral && banco.prot >= InGeneral) avisos.push(`La protección del banco (${banco.prot} A) no es menor que la general (${InGeneral} A): revisa los kvar del banco, que deben salir de Compensación de reactivos con la demanda real.`);
   } else if (!tri && p.bancoKvar > 0) avisos.push('El banco de condensadores se dibuja solo en empalmes trifásicos.');
 
@@ -672,23 +735,25 @@ export function calcularInstalacion(p) {
   const gabinete = GABINETES.find((g) => g >= modulosConReserva) ?? modulosConReserva;
 
   if (!p.largoCircuito) avisos.push('No indicaste el largo típico de los circuitos; se usaron 15 m para la caída de tensión.');
+  if (p.explosivo) avisos.push('Ambiente explosivo: los conductores se eligen con un 15 % menos de capacidad, además de los factores de corrección (RIC N°12, 11.1.5; en islas de combustible, 12.3.3). Criterio: la app lo aplica a todos los conductores del proyecto, aunque algunos queden completos fuera de las áreas clasificadas.',
+    'Ambiente explosivo: todo circuito que alimente equipos en áreas peligrosas lleva detector de falla de arco (RIC N°12, 8.3.3). La app no lo pone en el tablero, porque no sabe qué circuitos entran a esas áreas: agrégalo tú.');
   if (p.tipo === 'vivienda') avisos.push('Esquema de tierra TN-S, protección general con corte omnipolar y diferencial de 30 mA en todos los circuitos (RIC N°10, 5.2).');
   if (prov && (p.canalizaciones || []).includes('embutido')) avisos.push(`Las instalaciones provisorias van a la vista, con los sistemas del RIC N°04 sección 7, salvo los tendidos subterráneos (RIC N°11, ${prov === 'feria' ? '17.4.5.1' : '16.4.4.1'}): cambia la canalización embutida.`);
   avisos.push('El tablero no puede ir en dormitorios, baños, lavaderos, closets no destinados a uso eléctrico ni lugares de difícil acceso (RIC N°10, 5.1.3.2).');
-  if (recintos.some((r) => r.tipo === 'aula')) avisos.push('Recinto educacional: cada circuito de enchufes lleva su propio diferencial, los de iluminación también van con diferencial, y los enchufes son de alvéolos protegidos (RIC N°11, 4.3.5). En salas de párvulos, mínimo 2 enchufes triples a 1,5 m de altura (4.3.3 y 4.3.4).');
+  if (recintos.some((r) => r.tipo === 'aula')) avisos.push('Recinto educacional: cada circuito de enchufes lleva su propio diferencial, los de iluminación también van con diferencial, y los enchufes son de alvéolos protegidos (RIC N°11, 4.3.5). En salas de párvulos, mínimo 2 enchufes triples a 1,5 m de altura (4.3.3 y 4.3.4). En los demás recintos, un enchufe triple por cada 5 m² o fracción (4.3.6).');
 
   // Revisión del RIC N°02 (tablero único que sale del empalme)
   const difsR = diferenciales.map((d, i) => ({ nombre: String(i + 1), In: d.In, sens: d.sens, polos: d.polos, nCirc: d.circuitos.length, suma: d.suma, InArriba: d.InArriba, porArriba: d.porArriba, ok: d.ok, masDe3: d.circuitos.length > 3 }));
   const ric02 = [
     ...verificarInstalacion([{ id: 'td', nombre: 'T.D.A.', desde: '', nCirc: circuitos.length, L: p.largoAlimentador }]),
     ...verificarTablero({ nombre: 'T.D.A.', In: InGeneral, tri, nCirc: circuitos.length + (banco ? 1 : 0), domiciliario: p.tipo === 'vivienda',
-      circuitos: circuitos.map((c) => ({ nombre: c.nombre || c.tipo, tri: c.trifasico, n: 1 })), difs: difsR, reserva: true, S: alimentador?.Smm }),
+      circuitos: circuitos.map((c) => ({ nombre: c.nombre || c.tipo, tri: c.trifasico, n: 1, sens: c.dif?.sens ?? null })), difs: difsR, reserva: true, S: alimentador?.Smm }),
   ];
   for (const d of difsR) if (d.In == null) avisos.push(`Diferencial ${d.nombre}: ningún diferencial normal cumple el RIC N°02, 6.2.6 con sus circuitos; divide la carga en más circuitos.`);
 
   return {
     tipoInfo, Pluz, Penchufes, Pequipos, Ptotal, demanda: dem, kWdem, Idem, Idis, InGeneral, Vsis,
-    alimentador, circuitos, fases: circuitos.fases, diferenciales, cargas, manual, avisosCirc, minCirc, banco, ric02,
+    alimentador, cableAlim, metodoCirc, circuitos, fases: circuitos.fases, diferenciales, cargas, manual, avisosCirc, minCirc, banco, ric02,
     tablero: { modulos, modulosConReserva, gabinete, general: { In: InGeneral, polos: tri ? 4 : 2 } },
     recintos: detalleRecintos, enchufesLocal, faltantes, avisos, materiales: materiales(p),
     provisorio: prov ? exigenciasProvisorio(p, diferenciales) : null,
@@ -742,7 +807,7 @@ export function exigenciasProvisorio(p, diferenciales = []) {
     add('Conductores', [
       'Prohibidos los conductores desnudos y los monopolares de menos de 10 mm²; se permiten los de tipo cordón (17.3.2). Los cables temporales de distribución son multipolares, salvo circuitos sobre 125 A (17.4.5.6).',
       'Solo cordones flexibles aprobados para uso extrapesado; en exteriores, aprobados para lugares mojados y resistentes a la luz solar (17.3.6). Revisar la aislación y no usar conductores en mal estado (17.3.8).',
-      'Criterio: el H07RN-F es el cordón que la tabla 4.2 del RIC N°04 describe como apto para exteriores e instalaciones provisionales; confirma con el fabricante que esté aprobado para uso extrapesado y para lugares mojados y luz solar.',
+      'Criterio: el H07RN-F es el cordón que la tabla 4.2 del RIC N°04 describe como apto para exteriores e instalaciones provisionales; la RGR N°02/2024 (11.24) también lo nombra como cordón para uso extrapesado en paneles con seguimiento solar. Confirma con el fabricante que el que compras esté aprobado para uso extrapesado, lugares mojados y luz solar.',
     ]);
     add('Canalizaciones, cajas y enchufes', [
       'A la vista, con los sistemas del RIC N°04 sección 7, salvo los tendidos subterráneos (17.4.5.1). Nunca directo sobre el suelo: en pasacables con resistencia a la compresión y al impacto «muy fuerte» (17.4.5.2, 17.4.5.3 y 17.4.5.9). Cables enterrados marcados y protegidos (17.4.5.7); cables aéreos a la altura del RIC N°04, 7.3.5 (17.3.3).',
@@ -766,6 +831,7 @@ export function exigenciasProvisorio(p, diferenciales = []) {
     ]);
     add('Protecciones', [
       'Todos los circuitos o equipos con diferencial (16.4.3.4). Enchufes de 32 A o menos y equipos portátiles de 32 A o menos, con 30 mA como máximo (16.4.3.5); enchufes sobre 32 A, hasta 300 mA (16.4.3.6).',
+      NOTA_TIPO_DIF,
       intemperie ? 'A la intemperie es local mojado (RIC N°11, 5.1 y 5.6.2): todos los circuitos con 30 mA como máximo, así que el 300 mA del 16.4.3.6 no se usa afuera, y los que alimentan aparatos móviles o portátiles con 10 mA como máximo o tensión extra baja (5.6.1).' : null,
       intemperie ? `En la app: van con 10 mA los circuitos con enchufes y los de equipos marcados como portátiles${hay10 ? '' : ' (en este proyecto no hay ninguno)'}. Criterio: cada diferencial de 10 mA protege un solo circuito.` : null,
       'En la alimentación de cada sector, seccionamiento y corte omnipolar en carga (16.4.3.7), con el seccionador bloqueable en abierto, por ejemplo dentro de una caja con llave (16.4.3.8).',
@@ -785,5 +851,5 @@ export function exigenciasProvisorio(p, diferenciales = []) {
     prov === 'feria' ? 'Criterio SEC: el aviso de e-declarador de diciembre de 2026 pide que los TE-1 provisorios de ferias navideñas, circos y stands comerciales cumplan el RIC N°11, capítulo 17, con plazo de recepción para los trámites municipales.' : null,
     tipo === 'carro' ? 'Criterio: para una unidad móvil, la dirección a declarar no está resuelta (probablemente la del evento o feria). Conviene consultarlo a la SEC antes de ingresar la declaración.' : null,
   ].filter(Boolean);
-  return { tipo: prov, intemperie, alcance, secciones, te1, ref: prov === 'feria' ? 'RIC N°11, 5.6 y sección 17; RIC N°04, 5.46 y 5.47; RIC N°05, 7.8.' : 'RIC N°11, 5.6 y sección 16; RIC N°04, tabla 4.2.' };
+  return { tipo: prov, intemperie, alcance, secciones, te1, ref: prov === 'feria' ? 'RIC N°11, 5.6 y sección 17; RIC N°04, 5.46 y 5.47; RIC N°05, 7.8.' : 'RIC N°11, 5.6 y sección 16; RIC N°04, tabla 4.2; RIC N°05, 7.8.' };
 }

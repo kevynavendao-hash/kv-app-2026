@@ -43,8 +43,11 @@ export const GRUPOS_RIC08 = {
   2: { nombre: 'Grupo 2', max: 0, texto: 'sin interrupción' },
 };
 
+// DS 160/2008, art. 300: bajo 1.100 L de almacenamiento total no se inscribe ante la SEC (igual cumple la seguridad)
+export const LITROS_INSCRIPCION = 1100;
+
 // DS 38/2011 MMA: niveles máximos en el receptor, dB(A) [día 7 a 21 h, noche 21 a 7 h].
-// El DS 14/2024 MMA lo reemplaza desde unos 30 meses después del 27-02-2026 y mantiene estos valores urbanos.
+// El DS 14/2024 MMA lo reemplaza desde el 27-08-2028 (30 meses desde su publicación, art. 31) y mantiene estos valores urbanos.
 export const RUIDO_ZONAS = { I: [55, 45], II: [60, 45], III: [65, 50], IV: [70, 70] };
 
 // Pérdida de potencia por altura y temperatura. Sin tabla del fabricante se estima 1 % por cada 100 m sobre la
@@ -160,7 +163,7 @@ export function grupoElectrogeno(p = {}) {
   return {
     P, fp, Pd, margen, regimen: R, clase, sitio, kWcarga, kWmedia, kW, kVAcarga, kVAmotor, kVA, manda, Sgen, kWgen, In, V,
     mot, Xd, dMax, dU, cumpleCaida: dU == null ? null : dU <= dMax + 1e-9, carga, cargaBaja: carga != null && carga < 0.3,
-    horas, excedeHoras, consumo, consumoEstimado: !(Number(p.consumo) > 0), autonomia, litros, litrosRIC, tanque: litros != null && litros > 227,
+    horas, excedeHoras, consumo, consumoEstimado: !(Number(p.consumo) > 0), autonomia, litros, litrosRIC, tanque: litros != null && litros > 227, inscribe: litros != null && litros >= LITROS_INSCRIPCION,
     ric08, ruido, noLineal, avisoNoLineal: noLineal > 25,
     ds38_2020: kWgen != null && kWgen >= 19, // potencia del motor ≥ 19 kW (la del motor es mayor que la eléctrica)
     paralelo: p.paralelo === 'si', interior: p.ubicacion !== 'exterior',
