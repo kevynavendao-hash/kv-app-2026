@@ -4,10 +4,17 @@ import test from 'node:test';
 import { calcularInstalacion } from '../instalacion.js';
 import { caidaTension, RHO_CAIDA_CU, SECCIONES_MM2, X_CAIDA } from '../calc.js';
 import * as CC from '../cortocircuito.js';
+import { rMutua } from '../electrodos.js';
+import { grupoElectrogeno } from '../grupo-electrogeno.js';
+import { recinto } from '../iluminacion.js';
+import { FRANJA, limiteDeslumbramiento, viaEvacuacion } from '../iluminacion-emergencia.js';
+import { TAREAS_SUGERIDAS } from '../mantenimiento.js';
 import { calcularMemoria } from '../memoria.js';
+import { evaluarAislamientoMotor, minimosIE } from '../motores.js';
 import * as PS from '../pasos.js';
 import * as QH from '../que-hacer.js';
 import { calcularArbol, EJEMPLO_ARBOL } from '../tableros.js';
+import { limitesProteccion } from '../transformador.js';
 
 test('Nueva instalación: la caída que se muestra del alimentador nunca pasa el límite elegido (RIC N°03, 5.1.3)', () => {
   let revisados = 0;
@@ -76,4 +83,60 @@ test('Memoria: el bucle de los alimentadores de más de 25 mm² baja la Ik míni
   const z = PS.bucleTableros(r); const x = r.tab.datos.x ?? 0.08;
   assert.ok(Math.abs(z.tda.R - (z[t.desde].R + 22.5 * 60 * (1 / S + 1 / (S <= 50 ? 25 : { 70: 35, 95: 50 }[S])))) < 1e-9);
   assert.ok(Math.abs(z.tda.X - (z[t.desde].X + 2 * x * 60)) < 1e-9);
+});
+
+// Media tensión: fusible 1,5 · I1 o automático 3 · I1 (RIC N°13, 13.2); sin protección propia, tabla N°13.3 según Ucc
+test('Transformador: límites de la protección del primario y del secundario', () => {
+  const l = limitesProteccion({ I1: 10, I2: 200, ucc: 4 });
+  assert.deepEqual([l.fusible, l.auto], [15, 30]);
+  assert.deepEqual([l.alimentador.auto, l.alimentador.fusible, l.alimentador.sec], [60, 30, 500]);
+  const m = limitesProteccion({ I1: 10, I2: 200, ucc: 8 });
+  assert.deepEqual([m.alimentador.auto, m.alimentador.fusible], [40, 20]);
+  assert.equal(limitesProteccion({ I1: 10, I2: 200 }).alimentador, null);
+});
+
+test('Motores: IE4 de 6 polos en potencias altas y aislación según la tensión', () => {
+  assert.deepEqual([200, 250, 315, 500].map((PkW) => minimosIE({ PkW, polos: 6 })[3]), [96.3, 96.5, 96.6, 96.6]);
+  // IEEE 43: 5 MΩ bajo 1 kV y 100 MΩ desde 1 kV. Antes 5 MΩ se aceptaban también en media tensión
+  assert.equal(evaluarAislamientoMotor({ Vn: 380, R1: 6, T: 40 }).cumple, true);
+  assert.equal(evaluarAislamientoMotor({ Vn: 6600, R1: 50, T: 40 }).cumple, false);
+  assert.equal(evaluarAislamientoMotor({ Vn: 6600, R1: 150, T: 40 }).cumple, true);
+});
+
+test('Barras de tierra en paralelo: la resistencia mutua no salta al separarlas más que su largo', () => {
+  const R = (s) => rMutua({ rho: 100, L: 3, s });
+  let previo = Infinity;
+  for (let s = 0.5; s <= 12; s += 0.05) { const x = R(s); assert.ok(x > 0 && x < previo, `s = ${s}`); previo = x; }
+  assert.ok(Math.abs(R(2.999) - R(3.001)) < 0.01);
+});
+
+test('Alumbrado de emergencia: 0,5 lux fuera del eje (tabla 8.3) y deslumbramiento (tabla 8.4)', () => {
+  for (const phi of [150, 300, 600]) for (const h of [2.2, 2.6, 3.4]) {
+    const r = viaEvacuacion({ L: 24, h, phi });
+    assert.ok(r.Efranja >= FRANJA.E - 1e-9, `${phi} lm a ${h} m`);
+    assert.ok(r.Emin >= 1 - 1e-9 && r.uniformidad <= 40 + 1e-9);
+  }
+  assert.deepEqual([2.4, 2.5, 3.2, 4.6].map((h) => limiteDeslumbramiento({ h, zona: 'evacuacion' })), [500, 900, 1600, 5000]);
+  assert.equal(limiteDeslumbramiento({ h: 2.4, zona: 'riesgo' }), 1000);
+});
+
+test('Grupo electrógeno: el combustible se inscribe desde 1.100 litros (DS 160/2008)', () => {
+  const g = (autonomia) => grupoElectrogeno({ P: 100, fp: 0.9, consumo: 100, autonomia });
+  assert.deepEqual([6, 10.9, 11].map((h) => [Math.round(g(h).litros), g(h).inscribe]), [[600, false], [1090, false], [1100, true]]);
+});
+
+test('Puesta a tierra: la falla no puede durar más de 0,5 s (RIC N°06, 8.8)', () => {
+  const m = PS.ejemploLocal({});
+  Object.assign(m.tierra, { electrodo: 'malla', A: '6', B: '6', he: '0.6', ret: '2', Sc: '', If: '1', t: '0.5' });
+  assert.equal(calcularMemoria(m).ti.tExcede, false);
+  m.tierra.t = '0.6';
+  assert.equal(calcularMemoria(m).ti.tExcede, true);
+});
+
+test('Iluminación industrial: UGR del anexo 10.1 (2.13)', () => {
+  assert.deepEqual(['ind-mecanizado', 'ind-soldadura'].map((id) => recinto(id).UGR), [22, 25]);
+});
+
+test('Calendario de mantenimiento: donde la norma no fija el plazo se dice que es criterio', () => {
+  for (const [tarea, , ref] of TAREAS_SUGERIDAS) assert.match(ref, /Criterio:|1 año|cada 5 años|NFPA 70E, tabla/, tarea);
 });

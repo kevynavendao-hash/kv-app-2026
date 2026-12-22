@@ -421,8 +421,10 @@ function resultado(r, s, p = paramsFV(s)) {
       <li>La caída entre el empalme y la protección RI debe ser menor a 3 %: si el tablero está lejos del empalme, súmale la caída de ese tramo.</li>
       ${exig.tableroFV ? '<li><b>El inversor está a más de 30 m de sus protecciones de CA:</b> instala un tablero de distribución fotovoltaica cerca del inversor.</li>' : ''}
       <li>La conexión a la instalación de consumo se hace en un tablero, a través de barras. La generación total no puede superar la capacidad del alimentador entre el tablero general y el empalme.</li>
+      <li><b>Si te conectas a un tablero existente</b>, todos sus circuitos llevan diferencial (en instalaciones inscritas antes del DS N°8, solo los de enchufes), sus protecciones protegen a sus conductores y el tablero no tiene puntos calientes: se revisa a la vista hasta 10 kW y con termografía sobre 10 kW (19.4).</li>
+      <li><b>Si no lo intervienes</b>, va un tablero general nuevo entre el medidor y la instalación, con tres protecciones: la general, bipolar o tetrapolar, y la de la instalación de consumo, las dos de la capacidad del empalme, más la general del fotovoltaico (19.5.2). Si la instalación se declaró antes de 2003 y no tiene diferencial, agrega uno de 30 mA como máximo para el consumo (19.5.3).</li>
     </ul>
-    ${ref('RGR N°02/2024 (V11, con REX N°33.038/2025), puntos 11 y 14.16.')}
+    ${ref('RGR N°02/2024 (V11, con REX N°33.038/2025), puntos 11, 14.16, 19.4 y 19.5.')}
   </div>
 
   <div class="result">

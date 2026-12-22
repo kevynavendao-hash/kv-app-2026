@@ -31,9 +31,34 @@ test('demanda IRVE privada con SGC (tabla 15.1)', () => {
 });
 test('alimentador IRVE mínimo 4 mm²', () => assert.equal(EV.alimentadorIRVE({ kW: 3, sistema: 'mono' }).S, 4));
 test('exigencias IRVE', () => {
-  const e = EV.exigenciasIRVE({ modo: 3, ubicacion: 'exterior', vivienda: false, publico: true, Ptotal: 22 });
+  const e = EV.exigenciasIRVE({ modo: 3, ubicacion: 'exterior', servicio: 'publico', Ptotal: 22 });
   assert.equal(e.ip, 'IP54'); assert.ok(e.dps); assert.ok(e.termografia); assert.equal(e.lux, 20);
-  assert.equal(EV.exigenciasIRVE({ ubicacion: 'exterior', vivienda: true }).ip, 'IP44');
+  assert.equal(EV.exigenciasIRVE({ ubicacion: 'exterior', servicio: 'vivienda' }).ip, 'IP44');
+  assert.equal(EV.exigenciasIRVE({ ubicacion: 'exterior', servicio: 'edificio' }).ip, 'IP44');
+});
+test('IRVE: conectores y modos según el servicio (RIC N°15, sección 14)', () => {
+  const x = (d) => EV.exigenciasIRVE({ ubicacion: 'exterior', ...d });
+  // Recarga pública: Tipo 2 sin cable en modo 3 y FF en modo 4; la lista amplia es solo para lo privado
+  assert.match(x({ modo: 3, servicio: 'publico' }).conector, /Tipo 2 sin cable.*14\.3\.4/);
+  assert.match(x({ modo: 4, servicio: 'publico' }).conector, /FF \(CCS tipo 2\).*14\.3\.5/);
+  assert.match(x({ modo: 3, servicio: 'privado' }).conector, /GB\/T AC \(14\.1\.5\.1\)/);
+  assert.match(x({ modo: 4, servicio: 'edificio' }).conector, /14\.2\.5\.2/);
+  assert.equal(x({ modo: 3, servicio: 'publico' }).parada, '16.3.9');
+  assert.equal(x({ modo: 4, servicio: 'publico' }).parada, '16.4.11');
+  assert.equal(x({ modo: 4, servicio: 'privado', Ptotal: 150 }).sgcRemoto, '16.4.7');
+  assert.equal(x({ modo: 4, servicio: 'privado' }).instalador, 'clase A o B');
+  assert.match(x({ modo: 3, servicio: 'edificio' }).extra.join(' '), /\(SGC\).*\(SPA\).*7\.3/);
+  // Modo 2 prohibido en recarga pública; modo 1 hasta 10 A
+  assert.match(EV.modoNoPermitido({ modo: 2, servicio: 'publico' }), /14\.3\.3/);
+  assert.match(EV.modoNoPermitido({ modo: 1, servicio: 'vivienda', In: 16 }), /10 A/);
+  assert.equal(EV.modoNoPermitido({ modo: 1, servicio: 'edificio', In: 10 }), null);
+  assert.equal(EV.modoNoPermitido({ modo: 2, servicio: 'vivienda', In: 16 }), null);
+});
+test('IRVE: el tablero existente se revisa según la potencia de la instalación (13.2.3)', () => {
+  assert.equal(EV.exigenciasIRVE({ Ptotal: 7.4 }).termografia, null); // sin el dato, depende
+  assert.equal(EV.exigenciasIRVE({ Ptotal: 7.4, Pexist: 2 }).termografia, false);
+  assert.equal(EV.exigenciasIRVE({ Ptotal: 7.4, Pexist: 6 }).termografia, true);
+  assert.equal(EV.exigenciasIRVE({ Ptotal: 22 }).termografia, true);
 });
 
 test('BESS: clase de tensión (REX 33.038, punto 5.9)', () => {
@@ -46,6 +71,27 @@ test('BESS dentro de la vivienda: solo litio hasta 20 kWh', () => {
   assert.ok(!BESS.exigenciasUbicacion({ ubicacion: 'interior', quimica: 'litio', kWh: 25 }).permitido);
   assert.ok(!BESS.exigenciasUbicacion({ ubicacion: 'interior', quimica: 'plomo', kWh: 5 }).permitido);
   assert.ok(BESS.exigenciasUbicacion({ ubicacion: 'caseta', quimica: 'plomo', kWh: 100 }).permitido);
+});
+test('BESS: exigencias por lugar, ventilación y capacidad (RGR N°06, 7 a 9)', () => {
+  const x = (d) => BESS.exigenciasUbicacion({ quimica: 'litio', kWh: 10, ...d });
+  const puntos = (l) => l.map((a) => a.p).join(' ');
+  for (const u of Object.keys(BESS.UBICACIONES)) for (const quimica of ['litio', 'plomo']) for (const kWh of [0, 10, 25, 60]) {
+    const r = x({ ubicacion: u, quimica, kWh });
+    for (const a of [...r.avisos, ...r.comunes, ...r.mayor, ...r.restringidas]) assert.match(a.p, /^(7|8|9|15)\.\d/, a.t);
+    assert.equal(r.mayor.length > 0, quimica === 'litio' ? kWh > 20 : kWh > 40, `${u} ${quimica} ${kWh}`);
+  }
+  // Pared con zona habitable al otro lado (8.6.6) y bodegas o garajes (8.6.5)
+  assert.match(puntos(x({ ubicacion: 'exterior' }).avisos), /8\.6\.6/);
+  assert.match(puntos(x({ ubicacion: 'anexa' }).avisos), /8\.6\.5 y 8\.5\.6/);
+  assert.match(x({ ubicacion: 'sala', quimica: 'plomo' }).avisos.find((a) => /8\.7\.5/.test(a.p)).t, /RF120/);
+  // 20 y 40 kWh justos quedan fuera del 7.10 («superior a»)
+  assert.equal(x({ ubicacion: 'sala', kWh: 20 }).mayor.length, 0);
+  assert.equal(x({ ubicacion: 'sala', quimica: 'plomo', kWh: 40 }).mayor.length, 0);
+});
+test('BESS: apertura mínima del plomo ácido sin instrucciones del fabricante (RGR N°06, 7.9)', () => {
+  assert.deepEqual([5, 14.4, 14.5, 28.8, 30, 40].map((k) => BESS.aberturaMinima(k).cm2), [22, 22, 44, 44, 60, 60]);
+  assert.equal(BESS.aberturaMinima(41), null);
+  assert.equal(BESS.aberturaMinima(0), null);
 });
 test('BESS energía utilizable', () => { near(BESS.resumenBESS({ quimica: 'litio', kWh: 10 }).util, 9); near(BESS.resumenBESS({ quimica: 'plomo', kWh: 10 }).util, 8); });
 test('módulos en paralelo (anexo D 4.1)', () => {

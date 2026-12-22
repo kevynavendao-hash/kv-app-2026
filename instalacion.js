@@ -168,7 +168,7 @@ export function materiales({ tipo, canalizaciones = [], costero = false }) {
     titulo: CANALIZACIONES.embutido,
     items: [
       'Tubería no metálica rígida o curvable (conduit) con las características de la tabla 4.25; si va en hormigón, la tabla 4.26 (compresión fuerte).',
-      'Cubrir la tubería con al menos 1 cm de mortero (RIC N°04, 7.16.5.3).',
+      'Dejar la tubería recubierta por una capa de 1 cm de espesor como mínimo (RIC N°04, 7.16.5.3).',
       'Recorridos verticales u horizontales: a 0,30 m del cielo o 0,20 m del piso (RIC N°04, 7.16.3.3).',
       'Cambios de dirección con curvas, o con codos y "T" que tengan tapa de registro (7.16.5.5).',
       reunion ? 'Tubería y cajas libres de halógenos, salvo la excepción del punto 5.7.' : 'Cajas de derivación no propagadoras de la llama, con un máximo de 50% de las entradas ocupadas (5.12).',
@@ -178,7 +178,7 @@ export function materiales({ tipo, canalizaciones = [], costero = false }) {
     titulo: CANALIZACIONES.vista,
     items: [
       'Tubería preferentemente rígida (PVC conduit o metálica tipo EMT/galvanizada) según la tabla 4.23, fijada con abrazaderas (RIC N°04, 7.16.4).',
-      'Soportes: tubería metálica cada 1,5 m como máximo; PVC de 16 a 25 mm cada 1,2 m y de 32 a 63 mm cada 1,5 m; abrazadera a 0,4 m de cajas y tableros (tabla 4.24).',
+      'Soportes: tubería metálica cada 1,5 m como máximo (7.16.4.4); PVC de 16 a 25 mm cada 1,2 m, de 32 a 63 mm cada 1,5 m y de 75 a 90 mm cada 1,8 m (tabla 4.24), con abrazaderas a 0,4 m de cajas, tableros y extremos de la tubería (7.16.4.5).',
       'Molduras o bandejas livianas: solo a la vista en recintos secos y limpios, a 0,20 m o más del piso, IP 4X e IK 07 (7.7.2 y 7.7.5).',
       'Las tuberías metálicas se conectan a tierra y no se usan como conductor de protección ni neutro (7.16.2.4 y 7.16.2.5).',
       reunion ? 'Molduras, tuberías y cajas no metálicas libres de halógenos (5.5).' : 'Con conductores aislados sin cubierta (H07V, THHN) siempre usar tubería o moldura, nunca fijación directa (tabla 4.8).',
@@ -188,7 +188,7 @@ export function materiales({ tipo, canalizaciones = [], costero = false }) {
     titulo: CANALIZACIONES.intemperie,
     items: [
       'Tubería metálica galvanizada, o PVC marcada en forma indeleble como apta para radiación solar. El PVC común no puede quedar expuesto al sol (RIC N°04, 7.16.3.2 c).',
-      'Conductores aptos para ambientes húmedos: THWN-2, RV-K o RZ1-K, y resistentes a UV si quedan expuestos (tabla 4.2 y 7.7.2).',
+      'Conductores: dentro de ducto con humedad, THWN-2, RV-K o RZ1-K; al aire libre, RV, RV-K, RZ1 o RZ1-K (tabla 4.2), resistentes al sol si quedan expuestos (7.1.3.3 y 7.7.2).',
       'Tableros IP44 bajo techo e IP54 a la intemperie (RIC N°02, 6.1.21.3). Enchufes, interruptores y luminarias IP44 bajo alero e IP54 expuestos a lluvia (RIC N°10, 5.2.4, sección de viviendas; en otros recintos es analogía).',
       costero ? 'Zona costera o ambiente agresivo: canalización metálica con protección a la corrosión alta, código 4 (notas de las tablas 4.23 y 4.27).' : 'En zona costera o con agentes químicos, la canalización metálica debe tener protección alta contra la corrosión (código 4).',
     ],

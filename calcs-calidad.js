@@ -90,13 +90,15 @@ export function calcsCalidad({ fmt, ok, ref }) {
         { id: 'aerea', label: 'Llega por línea aérea', type: 'seg', options: [['no', 'No (subterránea)'], ['si', 'Sí']], def: 'si' },
         { id: 'sensibles', label: 'Hay equipos sensibles (computadores, control, telecomunicaciones)', type: 'seg', options: [['no', 'No'], ['si', 'Sí']], def: 'si' },
         { id: 'dEq', label: 'Distancia de cable del tablero a esos equipos (m)', def: '15' },
-        { id: 'ascensor', label: 'Hay ascensores', type: 'seg', options: [['no', 'No'], ['si', 'Sí']], def: 'no' },
-        { id: 't80', label: 'Tierra de servicio entre 20 y 80 Ω (RIC N°06, 6.2.2)', type: 'seg', options: [['no', 'No'], ['si', 'Sí']], def: 'no' },
+        { id: 'uso', label: '¿Alimenta alguno de estos?', type: 'select', options: [['no', 'Ninguno'], ...Object.entries(Q.USOS_DPS).map(([k, x]) => [k, x[0]])], def: 'no', hint: 'En estos usos el RIC exige la protección contra sobretensiones.' },
+        { id: 't80', label: 'Tierra de servicio entre 20 y 80 Ω por el punto 6.2.2', type: 'seg', options: [['no', 'No'], ['si', 'Sí']], def: 'no', hint: 'El RIC N°06 da dos caminos para pasar de 20 Ω. Marca Sí solo con el 6.2.2 (DPS en todos los tableros). El otro es el 6.2.1: 10 kW o menos, general que corta el neutro, 300 mA en los alimentadores y 30 mA en todos los circuitos.' },
       ],
-      ejemplo: { esquema: 'TN-S', sistema: 'tri', V: '380', pararrayos: 'no', aerea: 'si', sensibles: 'si', dEq: '15', ascensor: 'no', t80: 'no' },
+      ejemplo: { esquema: 'TN-S', sistema: 'tri', V: '380', pararrayos: 'no', aerea: 'si', sensibles: 'si', dEq: '15', uso: 'no', t80: 'no' },
       ejemploTxt: 'Oficina trifásica TN-S alimentada por línea aérea, con computadores a 15 m del tablero.',
       // Hasta la 1.48.3 se pedía la tensión fase-neutro U0; ahora la del sistema (220 mono, 380 tri)
+      // y hasta la 1.65.0, «Hay ascensores» en vez de la lista de usos
       migrar(s) {
+        if (s.ascensor !== undefined) { s.uso ??= s.ascensor === 'si' ? 'ascensor' : 'no'; delete s.ascensor; }
         if (s.V !== undefined || s.U0 === undefined) return;
         const u0 = Number(String(s.U0).replace(',', '.'));
         s.V = s.sistema === 'mono' || !(u0 > 0) ? String(s.U0 || '220') : String(Math.round(u0 * Math.sqrt(3) / 5) * 5);
@@ -104,8 +106,8 @@ export function calcsCalidad({ fmt, ok, ref }) {
       },
       calc(v) {
         const U0 = Q.tensionFaseNeutro(v.V, v.sistema !== 'mono', v.U0);
-        const r = Q.dps({ esquema: v.esquema, U0, tri: v.sistema !== 'mono', pararrayos: v.pararrayos === 'si', aerea: v.aerea === 'si', sensibles: v.sensibles === 'si', dEquipos: v.dEq || 0, ascensor: v.ascensor === 'si', tierra80: v.t80 === 'si' });
-        const ex = { tierra80: 'la tierra de servicio sobre 20 Ω (hasta 80 Ω) exige protección contra sobretensiones transitorias (IEC 61643-11) y permanentes (UNE-EN 50550) en cada tablero (RIC N°06, 6.2.2)', ascensor: 'los circuitos de ascensores llevan protección contra sobretensiones transitorias y permanentes (RIC N°11, 8.3.12)', pararrayos: 'con pararrayos (RIC N°06, sección 13) el DPS de tipo 1 es obligatorio en el tablero general (IEC 60364-5-53)' };
+        const r = Q.dps({ esquema: v.esquema, U0, tri: v.sistema !== 'mono', pararrayos: v.pararrayos === 'si', aerea: v.aerea === 'si', sensibles: v.sensibles === 'si', dEquipos: v.dEq || 0, uso: v.uso, tierra80: v.t80 === 'si' });
+        const ex = { ...Object.fromEntries(Object.entries(Q.USOS_DPS).map(([k, x]) => [k, x[1]])), tierra80: 'para pasar de 20 Ω (y hasta 80 Ω) por el punto 6.2.2 del RIC N°06, todos los tableros llevan protección contra sobretensiones permanentes (UNE-EN 50550) y transitorias (IEC 61643-11), con neutralización e interruptor general que corte también el neutro', pararrayos: 'con pararrayos (RIC N°06, sección 13) el DPS de tipo 1 es obligatorio en el tablero general (IEC 60364-5-53)' };
         const out = [`<div class="big">${r.tipo}</div>${r.recom1 ? '<p class="formula">Con acometida aérea los rayos cercanos entran por la línea: un DPS tipo 1 + 2 en el tablero general protege mejor.</p>' : ''}`];
         if (r.exigido.length) out.push(`<p class="note"><b>Exigido:</b> ${r.exigido.map((k) => ex[k]).join('; ')}.</p>`);
         else out.push('<p class="note">El RIC no lo exige en este caso, pero IEC 60364-4-44 (443) lo pide cuando una sobretensión puede afectar servicios, equipos valiosos o actividades: es lo habitual en comercios, oficinas e industrias, y en zonas con tormentas eléctricas.</p>');

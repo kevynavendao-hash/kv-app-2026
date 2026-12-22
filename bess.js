@@ -1,14 +1,28 @@
 // Sistemas de almacenamiento con baterías (BESS) según la instrucción técnica RGR N°06/2024 de la SEC
 // (versión 4, con las modificaciones de la REX N°33.038/2025). Funciones puras: la interfaz está en app.js.
 
-export const QUIMICAS = { litio: 'Iones de litio (LFP, NMC)', plomo: 'Plomo ácido (VRLA, OPzV, abierta)' };
+// La RGR N°06 cubre solo plomo ácido regulado por válvula (VRLA) e iones de litio (5.3). Con otra tecnología el
+// proyecto se presenta a la SEC como especial (5.12 y 5.13).
+export const QUIMICAS = { litio: 'Iones de litio (LFP, NMC)', plomo: 'Plomo ácido VRLA (AGM, GEL, OPzV)' };
 
 export const UBICACIONES = {
   interior: 'Dentro de la vivienda o local de reunión de personas',
-  exterior: 'Muro exterior, techumbre o dependencia anexa (bodega, garaje)',
-  sala: 'Sala eléctrica junto a otros equipos',
-  caseta: 'Caseta o gabinete exclusivo a la intemperie',
+  exterior: 'Muro exterior o techumbre',
+  anexa: 'Bodega, garaje u otra dependencia anexa',
+  sala: 'Sala de acceso restringido (técnica o solo para baterías)',
+  caseta: 'Caseta exclusiva o gabinete a la intemperie',
 };
+
+// Sobre esta capacidad rigen el punto 7.10 y la evaluación y gestión de peligros del 7.1
+export const LIMITE_KWH = { litio: 20, plomo: 40 };
+export const superaLimite = (quimica, kWh) => kWh > (LIMITE_KWH[quimica] ?? LIMITE_KWH.litio);
+
+// Punto 7.9: apertura mínima (entrada y salida de aire) de un banco de plomo ácido no ensamblado de hasta 40 kWh,
+// cuando el fabricante no da instrucciones de ventilación
+export function aberturaMinima(kWh) {
+  if (!(kWh > 0) || kWh > LIMITE_KWH.plomo) return null;
+  return kWh <= 14.4 ? { cm2: 22, p: '7.9.1' } : kWh <= 28.8 ? { cm2: 44, p: '7.9.2' } : { cm2: 60, p: '7.9.3' };
+}
 
 // Punto 5.9 (REX N°33.038/2025): sobre 120 V CC se exigen medidas adicionales contra choque y arco;
 // hasta 60 V CC sin riesgo de arco sostenido quedan exceptuados.
@@ -50,12 +64,13 @@ export function cargaPlomo({ C10, nParalelo = 1, nSerie = 1, Vabs, Vflot, compMv
 }
 
 // Anexo C (plomo ácido): Q = v · q · s · n · Igas · Crt · 10⁻³ [m³/h], con v = 49 (2 % de H₂),
-// q = 0,42·10⁻³ m³/Ah a 0 °C (× 1,095 a 25 °C) y s = 5.
+// q = 0,42·10⁻³ m³/Ah a 0 °C (× 1,095 a 25 °C) y s = 5. n son las celdas en serie: las ramas en paralelo ya
+// están en la capacidad del banco.
 export const IGAS = {
   vrla_float: { nombre: 'VRLA en flotación', v: 1 },
   vrla_boost: { nombre: 'VRLA en carga rápida', v: 8 },
-  abierta_float: { nombre: 'Abierta (ventilada) en flotación', v: 5 },
-  abierta_boost: { nombre: 'Abierta (ventilada) en carga rápida', v: 20 },
+  abierta_float: { nombre: 'Abierta (ventilada) en flotación', v: 5, fueraRGR: true },
+  abierta_boost: { nombre: 'Abierta (ventilada) en carga rápida', v: 20, fueraRGR: true },
 };
 export function ventilacionPlomo({ nCeldas, C10, Igas, a25 = true, vAire = 0.1 }) {
   const q = 0.42e-3 * (a25 ? 1.095 : 1);
@@ -65,37 +80,93 @@ export function ventilacionPlomo({ nCeldas, C10, Igas, a25 = true, vAire = 0.1 }
   return { q, Q, A };
 }
 
-// Sección 8: exigencias de ubicación según el lugar, la química y la capacidad
-export function exigenciasUbicacion({ ubicacion, quimica, kWh, intemperie = false }) {
-  const avisos = [];
-  let permitido = true;
-  if (ubicacion === 'interior') {
-    if (quimica !== 'litio') { permitido = false; avisos.push('Dentro de la vivienda solo se permite tecnología de litio (BESS integrado ensamblado o BS de litio).'); }
-    if (kWh > 20) { permitido = false; avisos.push(`Dentro de la vivienda la capacidad nominal no puede superar 20 kWh (tienes ${String(kWh).replace('.', ',')} kWh).`); }
-    avisos.push('No en entretechos, dormitorios, salas de clases, baños ni cocinas.');
-    avisos.push('Muro o tabique de apoyo con resistencia al fuego RF60.');
-    avisos.push('600 mm libres alrededor, sin materiales encima ni debajo.');
-    avisos.push('Si está en un pasillo hacia una salida de incendios, deja un paso de al menos 1 m.');
-    avisos.push('Carcasa o gabinete provisto o aprobado por el fabricante de los módulos.');
-  } else if (ubicacion === 'exterior') {
-    avisos.push('Banco confinado en su carcasa o en un gabinete con llave (sección 9).');
-    avisos.push('Protegido de la lluvia y del sol directo con cubierta o estructura.');
-  } else if (ubicacion === 'sala') {
-    avisos.push(`Muros de la sala con resistencia al fuego ${quimica === 'plomo' ? 'RF120 (plomo ácido)' : 'RF60 (litio)'}.`);
-    avisos.push('Ventilación, temperatura y espacio libre según los fabricantes de todos los equipos de la sala.');
-  } else if (ubicacion === 'caseta') {
-    avisos.push('Caseta o gabinete IP55 como mínimo, sobre radier de hormigón u otro anclaje adecuado.');
-    avisos.push(`A 1 m o más de cualquier edificación, o con elementos cortafuego ${quimica === 'plomo' ? 'RF120' : 'RF60'}.`);
+// Secciones 7, 8, 9 y 15: exigencias según el lugar, la química y la capacidad. Cada una lleva su punto.
+const E = (t, p) => ({ t, p });
+const RF_PLOMO = (quimica) => (quimica === 'plomo' ? 'RF120' : 'RF60');
+
+function delLugar(ubicacion, quimica, intemperie) {
+  const plomo = quimica === 'plomo';
+  const paredHabitable = E(`Si la pared donde se apoya tiene una zona habitable al otro lado, resistencia al fuego RF60 como mínimo${plomo ? ', o RF120 si es al interior de un local de reunión de personas' : ''}.`, '8.6.6');
+  const confinado = E('Banco confinado en su propia carcasa o en un gabinete con llave u otro medio que restrinja el acceso.', '8.6.3');
+  const gabinete = 'Carcasa o gabinete provisto o aprobado por el fabricante de los módulos.';
+  const acceso = 'Acceso a todos los elementos sin estorbos: que abran completas puertas y ventanas, y sin muebles ni electrodomésticos delante.';
+  const limpio = 'Recinto limpio, seco y ventilado.';
+  const libre = '600 mm libres de otros materiales alrededor, y nada encima ni debajo.';
+  if (ubicacion === 'interior') return [
+    E('Solo un BESS integrado de fábrica o un banco de litio, si el fabricante lo permite y hasta 20 kWh nominales.', '8.5.2'),
+    E('En cualquier habitación, menos entretechos, dormitorios, salas de clases, baños, cocinas o similares.', '8.5.1'),
+    E(gabinete, '8.5.3'), E(acceso, '8.5.4'), E(limpio, '8.5.5'), E(libre, '8.5.6'),
+    E('En un pasillo o vestíbulo que lleve a una salida de incendios, deja un paso de al menos 1 m.', '8.5.7'),
+    E('Pared o tabique interior de apoyo con resistencia al fuego RF60 como mínimo.', '8.5.8'),
+  ];
+  if (ubicacion === 'anexa') return [
+    confinado, E(gabinete, '8.6.5 y 8.5.3'), E(acceso, '8.6.5 y 8.5.4'), E(limpio, '8.6.5 y 8.5.5'), E(libre, '8.6.5 y 8.5.6'), paredHabitable,
+  ];
+  if (ubicacion === 'sala') return [
+    E('Entrada solo para personal técnico o de mantenimiento, cerrada con llave o similar.', '8.7.1 y 9.17'),
+    plomo ? E('Paredes de la sala con resistencia al fuego RF120 como mínimo.', '8.7.5 b)')
+      : E('Paredes de la sala con resistencia al fuego RF60 como mínimo para un BESS integrado de litio. Analogía: lo mismo para un banco de litio no integrado, que el punto no trata.', '8.7.5 a)'),
+    E('Junto a otros equipos solo si la ventilación, la temperatura y el espacio libre cumplen lo que pide cada fabricante.', '8.7.3'),
+    E('Pasillos con el ancho del anexo N°7 y gabinetes IP41 como mínimo.', '9.18 y 9.20'),
+    E('Iluminación según el RIC N°10, sin luminarias justo sobre partes activas expuestas.', '9.19'),
+  ];
+  if (ubicacion === 'caseta') return [
+    E('Gabinete a la intemperie: IP55 como mínimo, sobre un radier de hormigón u otro anclaje adecuado.', '8.8.1'),
+    E(`A 1 m o más de cualquier edificación o, en su defecto, con elementos cortafuego ${RF_PLOMO(quimica)}.`, '8.8.4'),
+    E('Caseta que no viene del fabricante: baterías en rack o gabinete (nunca en el suelo) y a 25 mm de las paredes, inversor con 15 cm libres en todas direcciones, protecciones en tablero IP41, iluminación y enchufe de servicio.', '9.16'),
+    E('Diagrama unilineal actualizado dentro de la caseta, sin importar la capacidad.', '15.14'),
+  ];
+  return [
+    E('Protegido de la lluvia y del sol directo con una cubierta, estructura o solución similar.', '8.6.1'),
+    ...(intemperie ? [E('A la intemperie, IP55 como mínimo y con medios de protección aprobados por el fabricante, sin lluvia constante ni agua acumulada.', '8.2.4')] : []),
+    confinado, paredHabitable,
+    E('Sobre un techo: con 2.000 kg o más cumple la NCh 433 o la NCh 2369, y si pesa el 10 % o más del peso sísmico de la estructura se presenta memoria de cálculo.', '9.21'),
+  ];
+}
+
+function deVentilacion(quimica, kWh) {
+  if (quimica === 'plomo') {
+    if (superaLimite(quimica, kWh)) return E('Ventilación según el fabricante. Si no da instrucciones, ventilación continua que limite el hidrógeno a 2 % del volumen (IEC 62485-2, anexo C), con su memoria de cálculo.', '7.10.2');
+    const a = aberturaMinima(kWh);
+    return E(`Ventilación según el fabricante. Si no da instrucciones y el banco no es ensamblado, entrada y salida de aire con ${a ? `${a.cm2} cm²` : '22, 44 o 60 cm² (según los kWh)'} libres como mínimo.`, a?.p ?? '7.9');
   }
-  if (intemperie || ubicacion === 'caseta') avisos.push('A la intemperie solo con IP55 o más y protección contra lluvia constante y acumulación de agua.');
+  return superaLimite(quimica, kWh)
+    ? E('Ventilación según el fabricante. Si no da instrucciones, ventilación continua que mantenga la temperatura de operación, con su memoria de cálculo.', '7.10.2')
+    : E('Ventilación según el fabricante.', '7.8');
+}
+
+export function exigenciasUbicacion({ ubicacion, quimica, kWh, intemperie = false }) {
+  const motivos = [];
+  if (ubicacion === 'interior') {
+    if (quimica !== 'litio') motivos.push('un banco de plomo ácido no va dentro de la vivienda o local de reunión: ahí solo se acepta un BESS integrado de fábrica o un banco de litio');
+    if (kWh > 20) motivos.push(`la capacidad nominal no puede superar 20 kWh (tienes ${String(kWh).replace('.', ',')} kWh)`);
+  }
   return {
-    permitido, avisos,
+    permitido: !motivos.length, motivos,
+    avisos: delLugar(ubicacion, quimica, intemperie),
+    comunes: [
+      deVentilacion(quimica, kWh),
+      E('Fácil acceso a conexiones, equipos, puertas y tableros.', '8.3'),
+      E('Temperatura del lugar dentro del rango de operación del fabricante.', '7.4'),
+      E('Todo anclado al piso o al muro y sin pasar de 2,2 m sobre el piso terminado.', '9.4 y 9.6'),
+      E('Racks, gabinetes y carcasas metálicas conectados a la tierra de protección.', '9.9'),
+      E('Placa de advertencia (70 × 40 mm como mínimo) en la unidad de medida o en el tablero general.', '15.15 y 15.16'),
+    ],
+    mayor: superaLimite(quimica, kWh) ? [
+      E('Evaluación de peligros (anexo A) y gestión de peligros (anexo B) antes del diseño. Se presentan en la declaración.', '7.1'),
+      E('En un lugar cerrado donde solo entre personal de mantenimiento, con el letrero «Peligro Área Restringida» y el diagrama unilineal a la vista.', '7.10.1, 15.13 y 15.14'),
+      E('Sensor de flujo en la entrada de la ventilación, que dé alarma e interrumpa la recarga si falla.', '7.10.3'),
+      E('Detección automática de humo, supervisada o con alarma audible en un lugar siempre atendido. Se exceptúan los lugares normalmente desocupados de menos de 140 m² brutos.', '7.10.4'),
+      E('Iluminación de emergencia con unidades autoenergizadas.', '7.10.5'),
+      E('Extintor que no reaccione con la química de la batería.', '7.10.6'),
+      E('Alarma que advierta a una persona autorizada e instrucciones de qué hacer cuando se active.', '7.10.7'),
+    ] : [],
     restringidas: [
-      'A menos de 600 mm a los lados de salidas o escapes.',
-      'A menos de 600 mm a los lados de calefones, aire acondicionado u otros aparatos ajenos al BESS, o 1200 mm por debajo de ellos.',
-      'En entretechos, bajo escaleras o bajo pasarelas de acceso.',
-      'Bajo ventanas o ingresos de ventilación, ni a menos de 600 mm de sus lados.',
-      'En zonas con riesgo de explosión o incendio (RIC N°12) ni cerca de fuentes de calor localizadas.',
+      E('A menos de 600 mm a los lados de una salida o escape, o de calefones, aire acondicionado u otro aparato ajeno al BESS, ni a menos de 1200 mm por debajo de ellos.', '8.2.1 a) a c)'),
+      E('En entretechos, debajo de escaleras o debajo de pasarelas de acceso.', '8.2.1 d) a f)'),
+      E('Debajo de ventanas o de ingresos de ventilación o extracción, ni a menos de 600 mm de sus lados.', '8.2.1 g)'),
+      E('Donde haya riesgo de explosión o incendio por gases, vapores, líquidos, polvos o fibras (RIC N°12).', '8.2.2'),
+      E('Junto a fuentes de calor localizadas: generadores, tubos de escape, vapor o agua caliente.', '8.2.3'),
     ],
   };
 }

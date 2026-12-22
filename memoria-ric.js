@@ -261,7 +261,7 @@ export function distanciasSeguridad(m = {}) {
   if (tipo === 'edificio') l.push({ id: 'empalmes', texto: 'Recinto de empalmes y medidores a 20 cm como mínimo de las paredes colindantes', ref: 'RIC N°01, anexo 1.2' });
   if (tipo === 'explosivo') l.push({ id: 'zonas', texto: 'Extensión de las zonas clasificadas (0, 1, 2 / 20, 21, 22) en planta y elevación, y equipos aptos para cada zona', ref: 'RIC N°12, 4.3 y sección 5' });
   if (s.mt) {
-    l.push({ id: 'se-pasillo', texto: 'Espacio libre frente a equipos de la subestación: 1,0 m de ancho (equipos a un lado) o 1,2 m (a ambos lados)', ref: 'RIC N°13, 6.4.8' });
+    l.push({ id: 'se-pasillo', texto: 'Espacio libre frente a equipos de la subestación, entre piso y cielo: 1,0 m de ancho y 3,0 m de alto (equipos a un lado) o 1,2 m de ancho y 2,0 m de alto (a ambos lados)', ref: 'RIC N°13, 6.4.8' });
     l.push({ id: 'se-cierre', texto: 'Cierre de protección de 2,0 m de alto (2,5 m si colinda con sitio público) a 1,5 m de los equipos', ref: 'RIC N°13, 7.2.6' });
   }
   const est = m.distancias || {};

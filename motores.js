@@ -40,14 +40,16 @@ export const TABLA_IE = [
   [110, 93.3, 93.3, 93.3, 94.3, 94.5, 94.3, 95.2, 95.4, 95.1, 96.0, 96.3, 95.8],
   [132, 93.5, 93.5, 93.5, 94.6, 94.7, 94.6, 95.4, 95.6, 95.4, 96.2, 96.4, 96.0],
   [160, 93.8, 93.8, 93.8, 94.8, 94.9, 94.8, 95.6, 95.8, 95.6, 96.3, 96.6, 96.2],
-  [200, 94.0, 94.0, 94.0, 95.0, 95.1, 95.0, 95.8, 96.0, 95.8, 96.5, 96.7, 96.6],
-  [375, 94.0, 94.0, 94.0, 95.0, 95.1, 95.0, 95.8, 96.0, 95.8, 96.5, 96.7, 96.6],
+  [200, 94.0, 94.0, 94.0, 95.0, 95.1, 95.0, 95.8, 96.0, 95.8, 96.5, 96.7, 96.3],
+  [250, 94.0, 94.0, 94.0, 95.0, 95.1, 95.0, 95.8, 96.0, 95.8, 96.5, 96.7, 96.5],
+  [315, 94.0, 94.0, 94.0, 95.0, 95.1, 95.0, 95.8, 96.0, 95.8, 96.5, 96.7, 96.6],
+  [1000, 94.0, 94.0, 94.0, 95.0, 95.1, 95.0, 95.8, 96.0, 95.8, 96.5, 96.7, 96.6],
 ];
 // Rendimiento mínimo de cada clase para una potencia (interpola entre potencias de la tabla)
 export function minimosIE({ PkW, polos }) {
   const col = { 2: 0, 4: 1, 6: 2 }[polos];
   if (col == null || PkW < 0.75 || PkW > 1000) return null;
-  const P = Math.min(PkW, 375);
+  const P = PkW;
   let i = TABLA_IE.findIndex((r) => r[0] >= P - 1e-9);
   const fila = (r) => [1, 2, 3, 4].map((k) => r[1 + (k - 1) * 3 + col]);
   if (TABLA_IE[i][0] === P || i === 0) return fila(TABLA_IE[i]);
@@ -178,7 +180,10 @@ export function derrateoDesbalance(pct) {
   return 0.75;
 }
 
-// ---------- Aislamiento de bobinados (IEEE 43) ----------
+// ---------- Aislamiento de bobinados (IEEE 43-2013) ----------
+// Mínimo a 1 minuto y 40 °C: 5 MΩ en bobinados bajo 1 kV; 100 MΩ en bobinas preformadas de 1 kV o más (desde
+// 1970 aproximadamente) y kV + 1 en los anteriores.
+export const minimoAislamientoMotor = (Vn) => (Vn >= 1000 ? 100 : 5);
 export function tensionEnsayoMotor(Vn) {
   if (Vn < 1000) return '500 V CC';
   if (Vn <= 2500) return '500 a 1.000 V CC';
@@ -190,7 +195,7 @@ export function tensionEnsayoMotor(Vn) {
 export const corregir40 = ({ R, T }) => R * 0.5 ** ((40 - T) / 10);
 export function evaluarAislamientoMotor({ Vn, R1, R30, R10, T = 40 }) {
   const R40 = R1 != null ? corregir40({ R: R1, T }) : null;
-  const minimo = 5; // MΩ, bobinados de baja tensión (IEEE 43, tabla 3)
+  const minimo = minimoAislamientoMotor(Vn);
   const IP = R1 && R10 ? R10 / R1 : null;
   const DAR = R1 && R30 ? R1 / R30 : null;
   const nivelIP = IP == null ? null : IP < 1 ? 'malo' : IP < 2 ? 'dudoso' : IP <= 4 ? 'bueno' : 'muy bueno';

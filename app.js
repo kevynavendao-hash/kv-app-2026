@@ -260,6 +260,7 @@ const CALCS = [
         <tr><td>Conductor de protección</td><td>${sl(r.Spe)}</td></tr></table>
         <p class="formula">Ic = It · fn · ft ≥ I</p>
         ${ref('RIC N°04 tablas 4.4, 4.6 y 4.7, punto 6.2.6. RIC N°04 punto 5.4 y RIC N°03 punto 5.1.2 (mínimos). RIC N°06 anexo 6.7 (protección).')}
+        ${v.metodo === 'F' && r.cap.ft !== 1 ? '<p class="note">Criterio: la tabla 4.7 no nombra el método F. Se usa la columna de los métodos en aire (A1, A2, B1, B2 y E), porque también va al aire.</p>' : ''}
         <p class="note">La protección del circuito debe quedar entre la corriente de diseño y Ic (usa la calculadora de protecciones).</p>`;
     },
   },
@@ -725,11 +726,12 @@ const CALCS = [
       const r = M.evaluarAislamientoMotor({ Vn: v.Vn || 380, R1: v.R1, R30: v.R30, R10: v.R10, T: v.T ?? 40 });
       return `${r.R40 != null ? `<div class="big">${fmt(r.R40, 1)} MΩ a 40 °C ${ok(r.cumple, 'Cumple', 'Bajo')}</div>` : ''}
         <table class="kv"><tr><td>Tensión de ensayo</td><td>${r.ensayo}</td></tr>
-        ${r.R40 != null ? `<tr><td>Mínimo recomendado</td><td>${fmt(r.minimo)} MΩ</td></tr>` : ''}
+        ${r.R40 != null ? `<tr><td>Mínimo recomendado a 40 °C</td><td>${fmt(r.minimo)} MΩ</td></tr>` : ''}
         ${r.DAR != null ? `<tr><td>Índice de absorción DAR (1 min / 30 s)</td><td>${fmt(r.DAR, 2)} · ${r.nivelDAR}</td></tr>` : ''}
         ${r.IP != null ? `<tr><td>Índice de polarización IP (10 min / 1 min)</td><td>${fmt(r.IP, 2)} · ${r.nivelIP} ${ok(r.IP >= 2, 'OK', 'Bajo')}</td></tr>` : ''}
         ${db ? `<tr><td>Desbalance de resistencia de bobinas</td><td>${fmt(db.pct, 1)} % ${ok(db.pct <= 2, 'Bien', db.pct <= 5 ? 'Revisar' : 'Falla')}</td></tr>` : ''}</table>
         <p class="formula">R40 = R · 0,5^((40 − T) / 10) · IP = R10min / R1min</p>
+        ${(v.Vn || 380) >= 1000 && r.R40 != null ? `<p class="note">Los 100 MΩ son para bobinas preformadas fabricadas desde 1970 aproximadamente. En un motor más antiguo, IEEE 43 recomienda kV + 1 = ${fmt((v.Vn || 380) / 1000 + 1, 1)} MΩ.</p>` : ''}
         ${r.ipNoAplica ? '<p class="note">Sobre 5.000 MΩ el IP puede no ser representativo: basta con el valor de 1 minuto.</p>' : ''}
         ${r.cumple === false ? '<p class="warn">Aislamiento bajo: no energices. Seca el motor (horno, resistencia calefactora o baja tensión) y vuelve a medir. Si no sube, va a rebobinado.</p>' : ''}
         <ul><li>IP menor a 2 o DAR menor a 1,25 indica humedad, suciedad o aislamiento envejecido.</li>
@@ -737,7 +739,7 @@ const CALCS = [
         <li>Desconecta el motor del variador, partidor suave y condensadores antes de medir. Mide cada fase contra carcasa y entre fases si tiene las 6 puntas.</li>
         <li>Al terminar, descarga el bobinado a tierra al menos 4 veces el tiempo que duró la prueba.</li>
         <li>Anota temperatura y lecturas en la ficha: lo que más sirve es comparar con las mediciones anteriores del mismo motor.</li></ul>
-        ${ref('Criterios de IEEE 43 (aislamiento de máquinas rotatorias). Para circuitos de la instalación usa la calculadora de resistencia de aislamiento (RIC N°19, tabla 19.1).')}`;
+        ${ref('Criterios de IEEE 43-2013 (aislamiento de máquinas rotatorias); el RIC no fija un mínimo para el bobinado. Para circuitos de la instalación usa la calculadora de resistencia de aislamiento (RIC N°19, tabla 19.1).')}`;
     },
   },
   {
@@ -1151,10 +1153,11 @@ const CALCS = [
       { id: 'protDC', label: '¿El cargador detecta fugas de CC de 6 mA?', type: 'seg', options: [['no', 'No o no sé'], ['si', 'Sí (RDC-DD integrado)']], def: 'no', show: (v) => String(v.modo) === '3' },
       { id: 'Ptotal', label: 'Potencia total de los cargadores del circuito o instalación (kW)', hint: 'Sobre 100 kW se permite diferencial de hasta 300 mA.', def: '0', show: (v) => Number(v.modo) >= 3 },
       { id: 'ubic', label: 'Ubicación del cargador', type: 'seg', options: [['interior', 'Interior'], ['exterior', 'Exterior']], def: 'exterior' },
-      { id: 'servicio', label: 'Servicio', type: 'seg', options: [['vivienda', 'Vivienda o edificio'], ['privado', 'Otro privado'], ['publico', 'Público']], def: 'vivienda' },
+      { id: 'servicio', label: 'Servicio', hint: 'Es recarga pública si la puede usar el público general, gratis o pagando, también en estacionamientos de hoteles, malls u oficinas (4.24 y 4.33).', type: 'select', options: Object.entries(EV.SERVICIOS_IRVE), def: 'vivienda' },
       { id: 'tablero', label: 'Conexión', type: 'seg', options: [['existente', 'A un tablero existente'], ['nuevo', 'Tablero general nuevo']], def: 'existente' },
+      { id: 'Pexist', label: 'Potencia instalada donde se conecta, sin el cargador (kW), opcional', hint: 'Define si el tablero existente se revisa a la vista o con termografía (13.2.3).', show: (v) => v.tablero !== 'nuevo' },
     ],
-    ejemplo: { modo: '3', save: '7.4', L: '18', pctMax: '3', metodo: 'B1', temp: '30', protDC: 'no', Ptotal: '7,4', ubic: 'exterior', servicio: 'vivienda', tablero: 'existente' },
+    ejemplo: { modo: '3', save: '7.4', L: '18', pctMax: '3', metodo: 'B1', temp: '30', protDC: 'no', Ptotal: '7,4', ubic: 'exterior', servicio: 'vivienda', tablero: 'existente', Pexist: '6' },
     ejemploTxt: 'Cargador de pared de 7,4 kW en el estacionamiento de una casa, a 18 m del tablero.',
     calc(v) {
       const m = v.modo || 3;
@@ -1164,8 +1167,10 @@ const CALCS = [
       if (!In) return null;
       const r = EV.circuitoRecarga({ modo: m, In, sistema, L: v.L || 0, metodo: v.metodo || 'B1', temp: v.temp ?? 30, pctMax: v.pctMax || 3, protDCIntegrada: v.protDC === 'si', Ptotal: v.Ptotal || 0 });
       if (!r) return null;
-      const ex = EV.exigenciasIRVE({ modo: m, ubicacion: v.ubic, vivienda: v.servicio === 'vivienda', publico: v.servicio === 'publico', Ptotal: v.Ptotal || (r.tri ? Math.sqrt(3) * 380 * In : 220 * In) / 1000, tableroExistente: v.tablero !== 'nuevo' });
-      return `<div class="big">${r.polos}P ${r.Iprot ?? '–'} A · ${r.S ? `${fmt(r.S)} mm²` : '–'}</div>
+      const ex = EV.exigenciasIRVE({ modo: m, ubicacion: v.ubic, servicio: v.servicio, Ptotal: v.Ptotal || (r.tri ? Math.sqrt(3) * 380 * In : 220 * In) / 1000, Pexist: v.Pexist > 0 ? v.Pexist : null });
+      const noVa = EV.modoNoPermitido({ modo: m, servicio: v.servicio, In });
+      const calor = ex.termografia ? 'verificado con <b>termografía</b>, porque la instalación pasa de 10 kW' : ex.termografia == null ? 'verificado a la vista si la instalación es de menos de 10 kW, o con <b>termografía</b> si es de más' : 'verificado a la vista, porque la instalación no pasa de 10 kW';
+      return `${noVa ? `<p class="warn">${noVa}</p>` : ''}<div class="big">${r.polos}P ${r.Iprot ?? '–'} A · ${r.S ? `${fmt(r.S)} mm²` : '–'}</div>
         <table class="kv">
           <tr><td>Corriente nominal del equipo</td><td>${fmt(r.I, 1)} A ${r.tri ? 'por fase (trifásico)' : '(monofásico)'}</td></tr>
           <tr><td>Protección termomagnética${m >= 3 ? ' (1,10 · In)' : ''}</td><td>${r.polos === 4 ? 'Tetrapolar' : 'Bipolar'} ${r.Iprot ?? '–'} A${m >= 3 ? ` (≥ ${fmt(r.Iajuste, 1)} A)` : ''}, curva C</td></tr>
@@ -1174,26 +1179,32 @@ const CALCS = [
           ${r.caida ? `<tr><td>Caída de tensión (${fmt(v.L)} m) ≤ ${fmt(r.pctMax)} %</td><td>${fmt(r.caida.pct)} % ${ok(r.cumpleCaida)}</td></tr>` : ''}
           <tr><td>Conductor de protección</td><td>${fmt(r.Spe)} mm²</td></tr>
           <tr><td>Aislación mínima del conductor</td><td>${r.aislacion}</td></tr>
-          <tr><td>Grado de protección del cargador</td><td>${ex.ip} · ${ex.ik}</td></tr>
+          ${ex.ip ? `<tr><td>Grado de protección ${m === 2 ? 'de la caja del cable de carga' : 'del cargador'} (${ex.refIp})</td><td>${ex.ip} · ${ex.ik}</td></tr>` : ''}
         </table>
         ${r.limita === 'caida' ? '<p class="note">La sección la fija la caída de tensión, no la corriente.</p>' : ''}
         ${r.caida && r.S ? QH.qhCaida({ sistema: r.tri ? 'tri' : 'mono', V: r.V, I: r.I, L: v.L, S: r.S, pct: r.caida.pct, pctMax: r.pctMax, lista: C.SECCIONES_MM2, tramo: 'circuito del cargador' }) : ''}
         <ul class="small">
           <li>Circuito exclusivo para cada cargador o enchufe de recarga, sin otros consumos (12.1 y 12.2). Mínimo 2,5 mm² (12.4).</li>
           <li>Protecciones en un tablero con puerta, cubierta y placa "Alimentación de infraestructura de recarga de vehículos eléctricos IRVE", identificadas también en el unilineal (8.3 y 8.4). Conexión a barras o borneras dedicadas, nunca derivando desde otro circuito (8.2).</li>
-          <li>Todo el cable canalizado, salvo el cable de salida del cargador (10.3). No compartas ductos de CC con CA (10.6).</li>
-          ${v.tablero === 'nuevo' ? '<li><b>Tablero general nuevo</b> entre el medidor y la instalación: protección general para el empalme, protección para la instalación existente y protección para la IRVE, todas omnipolares. Si la instalación existente no tiene diferenciales en todos sus circuitos, agrega uno de máximo 300 mA (13.3).</li>' : `<li><b>Tablero existente:</b> todos sus circuitos con diferencial (en instalaciones anteriores al DS N°8, al menos los de enchufes), conductores protegidos contra sobrecarga y sin puntos calientes${ex.termografia ? ', verificado con <b>termografía</b> por ser sobre 10 kW' : ' (inspección visual hasta 10 kW)'} (13.2).</li>`}
+          <li>Dispositivos del tablero entre 0,45 y 2 m del piso${v.servicio === 'publico' ? ', o hasta 4 m con acceso seguro' : ''} (8.6). Tableros y cajas a la intemperie: todos los cables entran por abajo, salvo que estén bajo techo sin riesgo de lluvia (8.5).</li>
+          <li>Todo el cable canalizado, salvo el cable de salida del cargador (10.3). No compartas ductos de CC con CA (10.6). Donde circulan vehículos, tubos de compresión 5 e impacto 4 (10.9, tabla 15.2).</li>
+          ${m >= 3 ? '<li>La protección general de los circuitos de recarga y la de cada cargador van respaldadas por un estudio de coordinación y selectividad (12.6.5).</li>' : ''}
+          ${v.tablero === 'nuevo' ? '<li><b>Tablero general nuevo</b> entre el medidor y la instalación, con una protección general omnipolar para el empalme, una para la instalación existente y una omnipolar para la IRVE: bipolar en monofásico, tetrapolar en trifásico (13.3.1 y 13.3.2). Si la instalación existente no tiene diferenciales en todos sus circuitos, agrega uno de 300 mA como máximo aguas abajo de su protección (13.3.3). El alimentador entre los dos tableros va continuo; si no se puede, con una sola unión (13.3.4).</li>' : `<li><b>Tablero existente:</b> todos sus circuitos con diferencial (en instalaciones inscritas antes del DS N°8, al menos los de enchufes), conductores protegidos contra sobrecarga y tablero sin puntos calientes, ${calor} (13.2). Criterio: esos 10 kW se comparan con la suma de la instalación y los cargadores.</li>`}
           <li>Puesta a tierra según RIC N°06, todas las partes metálicas conectadas. Si usas la tierra existente, mídela con caída de potencial o pinza y verifica que cumple con la IRVE (11.5 a 11.7).</li>
-          <li>Cargador a más de 10 cm del suelo, a no más de 5 m de la entrada de carga del vehículo; iluminación mínima de ${ex.lux} lux en el suelo (15.1 a 15.3).</li>
-          ${ex.conector ? `<li>Conector: ${ex.conector} (14.1.5).</li>` : ''}
-          ${ex.dps ? '<li>Recarga pública: DPS tipo 2 (IEC 61643-11) en el tablero de los cargadores o en cada cargador (12.7).</li>' : ''}
-          ${ex.paradaEmergencia ? '<li>Recarga pública: aviso de desconexión remota o botón de parada de emergencia visible (16.3.9).</li>' : ''}
-          ${ex.sgcRemoto ? '<li>Sobre 100 kW los cargadores deben poder gestionar su potencia con un SGC remoto (16.3.10).</li>' : ''}
-          ${m === 2 ? '<li>Modo 2: el cable de carga (IC-CPD) trae su propio diferencial de 30 mA sensible a CC de 6 mA. En enchufe doméstico (tipo L o F) su corriente no puede pasar de 10 A (16.2).</li>' : ''}
+          ${m >= 3 ? `<li>Cargador a más de 10 cm del suelo y a no más de 5 m de la entrada de carga del vehículo; iluminación mínima de ${ex.lux} lux en el suelo (15.1 a 15.3). Conectores entre 1 y 1,3 m del piso si va en muro, o entre 0,6 y 1,3 m si es tótem (15.4).</li>
+          <li>Soporte para que el cable no toque el suelo (15.6), y protección contra golpes de vehículos: ubicación sin riesgo, topes o barreras (15.8).</li>
+          <li>Cargador autorizado por la SEC (16.1) y con placa de sus parámetros eléctricos (18.2).</li>` : `<li>Iluminación mínima de ${ex.lux} lux en el suelo (15.1).${v.ubic === 'interior' ? '' : ` Enchufe a la intemperie: ${v.servicio === 'vivienda' ? 'IP44 bajo alero o IP54 si recibe lluvia (RIC N°10, 5.2.4)' : 'IPX4 como mínimo (RIC N°11, 5.6.4)'}.`}</li>`}
+          ${ex.conector ? `<li>Conectores: ${ex.conector}.</li>` : ''}
+          ${ex.dps ? '<li>DPS tipo 2 como mínimo (IEC 61643-11) en el tablero de los cargadores o en cada cargador (12.7).</li>' : ''}
+          ${ex.parada ? `<li>Aviso de desconexión remota, o botón de parada de emergencia visible y accesible (${ex.parada}).</li>` : ''}
+          ${ex.extra.map((t) => `<li>${t}</li>`).join('')}
+          ${ex.sgcRemoto ? `<li>Sobre 100 kW los cargadores deben poder gestionar su potencia a distancia con un sistema de gestión de carga, SGC (${ex.sgcRemoto}).</li>` : ''}
+          ${m === 2 ? '<li>Modo 2: el cable de carga (IC-CPD) trae su propio diferencial de 30 mA sensible a CC de 6 mA. En enchufe doméstico (tipo L o F) su corriente no puede pasar de 10 A (16.2). El cable de carga va autorizado por la SEC (16.1).</li>' : ''}
+          <li>El proyecto lo hace un instalador autorizado de ${ex.instalador} (5.14).</li>
         </ul>
         <p><a class="linkbtn" href="#/verificacion/nueva?tipo=irve">🔌 Hacer el informe de pruebas del cargador (RIC N°15 y N°19) ›</a></p>
         <p><a class="linkbtn" href="#/ev-te6">📝 Varios cargadores: alimentador y trámite TE6 ›</a></p>
-        ${ref(`RIC N°15 (2024), puntos ${r.dif.ref}, 12.1 a 12.6, 10.4, 13, 15 y 16.3.`)}`;
+        ${ref(`RIC N°15 (2024), puntos ${r.dif.ref}, 5.14, 8, 10 a 13, ${v.servicio === 'publico' ? '14.3' : v.servicio === 'edificio' ? '14.2' : '14.1'}, 15, ${m === 4 ? '16.4' : m === 2 ? '16.2' : '16.3'} y 18.`)}`;
     },
   },
   {
@@ -1235,7 +1246,8 @@ const CALCS = [
           <li>Si la instalación ya tiene un TE6 inscrito, no hagas una declaración nueva: usa la de instalación existente.</li>
           <li>"Unitaria" es uno o varios cargadores en la misma ubicación y número de cliente; "Múltiple", varios cargadores en un recinto, por ejemplo cada estacionamiento con su empalme.</li>
           <li>La potencia total declarada debe ser igual al cuadro de cargas del plano. La potencia existente del empalme (${fmt(v.kWExist || 0, 1)} kW) se declara aparte.</li>
-          <li>En servicios comunes de edificios adjunta la autorización firmada por la administración o el comité, con la energía y potencia que agrega la IRVE.</li>
+          <li>En servicios comunes de edificios adjunta la autorización firmada por la administración o el comité, con la energía y potencia que agrega la IRVE. Si se supera la capacidad del empalme y no se cambia, un SGC debe impedirlo (RIC N°15, 7.3).</li>
+          <li>El proyecto de cargadores en CC (modo 4) lo hace un instalador clase A o B; en modo 1, 2 o 3, clase A, B, C o D según la potencia y la tensión (RIC N°15, 5.14).</li>
           <li>Usa solo cargadores autorizados por la SEC y copia marca, modelo, tipo de diferencial, conectores y protocolo tal como están en su resolución.</li>
           <li>Si necesitas empalme nuevo o aumento de capacidad, pide antes la factibilidad técnica a la distribuidora.</li>
           <li>Lo que más se sanciona en terreno: datos falsos o erróneos, conductores subdimensionados (protección a 1,10 · In), diferenciales que no operan o son del tipo incorrecto y partes metálicas sin tierra.</li>
@@ -1249,8 +1261,8 @@ const CALCS = [
     fields: [
       { id: 'quimica', label: 'Tecnología', type: 'seg', options: Object.entries(BESS.QUIMICAS), def: 'litio' },
       { id: 'ubicacion', label: 'Ubicación', type: 'select', options: Object.entries(BESS.UBICACIONES), def: 'exterior' },
-      { id: 'intemperie', label: '¿Queda a la intemperie?', type: 'seg', options: [['no', 'No'], ['si', 'Sí']], def: 'no', show: (v) => v.ubicacion !== 'caseta' },
-      { id: 'kWh', label: 'Capacidad nominal (kWh)' },
+      { id: 'intemperie', label: '¿Queda a la intemperie?', type: 'seg', options: [['no', 'No'], ['si', 'Sí']], def: 'no', show: (v) => v.ubicacion === 'exterior' },
+      { id: 'kWh', label: 'Capacidad nominal (kWh)', hint: 'Litio: la que indica el fabricante. Plomo ácido: capacidad C10 por la tensión nominal del banco.' },
       { id: 'Vbanco', label: 'Tensión nominal del banco (V CC)', def: '51,2' },
       { id: 'Pnom', label: 'Potencia nominal del inversor (W)', show: (v) => v.quimica === 'litio' },
       { id: 'Ppeak', label: 'Potencia peak del inversor (W), opcional', show: (v) => v.quimica === 'litio' },
@@ -1261,7 +1273,8 @@ const CALCS = [
     ejemploTxt: 'Dos baterías de litio de 5,12 kWh (51,2 V) en el lavadero, con inversor híbrido de 5 kW.',
     calc(v) {
       if (!v.kWh && !v.Vbanco) return null;
-      const r = BESS.resumenBESS({ quimica: v.quimica, kWh: v.kWh, Vbanco: v.Vbanco, ubicacion: v.ubicacion, intemperie: v.intemperie === 'si' });
+      const r = BESS.resumenBESS({ quimica: v.quimica, kWh: v.kWh, Vbanco: v.Vbanco, ubicacion: v.ubicacion, intemperie: v.ubicacion === 'exterior' && v.intemperie === 'si' });
+      const lista = (l) => `<ul class="small">${l.map((a) => `<li>${a.t} (${a.p})</li>`).join('')}</ul>`;
       const mp = v.quimica === 'litio' && v.Pnom && v.Idc ? BESS.modulosParalelo({ Pnom: v.Pnom, Ppeak: v.Ppeak, Vbanco: v.Vbanco, Idc: v.Idc, Idp: v.Idp }) : null;
       return `<div class="big">${r.ubic.permitido ? 'Ubicación permitida' : 'Ubicación no permitida'} ${ok(r.ubic.permitido, 'Cumple', 'No cumple')}</div>
         <table class="kv">
@@ -1272,21 +1285,24 @@ const CALCS = [
           <tr><td>Módulos en paralelo mínimos</td><td>${mp.n ?? '–'}</td></tr>` : ''}
         </table>
         ${!r.ubic.permitido ? QH.caja({
-          que: 'dentro de una vivienda o local de reunión de personas solo se aceptan baterías de litio y de 20 kWh nominales como máximo, por el riesgo de incendio y de gases.',
+          que: `${r.ubic.motivos.join(', y ')}.`,
           pasos: [
-            v.quimica !== 'litio' ? '<b>Las baterías de plomo ácido van fuera de la vivienda</b>: en un muro exterior o dependencia anexa, en una sala eléctrica (muros RF120) o en una caseta o gabinete exclusivo IP55 o más.' : '',
+            v.quimica !== 'litio' ? '<b>El banco de plomo ácido va fuera de la vivienda</b>: en un muro exterior, una bodega o garaje separado de la zona habitable, una sala de acceso restringido (paredes RF120) o una caseta o gabinete exclusivo.' : '',
             v.quimica === 'litio' && v.kWh > 20 ? `<b>Deja dentro de la vivienda 20 kWh como máximo</b> (tienes ${fmt(v.kWh)} kWh) y el resto en una ubicación exterior, o instala todo el banco fuera.` : '',
             'Elige la nueva ubicación arriba y revisa las exigencias que aparecen para ella.',
           ],
-          ref: 'RGR N°06/2024, sección 8 (ubicación de los sistemas de almacenamiento).',
+          ref: 'RGR N°06/2024, puntos 8.5.2 y 8.6 a 8.8.',
         }) : ''}
         ${r.tension ? `<p class="${r.tension.id === 'at' ? 'warn-s' : 'note'}">${r.tension.txt}.</p>` : ''}
+        ${r.ubic.mayor.length ? `<h4>Por tener más de ${BESS.LIMITE_KWH[v.quimica]} kWh</h4>${lista(r.ubic.mayor)}` : ''}
         <h4>Exigencias de esta ubicación</h4>
-        <ul class="small">${r.ubic.avisos.map((a) => `<li>${a}</li>`).join('')}</ul>
+        ${lista(r.ubic.avisos)}
+        <h4>En cualquier ubicación</h4>
+        ${lista(r.ubic.comunes)}
         <h4>Nunca instalar</h4>
-        <ul class="small">${r.ubic.restringidas.map((a) => `<li>${a}</li>`).join('')}</ul>
-        <p class="note">Respeta las cantidades máximas en serie y paralelo del fabricante. Programa en el inversor la profundidad de descarga (litio 90 %, plomo 80 %, salvo otra indicación del fabricante). En el TE4 se declara junto con la generación (RGR N°01/2024).</p>
-        ${ref('RGR N°06/2024 v4 (REX N°33.038/2025), puntos 5.9, 8 y 12.23.3, anexo D.')}`;
+        ${lista(r.ubic.restringidas)}
+        <p class="note">Entre paréntesis va el punto de la RGR N°06. Respeta las cantidades máximas en serie y paralelo del fabricante. Programa en el inversor la profundidad de descarga: litio 90 % y plomo ácido 80 % como máximo (anexo D; en litio, salvo que el fabricante indique otra). En el TE4 se declara junto con la generación (RGR N°01/2024). La RGR N°06 cubre plomo ácido VRLA y litio: otra tecnología se presenta como proyecto especial (5.12 y 5.13).</p>
+        ${ref('RGR N°06/2024 v4 (REX N°33.038/2025), puntos 5.9, 7, 8, 9, 12.23.3 y 15, y anexo D.')}`;
     },
   },
   {
@@ -1295,7 +1311,7 @@ const CALCS = [
       { id: 'C10', label: 'Capacidad C10 de cada batería o celda (Ah)' },
       { id: 'nSerie', label: 'Baterías o celdas en serie', def: '4' },
       { id: 'nParalelo', label: 'Ramas en paralelo', def: '1' },
-      { id: 'nCeldas', label: 'Total de celdas de 2 V', hint: 'Una batería de 12 V tiene 6 celdas.', def: '24' },
+      { id: 'nCeldas', label: 'Celdas de 2 V en serie (una rama)', hint: 'Una batería de 12 V tiene 6 celdas. Las ramas en paralelo ya se cuentan en la capacidad.', def: '24' },
       { id: 'igas', label: 'Tipo y estado de carga', type: 'select', options: Object.entries(BESS.IGAS).map(([k, x]) => [k, `${x.nombre} · ${x.v} mA/Ah`]), def: 'vrla_boost' },
       { id: 'vAire', label: 'Velocidad del aire en las aberturas (m/s)', def: '0,1' },
       { id: 'Vabs', label: 'Tensión de absorción por batería (V), opcional', hint: 'De la ficha del fabricante.' },
@@ -1309,6 +1325,8 @@ const CALCS = [
       const c = BESS.cargaPlomo({ C10: v.C10, nParalelo: v.nParalelo || 1, nSerie: v.nSerie || 1, Vabs: v.Vabs, Vflot: v.Vflot, compMv: v.comp });
       const g = BESS.IGAS[v.igas] ?? BESS.IGAS.vrla_boost;
       const ve = v.nCeldas ? BESS.ventilacionPlomo({ nCeldas: v.nCeldas, C10: c.C, Igas: g.v, vAire: v.vAire || 0.1 }) : null;
+      const kWh = v.nCeldas ? (c.C * v.nCeldas * 2) / 1000 : null;
+      const amin = BESS.aberturaMinima(kWh);
       return `<div class="big">Carga máx. ${fmt(c.Imax, 1)} A${ve ? ` · ${fmt(ve.Q, 2)} m³/h` : ''}</div>
         <table class="kv">
           <tr><td>Capacidad C10 del banco</td><td>${fmt(c.C, 0)} Ah</td></tr>
@@ -1317,12 +1335,17 @@ const CALCS = [
           ${c.Vflot ? `<tr><td>Flotación del banco</td><td>${fmt(c.Vflot, 2)} V</td></tr>` : ''}
           ${c.comp ? `<tr><td>Compensación del banco</td><td>${fmt(c.comp, 0)} mV/°C</td></tr>` : ''}
           ${ve ? `<tr><td>Caudal de ventilación (H₂ bajo 2 %)</td><td>${fmt(ve.Q, 3)} m³/h</td></tr>
-          <tr><td>Área de cada abertura (entrada y salida)</td><td>${fmt(ve.A, 0)} cm²</td></tr>` : ''}
+          <tr><td>Área de cada abertura (entrada y salida), anexo C</td><td>${fmt(ve.A, 0)} cm²</td></tr>
+          <tr><td>Energía nominal del banco (C10 × tensión)</td><td>${fmt(kWh, 1)} kWh</td></tr>` : ''}
+          ${amin ? `<tr><td>Apertura mínima si el fabricante no da instrucciones (${amin.p})</td><td>${amin.cm2} cm²</td></tr>` : ''}
         </table>
+        ${g.fueraRGR ? '<p class="warn-s">La RGR N°06 solo cubre plomo ácido regulado por válvula (VRLA) y litio (5.3). Un banco de baterías abiertas se presenta a la SEC como proyecto especial (5.12 y 5.13).</p>' : ''}
+        ${amin && ve.A > amin.cm2 ? `<p class="note">Criterio: usa la mayor de las dos aberturas, ${fmt(ve.A, 0)} cm².</p>` : ''}
+        ${kWh > BESS.LIMITE_KWH.plomo ? '<p class="warn-s">Con más de 40 kWh el banco va en un lugar cerrado solo para mantenimiento, con evaluación de peligros, memoria de ventilación, sensor de flujo, detección de humo, iluminación de emergencia, extintor y alarma (7.1 y 7.10).</p>' : ''}
         ${c.paraleloMal ? '<p class="warn-s">La RGR N°06 indica no conectar baterías de plomo en paralelo: usa celdas OPzV de 2 V en serie o cambia a litio.</p>' : ''}
         ${ve ? `<p class="formula">Q = 49 · ${fmt(ve.q * 1000, 3)}·10⁻³ · 5 · ${fmt(v.nCeldas, 0)} celdas · ${g.v} mA/Ah · ${fmt(c.C, 0)} Ah · 10⁻³ · A = Q / (3600 · v) · 10⁴</p>` : ''}
-        <p class="note">Las VRLA no se ecualizan: deja la tensión de ecualización igual a la de absorción. Profundidad de descarga máxima 80 %, recomendada 50 %. Paredes de sala RF120 para plomo ácido.</p>
-        ${ref('RGR N°06/2024 v4, anexo C (ventilación) y anexo D 4.2 a 4.6 (carga). Valores de Igas típicos de IEC 62485-2.')}`;
+        <p class="note">Las VRLA no se ecualizan: deja la tensión de ecualización igual a la de absorción. Profundidad de descarga máxima 80 %, recomendada 50 %. En una sala, paredes RF120 para plomo ácido (8.7.5). La ventilación que indica el fabricante manda; este cálculo sirve cuando no la entrega.</p>
+        ${ref('RGR N°06/2024 v4, puntos 7.9 y 7.10.2, anexo C (ventilación) y anexo D 4.2 a 4.6 (carga). Valores de Igas típicos de IEC 62485-2.')}`;
     },
   },
   {

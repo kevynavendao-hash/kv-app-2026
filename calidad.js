@@ -117,7 +117,16 @@ export function tensionFaseNeutro(V, tri = true, U0prev) {
   return NOMINALES_U0[x] ?? x / Math.sqrt(3);
 }
 
-export function dps({ esquema = 'TN-S', U0 = 220, tri = true, pararrayos = false, aerea = false, sensibles = false, dEquipos = 0, ascensor = false, tierra80 = false } = {}) {
+// Usos en que el RIC exige el DPS: nombre y exigencia con su punto
+const AMBAS = 'protección contra sobretensiones transitorias (IEC 61643-11) y permanentes (UNE-EN 50550)';
+export const USOS_DPS = {
+  ascensor: ['Ascensores', `los circuitos de ascensores llevan ${AMBAS} (RIC N°11, 8.3.12 y 9.5.3.3)`],
+  datacenter: ['Data center', `los data center llevan ${AMBAS} (RIC N°11, 9.5.3.3)`],
+  ccm: ['Centro de control de motores (CCM)', `los centros de control de motores llevan ${AMBAS} (RIC N°07, 5.6.2.10)`],
+  ve: ['Recarga pública de vehículos eléctricos', 'la recarga pública lleva un DPS de tipo 2 como mínimo, en el tablero que alimenta los SAVE o dentro de cada uno, aguas abajo de la protección contra sobrecorriente que recomiende el fabricante (RIC N°15, 12.7)'],
+};
+
+export function dps({ esquema = 'TN-S', U0 = 220, tri = true, pararrayos = false, aerea = false, sensibles = false, dEquipos = 0, uso = 'no', tierra80 = false } = {}) {
   // Con pararrayos el tipo 1 es obligatorio; con línea aérea se recomienda (IEC 60364-5-53, 534.4.1)
   const tipo1 = pararrayos;
   const recom1 = !pararrayos && aerea;
@@ -137,6 +146,6 @@ export function dps({ esquema = 'TN-S', U0 = 220, tri = true, pararrayos = false
   return {
     tipo: tipo1 ? 'Tipo 1 + 2' : recom1 ? 'Tipo 2, mejor tipo 1 + 2' : 'Tipo 2', tipo1, recom1, Iimp, IimpNPE, In, InNPE,
     UcLPE, UcLN, UcNPE, polos, ct2, Up: 2.5, Uw, adicional: sensibles || lejos, tipo3: sensibles, lejos,
-    secPE: tipo1 || recom1 ? 16 : 6, exigido: [tierra80 && 'tierra80', ascensor && 'ascensor', pararrayos && 'pararrayos'].filter(Boolean),
+    secPE: tipo1 || recom1 ? 16 : 6, exigido: [tierra80 && 'tierra80', USOS_DPS[uso] && uso, pararrayos && 'pararrayos'].filter(Boolean),
   };
 }

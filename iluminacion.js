@@ -2,36 +2,37 @@
 // Niveles mínimos: RIC N°10, 5.3 y anexo 10.1 (tomado de UNE-EN 12464-1). En viviendas el RIC no fija
 // lux: esos valores son orientativos. Funciones puras para poder probarlas.
 
-// [id, recinto, Em (lux), UGRL, U0, Ra, grupo]. Los de vivienda no vienen del anexo 10.1.
+// [id, recinto, Em (lux), UGRL, U0, Ra, grupo, observación del anexo]. Los de vivienda no vienen del anexo 10.1.
 export const RECINTOS_LUX = [
   ['ofi-escritura', 'Oficina: escritura, lectura, computador', 500, 19, 0.6, 80, 'Oficinas (anexo 10.1, 3)'],
   ['ofi-archivo', 'Oficina: archivo, copias', 300, 19, 0.4, 80, 'Oficinas (anexo 10.1, 3)'],
-  ['ofi-reunion', 'Sala de reuniones o conferencias', 500, 19, 0.6, 80, 'Oficinas (anexo 10.1, 3)'],
+  ['ofi-reunion', 'Sala de reuniones o conferencias', 500, 19, 0.6, 80, 'Oficinas (anexo 10.1, 3)', 'La iluminación debería ser controlable.'],
   ['ofi-dibujo', 'Dibujo técnico', 750, 16, 0.7, 80, 'Oficinas (anexo 10.1, 3)'],
   ['ofi-recepcion', 'Mostrador de recepción', 300, 22, 0.6, 80, 'Oficinas (anexo 10.1, 3)'],
   ['com-ventas', 'Local comercial: área de ventas', 300, 22, 0.4, 80, 'Comercio (anexo 10.1, 4.1)'],
   ['com-cajas', 'Local comercial: cajas', 500, 19, 0.6, 80, 'Comercio (anexo 10.1, 4.1)'],
-  ['res-cocina', 'Cocina de restaurante', 500, 22, 0.6, 80, 'Restaurantes (anexo 10.1, 5.2)'],
+  ['res-cocina', 'Cocina de restaurante', 500, 22, 0.6, 80, 'Restaurantes (anexo 10.1, 5.2)', 'Debería haber una zona de transición entre la cocina y el restaurante.'],
   ['res-autoserv', 'Restaurante autoservicio', 200, 22, 0.4, 80, 'Restaurantes (anexo 10.1, 5.2)'],
   ['comun-hall', 'Hall de entrada', 100, 22, 0.4, 80, 'Áreas comunes (anexo 10.1, 5.1)'],
-  ['circ-pasillo', 'Pasillos y áreas de circulación', 100, 28, 0.4, 40, 'Circulación (anexo 10.1, 1.1)'],
+  ['circ-pasillo', 'Pasillos y áreas de circulación', 100, 28, 0.4, 40, 'Circulación (anexo 10.1, 1.1)', '150 lux si hay vehículos en el recorrido. Se mide a nivel del suelo, con Ra y UGR parecidos a los de las áreas vecinas.'],
   ['san-banos', 'Baños, vestuarios, salas de lavado', 200, 25, 0.4, 80, 'Descanso y sanitarios (anexo 10.1, 1.2)'],
   ['san-descanso', 'Sala de descanso', 100, 22, 0.4, 80, 'Descanso y sanitarios (anexo 10.1, 1.2)'],
   ['san-casino', 'Casino, despensa', 200, 22, 0.4, 80, 'Descanso y sanitarios (anexo 10.1, 1.2)'],
   ['ctl-tableros', 'Sala de tableros o mecanismos', 200, 25, 0.4, 60, 'Salas de control (anexo 10.1, 1.3)'],
-  ['bod-almacen', 'Bodega o almacén', 100, 25, 0.4, 60, 'Almacenamiento (anexo 10.1, 1.4)'],
+  ['bod-almacen', 'Bodega o almacén', 100, 25, 0.4, 60, 'Almacenamiento (anexo 10.1, 1.4)', '200 lux si está ocupado en continuo.'],
   ['bod-despacho', 'Zona de embalaje y despacho', 300, 25, 0.6, 60, 'Almacenamiento (anexo 10.1, 1.4)'],
-  ['edu-aula', 'Sala de clases', 300, 19, 0.6, 80, 'Educación (anexo 10.1, 6.2)'],
-  ['edu-adultos', 'Sala de clases nocturna o de adultos', 500, 19, 0.6, 80, 'Educación (anexo 10.1, 6.2)'],
+  ['edu-aula', 'Sala de clases', 300, 19, 0.6, 80, 'Educación (anexo 10.1, 6.2)', 'La iluminación debe ser controlable.'],
+  ['edu-adultos', 'Sala de clases nocturna o de adultos', 500, 19, 0.6, 80, 'Educación (anexo 10.1, 6.2)', 'La iluminación debe ser controlable.'],
   ['edu-taller', 'Taller o laboratorio de enseñanza', 500, 19, 0.6, 80, 'Educación (anexo 10.1, 6.2)'],
-  ['edu-parvulo', 'Jardín infantil: sala de juegos', 300, 22, 0.4, 80, 'Educación (anexo 10.1, 6.1)'],
-  ['ind-soldadura', 'Taller metalmecánico: soldadura, mecanizado basto', 300, 25, 0.6, 80, 'Industria (anexo 10.1, 2.13)'],
-  ['ind-precision', 'Mecanizado de precisión', 500, 19, 0.7, 80, 'Industria (anexo 10.1, 2.13)'],
+  ['edu-parvulo', 'Jardín infantil: sala de juegos', 300, 22, 0.4, 80, 'Educación (anexo 10.1, 6.1)', 'Evita luminancias altas mirando desde abajo: usa coberturas difusas.'],
+  ['ind-soldadura', 'Taller metalmecánico: soldadura', 300, 25, 0.6, 80, 'Industria (anexo 10.1, 2.13)'],
+  ['ind-mecanizado', 'Mecanizado basto y medio (tolerancia ≥ 0,1 mm)', 300, 22, 0.6, 80, 'Industria (anexo 10.1, 2.13)'],
+  ['ind-precision', 'Mecanizado de precisión (tolerancia < 0,1 mm)', 500, 19, 0.7, 80, 'Industria (anexo 10.1, 2.13)'],
   ['ind-electrico', 'Ensamblaje eléctrico medio (tableros)', 500, 22, 0.6, 80, 'Industria (anexo 10.1, 2.6)'],
   ['ind-panaderia', 'Panadería: preparación y hornos', 300, 22, 0.6, 80, 'Industria (anexo 10.1, 2.2)'],
   ['otros-peluqueria', 'Peluquería', 500, 19, 0.6, 90, 'Otros (anexo 10.1, 2.9)'],
   ['otros-biblioteca', 'Biblioteca: área de lectura', 500, 19, 0.6, 80, 'Otros (anexo 10.1, 5.6)'],
-  ['otros-estac', 'Estacionamiento interior: área de estacionar', 75, 0, 0.4, 40, 'Otros (anexo 10.1, 5.7)'],
+  ['otros-estac', 'Estacionamiento interior: área de estacionar', 75, 0, 0.4, 40, 'Otros (anexo 10.1, 5.7)', 'Se mide a nivel del suelo y se deben reconocer los colores de seguridad.'],
   ['viv-living', 'Vivienda: living o comedor', 200, 0, 0, 80, 'Vivienda (orientativo)'],
   ['viv-dormitorio', 'Vivienda: dormitorio', 150, 0, 0, 80, 'Vivienda (orientativo)'],
   ['viv-cocina', 'Vivienda: cocina', 300, 0, 0, 80, 'Vivienda (orientativo)'],
@@ -40,7 +41,7 @@ export const RECINTOS_LUX = [
 ];
 export const recinto = (id) => {
   const r = RECINTOS_LUX.find((x) => x[0] === id);
-  return r ? { id: r[0], nombre: r[1], Em: r[2], UGR: r[3], U0: r[4], Ra: r[5], grupo: r[6], orientativo: r[6].startsWith('Vivienda') } : null;
+  return r ? { id: r[0], nombre: r[1], Em: r[2], UGR: r[3], U0: r[4], Ra: r[5], grupo: r[6], obs: r[7] ?? null, orientativo: r[6].startsWith('Vivienda') } : null;
 };
 
 // Factor de mantenimiento según la limpieza del recinto y la frecuencia de limpieza de las luminarias

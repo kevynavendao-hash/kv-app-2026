@@ -67,7 +67,7 @@ export const GUIAS_MEDICION = {
       'Mide fase-tierra (Zs). Si el instrumento lo permite, anota también la corriente de cortocircuito prevista.',
       'Compara con el máximo: Zs ≤ 220 V / Ia, con Ia = 5 × In (curva B), 10 × In (curva C) o 20 × In (curva D). La app lo calcula al escribir la protección (ej: C16).',
     ],
-    criterio: 'En TN-S, Zs ≤ 220 V / Ia. Si no cumple, el automático no corta a tiempo una falla a tierra: sube la sección, acorta el circuito o baja la protección.',
+    criterio: 'En TN-S, Zs ≤ 220 V / Ia (tabla 19.2.1), o hasta 80 Ω si hay doble protección diferencial: la del circuito y la principal, de 300 mA o menos (7.6.6.4). En TT, Zs inferior a 80 Ω (anexo 19.2). Si no cumple, el automático no corta a tiempo una falla a tierra: revisa el conductor de protección, sube la sección, acorta el circuito o baja la protección.',
   },
   polaridad: {
     titulo: 'Polaridad y tensión', ref: 'RIC N°19 7.8',

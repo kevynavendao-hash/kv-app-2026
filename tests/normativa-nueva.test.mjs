@@ -204,9 +204,20 @@ test('TE4: plan de declaración y checklists SEC', async () => {
   assert.ok(!r.adjuntos.find((a) => /Formularios SCR/.test(a.nombre)).obligatorio);
   r = D.planDeclaracion({ tramite: 'TE4', potencia: '5', gda: false, bess: true, kwh: '25', quimica: 'litio' });
   assert.ok(r.adjuntos.find((a) => /Formularios SCR/.test(a.nombre)).obligatorio);
-  assert.ok(r.adjuntos.some((a) => a.nombre === 'Memoria explicativa' && a.obligatorio));
+  // RGR N°01/2024 tabla N°1 nota e): litio bajo 10 kW sin memoria obligatoria; plomo ácido siempre
+  assert.equal(r.adjuntos.find((a) => a.nombre === 'Memoria explicativa').obligatorio, false);
   assert.ok(r.adjuntos.some((a) => /ventilación/.test(a.nombre)));
-  assert.ok(!D.planDeclaracion({ tramite: 'TE4', potencia: '5', bess: true, kwh: '25', quimica: 'plomo' }).adjuntos.some((a) => /ventilación/.test(a.nombre)));
+  // RGR N°06 7.1, 7.10, 16.2.2 y 16.5.1
+  assert.ok(r.adjuntos.some((a) => /Evaluación de peligros/.test(a.nombre)));
+  assert.ok(r.adjuntos.some((a) => /Manual de operación/.test(a.nombre) && a.obligatorio));
+  assert.ok(r.adjuntos.some((a) => /anexo N°11/.test(a.nombre) && a.obligatorio));
+  const pb = D.planDeclaracion({ tramite: 'TE4', potencia: '5', bess: true, kwh: '25', quimica: 'plomo' });
+  assert.ok(pb.adjuntos.find((a) => a.nombre === 'Memoria explicativa').obligatorio);
+  assert.ok(!pb.adjuntos.some((a) => /ventilación/.test(a.nombre)));
+  // «superior a 20 kWh»: con 20 justos todavía no rige el 7.10
+  assert.ok(!D.planDeclaracion({ tramite: 'TE4', potencia: '5', bess: true, kwh: '20', quimica: 'litio' }).adjuntos.some((a) => /ventilación|peligros/.test(a.nombre)));
+  // nota g): con almacenamiento el informe de ensayos va siempre, y una sola vez
+  for (const potencia of ['2', '5', '50']) assert.equal(D.planDeclaracion({ tramite: 'TE4', potencia, bess: true, kwh: '5', quimica: 'litio' }).adjuntos.filter((a) => /ensayos y mediciones/.test(a.nombre)).length, 1, potencia);
   r = D.planDeclaracion({ tramite: 'TE4', potencia: '50', empalmeMT: true, clase: 'B' });
   assert.ok(r.adjuntos.some((a) => /RI en MT/.test(a.nombre)));
   assert.ok(r.avisos.some((a) => a.tipo === 'error' && /clase A/.test(a.texto)));

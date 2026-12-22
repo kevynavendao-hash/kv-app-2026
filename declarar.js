@@ -6,6 +6,7 @@
 // Declaración de ajustes de protección RI en empalme MT (SEC, abril 2020).
 import { documentosTE4 } from './fv.js';
 import { PERMISO_SIN_CARTA, CARTA_DOM } from './norma.js';
+import { superaLimite, LIMITE_KWH } from './bess.js';
 
 export const FECHA_DS8 = '2021-07-12';
 
@@ -132,7 +133,9 @@ export function planDeclaracion(d = {}) {
     const P = n(d.potencia) ?? 0;
     const kwh = n(d.kwh) ?? 0;
     const bess = !!d.bess;
-    const grande = bess && kwh >= (d.quimica === 'plomo' ? 40 : 20);
+    const plomo = d.quimica === 'plomo';
+    const grande = bess && superaLimite(plomo ? 'plomo' : 'litio', kwh);
+    const sobre = `${plomo ? 'Plomo ácido' : 'Litio'} con más de ${LIMITE_KWH[plomo ? 'plomo' : 'litio']} kWh`;
     campos.push(
       { paso: '2.1', campo: 'Tipo de declaración', valor: 'Nueva, regularización (solo cambio de dirección o propietario) o ampliación' },
       { paso: '2.1', campo: 'Qué se declara', valor: bess ? (P > 0 ? 'EG + almacenamiento' : 'Solo almacenamiento') : 'Solo equipamiento de generación (EG)' },
@@ -144,14 +147,19 @@ export function planDeclaracion(d = {}) {
       { paso: '4.4', campo: 'Detalle RI', valor: d.empalmeMT ? 'Protección RI configurada en MT' : 'Protección RI integrada al inversor o centralizada' },
     );
     documentosTE4(P).forEach((x) => adjuntos.push({ nombre: x.doc, obligatorio: x.ref === 'a' ? !d.gda : !/solo si|si no cumple/i.test(x.doc), motivo: x.ref === 'a' && !d.gda ? 'Hiciste la solicitud de conexión fuera de la plataforma GDA' : `RGR N°01/2024, tabla N°1 letra ${x.ref})` }));
-    if (bess && P < 10) adjuntos.push({ nombre: 'Memoria explicativa', obligatorio: true, motivo: 'Con almacenamiento se pide aunque la potencia sea menor a 10 kW (checklist SEC TE4 FV 2024)' });
+    if (bess && P < 10) adjuntos.push(plomo
+      ? { nombre: 'Memoria explicativa', obligatorio: true, motivo: 'Con baterías de plomo ácido se presenta siempre (RGR N°01/2024, tabla N°1 nota e)' }
+      : { nombre: 'Memoria explicativa', obligatorio: false, motivo: 'Con litio y menos de 10 kW la RGR N°01/2024 no la exige (tabla N°1 nota e), pero el checklist TE4 FV 2024 de la SEC la marca para toda instalación con almacenamiento. Criterio: adjúntala para evitar el rechazo' });
+    if (bess && P <= 3) adjuntos.push({ nombre: 'Informe de ensayos y mediciones del generador y del almacenamiento', obligatorio: true, motivo: 'Con almacenamiento se presenta en todos los casos (RGR N°01/2024, tabla N°1 nota g)' });
     if (d.potInversa) adjuntos.push({ nombre: 'Antecedentes de la protección de potencia inversa', obligatorio: true, motivo: 'Respondiste Sí en el paso 3' });
     if (bess) {
-      adjuntos.push({ nombre: 'Certificación de las baterías', obligatorio: true, motivo: 'Instalaciones con almacenamiento' });
-      adjuntos.push({ nombre: 'Certificación del inversor BESS', obligatorio: true, motivo: 'Instalaciones con almacenamiento' });
+      adjuntos.push({ nombre: 'Certificación de las baterías', obligatorio: true, motivo: plomo ? 'IEC 60896-21 e IEC 60896-22 (RGR N°06, 12.1)' : 'IEC 62619, UL 1973 o UL 9540 (RGR N°06, 12.2)' });
+      adjuntos.push({ nombre: 'Certificación del inversor BESS', obligatorio: true, motivo: 'Tiene que estar autorizado por la SEC para ese uso: IEC 62477-1 o IEC 62040-1 si no tiene puertos para otras fuentes, o las normas de su tipo de generación si los tiene (RGR N°06, 11.3 y 11.4)' });
+      adjuntos.push({ nombre: 'Manual de operación y mantenimiento del almacenamiento', obligatorio: true, motivo: 'RGR N°06, 16.2.2' });
+      adjuntos.push({ nombre: 'Informe de operación del almacenamiento y declaración del propietario (anexo N°11)', obligatorio: true, motivo: 'Lo firman el instalador y el propietario después de la inducción (RGR N°06, 16.5.1)' });
       if (grande) {
-        adjuntos.push({ nombre: 'Memoria de cálculo de ventilación', obligatorio: true, motivo: 'Desde 20 kWh en litio o 40 kWh en plomo ácido' });
-        adjuntos.push({ nombre: 'Evaluación de peligros (Anexo A) y gestión de peligros (Anexo B)', obligatorio: true, motivo: 'Desde 20 kWh en litio o 40 kWh en plomo ácido (RGR N°06)' });
+        adjuntos.push({ nombre: 'Memoria de cálculo de ventilación', obligatorio: true, motivo: `${sobre}, cuando el fabricante no entrega instrucciones de ventilación (RGR N°06, 7.10.2)` });
+        adjuntos.push({ nombre: 'Evaluación de peligros (Anexo A) y gestión de peligros (Anexo B)', obligatorio: true, motivo: `${sobre} (RGR N°06, 7.1)` });
       }
     }
     if (d.empalmeMT) {
@@ -159,6 +167,7 @@ export function planDeclaracion(d = {}) {
       adjuntos.push({ nombre: 'Fotos de la configuración de la RI en el informe de imágenes', obligatorio: true, motivo: 'RI integrada o centralizada configurada en MT' });
       if (d.clase && d.clase !== 'A') avisos.push({ tipo: 'error', texto: 'Un EG conectado a empalme MT solo lo puede declarar un instalador clase A.' });
     }
+    avisos.push({ tipo: 'info', texto: 'Si es una regularización, adjunta el informe que detalla las modificaciones hechas en la declaración y en la instalación (RGR N°01/2024, tabla N°1 nota l).' });
     avisos.push({ tipo: 'info', texto: 'No se permite ingresar un TE4 si la misma instalación ya tiene otra declaración en revisión.' });
     if (P >= 10) avisos.push({ tipo: 'info', texto: 'Con 10 kW o más conectado a empalme trifásico, la unidad de generación debe ser trifásica simétrica (desbalance menor a 5 kVA por fase).' });
   }

@@ -56,3 +56,39 @@ test('cargador EV y motor', () => {
   assert.ok(m.items.some((i) => i.clave === 'vdf_kw' && i.cant === 7.5));
   assert.ok(m.items.some((i) => i.clave === 'guardamotor'));
 });
+
+// ---------- Auditoría de diciembre de 2026: lo que la cotización decía «según el reglamento» y no cumplía ----------
+const texto = (r) => r.tecnico.map((t) => t.join(' | ')).join('\n');
+test('cargador: protección de 1,10 veces su corriente y cable de 0,6/1 kV en trifásico (RIC N°15, 12.6.2 y 10.4)', () => {
+  const ev = (kW) => P.calcularPartida('ev', { kW, L: 20 });
+  for (const [kW, In] of [['3.7', 20], ['7.4', 40], ['11', 20], ['22', 40]]) {
+    const r = ev(kW);
+    assert.ok(r.items.some((i) => i.desc.includes(`Automático ${Number(kW) > 8 ? '4P' : '2P'} ${In} A`)), kW);
+    assert.equal(r.items.some((i) => /RV-K 0,6\/1 kV 5 x/.test(i.desc)), Number(kW) > 8, kW);
+    assert.equal(r.items.some((i) => /H07Z1-K/.test(i.desc)), Number(kW) < 8, kW);
+    // el conductor aguanta la protección completa
+    const S = Number((r.items.find((i) => /H07Z1-K|RV-K/.test(i.desc)).desc.match(/([\d,]+) mm²/)[1]).replace(',', '.'));
+    assert.ok(P.conductorCircuito({ I: In, L: 1, sistema: Number(kW) > 8 ? 'tri' : 'mono', tipo: Number(kW) > 8 ? 90 : 70 }).S <= S, kW);
+  }
+});
+test('empalme: capacidades normalizadas del RIC N°01, anexo 1.3', () => {
+  assert.deepEqual(P.empalmeNormalizado(100, true), { A: 200, kW: 122 }); // antes decía 25 A
+  assert.deepEqual(P.empalmeNormalizado(12), { A: 63, kW: 13 });
+  assert.deepEqual(P.empalmeNormalizado(2, false, true), { A: 25, kW: 5 });
+  assert.equal(P.empalmeNormalizado(14), null);
+  assert.match(texto(P.calcularPartida('empalme', { kW: 100, trabajo: 'nuevo_tri' })), /200 A.*122 kW/);
+  assert.match(P.calcularPartida('empalme', { kW: 15, trabajo: 'nuevo_mono' }).alertas.join(), /trifásico/);
+});
+test('puesta a tierra: varias barras separadas al menos el doble de su largo (RIC N°06, 8.3.2)', () => {
+  assert.match(texto(P.calcularPartida('spt', { barras: 2 })), /doble de su largo.*8\.3\.2/);
+});
+test('diferenciales: dos como mínimo con más de un circuito, y nunca de menos corriente que el automático', () => {
+  assert.equal(P.calcularPartida('regularizar', { circuitos: 3 }).items.find((i) => i.clave === 'diferencial_2p').cant, 2);
+  const r = P.calcularPartida('circuito', { P: 9900, L: 10 }); // 45 A, 50 A con el 10 %
+  assert.ok(r.items.some((i) => /Automático 1P 50 A/.test(i.desc)));
+  assert.ok(r.items.some((i) => /Diferencial 2P 63 A/.test(i.desc)), r.items.map((i) => i.desc).join());
+});
+test('generador: la transferencia manual avisa que solo sirve para el grupo 0 (RIC N°08, 8.8.1)', () => {
+  assert.match(P.calcularPartida('generador', { kVA: 8, transf: 'manual' }).alertas.join(), /grupo 0.*8\.8\.1/);
+  assert.deepEqual(P.calcularPartida('generador', { kVA: 8, transf: 'auto' }).alertas, []);
+});

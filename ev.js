@@ -99,18 +99,64 @@ export function alimentadorIRVE({ kW, sistema = 'tri', V, L = 0, metodo = 'B1', 
   return { I, In, S, caida, polos: tri ? 4 : 2 };
 }
 
-// Exigencias de montaje y del trámite TE6 que dependen del caso
-export function exigenciasIRVE({ modo = 3, ubicacion = 'interior', vivienda = true, publico = false, Ptotal = 0, tableroExistente = true }) {
+// Servicio que presta la instalación (RIC N°15, sección 14): cambia los modos permitidos, los conectores y el grado IP
+export const SERVICIOS_IRVE = {
+  vivienda: 'Vivienda',
+  edificio: 'Edificio o conjunto habitacional',
+  privado: 'Otra privada: oficina, taller, empresa',
+  publico: 'Recarga pública',
+};
+
+// null si el modo se puede usar; si no, el motivo con su punto
+export function modoNoPermitido({ modo = 3, servicio = 'vivienda', In = 0 }) {
   const m = Number(modo);
-  const ip = ubicacion === 'exterior' ? (vivienda ? 'IP44' : 'IP54') : 'IP44';
-  const ik = publico && ubicacion === 'exterior' ? 'IK10 en bien nacional de uso público, IK08 en otros' : 'IK08';
+  if (m === 2 && servicio === 'publico') return 'El modo 2 está prohibido en la recarga pública: los cargadores van en modo 3 o 4 (6.1.2 y 14.3.3).';
+  if (m === 1 && servicio === 'publico') return 'La recarga pública de vehículos va en modo 3 o 4 (14.3.3). El modo 1, para ciclos, motos y cuatriciclos, se contempla solo en instalaciones individuales y en edificios (14.1.2 y 14.2.2).';
+  if (m === 1 && In > 10) return `El modo 1 llega hasta 10 A, y el equipo es de ${String(In).replace('.', ',')} A (6.1.1).`;
+  return null;
+}
+
+/**
+ * Exigencias de montaje y de servicio que dependen del caso (RIC N°15, secciones 13 a 18).
+ * Ptotal: kW de los cargadores. Pexist: kW de la instalación donde se conecta, o null si no se sabe.
+ */
+export function exigenciasIRVE({ modo = 3, ubicacion = 'interior', servicio = 'vivienda', Ptotal = 0, Pexist = null }) {
+  const m = Number(modo);
+  const exterior = ubicacion === 'exterior';
+  const publico = servicio === 'publico';
+  const edificio = servicio === 'edificio';
+  const conector = m === 3
+    ? (publico ? 'al menos un cargador con conector Tipo 2 sin cable; en un bien nacional de uso público, con protección antivandálica (14.3.4)'
+      : `al menos uno Tipo 1, Tipo 2, Tipo 2 sin cable o GB/T AC (${edificio ? '14.2.5.1' : '14.1.5.1'})`)
+    : m === 4
+      ? (publico ? 'al menos un cargador con conector FF (CCS tipo 2) de 900 V o más (14.3.5); en bienes nacionales de uso público y áreas de servicio de carreteras, la mitad de los conectores o más (14.3.6)'
+        : `al menos uno de configuración AA (CHAdeMO), BB (GB/T de CC), EE (CCS tipo 1) o FF (CCS tipo 2)${edificio ? ' (14.2.5.2)' : ', con cable (14.1.5.2)'}`)
+      : null;
+  const extra = publico && m >= 3 ? [
+    'En un bien nacional de uso público o en un área de servicio de carretera, cada conector entrega 11 kW o más en trifásico o 7 kW o más en monofásico (14.3.1).',
+    'Comunicación OCPP 1.6 o superior compatible (14.3.2) y aviso a la SEC de cada cambio de estado de los cargadores y conectores, según el Instructivo de Interoperabilidad (14.3.10).',
+    'Señalética que identifique la recarga (14.3.7), y un número correlativo, visible e indeleble en cada cargador y en cada conector (14.3.9).',
+    'Al menos un medio para activar la carga: directo en el cargador, o con código QR o similar (14.3.11).',
+    'En el cargador: instrucciones de recarga paso a paso en español, datos de contacto del servicio técnico y procedimiento abreviado de apagado de emergencia (18.3).',
+  ] : edificio ? [
+    m >= 3 && 'La potencia de los cargadores se debe poder gestionar a distancia con un sistema de gestión de carga (SGC) y uno de protección de la acometida general (SPA) (14.2.7).',
+    'En edificios preparados o semipreparados para electromovilidad, el consumo de cada cargador o enchufe de recarga se obtiene por separado (14.2.1.3).',
+    'Si se alimenta del empalme de servicios comunes: autorización del administrador antes de energizar y, si se supera la capacidad del empalme sin cambiarlo, un SGC que lo impida (7.3).',
+  ].filter(Boolean) : servicio === 'privado' ? [
+    'Si el lugar tiene acceso público (hotel, centro comercial, oficina), señalética que indique que la recarga es privada (14.1.7).',
+  ] : [];
   return {
-    ip, ik,
-    lux: ubicacion === 'exterior' ? 20 : 50,
-    termografia: tableroExistente && Ptotal > 10,
+    // 16.3.5, 16.3.6, 16.4.3 y 16.4.4; en modo 2, la caja del cable de carga (16.2.3)
+    ip: m <= 2 ? (m === 2 ? 'IP55' : null) : exterior && !['vivienda', 'edificio'].includes(servicio) ? 'IP54' : 'IP44',
+    ik: m === 1 ? null : m >= 3 && publico && exterior ? 'IK10 en bien nacional de uso público, IK08 en otros' : 'IK08',
+    refIp: m === 2 ? '16.2.3' : m === 3 ? (exterior ? '16.3.5' : '16.3.6') : m === 4 ? (exterior ? '16.4.3' : '16.4.4') : null,
+    lux: exterior ? 20 : 50,
+    // 13.2.3 habla de la instalación donde se conecta. Criterio: se suma lo existente y los cargadores. null = depende
+    termografia: Ptotal + (Pexist ?? 0) > 10 ? true : Pexist == null ? null : false,
     dps: publico,
-    paradaEmergencia: publico && m >= 3,
-    sgcRemoto: Ptotal > 100,
-    conector: m === 3 ? 'Tipo 1, Tipo 2, Tipo 2 sin cable o GB/T AC' : m === 4 ? 'Configuración AA, BB, EE o FF, con cable' : null,
+    parada: publico && m >= 3 ? (m === 4 ? '16.4.11' : '16.3.9') : null,
+    sgcRemoto: m >= 3 && Ptotal > 100 ? (m === 4 ? '16.4.7' : '16.3.10') : null,
+    instalador: m === 4 ? 'clase A o B' : 'clase A, B, C o D, según la potencia y la tensión',
+    conector, extra,
   };
 }

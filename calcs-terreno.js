@@ -71,7 +71,7 @@ export function calcsTerreno({ fmt, ok, ref }) {
           <tr><td>Eficacia de la luminaria</td><td>${fmt(r.eficacia, 0)} lm/W</td></tr>
           <tr><td>Circuitos de 10 A (90 % de su capacidad)</td><td>${ncirc} · protección de ${circ?.In ?? '–'} A si va todo en uno</td></tr>` : ''}
           </table>
-          ${rec && !rec.orientativo ? `<h4>Exigencias del anexo 10.1 para «${rec.nombre}»</h4><table class="kv"><tr><td>Em mínima mantenida</td><td>${rec.Em} lux</td></tr>${rec.UGR ? `<tr><td>UGR máximo (deslumbramiento)</td><td>${rec.UGR}</td></tr>` : ''}<tr><td>Uniformidad U0 mínima</td><td>${fmt(rec.U0, 2)}</td></tr><tr><td>Ra mínimo (rendimiento de color)</td><td>${rec.Ra}</td></tr></table>` : ''}
+          ${rec && !rec.orientativo ? `<h4>Exigencias del anexo 10.1 para «${rec.nombre}»</h4><table class="kv"><tr><td>Em mínima mantenida</td><td>${rec.Em} lux</td></tr>${rec.UGR ? `<tr><td>UGR máximo (deslumbramiento)</td><td>${rec.UGR}</td></tr>` : ''}<tr><td>Uniformidad U0 mínima</td><td>${fmt(rec.U0, 2)}</td></tr><tr><td>Ra mínimo (rendimiento de color)</td><td>${rec.Ra}</td></tr></table>${rec.obs ? `<p class="note">${rec.obs}</p>` : ''}` : ''}
           ${rec?.orientativo ? '<p class="note">En viviendas el RIC no fija niveles de iluminación: los lux son una referencia de buena práctica.</p>' : ''}
           ${r.separacionOk ? '' : `<p class="warn">Las luminarias quedan a más de ${fmt(r.sepMax, 2)} m (1,5 · h): la luz no será pareja. Usa más luminarias de menor flujo.</p>`}
           <p class="formula">Φ = Em · S / (CU · FM)<br>N = Φ / Φ luminaria<br>Em lograda = N · Φ luminaria · CU · FM / S</p>
@@ -159,15 +159,23 @@ export function calcsTerreno({ fmt, ok, ref }) {
         const p = TR.placa({ tri, S: v.S, V1: v.V1, V2: v.V2, ucc: v.ucc });
         if (v.modo === 'placa') {
           if (!p) return null;
+          const mt = v.V1 > 1000;
+          const lim = mt ? TR.limitesProteccion({ I1: p.I1, I2: p.I2, ucc: v.ucc }) : null;
           return `<div class="big">${fmt(p.I2, 1)} A en baja</div>
             <table class="kv"><tr><td>Relación de transformación a = V1 / V2</td><td>${fmt(p.a, 2)}</td></tr>
             <tr><td>Corriente nominal primaria I1</td><td>${fmt(p.I1, 2)} A</td></tr>
             <tr><td>Corriente nominal secundaria I2</td><td>${fmt(p.I2, 1)} A</td></tr>
             ${p.Ik2 ? `<tr><td>Cortocircuito en bornes de baja (red infinita) = I2 · 100 / ucc</td><td>${fmt(p.Ik2 / 1000, 2)} kA</td></tr>` : ''}
-            <tr><td>Protección general de baja (≈ 1,0 a 1,25 · I2)</td><td>${fmt(p.I2, 0)} a ${fmt(p.I2 * 1.25, 0)} A</td></tr></table>
+            ${lim ? `<tr><td>Protección individual en el primario: fusible, 1,5 · I1 como máximo</td><td>${fmt(lim.fusible, 1)} A</td></tr>
+            <tr><td>… o automático regulado a 3 · I1 como máximo</td><td>${fmt(lim.auto, 1)} A</td></tr>` : ''}
+            <tr><td>Protección general de baja (Criterio: 1,0 a 1,25 · I2)</td><td>${fmt(p.I2, 0)} a ${fmt(p.I2 * 1.25, 0)} A</td></tr></table>
             <p class="formula">I = S / (${tri ? '√3 · ' : ''}V)<br>a = V1 / V2 = N1 / N2 = I2 / I1</p>
             <p class="note">El cortocircuito real es algo menor, porque la red de media tensión también tiene impedancia (usa Cortocircuito en un punto). En un trifásico Dyn11 el primario va en triángulo y el secundario en estrella con neutro accesible, que es el que se conecta a la tierra de servicio.</p>
-            ${ref('RIC N°13 (subestaciones). Datos de placa del fabricante.')}`;
+            ${lim ? `<ul class="small"><li>Si 1,5 · I1 no es un fusible comercial, se toma el superior más próximo (13.4).</li>
+            <li>La protección individual se puede omitir si la del alimentador primario cumple esos mismos límites, el alimentador no pasa de 200 m y la subestación es del mismo propietario (13.3).</li>
+            ${lim.alimentador ? `<li>También se puede omitir con el alimentador primario a ${fmt(lim.alimentador.kAuto)} · I1 = ${fmt(lim.alimentador.auto, 1)} A con automático (o ${fmt(lim.alimentador.kFusible)} · I1 = ${fmt(lim.alimentador.fusible, 1)} A con fusible) y la protección de baja a 2,5 · I2 = ${fmt(lim.alimentador.sec, 0)} A, como máximo y con secundario de 600 V o menos (13.5 y tabla N°13.3).</li>` : ''}
+            <li>Con empalme en media tensión de 500 kW o más, la protección es con interruptor automático o reconectador, y también cuando el nivel de cortocircuito lo amerite (13.6).</li></ul>` : ''}
+            ${ref(lim ? 'RIC N°13, 13.2 a 13.6 y tabla N°13.3 (subestaciones de hasta 23.000 V). Datos de placa del fabricante.' : 'Datos de placa del fabricante. El RIC N°13 trata los transformadores de subestaciones; en uno de baja a baja tensión, usa la protección que indica el fabricante.')}`;
         }
         if (v.modo === 'vacio') {
           const In = p ? p.I2 : null;

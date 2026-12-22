@@ -24,12 +24,11 @@ export const esBarras = (forma) => ['barra', 'linea', 'circulo', 'rectangulo'].i
 // Una barra de largo L (m) y radio a (m) en suelo uniforme
 export const rBarra = ({ rho, L, a }) => (rho / (2 * Math.PI * L)) * (ln((4 * L) / a) - 1);
 
-// Resistencia mutua entre dos barras iguales separadas s. Para s ≥ L, Dwight; más cerca, sale de la fórmula de
-// Dwight para dos barras juntas (R2 = (R1 + Rm) / 2).
-export function rMutua({ rho, L, a, s }) {
-  if (s >= L) return (rho / (2 * Math.PI * s)) * (1 - L ** 2 / (3 * s ** 2) + (2 * L ** 4) / (5 * s ** 4));
-  const R2 = (rho / (4 * Math.PI * L)) * (ln((4 * L) / a) + ln((4 * L) / s) - 2 + s / (2 * L) - s ** 2 / (16 * L ** 2) + s ** 4 / (512 * L ** 4));
-  return 2 * R2 - rBarra({ rho, L, a });
+// Resistencia mutua entre dos barras iguales separadas s (R2 = (R1 + Rm) / 2). Es la expresión de Dwight sin
+// truncar sus series: la de s > L se corta en el tercer término y con s = L entregaba una Rm 29 % mayor.
+export function rMutua({ rho, L, s }) {
+  const x = s / (2 * L);
+  return (rho / (2 * Math.PI * L)) * (Math.asinh(1 / x) - Math.hypot(1, x) + x);
 }
 
 // Posiciones (x, y) de las barras
