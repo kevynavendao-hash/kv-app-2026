@@ -34,12 +34,12 @@ const CLAVE_MODELO = { panel: 'modeloPanel', inversor: 'modeloInv' };
 const VACIO = (sistema = 'mono') => ({
   kWhMes: '', ciudad: 'Santiago', hsp: '', lat: '', incl: '', orient: 'N', az: '', cobertura: '100', pr: '80', sistema, Iempalme: '',
   modeloPanel: '', ...PANEL_TXT, modeloInv: '', Pac: '', Iac: '', IscMppt: '', ...invTxt(sistema === 'tri'), inyeccionDC: false,
-  Tmin: '-5', Tcel: '70', Ldc: '20', Lac: '15', metodoAC: 'B1',
+  Tmin: '-5', Tcel: '70', Tcc: '60', Ldc: '20', Lac: '15', metodoAC: 'B1',
   // Off-grid (ITG RIC N°9.1)
   tipo: 'red', Psim: '', autonomia: '2', Vbanco: '48', quimica: 'litio', VmaxCtrl: '', hspDiseno: '', prA: '70', LacA: '2',
 });
-// Campos del off-grid que pueden faltar en un estado guardado con una versión anterior
-const DEF_AISLADA = { tipo: 'red', Psim: '', autonomia: '2', Vbanco: '48', quimica: 'litio', VmaxCtrl: '', hspDiseno: '', prA: '70', LacA: '2' };
+// Campos que pueden faltar en un estado guardado con una versión anterior
+const DEF_AISLADA = { Tcc: '60', tipo: 'red', Psim: '', autonomia: '2', Vbanco: '48', quimica: 'litio', VmaxCtrl: '', hspDiseno: '', prA: '70', LacA: '2' };
 
 const EJEMPLOS = {
   casa: {
@@ -51,8 +51,8 @@ const EJEMPLOS = {
     datos: { ...VACIO('mono'), tipo: 'aislada', kWhMes: '150', ciudad: 'Chillán', Psim: '2,5', Vbanco: '48', quimica: 'litio', autonomia: '2', Ldc: '10', LacA: '2' },
   },
   comercio: {
-    txt: 'Local comercial en Rancagua que consume 2.500 kWh al mes, empalme trifásico de 63 A, paneles a 35 m del inversor y tablero a 40 m.',
-    datos: { ...VACIO('tri'), kWhMes: '2500', ciudad: 'Rancagua', Iempalme: '63', Ldc: '35', Lac: '40', Tmin: '-5' },
+    txt: 'Local comercial en Rancagua que consume 2.400 kWh al mes, empalme trifásico de 63 A, paneles a 35 m del inversor y tablero a 40 m.',
+    datos: { ...VACIO('tri'), kWhMes: '2400', ciudad: 'Rancagua', Iempalme: '63', Ldc: '35', Lac: '40', Tmin: '-5' },
   },
 };
 
@@ -73,7 +73,7 @@ export function paramsFV(s) {
     cobertura: num(s.cobertura) ?? 100, pr: num(s.pr) ?? 80, sistema: s.sistema, Iempalme: num(s.Iempalme),
     panel: { Wp: num(s.Wp), Voc: num(s.Voc), Vmp: num(s.Vmp), Isc: num(s.Isc), Imp: num(s.Imp), coefVoc: num(s.coefVoc), coefP: num(s.coefP), Irev: num(s.Irev), area: num(s.area) },
     inversor: { Pac: num(s.Pac), Iac: num(s.Iac), Vmax: num(s.Vmax), mpptMin: num(s.mpptMin), mpptMax: num(s.mpptMax), ImaxMppt: num(s.ImaxMppt), IscMppt: num(s.IscMppt), nMppt: num(s.nMppt) },
-    inyeccionDC: !!s.inyeccionDC, sinSeccInv: !!s.sinSeccInv, Tmin: num(s.Tmin) ?? -5, Tcel: num(s.Tcel) ?? 70, Ldc: num(s.Ldc), Lac: num(s.Lac), metodoAC: s.metodoAC || 'B1',
+    inyeccionDC: !!s.inyeccionDC, sinSeccInv: !!s.sinSeccInv, Tmin: num(s.Tmin) ?? -5, Tcel: num(s.Tcel) ?? 70, Tcc: num(s.Tcc) ?? 60, Ldc: num(s.Ldc), Lac: num(s.Lac), metodoAC: s.metodoAC || 'B1',
   };
 }
 
@@ -81,7 +81,7 @@ export function paramsFV(s) {
 export function paramsFVAislada(s) {
   const b = paramsFV(s);
   return {
-    kWhMes: b.kWhMes, ciudad: b.ciudad, hsp: b.hsp, lat: b.lat, incl: b.incl, az: b.az, panel: b.panel, Tmin: b.Tmin, Tcel: b.Tcel, Ldc: b.Ldc, metodoAC: b.metodoAC,
+    kWhMes: b.kWhMes, ciudad: b.ciudad, hsp: b.hsp, lat: b.lat, incl: b.incl, az: b.az, panel: b.panel, Tmin: b.Tmin, Tcel: b.Tcel, Tcc: b.Tcc, Ldc: b.Ldc, metodoAC: b.metodoAC,
     Psim: num(s.Psim), autonomia: num(s.autonomia) ?? 2, Vbanco: num(s.Vbanco) ?? 48, quimica: s.quimica || 'litio',
     VmaxCtrl: num(s.VmaxCtrl), hspDiseno: num(s.hspDiseno) ?? (explorador(s) && s.esPlano === 'inclinado' ? explorador(s).min : null), pr: num(s.prA) ?? 70, Lac: num(s.LacA) ?? 2,
   };
@@ -198,6 +198,9 @@ export function vistaFV(app, state, save, setTitle) {
         <div class="g2">
           ${select('Tmin', 'Temperatura mínima del lugar', TEMPS_MIN.map((t) => [String(t), `${String(t).replace('-', '−')} °C`]), 'En el altiplano y en la Patagonia baja de −10 °C.')}
           ${select('Tcel', 'Temperatura máx. de celda', [60, 65, 70, 75, 80].map((t) => [String(t), `${t} °C`]), 'En verano la celda llega a 65-75 °C.')}
+        </div>
+        ${select('Tcc', 'Temperatura máx. donde va el cable de CC', FV.FT_CC.map(([t]) => [String(t), `${t} °C`]), 'Baja la capacidad del cable (tabla N°1 de la RGR N°02 y de la ITG RIC N°9.1). Criterio: 60 °C bajo los paneles o en una tubería al sol.')}
+        <div class="g2">
           ${aislada() ? campo('Ldc', 'Largo paneles → controlador (m)', { hint: 'Distancia de ida del cable de CC.' }) : campo('Ldc', 'Largo paneles → inversor (m)', { hint: 'Distancia de ida del cable de CC.' })}
           ${aislada() ? campo('LacA', 'Largo inversor → tablero CA (m)', { hint: 'Máximo 2 m (ITG RIC N°9.1, 14.16).' }) : campo('Lac', 'Largo inversor → tablero (m)', { hint: 'Hasta el tablero donde se conecta a la instalación.' })}
         </div>
@@ -318,6 +321,7 @@ function resultado(r, s, p = paramsFV(s)) {
   if (r.error) return `<div class="result falt">${ej}<h3>No se puede armar el sistema</h3><p>${esc(r.error)}</p>
     ${r.dim ? `<p class="note">Con este consumo se necesitan ${r.dim.n} paneles (${fmt(r.dim.kWp)} kWp).</p>` : ''}</div>`;
   const { cfg, invr, prot, ac, panel, inv, exig } = r;
+  const izCC = (S) => FV.capacidadCC(S, { T: r.Tcc });
   const tri = ac.tri;
   const cfgTxt = `${cfg.m} entrada${cfg.m > 1 ? 's' : ''} MPPT × ${cfg.Np} string${cfg.Np > 1 ? 's' : ''} × ${cfg.Ns} paneles`;
   const memoria = r.P >= 10;
@@ -361,7 +365,8 @@ function resultado(r, s, p = paramsFV(s)) {
     <div class="big">${cfgTxt}</div>
     <table class="kv">
       <tr><td>Paneles por string permitidos</td><td>${invr.NsMin} a ${invr.NsMax}</td></tr>
-      <tr><td>Voc del string en frío (${String(fmt(num(s.Tmin) ?? -5)).replace('-', '−')} °C) ≤ ${fmt(inv.Vmax, 0)} V</td><td>${fmt(invr.VocFrio, 0)} V ${ok(invr.ok.vmax)}</td></tr>
+      <tr><td>Voc del string en frío (${String(fmt(num(s.Tmin) ?? -5)).replace('-', '−')} °C) ≤ ${fmt(inv.Vmax, 0)} V del inversor</td><td>${fmt(invr.VocFrio, 0)} V ${ok(invr.ok.vmax)}</td></tr>
+      <tr><td>Voc en frío ≤ ${fmt(FV.VMAX_CC, 0)} V, el máximo en CC de la RGR N°02 (5.7)</td><td>${fmt(invr.VocFrio, 0)} V ${ok(invr.ok.limite)}</td></tr>
       <tr><td>Vmp en calor (${fmt(num(s.Tcel) ?? 70)} °C) ≥ ${fmt(inv.mpptMin, 0)} V</td><td>${fmt(invr.VmpCalor, 0)} V ${ok(invr.ok.mpptMin)}</td></tr>
       <tr><td>Vmp en frío ≤ ${fmt(inv.mpptMax, 0)} V</td><td>${fmt(invr.VmpFrio, 0)} V ${ok(invr.ok.mpptMax)}</td></tr>
       ${invr.ok.operacion == null ? '' : `<tr><td>Corriente de trabajo por MPPT (${cfg.Np} × Impp) ≤ ${fmt(inv.ImaxMppt)} A</td><td>${fmt(invr.Iop, 1)} A ${ok(invr.ok.operacion, 'Bien', 'Recorta')}</td></tr>`}
@@ -370,8 +375,9 @@ function resultado(r, s, p = paramsFV(s)) {
     ${invr.ok.operacion === false ? `<p class="warn-s">La corriente de trabajo de cada MPPT pasa la máxima del inversor: el inversor la limita y en las horas de más sol se pierde algo de energía.</p>` : ''}
     ${QH.qhInversor({ r: invr, Ns: cfg.Ns, Np: cfg.Np, Isc: panel.Isc, IscMppt: inv.IscMppt, ImaxMppt: inv.ImaxMppt, Wp: panel.Wp, Pac: r.Pac })}
     <p class="note">El inversor debe estar autorizado por la SEC (IEC 62109-1 y 62109-2 o UL 1741), con protección anti-isla (IEC 62116) y detección e interrupción de arco eléctrico (AFCI, IEC 63027 o UL 1699B). Desde el 1 de enero de 2026 la SEC solo acepta inversores con AFCI integrado en el TE4: las autorizaciones de inversores sin AFCI vencieron el 31 de diciembre de 2025 (REX N°33.038/2025). Un inversor sin AFCI solo se acepta como proyecto especial aprobado antes por la SEC (punto 5.13), con un AFCI externo, justificación técnica, planos y especificaciones de esa protección.${exig.modbus ? ' Sobre 5 kW por inversor (o sobre 20 kW sumando varios inversores) debe tener comunicación Modbus (RTU, TCP/IP o RS485) o IEC 61850.' : ''}</p>
+    <p class="note">Con la puesta a tierra en TN o TT también lleva un monitor de corriente residual (RCMU), que puede venir en el inversor (IEC 62109-2) o ir aparte (IEC 62020 e IEC 60755). El inversor se desconecta de inmediato si pasa de 300 mA, o de 30 mA de falla en el lado de CC (14.2).${exig.sobre100 ? ' <b>Sobre 100 kW</b> se agregan un equipo gestor de datos que se comunica con los inversores (5.14) y la protección RI centralizada (15.1 a).' : ''}</p>
     ${exig.afciLargo ? '<p class="warn-s">Entre el AFCI y el último módulo no puede haber más de 80 m de conductor de CC, salvo que el fabricante acredite más.</p>' : ''}
-    ${ref('RGR N°02/2024 (V11, con REX N°33.038/2025), puntos 9, 10 y 12.')}
+    ${ref(`RGR N°02/2024 (V11, con REX N°33.038/2025), puntos 5.7, 9, 10, 12 y 14.2${exig.sobre100 ? ', y 5.14 y 15.1' : ''}.`)}
   </div>
 
   <div class="result">
@@ -379,8 +385,8 @@ function resultado(r, s, p = paramsFV(s)) {
     <div class="big">Cable solar ${fmt(r.Sdc)} mm²${r.Ssalida ? ` · de la caja al inversor ${fmt(r.Ssalida)} mm²` : ''}</div>
     <table class="kv">
       <tr><td>Corriente máxima del string (1,25 · Isc)</td><td>${fmt(prot.Imax, 2)} A</td></tr>
-      <tr><td>Conductor para 1,25 · corriente máxima</td><td>${fmt(prot.Icable, 2)} A ${ok(FV.AMPACIDAD_FV[r.Sdc] >= prot.Icable)}</td></tr>
-      ${r.Ssalida ? `<tr><td>Par de la caja al inversor, junta ${cfg.Np} strings</td><td>≥ ${fmt(prot.IcableArreglo, 1)} A → ${fmt(r.Ssalida)} mm² ${ok(FV.AMPACIDAD_FV[r.Ssalida] >= prot.IcableArreglo)}</td></tr>` : ''}
+      <tr><td>Conductor para 1,25 · corriente máxima, a ${fmt(r.Tcc)} °C</td><td>${fmt(prot.Icable, 1)} A ≤ ${fmt(izCC(r.Sdc), 1)} A ${ok(izCC(r.Sdc) >= prot.Icable)}</td></tr>
+      ${r.Ssalida ? `<tr><td>Par de la caja al inversor, junta ${cfg.Np} strings: ${fmt(r.Ssalida)} mm²</td><td>${fmt(prot.IcableArreglo, 1)} A ≤ ${fmt(izCC(r.Ssalida), 1)} A ${ok(izCC(r.Ssalida) >= prot.IcableArreglo)}</td></tr>` : ''}
       ${r.dc ? `<tr><td>Caída de tensión${r.Ssalida ? ' de la caja al inversor' : ''} (${fmt(r.Ldc)} m) &lt; ${fmt(FV.CAIDA_DC_MAX, 1)} %</td><td>${fmt(r.dc.pct)} % ${ok(r.dc.cumple)}</td></tr>` : '<tr><td>Caída de tensión</td><td>Indica el largo paneles → inversor</td></tr>'}
       <tr><td>Voc máxima del string</td><td>${fmt(prot.VocMax, 0)} V</td></tr>
       <tr><td>Protección por string</td><td>${prot.requiereFusibles ? `Fusible gPV ${prot.fusible ?? '–'} A, ${prot.tensionFusible ?? '–'} V CC ${ok(prot.fusibleOk, 'Cumple', 'Supera Irev')}` : `No obligatoria (${cfg.Np === 1 ? 'un string por entrada' : '2 strings por entrada, directo al inversor'})`}</td></tr>
@@ -390,15 +396,16 @@ function resultado(r, s, p = paramsFV(s)) {
     ${r.dc ? QH.qhCaidaDC({ pct: r.dc.pct, L: r.Ldc, S: r.Ssalida ?? r.Sdc, nec: r.dc.nec }) : ''}
     ${r.Ssalida ? '<p class="note">El punto 10.2 vuelve a multiplicar por 1,25 la suma de las corrientes máximas de los strings en el circuito de salida, y el 11.17 pide otro 1,25 para el conductor: en total 1,95 · ΣIsc. Criterio: se toma esa lectura literal, que es la más exigente. El largo de CC se cuenta desde la caja, que va lo más cerca posible de los paneles (9.11).</p>' : ''}
     ${prot.requiereFusibles ? QH.qhFusibleFV({ fusible: prot.fusible, fusibleMin: prot.fusibleMin, Irev: panel.Irev ?? 20, Np: cfg.Np }) : ''}
+    ${notaCapacidadCC(r.Tcc)}
     <ul class="small">
       <li>Cable H1Z2Z2-K (UNE-EN 50618) de cobre estañado, 1 kV CA y 1,8 kV CC; positivo <b>rojo</b>, negativo <b>negro</b> y tierra verde o verde/amarillo.</li>
       <li>Mínimo 2,5 mm² en conductores activos y 4 mm² en el de tierra (2,5 mm² si va canalizado).</li>
-      <li>Canalizado según RIC N°04, nunca directo sobre el techo; tubería no metálica al sol solo si está aprobada para radiación UV. El cableado de CC no pasa por tableros de CA.</li>
+      <li>Canalizado según RIC N°04, nunca directo sobre el techo; tubería no metálica al sol solo si está aprobada para radiación UV. El cableado de CC no pasa por tableros de CA. Entre la bandeja o la caja de derivación y el inversor puede quedar sin canalizar un tramo de 40 cm como máximo, protegido de los rayos UV (9.2).</li>
       <li>Positivo y negativo pueden ir juntos en la misma canalización solo si es tubería metálica, o en canalización no metálica si el inversor tiene detección e interrupción de arco (AFCI) y se cumplen las restricciones del punto 11.4 (REX N°33.038/2025, punto 11.3).</li>
       ${prot.requiereFusibles ? '<li>Caja de conexión (junction box) con seccionador bajo carga, DPS tipo 2 y fusibles o interruptores de CC en los polos positivo y negativo de cada string; IP65 (IP54 bajo techo) y resistente a UV (9.9). El seccionador se acciona desde fuera de la caja, o la caja lleva contratapa, y su posición abierta o cerrada va marcada en forma indeleble (9.10).</li>' : '<li>El inversor necesita un medio de desconexión en CC: se acepta el que trae el inversor string (6.3). Si no lo trae, va una caja de conexión IP65 (IP54 bajo techo) con seccionador bajo carga y DPS tipo 2.</li>'}
       <li>Fusibles gPV según IEC 60269-6 y portafusibles según IEC 60947-3; protecciones de CC en un tablero de CC, separado del de CA.</li>
     </ul>
-    ${ref('RGR N°02/2024, puntos 9.5 a 9.13, 10.1, 10.2, 11.2 a 11.25 y 14.5 a 14.13.')}
+    ${ref('RGR N°02/2024, puntos 9.2, 9.5 a 9.13, 10.1, 10.2, 11.1 a 11.25 y 14.5 a 14.13.')}
   </div>
 
   <div class="result">
@@ -441,6 +448,8 @@ ${htmlTablerosFV(r)}
   <div class="result">
     <h3>Montaje, tierra y rotulación</h3>
     <ul class="small">
+      <li><b>Paneles:</b> todos con las mismas características y la misma orientación (8.7). Si el techo obliga a dos orientaciones, cada una va a su propia entrada MPPT (8.8 a) y se justifica en ${r.P >= 10 ? 'la memoria explicativa' : 'los planos'}. Conectores tipo MC4, sin mezclar marcas entre macho y hembra (9.1). A menos de 10 km de la costa, módulos con la IEC 61701 (8.6 y 7.14).</li>
+      <li><b>Estacionamiento techado o a nivel de terreno:</b> canalizaciones que resistan golpes, tuberías con impacto grado 4 y compresión grado 5 o bandejas IK08 (7.9). En el estacionamiento va señalizada la altura máxima, con elementos que protejan la estructura (7.10); en terreno, un medio que impida el acceso a personas ajenas, salvo en sectores agrícolas hasta 5 kW (7.11).</li>
       <li><b>Inversor:</b> en un lugar de fácil acceso, entre 0,60 y 2,0 m de altura, con 15 cm libres a cada lado. No en baños, cocinas ni dormitorios, ni donde haya riesgo de inundación o explosión. A la intemperie solo con IP55 o más y protegido del sol directo.</li>
       <li><b>Techumbre:</b> ${r.P >= 30 ? 'desde 30 kW va con infraestructura de acceso, pasillo técnico, cuerda de vida y vía de tránsito (7.8), y la estructura cumple la NCh 433 o la NCh 2369 (7.2)'
     : r.P >= 10 ? 'de 10 a menos de 30 kW va con infraestructura de acceso y cuerda de vida (7.7); si comparte el techo con otros proyectos y suman 30 kW o más, también con pasillo técnico y vía de tránsito (7.8)'
@@ -448,7 +457,7 @@ ${htmlTablerosFV(r)}
       <li><b>Puesta a tierra:</b> según RIC N°06. Toda la estructura de los paneles (7.6), carcasas y partes metálicas a la tierra de protección; sin transformador (sin separación galvánica) el lado CC queda con el esquema de la instalación, que en una vivienda es TN-S (RIC N°10, 5.2 f). No uses cañerías de agua o gas como tierra.</li>
       <li><b>Rotulación:</b> placa "PRECAUCIÓN: ESTA PROPIEDAD CUENTA CON UN SISTEMA DE GENERACIÓN FOTOVOLTAICA" en el medidor (mínimo 70 × 40 mm, letra de 5 mm); señalética de peligro cerca de los paneles y en las cajas de paso; placa en el tablero fotovoltaico con corriente, tensión de operación y tensión máxima en CC, potencia máxima en CA y si opera en isla; strings numerados en ambos extremos; procedimiento de apagado de emergencia junto al inversor (letra de 6 mm).</li>
     </ul>
-    ${ref('RGR N°02/2024, puntos 7.2, 7.6 a 7.8, 12, 17 y 18.2 a 18.13.')}
+    ${ref('RGR N°02/2024, puntos 7.2, 7.6 a 7.11, 7.14, 8.6 a 8.8, 9.1, 12, 17 y 18.2 a 18.13.')}
   </div>
 
   <div class="result">
@@ -460,6 +469,9 @@ ${htmlTablerosFV(r)}
   <p class="aviso-ref">⚠️ Resultados y diagrama referenciales: pueden tener errores. Compruébalos siempre con las fichas técnicas y la RGR vigente antes de usarlos.</p>
   <p class="disclaimer">Propuesta preliminar para orientar el proyecto. Revisa las fichas técnicas del panel y del inversor y la versión vigente de las instrucciones técnicas RGR. El proyecto lo debe firmar un instalador eléctrico autorizado.</p>`;
 }
+
+// De dónde sale la capacidad del cable de CC
+const notaCapacidadCC = (T, aislada = false) => `<p class="note">Capacidad del cable de CC: la ${aislada ? 'ITG RIC N°9.1' : 'RGR N°02'} pide canalizarlo según el RIC N°04 y aplicar el factor por temperatura de su tabla N°1 (11.1 y ${aislada ? '11.22' : '11.23'}), ${fmt(FV.factorTempCC(T))} a ${fmt(T)} °C. Criterio: se usa la tabla 4.4 del RIC N°04 a 90 °C con el método B1 (tubería o bandeja con tapa).</p>`;
 
 // Armado de los tableros FV (FV.tablerosFV): dibujo, revisión con la RGR N°02 o la ITG RIC N°9.1 y el RIC N°02, y materiales
 function htmlTablerosFV(r) {
@@ -499,6 +511,7 @@ function resultadoAislada(r, s, p) {
   if (r.faltan) return `<div class="result">${ej}<p class="placeholder">Falta ${r.faltan.join(' y ')}.</p></div>`;
   if (r.error) return `<div class="result falt">${ej}<h3>No se puede armar el sistema</h3><p>${esc(r.error)}</p></div>`;
   const { cfg, panel, prot, ac } = r;
+  const izCC = (S) => FV.capacidadCC(S, { T: r.Tcc });
   const bat = r.quimica === 'litio' ? 'litio (LFP) con BMS' : 'plomo ácido';
   return `
   <div class="result">
@@ -528,10 +541,12 @@ function resultadoAislada(r, s, p) {
     <h3>Lado de corriente continua</h3>
     <table class="kv">
       <tr><td>Voc del string en frío ≤ ${fmt(r.VmaxCtrl, 0)} V del controlador</td><td>${fmt(r.VocFrio, 0)} V ${ok(r.VocFrio <= r.VmaxCtrl)}</td></tr>
+      ${r.VmaxCtrl > FV.VMAX_CC ? `<tr><td>Voc en frío ≤ ${fmt(FV.VMAX_CC, 0)} V, el máximo en CC de la ITG (5.3)</td><td>${fmt(r.VocFrio, 0)} V ${ok(r.VocFrio <= FV.VMAX_CC)}</td></tr>` : ''}
       <tr><td>Vmp en calor sobre la carga del banco (≈ ${fmt(1.2 * r.Vbanco, 0)} V)</td><td>${fmt(r.VmpCalor, 0)} V ${ok(r.VmpCalor >= 1.2 * r.Vbanco)}</td></tr>
       <tr><td>Isc del arreglo ×1,25 (contra la Isc máx. del controlador)</td><td>${fmt(r.IscArreglo, 1)} A</td></tr>
       <tr><td>${r.Ssalida ? `Cable de la caja CC al controlador <small>(junta ${cfg.Np} strings)</small>` : 'Cable de los paneles'}</td><td>${fmt(r.Ssalida ?? r.Sdc)} mm² H1Z2Z2-K${r.dc ? ` · caída ${fmt(r.dc.pct)} %` : ''}</td></tr>
       ${r.Ssalida ? `<tr><td>Cable de cada string a la caja CC</td><td>${fmt(r.Sdc)} mm² H1Z2Z2-K</td></tr>` : ''}
+      <tr><td>Corriente del cable${r.Ssalida ? ' que junta los strings' : ''} y su capacidad a ${fmt(r.Tcc)} °C</td><td>${fmt(prot.IcableArreglo, 1)} A ≤ ${fmt(izCC(r.Ssalida ?? r.Sdc), 1)} A ${ok(izCC(r.Ssalida ?? r.Sdc) >= prot.IcableArreglo)}</td></tr>
       <tr><td>Protección de cada string, en + y −</td><td>Fusible gPV ${prot.fusible ?? '–'} A, ${prot.tensionFusible ?? '–'} V CC ${ok(prot.fusibleOk, 'Cumple', 'No cumple')}</td></tr>
       <tr><td>Seccionador bajo carga y DPS tipo 2</td><td>${prot.seccionador ?? '–'} A, ≥ ${fmt(prot.VocMax, 0)} V CC</td></tr>
       <tr><td>Protección controlador → barra CC</td><td>${r.protCtrl ?? '–'} A CC · ${r.Sctrl ? `${fmt(r.Sctrl)} mm²` : '–'}</td></tr>
@@ -544,6 +559,7 @@ function resultadoAislada(r, s, p) {
       ref: 'RGR N°02/2024: tensión de los equipos igual o mayor que la tensión máxima del sistema fotovoltaico. Rango del controlador según su ficha.',
     }) : ''}
     ${QH.qhFusibleFV({ fusible: prot.fusible, fusibleMin: prot.fusibleMin, Irev: panel.Irev ?? 20, Np: cfg.Np, aislada: true, ok: prot.fusibleOk })}
+    ${notaCapacidadCC(r.Tcc, true)}
     <ul class="small">
       <li>En un sistema aislado los fusibles o disyuntores de CC van siempre en la conexión de los paneles, el controlador, las baterías y el inversor, también con uno o dos strings (14.3). La excepción de hasta dos strings sin fusibles es de la RGR N°02 y solo vale para sistemas conectados a la red.</li>
       <li>Fusibles gPV (IEC 60269-6), interruptores y seccionadores de CC (IEC 60947-2 o 60947-3) capaces de cortar arcos en CC; DPS tipo 2 (IEC 61643-11). Lado CC con aislamiento clase II (14.4 a 14.9).</li>
@@ -552,7 +568,7 @@ function resultadoAislada(r, s, p) {
       <li>Protecciones de CC en un tablero de CC y las de CA en uno de CA; hasta 3 kW pueden ir en un solo tablero, separadas y rotuladas CC y CA (14.12).</li>
       <li>El controlador va lo más cerca posible de las baterías, nunca encima de ellas salvo que el fabricante lo permita (13.5).</li>
     </ul>
-    ${ref('ITG RIC N°9.1/2021, puntos 6.3, 9, 13 y 14. RGR N°06/2024 (baterías).')}
+    ${ref('ITG RIC N°9.1/2021, puntos 5.3, 6.3, 9, 11.17, 11.22, 13 y 14. RGR N°06/2024 (baterías).')}
   </div>
 
   <div class="result">

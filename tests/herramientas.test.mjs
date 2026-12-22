@@ -36,7 +36,8 @@ test('caída DC de un string de 10 paneles a 30 m en 4 mm²', () => {
   assert.equal(r.cumple, true);
   near(r.Imax, 17.5); // RGR 02 punto 10: 1,25 · Isc
   near(r.Idis, 21.875); // punto 11: conductor para 1,25 · corriente máxima
-  assert.equal(r.Iz, 55);
+  near(r.Iz, 37 * 0.71); // RIC N°04, tabla 4.4 (90 °C, B1) por el factor de la tabla N°1 de la RGR N°02 a 60 °C
+  assert.equal(r.cumpleI, true);
   assert.equal(r.nec.S, 4);
 });
 
@@ -208,9 +209,10 @@ test('fvInstalacion: casa de 350 kWh en Santiago', () => {
   assert.ok(!r.docs.some((d) => d.ref === 'e')); // sin memoria explicativa bajo 10 kW
 });
 
-test('fvInstalacion: comercio trifásico de 2.500 kWh exige memoria explicativa', () => {
-  const r = FV.fvInstalacion({ kWhMes: 2500, ciudad: 'Rancagua', sistema: 'tri', Ldc: 35, Lac: 40 });
-  assert.equal(r.cfg.Ns, 19);
+test('fvInstalacion: comercio trifásico de 2.400 kWh exige memoria explicativa', () => {
+  const r = FV.fvInstalacion({ kWhMes: 2400, ciudad: 'Rancagua', sistema: 'tri', Ldc: 35, Lac: 40 });
+  assert.equal(r.cfg.Ns, 18); // con 19 la Voc en frío pasa 1.000 V (RGR N°02, 5.7)
+  assert.ok(r.invr.VocFrio <= 1000);
   assert.equal(r.cfg.m, 2);
   assert.equal(r.Pac, 17);
   assert.equal(r.ac.polos, 4);
@@ -224,7 +226,7 @@ test('fvInstalacion: comercio trifásico de 2.500 kWh exige memoria explicativa'
 
 test('fvInstalacion: avisa datos faltantes y capacidad del inversor', () => {
   assert.deepEqual(FV.fvInstalacion({ ciudad: 'Santiago' }).faltan, ['el consumo mensual']);
-  assert.match(FV.fvInstalacion({ kWhMes: 9000, ciudad: 'Santiago', sistema: 'tri' }).error, /caben como máximo 40 paneles/);
+  assert.match(FV.fvInstalacion({ kWhMes: 9000, ciudad: 'Santiago', sistema: 'tri' }).error, /caben como máximo 36 paneles/);
 });
 
 test('diferencial del lado CA según potencia (RGR N°02 punto 14)', () => {
@@ -236,7 +238,7 @@ test('diferencial del lado CA según potencia (RGR N°02 punto 14)', () => {
 });
 
 test('materiales FV: fusibles en ambos polos cuando hay strings en paralelo', () => {
-  const r = FV.fvInstalacion({ kWhMes: 2500, ciudad: 'Rancagua', sistema: 'tri', Ldc: 35, Lac: 40, inversor: { ImaxMppt: 40, nMppt: 1, Pac: 17 } });
+  const r = FV.fvInstalacion({ kWhMes: 2400, ciudad: 'Rancagua', sistema: 'tri', Ldc: 35, Lac: 40, inversor: { ImaxMppt: 40, nMppt: 1, Pac: 17 } });
   assert.equal(r.cfg.Np, 2);
   assert.equal(r.prot.requiereFusibles, true);
   const m = FV.materialesFV(r);

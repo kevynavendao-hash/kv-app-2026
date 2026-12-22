@@ -103,9 +103,9 @@ function sugerenciaSeccionDC(v, r) {
   const i = lista.indexOf(Math.max(nec.S, S));
   const filas = lista.slice(Math.max(0, i - 3), Math.min(lista.length, i + 2)).map((s) => {
     const c = FV.caidaDC({ L: v.L, I: r.I, V: r.V, S: s, rho: Number(v.rho) || 0.0206 });
-    const Iz = FV.AMPACIDAD_FV[s];
-    const bien = c.pct < FV.CAIDA_DC_MAX && Iz >= r.Idis;
-    return `<tr class="${s === S ? 'sel' : ''}"><td>${fmt(s)} mm²${s === nec.S ? ' · <b>mínima</b>' : ''}${s === S ? ' · elegida' : ''}</td><td>${fmt(c.pct)} % · ${Iz} A ${ok(bien, 'Sí', 'No')}</td></tr>`;
+    const Iz = FV.capacidadCC(s, { canal: v.canal || 'tubo', T: v.Tcc || FV.TCABLE_CC });
+    const bien = c.pct < FV.CAIDA_DC_MAX && Iz >= r.Idis - 1e-9;
+    return `<tr class="${s === S ? 'sel' : ''}"><td>${fmt(s)} mm²${s === nec.S ? ' · <b>mínima</b>' : ''}${s === S ? ' · elegida' : ''}</td><td>${fmt(c.pct)} % · ${fmt(Iz, 1)} A ${ok(bien, 'Sí', 'No')}</td></tr>`;
   }).join('');
   const limita = nec.porCorriente > nec.porCaida ? 'la corriente (1,25 · corriente máxima)' : nec.Smin > 2.5 ? `la caída (${fmt(nec.Smin, 2)} mm² calculados)` : 'el mínimo de 2,5 mm²';
   const txt = S === nec.S ? 'Es la que elegiste.'
@@ -1019,13 +1019,16 @@ const CALCS = [
       { id: 'Np', label: 'Strings que van por este cable', hint: '1 para el cable de un string. Más si es el cable que junta varios strings.', def: '1' },
       { id: 'L', label: 'Largo del tramo (m)', hint: 'Distancia de ida, la fórmula ya considera el retorno.' },
       { id: 'S', label: 'Sección del cable solar (mm²)', type: 'select', options: FV.SECCIONES_FV.map((s) => [String(s), `${fmt(s)} mm²`]), def: '4' },
+      { id: 'canal', label: 'Cómo va el cable', type: 'select', options: [['tubo', 'En tubería o bandeja con tapa (RIC N°04, tabla 4.4)'], ['aire', 'Al aire, sujeto a la estructura (EN 50618)']], def: 'tubo' },
+      { id: 'Tcc', label: 'Temperatura máxima donde va el cable (°C)', type: 'select', options: FV.FT_CC.map(([t]) => [String(t), `${t} °C`]), def: '60', hint: 'Criterio: 60 °C bajo los paneles o en una tubería al sol.' },
       { id: 'rho', label: 'Resistividad del cobre', type: 'select', options: [['0.0206', '0,0206 a 70 °C (techo al sol)'], ['0.0221', '0,0221 a 90 °C'], ['0.018', '0,018 Ω·mm²/m']], def: '0.0206' },
     ],
-    ejemplo: { Ns: '10', Vmp: '41,9', Imp: '13,13', Isc: '14', Np: '1', L: '30', S: '4', rho: '0.0206' },
+    ejemplo: { Ns: '10', Vmp: '41,9', Imp: '13,13', Isc: '14', Np: '1', L: '30', S: '4', canal: 'tubo', Tcc: '60', rho: '0.0206' },
     ejemploTxt: 'String de 10 paneles de 550 W, a 30 m del inversor, en cable solar de 4 mm².',
     calc(v) {
       if (!v.Ns || !v.Vmp || !v.Imp || !v.L || !v.S) return null;
-      const r = FV.tramoDC({ Ns: v.Ns, Vmp: v.Vmp, Imp: v.Imp, Isc: v.Isc || v.Imp, Np: v.Np || 1, L: v.L, S: Number(v.S), rho: Number(v.rho) || 0.0206 });
+      const canal = v.canal || 'tubo'; const T = v.Tcc || FV.TCABLE_CC;
+      const r = FV.tramoDC({ Ns: v.Ns, Vmp: v.Vmp, Imp: v.Imp, Isc: v.Isc || v.Imp, Np: v.Np || 1, L: v.L, S: Number(v.S), rho: Number(v.rho) || 0.0206, canal, T });
       return `<div class="big">${fmt(r.pct)} % ${ok(r.cumple)}</div>
         <table class="kv"><tr><td>Tensión del string (Vmp)</td><td>${fmt(r.V, 1)} V</td></tr>
         <tr><td>Corriente (Imp)</td><td>${fmt(r.I)} A</td></tr>
@@ -1033,14 +1036,16 @@ const CALCS = [
         <tr><td>Límite en CC</td><td>menor a ${fmt(FV.CAIDA_DC_MAX, 1)} %</td></tr>
         <tr><td>Corriente máxima del circuito ${(v.Np || 1) > 1 ? 'de salida (1,25 · 1,25 · Isc · strings, 10.2)' : '(1,25 · Isc, 10.1)'}</td><td>${fmt(r.Imax)} A</td></tr>
         <tr><td>El conductor debe llevar 1,25 · esa corriente</td><td>${fmt(r.Idis)} A</td></tr>
-        <tr><td>Capacidad del cable (referencial)</td><td>${r.Iz ? `${r.Iz} A ${ok(r.cumpleI)}` : '–'}</td></tr>
+        <tr><td>Capacidad del cable a ${fmt(T)} °C</td><td>${r.Iz ? `${fmt(r.Iz, 1)} A ${ok(r.cumpleI)}` : '–'}</td></tr>
         <tr><td>Sección mínima por caída y corriente</td><td>${r.nec.S ? `${fmt(r.nec.S)} mm²` : 'Sobre 120 mm²'}</td></tr></table>
         ${sugerenciaSeccionDC(v, r)}
         ${QH.qhCaidaDC({ pct: r.pct, L: v.L, S: Number(v.S), nec: r.nec })}
         <p class="formula">ΔV = 2 · L · I · ρ / S · % = ΔV / (Ns · Vmp)</p>
         ${(v.Np || 1) > 1 ? '<p class="note">El cable que junta strings es un circuito de salida: el punto 10.2 suma las corrientes máximas de cada string y las vuelve a multiplicar por 1,25. Criterio: se toma esa lectura literal, la más exigente. En un sistema aislado la ITG RIC N°9.1 pide menos: 1,25 veces la suma de las Isc (10.2 y 11.17).</p>' : ''}
-        <p class="note">Capacidad de cable solar H1Z2Z2-K unipolar al aire a 60 °C (EN 50618). Agrupado o en ducto es menor: revisa la ficha del fabricante. Del inversor al empalme, en CA, la caída debe ser menor a 3 % (usa la calculadora de caída de tensión).</p>
-        ${ref('RGR N°02/2024: corriente máxima (10.1 y 10.2), cable H1Z2Z2-K (11.12), caída en CC menor a 1,5 % (11.16), conductores para 1,25 veces la corriente máxima del circuito (11.17) y mínimo 2,5 mm², tierra 4 mm² (11.22).')}`;
+        <p class="note">${canal === 'aire'
+          ? `Capacidad del positivo y el negativo juntos sobre una superficie a 60 °C (EN 50618)${T > 60 ? `, por ${fmt(r.ft)} a ${fmt(T)} °C` : ''}. Vale solo para el tramo afianzado a la estructura (11.9): lo demás va canalizado (11.1).`
+          : `Capacidad de la tabla 4.4 del RIC N°04 a 90 °C, método B1 (criterio de la app: la RGR N°02, 11.1, pide canalizar según el RIC N°04), por el factor ${fmt(r.ft)} de la tabla N°1 de la RGR a ${fmt(T)} °C (11.23).`} Del inversor al empalme, en CA, la caída debe ser menor a 3 % (usa la calculadora de caída de tensión).</p>
+        ${ref('RGR N°02/2024: corriente máxima (10.1 y 10.2), cable H1Z2Z2-K (11.12), caída en CC menor a 1,5 % (11.16), conductores para 1,25 veces la corriente máxima del circuito (11.17), mínimo 2,5 mm² y tierra 4 mm² (11.22), y factor por temperatura (11.23).')}`;
     },
     despues(res, raw, rerender) {
       const b = res.querySelector('[data-usar-seccion]');
@@ -1079,6 +1084,7 @@ const CALCS = [
             : 'Con hasta dos strings por entrada MPPT conectados directo al inversor, y si la suma de sus corrientes máximas no supera la corriente inversa del módulo ni la capacidad del cable, se pueden omitir los fusibles (9.8).';
       return `<div class="big">${r.requiereFusibles ? 'Fusible gPV por string, en + y −' : 'Fusibles no obligatorios'}</div>
         <table class="kv"><tr><td>Voc máxima del string a ${fmt(v.Tmin ?? -5)} °C</td><td>${fmt(r.VocMax, 0)} V</td></tr>
+        <tr><td>Máximo en el lado de CC (${aislada ? 'ITG RIC N°9.1, 5.3' : '5.7'})</td><td>${fmt(FV.VMAX_CC, 0)} V ${ok(r.limiteOk)}</td></tr>
         <tr><td>Corriente máxima del string (1,25 · Isc)</td><td>${fmt(r.Imax, 1)} A</td></tr>
         <tr><td>Strings en paralelo</td><td>${fmt(Np)} · suman ${fmt(r.suma, 1)} A</td></tr>
         <tr><td>Fusible: mínimo 1,25 · corriente máxima</td><td>${fmt(r.fusibleMin, 1)} A → ${r.fusible ?? '–'} A gPV ${ok(r.fusibleOk, 'Cumple', 'Supera el máximo')}</td></tr>
@@ -1089,11 +1095,12 @@ const CALCS = [
         <tr><td>Descargador (DPS) tipo 2 en CC</td><td>Ucpv ≥ ${fmt(r.VocMax, 0)} V</td></tr>
         <tr><td>Cable de cada string</td><td>≥ ${fmt(r.Icable, 1)} A</td></tr>
         ${Np > 1 ? `<tr><td>Cable que junta los strings${aislada ? '' : ' (10.2 y 11.17)'}</td><td>≥ ${fmt(r.IcableArreglo, 1)} A</td></tr>` : ''}</table>
+        ${r.limiteOk ? '' : `<p class="warn-s">El string pasa los ${fmt(FV.VMAX_CC, 0)} V que se admiten en CC: pon menos módulos en serie (hasta ${Math.floor((v.Ns * FV.VMAX_CC) / r.VocMax + 1e-9)} con este panel).</p>`}
         <p class="note">${nota}
           El seccionador debe ser para CC (IEC 60947-3) y capaz de cortar el arco. ${aislada ? 'Es exigido si hay más de 30 m entre la caja y el controlador, y el DPS si la Voc pasa de 250 V (9.6).' : 'En inversores string se acepta el seccionador que trae el inversor (6.3).'} Si hay caja de conexión (junction box), debe ser IP65 (IP54 bajo techo), resistente a la radiación UV, con el seccionador accionable desde fuera o con contratapa, y con su posición marcada.</p>
         ${ref(aislada
-          ? 'ITG RIC N°9.1: corrientes inversas (9.4), caja de conexión (9.6 y 9.7), sobrecorriente en CC (14.2 y 14.3), fusibles gPV (14.4), seccionadores (14.6) y DPS (14.7).'
-          : 'RGR N°02/2024: corrientes inversas y omisión de fusibles (9.4 y 9.8), caja de conexión (9.9 a 9.13), sobrecorriente en CC (14.5), fusibles gPV (14.6), seccionadores (14.8) y DPS tipo 2 (14.9).')}`;
+          ? 'ITG RIC N°9.1: tensión máxima (5.3), corrientes inversas (9.4), caja de conexión (9.6 y 9.7), sobrecorriente en CC (14.2 y 14.3), fusibles gPV (14.4), seccionadores (14.6) y DPS (14.7).'
+          : 'RGR N°02/2024: tensión máxima (5.7), corrientes inversas y omisión de fusibles (9.4 y 9.8), caja de conexión (9.9 a 9.13), sobrecorriente en CC (14.5), fusibles gPV (14.6), seccionadores (14.8) y DPS tipo 2 (14.9).')}`;
     },
   },
   {
@@ -1131,7 +1138,8 @@ const CALCS = [
       return `<div class="big">${r.cumple ? 'Compatible' : 'No compatible'} ${ok(r.cumple)}</div>
         <table class="kv"><tr><td>Paneles</td><td>${r.n} · ${fmt(r.Pdc, 2)} kWp</td></tr>
         <tr><td>Relación kWp / kW del inversor</td><td>${fmt(r.ratio, 2)} ${ok(r.ok.ratio, 'Bien', 'Revisar')}</td></tr>
-        <tr><td>Voc en frío (${fmt(v.Tmin ?? -5)} °C) ≤ ${fmt(v.Vmax)} V</td><td>${fmt(r.VocFrio, 0)} V ${ok(r.ok.vmax)}</td></tr>
+        <tr><td>Voc en frío (${fmt(v.Tmin ?? -5)} °C) ≤ ${fmt(v.Vmax)} V del inversor</td><td>${fmt(r.VocFrio, 0)} V ${ok(r.ok.vmax)}</td></tr>
+        <tr><td>Voc en frío ≤ ${fmt(FV.VMAX_CC, 0)} V, el máximo en CC de la RGR N°02 (5.7)</td><td>${fmt(r.VocFrio, 0)} V ${ok(r.ok.limite)}</td></tr>
         <tr><td>Vmp en calor (${fmt(v.Tcel ?? 70)} °C) ≥ ${fmt(v.mpptMin)} V</td><td>${fmt(r.VmpCalor, 0)} V ${ok(r.ok.mpptMin)}</td></tr>
         <tr><td>Vmp en frío ≤ ${fmt(v.mpptMax)} V</td><td>${fmt(r.VmpFrio, 0)} V ${ok(r.ok.mpptMax)}</td></tr>
         ${r.ok.operacion == null ? '' : `<tr><td>Corriente de trabajo por MPPT (${fmt(v.Np || 1, 0)} × Impp) ≤ ${fmt(v.ImaxMppt)} A</td><td>${fmt(r.Iop, 2)} A ${ok(r.ok.operacion, 'Bien', 'Recorta')}</td></tr>`}
@@ -1141,7 +1149,7 @@ const CALCS = [
         ${QH.qhInversor({ r, Ns: v.Ns, Np: v.Np || 1, Isc: v.Isc, IscMppt: v.IscMppt, ImaxMppt: v.ImaxMppt, Wp: v.Wp, Pac: v.Pac })}
         <p class="note">${rat}. Revisa también la potencia CC máxima que admite el inversor en su ficha. Desde el 1 de enero de 2026 la SEC solo acepta en el TE4 inversores con protección contra arco eléctrico (AFCI, IEC 63027 o UL 1699B), o un AFCI externo como proyecto especial.</p>
         <p class="formula">V(T) = V · (1 + coef · (T − 25) / 100)</p>
-        ${ref('RGR N°02/2024 (V11, con REX N°33.038/2025): tensión de los equipos igual o superior a la tensión máxima del sistema fotovoltaico, y AFCI en inversores. Las autorizaciones SEC de inversores sin AFCI vencieron el 31-12-2025.')}`;
+        ${ref('RGR N°02/2024 (V11, con REX N°33.038/2025): máximo 1 kV en el lado de CC (5.7), rangos de entrada del inversor (24.3.21) y AFCI en inversores (12.4). Las autorizaciones SEC de inversores sin AFCI vencieron el 31-12-2025.')}`;
     },
   },
   {

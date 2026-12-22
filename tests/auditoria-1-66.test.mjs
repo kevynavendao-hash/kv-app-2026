@@ -5,6 +5,7 @@ import { calcularInstalacion, TIPOS_INSTALACION } from '../instalacion.js';
 import { caidaTension, capacidadCorregida, RHO_CAIDA_CU, SECCIONES_MM2, X_CAIDA } from '../calc.js';
 import { calcsBandejas } from '../calcs-bandejas.js';
 import * as CC from '../cortocircuito.js';
+import * as FV from '../fv.js';
 import { rMutua } from '../electrodos.js';
 import { compensacion } from '../factor-potencia.js';
 import { factorFt, metodoValido } from '../data.js';
@@ -246,4 +247,32 @@ test('Vivienda: aviso si el circuito de cocina, lavadero u horno queda bajo 16 A
   const avisos = (circuitos) => { m.tableros[0].circuitos = circuitos; return PS.estadoPasos(m, calcularMemoria(m)).find((p) => p.id === 'prot').avisos.filter((a) => /5\.2 d y e/.test(a)); };
   assert.equal(avisos([{ ...base, id: 'a', nombre: 'Enchufes cocina' }]).length, 1);
   assert.equal(avisos([{ ...base, id: 'a', nombre: 'Enchufes cocina', In: '16' }, { ...base, id: 'b', nombre: 'Iluminación cocina' }]).length, 0);
+});
+
+test('FV: ningún string pasa 1.000 V en frío, aunque el inversor o el controlador acepten más (RGR N°02, 5.7; ITG RIC N°9.1, 5.3)', () => {
+  for (const panel of FV.MODELOS_PANEL) for (const Tmin of [5, -5, -15]) for (const kWhMes of [900, 1500, 2300]) {
+    const r = FV.fvInstalacion({ kWhMes, ciudad: 'Santiago', sistema: 'tri', panel, Tmin, inversor: { Vmax: 1100, mpptMin: 180, mpptMax: 1000, ImaxMppt: 32, IscMppt: 40, nMppt: 2 } });
+    assert.ok(r.cfg, r.error);
+    assert.ok(r.invr.VocFrio <= 1000 && r.invr.ok.limite && r.prot.limiteOk, `${panel.nombre} ${Tmin} °C: ${r.invr.VocFrio} V`);
+  }
+  assert.ok(FV.fvAislada({ kWhMes: 1500, ciudad: 'Chillán', Psim: 5, Vbanco: 48, VmaxCtrl: 1500, Ldc: 10 }).VocFrio <= 1000);
+  // 19 paneles: 1.022 V. El inversor de 1.100 V los acepta, la norma no
+  const p = { Wp: 550, Voc: 49.6, Vmp: 41.9, Isc: 14, coefVoc: -0.28, coefP: -0.35, Tmin: -5, Ns: 19, Pac: 10, Vmax: 1100, mpptMin: 180, mpptMax: 1000, ImaxMppt: 20 };
+  const v = FV.verificarInversor(p);
+  assert.deepEqual([v.ok.vmax, v.ok.limite, v.cumple, v.NsMax], [true, false, false, 18]);
+  assert.match(QH.qhInversor({ r: v, Ns: 19, Isc: 14, ImaxMppt: 20 }), /pasa los 1\.000 V que la RGR N°02 admite.*Pon 18 paneles por string/s);
+  assert.equal(FV.proteccionesDC({ Isc: 14, Voc: 49.6, Ns: 19 }).limiteOk, false);
+});
+
+test('FV: capacidad del cable de CC canalizado según el RIC N°04 y con el factor por temperatura de la RGR N°02 (11.1 y 11.23)', () => {
+  const cerca = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} y ${b}`);
+  cerca(FV.capacidadCC(4), 37 * 0.71); cerca(FV.capacidadCC(4, { T: 40 }), 37 * 0.91); cerca(FV.capacidadCC(4, { T: 38 }), 37 * 0.91); cerca(FV.capacidadCC(16, { T: 70 }), 88 * 0.58);
+  cerca(FV.capacidadCC(4, { canal: 'aire' }), 44); cerca(FV.capacidadCC(4, { canal: 'aire', T: 70 }), 44 * 0.92); // EN 50618, + y − juntos
+  assert.equal(FV.capacidadCC(4, { T: 90 }), null);
+  // Cada cable del proyecto lleva la corriente que le toca, a cualquier temperatura
+  for (const Tcc of [30, 40, 60, 70]) for (const nMppt of [1, 2]) for (const sinSeccInv of [false, true]) {
+    const r = FV.fvInstalacion({ kWhMes: 2200, ciudad: 'Rancagua', sistema: 'tri', Ldc: 25, Tcc, sinSeccInv, inversor: { ImaxMppt: 60, IscMppt: 70, nMppt, Pac: 17 } });
+    assert.ok(FV.capacidadCC(r.Sdc, { T: Tcc }) >= r.prot.Icable - 1e-9);
+    if (r.Ssalida) assert.ok(FV.capacidadCC(r.Ssalida, { T: Tcc }) >= r.prot.IcableArreglo - 1e-9);
+  }
 });

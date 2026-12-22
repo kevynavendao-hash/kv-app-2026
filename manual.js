@@ -374,7 +374,7 @@ export const MANUAL = [
       'Elige <b>Conectado a la red (on-grid)</b> o <b>Aislado (off-grid)</b>. Puedes partir con <b>Ejemplo casa</b>, <b>Ejemplo comercio</b> o <b>Ejemplo parcela sin red</b>.',
       '<b>1. Consumo y lugar:</b> consumo mensual, ciudad, empalme, inclinación y orientación de los paneles.',
       '<b>2. Panel</b> y <b>3. Inversor</b> (o baterías y controlador en off-grid): elígelos de la lista de modelos o escribe los datos de la ficha. Con ⭐ guardas tus propios modelos.',
-      '<b>4. Temperaturas y distancias.</b>',
+      '<b>4. Temperaturas y distancias:</b> la mínima del lugar define la Voc en frío, que no puede pasar de la tensión del inversor ni de 1.000 V (RGR N°02, 5.7), y la máxima donde va el cable de CC define cuánta corriente soporta.',
       'Toca <b>Calcular proyecto</b>.',
     ])}
     <p>Obtienes cantidad de paneles, strings, inversor sugerido, lado de corriente continua y alterna con sus protecciones, montaje, tierra y rotulación, documentos del TE4, diagrama unilineal, el armado de los tableros y materiales.</p>

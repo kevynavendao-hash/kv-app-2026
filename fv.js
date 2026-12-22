@@ -15,9 +15,26 @@ export const CIUDADES = [
 ];
 export const ciudad = (nombre) => CIUDADES.find((c) => c[0] === nombre) || null;
 
-// Secciones de cable solar y capacidad referencial al aire a 60 °C (EN 50618, cable H1Z2Z2-K unipolar)
+// Tensión máxima del generador en el lado de CC: 1 kV, aunque el inversor acepte más (RGR N°02/2024, 5.7 y 24.3.24;
+// ITG RIC N°9.1, 5.3)
+export const VMAX_CC = 1000;
+
+// Secciones de cable solar H1Z2Z2-K y capacidad al aire del positivo y el negativo juntos sobre una superficie, a 60 °C
+// (EN 50618, dos cables cargados en contacto); sobre 60 °C va por el factor de la misma norma.
 export const SECCIONES_FV = [2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120];
-export const AMPACIDAD_FV = { 2.5: 41, 4: 55, 6: 70, 10: 98, 16: 132, 25: 176, 35: 218, 50: 276, 70: 347, 95: 416, 120: 488 };
+export const AMPACIDAD_FV = { 2.5: 33, 4: 44, 6: 57, 10: 79, 16: 107, 25: 142, 35: 176, 50: 221, 70: 278, 95: 333, 120: 390 };
+const FT_AIRE = [[60, 1], [70, 0.92], [80, 0.84]];
+// Factor por temperatura ambiente, columna de 90 °C de la tabla N°1 (RGR N°02/2024, 11.23; ITG RIC N°9.1, 11.22)
+export const FT_CC = [[30, 1], [35, 0.96], [40, 0.91], [45, 0.87], [50, 0.82], [55, 0.76], [60, 0.71], [70, 0.58], [80, 0.41]];
+export const TCABLE_CC = 60; // °C. Criterio de la app: bajo los paneles o en una tubería al sol se llega a esa temperatura
+export const factorTempCC = (T, canal = 'tubo') => (canal === 'aire' ? FT_AIRE : FT_CC).find(([t]) => T <= t + 1e-9)?.[1] ?? null;
+// Capacidad del par de CC. 'tubo': canalizado según el RIC N°04, como pide la RGR N°02 (11.1): su tabla 4.4 a 90 °C, método
+// B1, por el factor de la tabla N°1. 'aire': afianzado a la estructura bajo los paneles (11.9), con la EN 50618.
+export function capacidadCC(S, { canal = 'tubo', T = TCABLE_CC } = {}) {
+  const It = canal === 'aire' ? AMPACIDAD_FV[S] : capacidadCorregida({ S, tipo: 90, metodo: 'B1', temp: 30, nConductores: 2 })?.It;
+  const ft = factorTempCC(T, canal);
+  return It != null && ft != null ? It * ft : null;
+}
 export const FUSIBLES_GPV = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 16, 20, 25, 30, 32, 40, 50, 63];
 export const SECCIONADORES_DC = [16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250];
 export const CAIDA_DC_MAX = 1.5; // % (RGR N°02/2024)
@@ -178,16 +195,19 @@ export function analisisAngulo({ lat, hsp, beta = null, az = 0 }) {
 // Tensión de un string corregida por temperatura de celda; coef en %/°C (negativo)
 export const porTemp = (V, coef, T) => V * (1 + (coef / 100) * (T - 25));
 
+// Sección de cable solar que lleva la corriente I
+export const seccionCC = (I, op) => SECCIONES_FV.find((s) => (capacidadCC(s, op) ?? 0) >= I - 1e-9) ?? null;
+
 // ---------- Caída de tensión en CC ----------
 // ΔV = 2 · L · I · ρ / S (ida y vuelta)
 export function caidaDC({ L, I, V, S, rho = 0.0206 }) {
   const dV = (2 * L * I * rho) / S;
   return { dV, pct: (dV / V) * 100, Pperd: dV * I };
 }
-export function seccionDC({ L, I, V, rho = 0.0206, pctMax = CAIDA_DC_MAX, Iz = 0 }) {
+export function seccionDC({ L, I, V, rho = 0.0206, pctMax = CAIDA_DC_MAX, Iz = 0, canal, T }) {
   const Smin = (2 * L * I * rho) / ((pctMax / 100) * V);
   const porCaida = arriba(SECCIONES_FV, Math.max(Smin, 2.5));
-  const porCorriente = SECCIONES_FV.find((s) => AMPACIDAD_FV[s] >= Iz) ?? null;
+  const porCorriente = seccionCC(Iz, { canal, T });
   const S = porCaida != null && porCorriente != null ? Math.max(porCaida, porCorriente) : null;
   return { Smin, porCaida, porCorriente, S };
 }
@@ -202,15 +222,15 @@ export const imaxSalida = (Isc, Np = 1, aislada = false) => (Np > 1 && !aislada 
 export const idisDC = (Isc, Np = 1, aislada = false) => 1.25 * imaxSalida(Isc, Np, aislada);
 
 // String: Ns módulos en serie; Np strings que comparten el tramo
-export function tramoDC({ Ns, Vmp, Imp, Isc, Np = 1, L, S, rho = 0.0206, aislada = false }) {
+export function tramoDC({ Ns, Vmp, Imp, Isc, Np = 1, L, S, rho = 0.0206, aislada = false, canal = 'tubo', T = TCABLE_CC }) {
   const V = Ns * Vmp;
   const I = Np * Imp;
   const c = caidaDC({ L, I, V, S, rho });
   const Imax = imaxSalida(Isc, Np, aislada);
   const Idis = idisDC(Isc, Np, aislada);
-  const Iz = AMPACIDAD_FV[S] ?? null;
-  const nec = seccionDC({ L, I, V, rho, Iz: Idis });
-  return { V, I, ...c, cumple: c.pct < CAIDA_DC_MAX, Imax, Idis, Iz, cumpleI: Iz != null && Iz >= Idis, nec, minimo: S >= 2.5 };
+  const Iz = capacidadCC(S, { canal, T });
+  const nec = seccionDC({ L, I, V, rho, Iz: Idis, canal, T });
+  return { V, I, ...c, cumple: c.pct < CAIDA_DC_MAX, Imax, Idis, Iz, ft: factorTempCC(T, canal), cumpleI: Iz != null && Iz >= Idis - 1e-9, nec, minimo: S >= 2.5 };
 }
 
 // ---------- Protecciones en CC ----------
@@ -222,9 +242,9 @@ export function tramoDC({ Ns, Vmp, Imp, Isc, Np = 1, L, S, rho = 0.0206, aislada
 // Aislado, ITG RIC N°9.1: siempre hay fusibles o disyuntores de CC en la conexión de los paneles (14.3), en el + y el −
 // de cada string (9.6 c y d). No menos que la corriente del string ni más que la que transporta el conductor (14.2) y,
 // si los otros strings pueden devolver más corriente de la que soporta el módulo, tampoco más que esa (9.4).
-export function proteccionesDC({ Isc, Voc, Ns, Np = 1, coefVoc = -0.28, Tmin = -5, Irev = 20, S = 4, aislada = false, directo = true }) {
+export function proteccionesDC({ Isc, Voc, Ns, Np = 1, coefVoc = -0.28, Tmin = -5, Irev = 20, S = 4, aislada = false, directo = true, canal = 'tubo', T = TCABLE_CC }) {
   const VocMax = Ns * porTemp(Voc, coefVoc, Tmin);
-  const Iz = AMPACIDAD_FV[S] ?? null;
+  const Iz = capacidadCC(S, { canal, T });
   const Imax = imaxString(Isc);
   const suma = Np * Imax;
   const inversa = (Np - 1) * Imax; // la que los otros strings pueden devolver a uno con falla
@@ -238,7 +258,7 @@ export function proteccionesDC({ Isc, Voc, Ns, Np = 1, coefVoc = -0.28, Tmin = -
   const tensionFusible = VocMax <= 600 ? 600 : VocMax <= 1000 ? 1000 : VocMax <= 1500 ? 1500 : null;
   const Isecc = 1.25 * suma;
   const seccionador = arriba(SECCIONADORES_DC, Isecc);
-  return { VocMax, Imax, suma, inversa, Iz, puedeOmitir, requiereFusibles: !puedeOmitir, fusibleMin, fusibleMax, fusible, fusibleOk, tensionFusible, Isecc, seccionador, Icable: idisDC(Isc), IcableArreglo: idisDC(Isc, Np, aislada) };
+  return { VocMax, limiteOk: VocMax <= VMAX_CC + 1e-9, Imax, suma, inversa, S, Iz, puedeOmitir, requiereFusibles: !puedeOmitir, fusibleMin, fusibleMax, fusible, fusibleOk, tensionFusible, Isecc, seccionador, Icable: idisDC(Isc), IcableArreglo: idisDC(Isc, Np, aislada) };
 }
 
 // ---------- Inversor ----------
@@ -252,10 +272,11 @@ export function verificarInversor(p) {
   const VmpFrio = Ns * porTemp(Vmp, coefP, Tmin);
   const Ient = Np * Isc; // corriente de cortocircuito que llega a cada entrada MPPT
   const Iop = Imp ? Np * Imp : null; // corriente de operación (Impp) por entrada MPPT
-  const NsMax = Math.floor(Math.min(Vmax / porTemp(Voc, coefVoc, Tmin), mpptMax / porTemp(Vmp, coefP, Tmin)) + 1e-9);
+  const NsMax = Math.floor(Math.min(Math.min(Vmax, VMAX_CC) / porTemp(Voc, coefVoc, Tmin), mpptMax / porTemp(Vmp, coefP, Tmin)) + 1e-9);
   const NsMin = Math.ceil(mpptMin / porTemp(Vmp, coefP, Tcel) - 1e-9);
   const ok = {
     vmax: VocFrio <= Vmax,
+    limite: VocFrio <= VMAX_CC + 1e-9, // 1 kV en CC, aunque el inversor acepte más (RGR N°02, 5.7)
     mpptMin: VmpCalor >= mpptMin,
     mpptMax: VmpFrio <= mpptMax,
     // Isc del arreglo contra la Isc máxima del inversor; sin ese dato se compara, por seguridad, con su corriente máxima
@@ -264,7 +285,7 @@ export function verificarInversor(p) {
     operacion: Iop != null && ImaxMppt ? Iop <= ImaxMppt + 1e-9 : null,
     ratio: ratio >= 0.9 && ratio <= 1.35,
   };
-  return { n, Pdc, ratio, VocFrio, VmpCalor, VmpFrio, Ient, Iop, NsMin, NsMax, ok, cumple: ok.vmax && ok.mpptMin && ok.mpptMax && ok.corriente !== false };
+  return { n, Pdc, ratio, VocFrio, VmpCalor, VmpFrio, Ient, Iop, NsMin, NsMax, ok, cumple: ok.vmax && ok.limite && ok.mpptMin && ok.mpptMax && ok.corriente !== false };
 }
 
 // ---------- Nueva instalación fotovoltaica (proyecto completo) ----------
@@ -353,7 +374,7 @@ export function fvInstalacion(p) {
   const dim = dimensionarPaneles({ kWhMes: p.kWhMes, hsp, pr: (p.pr ?? 80) / 100, Wp: panel.Wp, cobertura: p.cobertura ?? 100, areaPanel: panel.area });
   const Pac = p.inversor?.Pac || inversorSugerido(dim.kWp);
   if (!Pac) return { dim, hsp, hspH, plano, lat, error: `Se necesitan ${fmtN(dim.kWp)} kWp: es más de lo que cubre un inversor de 100 kW. Divide el proyecto en varios inversores o indica la potencia del inversor que vas a usar.` };
-  const NsMax = Math.floor(Math.min(inv.Vmax / porTemp(panel.Voc, coefVoc, Tmin), inv.mpptMax / porTemp(panel.Vmp, coefP, Tmin)) + 1e-9);
+  const NsMax = Math.floor(Math.min(Math.min(inv.Vmax, VMAX_CC) / porTemp(panel.Voc, coefVoc, Tmin), inv.mpptMax / porTemp(panel.Vmp, coefP, Tmin)) + 1e-9);
   const NsMin = Math.ceil(inv.mpptMin / porTemp(panel.Vmp, coefP, Tcel) - 1e-9);
   // Strings en paralelo por MPPT: la Isc del arreglo no pasa la Isc máxima del inversor (o, sin ese dato, su corriente
   // máxima) y la Impp no pasa la corriente máxima de entrada
@@ -368,7 +389,9 @@ export function fvInstalacion(p) {
   }
   const kWp = (cfg.total * panel.Wp) / 1000;
   const invr = verificarInversor({ ...panel, ...inv, coefVoc, coefP, Tmin, Tcel, Ns: cfg.Ns, Np: cfg.Np, nMppt: cfg.m, Pac });
-  const prot = proteccionesDC({ Isc: panel.Isc, Voc: panel.Voc, Ns: cfg.Ns, Np: cfg.Np, coefVoc, Tmin, Irev: panel.Irev, S: 4, directo: !p.sinSeccInv });
+  const T = p.Tcc ?? TCABLE_CC; // temperatura máxima donde va el cable de CC
+  const Sstring = Math.max(4, seccionCC(idisDC(panel.Isc), { T }) ?? 4); // mínimo 4 mm² (lo habitual en strings)
+  const prot = proteccionesDC({ Isc: panel.Isc, Voc: panel.Voc, Ns: cfg.Ns, Np: cfg.Np, coefVoc, Tmin, Irev: panel.Irev, S: Sstring, directo: !p.sinSeccInv, T });
   // Caja de conexión CC: obligatoria si hay que juntar strings con fusibles (9.5.2 y 9.9) o si el inversor no trae medio
   // de desconexión en CC (6.3); si no, los strings llegan directo al inversor (RGR N°02, 9.5.1 y 9.8)
   const cajaCC = prot.requiereFusibles || !!p.sinSeccInv;
@@ -377,11 +400,11 @@ export function fvInstalacion(p) {
   const NpTramo = cajaCC ? cfg.Np : 1;
   const rho = p.rho ?? 0.0206;
   const Ldc = p.Ldc || 0;
-  const nec = seccionDC({ L: Ldc, I: NpTramo * panel.Imp, V: cfg.Ns * panel.Vmp, rho, Iz: idisDC(panel.Isc, NpTramo) });
-  const Stramo = Math.max(4, nec.S ?? 4); // lo que pida la caída y la corriente, mínimo 4 mm² (lo habitual en strings)
-  const dc = Ldc ? tramoDC({ Ns: cfg.Ns, Vmp: panel.Vmp, Imp: panel.Imp, Isc: panel.Isc, Np: NpTramo, L: Ldc, S: Stramo, rho }) : null;
+  const nec = seccionDC({ L: Ldc, I: NpTramo * panel.Imp, V: cfg.Ns * panel.Vmp, rho, Iz: idisDC(panel.Isc, NpTramo), T });
+  const Stramo = Math.max(4, nec.S ?? 4); // lo que pida la caída y la corriente
+  const dc = Ldc ? tramoDC({ Ns: cfg.Ns, Vmp: panel.Vmp, Imp: panel.Imp, Isc: panel.Isc, Np: NpTramo, L: Ldc, S: Stramo, rho, T }) : null;
   const Ssalida = NpTramo > 1 ? Stramo : null;
-  const Sdc = NpTramo > 1 ? Math.max(4, seccionCC(idisDC(panel.Isc)) ?? 4) : Stramo;
+  const Sdc = NpTramo > 1 ? Sstring : Stramo;
   const prod = (dim.prodAnual * kWp) / dim.kWp;
   // Potencia para las exigencias: la del inversor, o los kWp si son menos (la sensibilidad menor siempre cumple)
   const P = Math.min(kWp, Pac);
@@ -390,7 +413,7 @@ export function fvInstalacion(p) {
     dim, hsp, hspH, plano, lat, ang: lat ? { anual: inclinacionOptima({ lat, hsp: hspH }).beta } : null, panel, inv: { ...inv, Pac }, Pac, kWp, P, prodAnual: prod, prodMes: prod / 12,
     cubre: (prod / (p.kWhMes * 12)) * 100, area: cfg.total * panel.area,
     // Sdc: cable de cada string; Ssalida: par de la caja al inversor cuando junta strings (dc es la caída de ese tramo)
-    NsMin, NsMax, NpMax, cfg, invr, prot, Sdc, Ssalida, dc, rho, Ldc, ac, cajaCC, sinSeccInv: !!p.sinSeccInv,
+    NsMin, NsMax, NpMax, cfg, invr, prot, Sdc, Ssalida, dc, rho, Ldc, Tcc: T, ac, cajaCC, sinSeccInv: !!p.sinSeccInv,
     empalmeExcedido: p.Iempalme ? ac.I > p.Iempalme : null,
     exig: exigenciasFV({ P, Pac, Ldc, Lac: p.Lac || 0, Ns: cfg.Ns }),
     docs: documentosTE4(P),
@@ -434,6 +457,7 @@ export function exigenciasFV({ P, Pac, Ldc = 0, Lac = 0, nInv = 1 }) {
     afciLargo: Ldc > 80, // del AFCI al último módulo, máximo 80 m de conductor CC (punto 12)
     modbus: Pac > 5 || (nInv > 1 && Pac * nInv > 20), // inversores sobre 5 kW, o EG con varios inversores sobre 20 kW (punto 12)
     tableroFV: Lac > 30, // inversor a más de 30 m de sus protecciones de CA
+    sobre100: P > 100, // equipo gestor de datos (5.14) y protección RI centralizada (15.1 a)
     sobreLimite: P > 300, // net billing hasta 300 kW
   };
 }
@@ -484,7 +508,6 @@ const dimsDe = (porFila, filas) => ({ ancho: Math.ceil((porFila * 18 + 125) / 50
 const modAut = (In, polos) => (In > 125 ? 6 : In > 63 ? 1.5 * polos : polos);
 const tipoAut = (In) => (In > 125 ? 'mccb' : 'mcb');
 const modDps = (V) => (V <= 600 ? 2 : 3);
-const seccionCC = (I) => SECCIONES_FV.find((s) => AMPACIDAD_FV[s] >= I - 1e-9) ?? null;
 
 // Caja de conexión CC de los strings (on-grid: una entrada por MPPT; aislado: una, al controlador)
 function cajaConexionCC(r, aislada = false) {
@@ -519,7 +542,8 @@ function cajaConexionCC(r, aislada = false) {
   const filas = total <= 24 ? [grupos.flat()] : grupos;
   const usado = Math.max(...filas.map((f) => f.reduce((b, d) => b + d.mod, 0)));
   const porFila = cajaDe(usado);
-  const Sint = Math.max(4, seccionCC(prot.IcableArreglo) ?? 4);
+  const T = r.Tcc ?? TCABLE_CC;
+  const Sint = Math.max(4, seccionCC(prot.IcableArreglo, { T }) ?? 4);
   const nS = cfg.strings;
   const avisos = [];
   const add = (estado, ref, texto) => avisos.push({ estado, ref, texto });
@@ -531,13 +555,13 @@ function cajaConexionCC(r, aislada = false) {
   else if (fus) add('ok', '9.5.2 y 9.9', `${cfg.Np} strings en paralelo por entrada: ${lleva}.${cfg.Np === 2 && prot.suma <= Irev ? ' La omisión de los fusibles del punto 9.8 es solo para strings conectados directo al inversor, sin caja.' : ''}`);
   else add('ok', '6.3 y 9.5.1', 'El inversor no trae seccionador de CC, así que la caja lleva el seccionador bajo carga y el DPS tipo 2. Va sin fusibles porque hay un string por entrada y ningún otro le puede devolver corriente. Criterio: la lista completa del 9.9 es para las cajas que juntan strings (9.5.2); si en la revisión te la piden igual, agrega los fusibles en + y −.');
   if (fus) add(prot.fusibleOk ? 'ok' : 'no', cita('14.5 a 14.7', '9.4, 14.2 y 14.4'), aislada
-    ? `Fusible gPV de ${prot.fusible ?? '–'} A: no menos que la corriente del string (Isc ${fmtA(panel.Isc)} A) ni más que lo que transporta su cable de 4 mm² (${prot.Iz} A)${prot.inversa > Irev ? `, ni que la corriente inversa del módulo (${fmtA(Irev)} A), porque los otros strings pueden devolver ${fmtA(prot.inversa)} A` : ''}; de ${prot.tensionFusible ?? '–'} V CC, sobre la Voc en frío (${V} V). IEC 60269-6. Criterio: la app parte de 1,25 × 1,25 × Isc = ${fmtA(prot.fusibleMin, 2)} A, como en la RGR N°02.${prot.fusibleOk ? '' : ' No hay fusible que cumpla: reparte los strings en más controladores o usa otro panel.'}`
+    ? `Fusible gPV de ${prot.fusible ?? '–'} A: no menos que la corriente del string (Isc ${fmtA(panel.Isc)} A) ni más que lo que transporta su cable de ${fmtA(prot.S)} mm² (${fmtA(prot.Iz)} A)${prot.inversa > Irev ? `, ni que la corriente inversa del módulo (${fmtA(Irev)} A), porque los otros strings pueden devolver ${fmtA(prot.inversa)} A` : ''}; de ${prot.tensionFusible ?? '–'} V CC, sobre la Voc en frío (${V} V). IEC 60269-6. Criterio: la app parte de 1,25 × 1,25 × Isc = ${fmtA(prot.fusibleMin, 2)} A, como en la RGR N°02.${prot.fusibleOk ? '' : ' No hay fusible que cumpla: reparte los strings en más controladores o usa otro panel.'}`
     : `Fusible gPV de ${prot.fusible ?? '–'} A: al menos 1,25 × ${fmtA(prot.Imax, 2)} A = ${fmtA(prot.fusibleMin, 2)} A y como máximo ${fmtA(Irev)} A (corriente inversa máxima del módulo); de ${prot.tensionFusible ?? '–'} V CC, sobre la Voc en frío (${V} V). IEC 60269-6.${prot.fusibleOk ? '' : ' Supera la corriente inversa: usa otro panel o revisa la configuración.'}`);
   add('ok', cita('9.9 a) y 14.8', '9.6 a) y 14.6'), `Seccionador bajo carga 2P de ${prot.seccionador ?? '–'} A (≥ ${fmtA(prot.Isecc, 2)} A, 1,25 × ${cfg.Np > 1 ? 'la suma de las corrientes máximas de los strings' : 'la corriente máxima del string'}) y ${V} V CC o más, que corte con carga (IEC 60947-3).${aislada ? ' Es exigido si hay más de 30 m entre la caja y el controlador; la app lo pone siempre.' : ''}`);
   add('exige', cita('9.10', '9.7'), 'El seccionador se acciona desde fuera de la caja, o la caja tiene contratapa que no deja partes con tensión al alcance, y su posición abierta o cerrada queda marcada en forma clara e indeleble.');
   add('ok', cita('9.9 b) y 14.9', '9.6 b) y 14.7'), `DPS tipo 2 de CC por entrada, Ucpv ≥ ${V} V (IEC 61643-11), del lado de los strings y a la tierra de protección con el cable más corto posible.${aislada ? ' Es exigido si la Voc pasa de 250 V; la app lo pone siempre.' : ''}`);
   add('ok', cita('11.2 y 14.13', '14.12'), 'Solo equipos de CC: el cableado de CC no pasa por los tableros de CA.');
-  add('ok', cita('11.12, 11.17 y 11.25', '11.12, 11.17 y 11.24'), `Cableado interno con cable solar H1Z2Z2-K de ${fmtA(Sint)} mm² (soporta ${AMPACIDAD_FV[Sint]} A, sobre ${fmtA(prot.IcableArreglo, 2)} A): positivo rojo, negativo negro y tierra verde/amarillo.`);
+  add('ok', cita('11.12, 11.17, 11.23 y 11.25', '11.12, 11.17, 11.22 y 11.24'), `Cableado interno con cable solar H1Z2Z2-K de ${fmtA(Sint)} mm² (soporta ${fmtA(capacidadCC(Sint, { T }))} A a ${T} °C, sobre ${fmtA(prot.IcableArreglo, 2)} A): positivo rojo, negativo negro y tierra verde/amarillo.`);
   add('exige', cita('9.9 g) y 14.11', '9.6 y 14.9'), 'Caja IP65 a la intemperie (IP54 bajo techo), resistente a la radiación UV y con doble aislamiento (clase II).');
   add('exige', cita('9.11 y 9.13', '9.8 y 9.10'), 'Lo más cerca posible de los paneles y, a la intemperie, con todas las canalizaciones y conductores entrando por abajo, sin perder el grado IP. En el dibujo las entradas van arriba solo para que se lea.');
   add('exige', cita('18.8 y 18.13', '16.4, 16.9 y 16.11'), `Placa con el nombre ${aislada ? 'y el número ' : ''}de la caja y etiqueta de peligro: las partes activas están alimentadas por el generador y siguen con tensión aunque se aísle o se apague el ${aislada ? 'inversor o el controlador' : 'inversor'}. Cada + y − rotulado con el número de su string.`);
@@ -764,7 +788,7 @@ export function fvAislada(p) {
   // Strings para el controlador MPPT: Voc en frío ≤ tensión máxima del controlador (13.12 a) y Vmp en calor
   // sobre la tensión de carga del banco (≈ 1,2 · Vbanco) para que el MPPT pueda cargar.
   const VmaxCtrl = p.VmaxCtrl || vmaxControladorDefecto(Vbanco);
-  const NsMax = Math.floor(VmaxCtrl / porTemp(panel.Voc, coefVoc, Tmin) + 1e-9);
+  const NsMax = Math.floor(Math.min(VmaxCtrl, VMAX_CC) / porTemp(panel.Voc, coefVoc, Tmin) + 1e-9); // y nunca sobre 1 kV (5.3)
   const NsMin = Math.max(1, Math.ceil((1.2 * Vbanco) / porTemp(panel.Vmp, coefP, Tcel) - 1e-9));
   // La menor cantidad de paneles que cubre la necesidad; a igualdad, strings más largos (menos corriente y cable)
   const cfg = stringsAislada({ n, NsMin, NsMax });
@@ -774,15 +798,17 @@ export function fvAislada(p) {
   const kWp = (cfg.total * panel.Wp) / 1000;
   const VocFrio = cfg.Ns * porTemp(panel.Voc, coefVoc, Tmin);
   const VmpCalor = cfg.Ns * porTemp(panel.Vmp, coefP, Tcel);
-  const prot = proteccionesDC({ Isc: panel.Isc, Voc: panel.Voc, Ns: cfg.Ns, Np: cfg.Np, coefVoc, Tmin, Irev: panel.Irev, S: 4, aislada: true });
+  const T = p.Tcc ?? TCABLE_CC;
+  const Sstring = Math.max(4, seccionCC(idisDC(panel.Isc), { T }) ?? 4);
+  const prot = proteccionesDC({ Isc: panel.Isc, Voc: panel.Voc, Ns: cfg.Ns, Np: cfg.Np, coefVoc, Tmin, Irev: panel.Irev, S: Sstring, aislada: true, T });
   // Un par desde la caja CC, que va junto a los paneles (9.8), al controlador, con la corriente de todos los strings
   const rho = 0.0206;
   const Ldc = p.Ldc || 0;
-  const necPV = seccionDC({ L: Ldc, I: cfg.Np * panel.Imp, V: cfg.Ns * panel.Vmp, rho, Iz: idisDC(panel.Isc, cfg.Np, true) });
+  const necPV = seccionDC({ L: Ldc, I: cfg.Np * panel.Imp, V: cfg.Ns * panel.Vmp, rho, Iz: idisDC(panel.Isc, cfg.Np, true), T });
   const Stramo = Math.max(4, necPV.S ?? 4);
-  const dc = Ldc ? tramoDC({ Ns: cfg.Ns, Vmp: panel.Vmp, Imp: panel.Imp, Isc: panel.Isc, Np: cfg.Np, L: Ldc, S: Stramo, rho, aislada: true }) : null;
+  const dc = Ldc ? tramoDC({ Ns: cfg.Ns, Vmp: panel.Vmp, Imp: panel.Imp, Isc: panel.Isc, Np: cfg.Np, L: Ldc, S: Stramo, rho, aislada: true, T }) : null;
   const Ssalida = cfg.Np > 1 ? Stramo : null;
-  const Sdc = cfg.Np > 1 ? Math.max(4, seccionCC(idisDC(panel.Isc)) ?? 4) : Stramo;
+  const Sdc = cfg.Np > 1 ? Sstring : Stramo;
 
   // Controlador de carga: corriente de salida al banco
   const Ictrl = (kWp * 1000) / Vbanco;
@@ -815,7 +841,7 @@ export function fvAislada(p) {
   const prod = kWp * hsp * pr;
   return {
     aislada: true, panel, hsp, hspCalc, incl, az, lat, Edia, kWpNec, n, kWp, cfg, NsMin, NsMax, VmaxCtrl, VocFrio, VmpCalor,
-    prot, Sdc, Ssalida, dc, Ldc, rho, Vbanco, quimica, autonomia, dod, kWhBanco, Ah, Ictrl, controladorA, IscArreglo,
+    prot, Sdc, Ssalida, dc, Ldc, rho, Tcc: T, Vbanco, quimica, autonomia, dod, kWhBanco, Ah, Ictrl, controladorA, IscArreglo,
     Pinv, Ibat, protInv, protCtrl, protBat, Sbat, Sinv, Sctrl, ac, Pac: Pinv, P: Pinv, prodDiaInvierno: prod,
     tipoDif: Pinv && Pinv <= 3 ? 'A (o AC hasta 3 kW)' : 'A', IDnMax: 300, avisos,
   };

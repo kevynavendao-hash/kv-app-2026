@@ -87,7 +87,8 @@ function dibujarStrings(L, { xs, yColl, cfg, panel, xBus, arriba = false, fusibl
 // de cada uno (los dibuja dibujarStrings en xs). El DPS y los fusibles quedan del lado de los strings, que en la red están
 // abajo y en el aislado arriba. y: borde de arriba de la caja o, con arriba, la barra de los strings. Devuelve la y de la
 // barra y la de salida de la caja.
-function dibujarCajaCC(L, { x, y, prot, cfg, xTxt, titulo, ref, xs, arriba = false }) {
+// integrado: sin caja, el seccionador y el DPS vienen en el inversor.
+function dibujarCajaCC(L, { x, y, prot, cfg, xTxt, titulo, ref, xs, arriba = false, integrado = false }) {
   const fus = prot.requiereFusibles;
   const linea = (a, b) => L.push(`<line x1="${x}" y1="${y + a}" x2="${x}" y2="${y + b}"/>`);
   const ramaDps = (d) => {
@@ -110,7 +111,7 @@ function dibujarCajaCC(L, { x, y, prot, cfg, xTxt, titulo, ref, xs, arriba = fal
     if (!fus) linea(88, 110);
   }
   L.push(`<polygon points="${borde.map(([a, b]) => `${a},${y + b}`).join(' ')}" fill="none" stroke-dasharray="12 3 2 3"/>`);
-  L.push(T(x - 40, arriba ? y + 21 : y + 10, 'Caja CC', 7.5, 'font-weight="700"'));
+  L.push(T(x - 40, arriba ? y + 21 : y + 10, integrado ? 'Inversor' : 'Caja CC', 7.5, 'font-weight="700"'));
   // Textos a la derecha
   const t = [];
   t.push([titulo, true]);
@@ -118,7 +119,7 @@ function dibujarCajaCC(L, { x, y, prot, cfg, xTxt, titulo, ref, xs, arriba = fal
   t.push([`DPS tipo 2 CC, Ucpv ≥ ${n1(prot.VocMax, 0)} V (IEC 61643-11)`]);
   if (fus) t.push([`Fusibles gPV ${prot.fusible ?? '…'} A, ${prot.tensionFusible ?? '…'} V CC en + y − de cada string`]);
   else t.push([cfg.Np > 1 ? 'Sin fusibles: 2 strings directo al inversor y su suma ≤ Irev (pto. 9.8)' : 'Sin fusibles: un string por entrada']);
-  t.push(['IP65 (IP54 bajo techo), UV, clase II, mando exterior o contratapa']);
+  if (!integrado) t.push(['IP65 (IP54 bajo techo), UV, clase II, mando exterior o contratapa']);
   t.push([ref]);
   t.forEach(([s, b], i) => L.push(b ? B(xTxt, yTxt + i * 12, s, 8) : T(xTxt, yTxt + i * 12, s, 7.5)));
   return { yColl, ySal };
@@ -295,7 +296,9 @@ export function unilinealFVRed(r, p = {}, opciones = {}) {
   L.push(T(xPV + 12, y + 35, `${r.Ldc ? `${n1(r.Ldc)} m · ΔV ${r.dc ? n1(r.dc.pct, 2) : '…'} % (< 1,5 %) · ` : ''}${cfg.strings} string${cfg.strings > 1 ? 's' : ''} en ${cfg.m} MPPT${cfg.m > 1 ? ', cada entrada por separado' : ''}`, 7.5));
   L.push(T(xPV + 12, y + 46, 'Canalizado (RIC N°04), sin pasar por tableros de CA', 7.5));
   const xs = xsStrings(cfg, xPV, M + 26);
-  const { yColl } = dibujarCajaCC(L, { x: xPV, y: yCaja, prot, cfg, xTxt, xs, titulo: 'Caja de conexión CC (pto. 9.9 y 14)', ref: 'Si el inversor los integra, indicar "integrado"' });
+  const { yColl } = dibujarCajaCC(L, { x: xPV, y: yCaja, prot, cfg, xTxt, xs, integrado: !r.cajaCC, ...(r.cajaCC
+    ? { titulo: 'Caja de conexión CC (pto. 9.9 y 14)', ref: 'Lo más cerca posible de los paneles (pto. 9.11)' }
+    : { titulo: 'Seccionador y DPS integrados en el inversor (pto. 6.3 y 12.10)', ref: 'Sin caja CC: los strings llegan directo al inversor (pto. 9.5.1). Confirmar en su ficha' }) });
 
   // Strings
   const st = dibujarStrings(L, { xs, yColl, cfg, panel, xBus: xPV, fusibles: prot.requiereFusibles });

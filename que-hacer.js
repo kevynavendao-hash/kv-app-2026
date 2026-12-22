@@ -249,10 +249,13 @@ export function qhInversor({ r, Ns, Np = 1, Isc, IscMppt, ImaxMppt, Wp, Pac }) {
   if (!r.ok.vmax) {
     motivos.push(`en una mañana fría la tensión del string (${fmt(r.VocFrio, 0)} V) supera la máxima del inversor: lo puede dañar`);
     pasos.push(rango ? `<b>Pon ${r.NsMax} paneles por string como máximo</b> (hoy ${Ns}).` : '');
+  } else if (r.ok.limite === false) {
+    motivos.push(`en una mañana fría la tensión del string (${fmt(r.VocFrio, 0)} V) pasa los 1.000 V que la RGR N°02 admite en el lado de CC (5.7), aunque el inversor acepte más`);
+    pasos.push(rango ? `<b>Pon ${r.NsMax} paneles por string como máximo</b> (hoy ${Ns}).` : '');
   }
   if (!r.ok.mpptMax) {
     motivos.push(`en frío la tensión de trabajo (${fmt(r.VmpFrio, 0)} V) queda sobre el rango MPPT`);
-    if (r.ok.vmax) pasos.push(rango ? `<b>Pon ${r.NsMax} paneles por string como máximo</b> (hoy ${Ns}).` : '');
+    if (r.ok.vmax && r.ok.limite !== false) pasos.push(rango ? `<b>Pon ${r.NsMax} paneles por string como máximo</b> (hoy ${Ns}).` : '');
   }
   if (!r.ok.mpptMin) {
     motivos.push(`en verano la tensión de trabajo (${fmt(r.VmpCalor, 0)} V) cae bajo el rango MPPT: el inversor deja de producir o produce menos`);

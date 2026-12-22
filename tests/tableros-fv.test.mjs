@@ -5,7 +5,7 @@ import { svgTableroFV } from '../tableros-fv.js';
 
 const limpio = (svg) => assert.ok(!svg.includes('undefined') && !svg.includes('NaN') && !svg.includes('null'), 'sin undefined, NaN ni null');
 const casa = { kWhMes: 350, ciudad: 'Santiago', sistema: 'mono', Iempalme: 25, Ldc: 20, Lac: 15, panel: {}, inversor: {} };
-const dosPorEntrada = { kWhMes: 2500, ciudad: 'Rancagua', sistema: 'tri', Ldc: 35, Lac: 40, inversor: { ImaxMppt: 40, nMppt: 1, Pac: 17 } };
+const dosPorEntrada = { kWhMes: 2400, ciudad: 'Rancagua', sistema: 'tri', Ldc: 35, Lac: 40, inversor: { ImaxMppt: 40, nMppt: 1, Pac: 17 } };
 const parcela = { kWhMes: 150, ciudad: 'Chillán', Psim: 2.5, Vbanco: 48, quimica: 'litio', autonomia: 2, Ldc: 10, Lac: 2 };
 const aviso = (t, ref) => t.avisos.find((a) => a.ref === ref);
 const mats = (items) => items.map((i) => i.desc).join('\n');
@@ -106,7 +106,7 @@ test('FV en red: el par que sale de la caja al inversor lleva la corriente de to
   assert.equal(r.cfg.Np, 4);
   const Isc = r.panel.Isc;
   assert.ok(Math.abs(r.prot.IcableArreglo - 1.25 * 1.25 * 1.25 * 4 * Isc) < 1e-9);
-  assert.ok(FV.AMPACIDAD_FV[r.Ssalida] >= r.prot.IcableArreglo, 'soporta la corriente');
+  assert.ok(FV.capacidadCC(r.Ssalida) >= r.prot.IcableArreglo, 'soporta la corriente');
   assert.ok(r.dc.pct < 1.5 && r.dc.I === 4 * r.panel.Imp, 'la caída es la del par con los 4 strings');
   assert.ok(r.Ssalida > r.Sdc);
   const m = FV.materialesFV(r);
@@ -128,7 +128,7 @@ test('FV aislado: fusibles en + y − también con un solo string (ITG RIC N°9.
   assert.equal(FV.materialesFVAislada(r).find((i) => i.desc.startsWith('Fusible gPV')).cant, 2);
   // Un string solo no recibe corriente de otros: el límite es el cable (14.2), no la corriente inversa del módulo
   const uno = FV.proteccionesDC({ Isc: 9.8, Voc: 45, Ns: 3, Np: 1, Irev: 15, aislada: true });
-  assert.equal(uno.fusibleMax, 55);
+  assert.ok(Math.abs(uno.fusibleMax - 37 * 0.71) < 1e-9); // 4 mm² en tubería a 60 °C
   assert.equal(uno.fusible, 16);
   assert.equal(uno.fusibleOk, true);
   // Con 3 en paralelo los otros dos pueden devolver 24,5 A y el módulo soporta 15 A: el fusible baja a 15 A (9.4)
