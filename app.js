@@ -1006,7 +1006,7 @@ const CALCS = [
       modeloField('panel'),
       { id: 'Vmp', label: 'Vmp del módulo (V)', def: '41,9', de: 'modeloPanel' },
       { id: 'Imp', label: 'Imp del módulo (A)', hint: 'Corriente de trabajo (Impp). La caída se calcula con ella, no con la Isc.', def: '13,13', de: 'modeloPanel' },
-      { id: 'Isc', label: 'Isc del módulo (A)', hint: 'Se usa para la capacidad del cable (1,25 · 1,25 · Isc).', def: '14', de: 'modeloPanel' },
+      { id: 'Isc', label: 'Isc del módulo (A)', hint: 'Se usa para la capacidad del cable: 1,25 · 1,25 · Isc en un string y otro 1,25 si junta varios.', def: '14', de: 'modeloPanel' },
       guardarField('modeloPanel'),
       { id: 'Ns', label: 'Módulos en serie por string', def: '10' },
       { id: 'Np', label: 'Strings que van por este cable', hint: '1 para el cable de un string. Más si es el cable que junta varios strings.', def: '1' },
@@ -1024,15 +1024,16 @@ const CALCS = [
         <tr><td>Corriente (Imp)</td><td>${fmt(r.I)} A</td></tr>
         <tr><td>Caída ΔV</td><td>${fmt(r.dV)} V · pierde ${fmt(r.Pperd, 0)} W</td></tr>
         <tr><td>Límite en CC</td><td>menor a ${fmt(FV.CAIDA_DC_MAX, 1)} %</td></tr>
-        <tr><td>Corriente máxima del circuito (1,25 · Isc${(v.Np || 1) > 1 ? ' · strings' : ''})</td><td>${fmt(r.Imax)} A</td></tr>
+        <tr><td>Corriente máxima del circuito ${(v.Np || 1) > 1 ? 'de salida (1,25 · 1,25 · Isc · strings, 10.2)' : '(1,25 · Isc, 10.1)'}</td><td>${fmt(r.Imax)} A</td></tr>
         <tr><td>El conductor debe llevar 1,25 · esa corriente</td><td>${fmt(r.Idis)} A</td></tr>
         <tr><td>Capacidad del cable (referencial)</td><td>${r.Iz ? `${r.Iz} A ${ok(r.cumpleI)}` : '–'}</td></tr>
         <tr><td>Sección mínima por caída y corriente</td><td>${r.nec.S ? `${fmt(r.nec.S)} mm²` : 'Sobre 120 mm²'}</td></tr></table>
         ${sugerenciaSeccionDC(v, r)}
         ${QH.qhCaidaDC({ pct: r.pct, L: v.L, S: Number(v.S), nec: r.nec })}
         <p class="formula">ΔV = 2 · L · I · ρ / S · % = ΔV / (Ns · Vmp)</p>
+        ${(v.Np || 1) > 1 ? '<p class="note">El cable que junta strings es un circuito de salida: el punto 10.2 suma las corrientes máximas de cada string y las vuelve a multiplicar por 1,25. Criterio: se toma esa lectura literal, la más exigente. En un sistema aislado la ITG RIC N°9.1 pide menos: 1,25 veces la suma de las Isc (10.2 y 11.17).</p>' : ''}
         <p class="note">Capacidad de cable solar H1Z2Z2-K unipolar al aire a 60 °C (EN 50618). Agrupado o en ducto es menor: revisa la ficha del fabricante. Del inversor al empalme, en CA, la caída debe ser menor a 3 % (usa la calculadora de caída de tensión).</p>
-        ${ref('RGR N°02/2024: caída en CC menor a 1,5 %, conductores para 1,25 veces la corriente máxima del circuito, mínimo 2,5 mm² (tierra 4 mm²) y cobre estañado de 1,8 kV CC.')}`;
+        ${ref('RGR N°02/2024: corriente máxima (10.1 y 10.2), cable H1Z2Z2-K (11.12), caída en CC menor a 1,5 % (11.16), conductores para 1,25 veces la corriente máxima del circuito (11.17) y mínimo 2,5 mm², tierra 4 mm² (11.22).')}`;
     },
     despues(res, raw, rerender) {
       const b = res.querySelector('[data-usar-seccion]');
@@ -1050,31 +1051,42 @@ const CALCS = [
       guardarField('modeloPanel'),
       { id: 'Ns', label: 'Módulos en serie por string', def: '10' },
       { id: 'Np', label: 'Strings en paralelo por entrada MPPT o caja', def: '1' },
+      { id: 'tipo', label: 'Cómo llegan los strings', type: 'select', def: 'directo', options: [['directo', 'Conectado a la red: directo al inversor'], ['caja', 'Conectado a la red: juntados en una caja CC'], ['aislada', 'Aislado (off-grid): al controlador de carga']] },
       { id: 'Tmin', label: 'Temperatura mínima del lugar (°C)', type: 'select', options: TEMPS_MIN, def: '-5', hint: 'La mínima histórica. En el altiplano y en la Patagonia baja de −10 °C.' },
       { id: 'S', label: 'Sección del cable de cada string (mm²)', type: 'select', options: FV.SECCIONES_FV.map((s) => [String(s), `${fmt(s)} mm²`]), def: '4' },
     ],
-    ejemplo: { Isc: '14', Voc: '49,6', Ns: '10', Np: '3', Irev: '25', coefVoc: '0,27', Tmin: '-5', S: '4' },
+    ejemplo: { Isc: '14', Voc: '49,6', Ns: '10', Np: '3', tipo: 'caja', Irev: '25', coefVoc: '0,27', Tmin: '-5', S: '4' },
     ejemploTxt: 'Tres strings de 10 paneles en paralelo en una caja de conexión.',
     calc(v) {
       if (!v.Isc || !v.Voc || !v.Ns) return null;
-      const r = FV.proteccionesDC({ Isc: v.Isc, Voc: v.Voc, Ns: v.Ns, Np: v.Np || 1, coefVoc: -Math.abs(v.coefVoc ?? 0.28), Tmin: v.Tmin ?? -5, Irev: v.Irev || 20, S: Number(v.S) });
-      return `<div class="big">${r.requiereFusibles ? 'Fusible gPV por string' : 'Fusibles no obligatorios'}</div>
+      const Np = v.Np || 1; const Irev = v.Irev || 20;
+      const aislada = v.tipo === 'aislada'; const caja = v.tipo === 'caja';
+      const r = FV.proteccionesDC({ Isc: v.Isc, Voc: v.Voc, Ns: v.Ns, Np, coefVoc: -Math.abs(v.coefVoc ?? 0.28), Tmin: v.Tmin ?? -5, Irev, S: Number(v.S), aislada, directo: !caja });
+      const maximo = aislada ? (r.inversa > Irev ? 'corriente inversa del módulo, 9.4' : 'lo que transporta el cable, 14.2') : 'corriente inversa del módulo, 14.5';
+      const nota = aislada
+        ? 'En un sistema aislado los fusibles o disyuntores de CC van siempre en la conexión de los paneles, también con uno o dos strings (ITG RIC N°9.1, 14.3), en el positivo y el negativo de cada string (9.6 c y d). Criterio: el mínimo usa 1,25 · 1,25 · Isc, como en la RGR N°02; la ITG pide no menos que la Isc.'
+        : r.requiereFusibles
+          ? `${Np > 1 ? `Con ${fmt(Np)} strings en paralelo, la corriente inversa de los demás puede dañar un string con falla. ` : ''}Pon fusibles gPV (IEC 60269-6) o interruptores de CC en cada string, en el polo positivo y en el negativo.${caja && Np === 2 && r.suma <= Irev ? ' La omisión de los fusibles es solo para strings conectados directo al inversor, sin caja (9.8).' : ''}`
+          : Np === 1
+            ? 'Con un string por entrada no hay otros strings que le devuelvan corriente, así que no necesita fusibles.'
+            : 'Con hasta dos strings por entrada MPPT conectados directo al inversor, y si la suma de sus corrientes máximas no supera la corriente inversa del módulo ni la capacidad del cable, se pueden omitir los fusibles (9.8).';
+      return `<div class="big">${r.requiereFusibles ? 'Fusible gPV por string, en + y −' : 'Fusibles no obligatorios'}</div>
         <table class="kv"><tr><td>Voc máxima del string a ${fmt(v.Tmin ?? -5)} °C</td><td>${fmt(r.VocMax, 0)} V</td></tr>
         <tr><td>Corriente máxima del string (1,25 · Isc)</td><td>${fmt(r.Imax, 1)} A</td></tr>
-        <tr><td>Strings en paralelo</td><td>${fmt(v.Np || 1)} · suman ${fmt(r.suma, 1)} A</td></tr>
-        <tr><td>Fusible: mínimo 1,25 · corriente máxima</td><td>${fmt(r.fusibleMin, 1)} A → ${r.fusible ?? '–'} A gPV ${ok(r.fusibleOk, 'Cumple', 'Supera Irev')}</td></tr>
-        <tr><td>Fusible: máximo (corriente inversa)</td><td>${fmt(v.Irev || 20)} A</td></tr>
-        ${r.requiereFusibles && !r.fusibleOk ? `<tr><td colspan="2">${QH.qhFusibleFV({ fusible: r.fusible, fusibleMin: r.fusibleMin, Irev: v.Irev || 20, Np: v.Np || 1 })}</td></tr>` : ''}
+        <tr><td>Strings en paralelo</td><td>${fmt(Np)} · suman ${fmt(r.suma, 1)} A</td></tr>
+        <tr><td>Fusible: mínimo 1,25 · corriente máxima</td><td>${fmt(r.fusibleMin, 1)} A → ${r.fusible ?? '–'} A gPV ${ok(r.fusibleOk, 'Cumple', 'Supera el máximo')}</td></tr>
+        <tr><td>Fusible: máximo (${maximo})</td><td>${fmt(r.fusibleMax)} A</td></tr>
+        ${r.requiereFusibles && !r.fusibleOk ? `<tr><td colspan="2">${QH.qhFusibleFV({ fusible: r.fusible, fusibleMin: r.fusibleMin, Irev, Np, aislada, ok: r.fusibleOk })}</td></tr>` : ''}
         <tr><td>Tensión del fusible y portafusible</td><td>${r.tensionFusible ? `${r.tensionFusible} V CC o más` : 'Sobre 1.500 V'}</td></tr>
         <tr><td>Seccionador bajo carga (1,25 · corriente máxima total)</td><td>${fmt(r.Isecc, 1)} A → ${r.seccionador ?? '–'} A, ${fmt(r.VocMax, 0)} V CC o más</td></tr>
         <tr><td>Descargador (DPS) tipo 2 en CC</td><td>Ucpv ≥ ${fmt(r.VocMax, 0)} V</td></tr>
         <tr><td>Cable de cada string</td><td>≥ ${fmt(r.Icable, 1)} A</td></tr>
-        ${(v.Np || 1) > 1 ? `<tr><td>Cable que junta los strings</td><td>≥ ${fmt(r.IcableArreglo, 1)} A</td></tr>` : ''}</table>
-        <p class="note">${r.requiereFusibles
-          ? `Con ${fmt(v.Np || 1)} strings en paralelo, la corriente inversa de los demás puede dañar un string con falla. Pon fusibles gPV (IEC 60269-6) o interruptores de CC en cada string, en el polo positivo y en el negativo.`
-          : 'Con hasta dos strings por entrada MPPT conectados directo al inversor, y si la suma de sus corrientes máximas no supera la corriente inversa del módulo ni la capacidad del cable, se pueden omitir los fusibles.'}
-          El seccionador debe ser para CC (IEC 60947-3) y capaz de cortar el arco. En inversores string se acepta el seccionador que trae el inversor. Si hay caja de conexión (junction box), debe ser IP65 (IP54 bajo techo) y resistente a la radiación UV.</p>
-        ${ref('RGR N°02/2024: protecciones contra corriente inversa, dispositivos de sobrecorriente en CC (≥ 1,25 · corriente máxima del string, ≤ corriente inversa del módulo, gPV) y caja de conexión con seccionador bajo carga y DPS tipo 2.')}`;
+        ${Np > 1 ? `<tr><td>Cable que junta los strings${aislada ? '' : ' (10.2 y 11.17)'}</td><td>≥ ${fmt(r.IcableArreglo, 1)} A</td></tr>` : ''}</table>
+        <p class="note">${nota}
+          El seccionador debe ser para CC (IEC 60947-3) y capaz de cortar el arco. ${aislada ? 'Es exigido si hay más de 30 m entre la caja y el controlador, y el DPS si la Voc pasa de 250 V (9.6).' : 'En inversores string se acepta el seccionador que trae el inversor (6.3).'} Si hay caja de conexión (junction box), debe ser IP65 (IP54 bajo techo), resistente a la radiación UV, con el seccionador accionable desde fuera o con contratapa, y con su posición marcada.</p>
+        ${ref(aislada
+          ? 'ITG RIC N°9.1: corrientes inversas (9.4), caja de conexión (9.6 y 9.7), sobrecorriente en CC (14.2 y 14.3), fusibles gPV (14.4), seccionadores (14.6) y DPS (14.7).'
+          : 'RGR N°02/2024: corrientes inversas y omisión de fusibles (9.4 y 9.8), caja de conexión (9.9 a 9.13), sobrecorriente en CC (14.5), fusibles gPV (14.6), seccionadores (14.8) y DPS tipo 2 (14.9).')}`;
     },
   },
   {

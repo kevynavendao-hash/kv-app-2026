@@ -97,7 +97,7 @@ export const PLANTILLAS = {
       ['Conductores y conexiones sin esfuerzos mecánicos permanentes ni accidentales', 'RGR N°02 24'],
       ['Conductores y canalización según RIC N°03 y N°04 y la sección 11 de la instrucción', 'RGR N°02 24 y 11'],
       ['La capacidad del conductor CC de la UG es mayor que la de su protección de sobrecorriente', 'RGR N°02 24'],
-      ['Código de colores CC: rojo positivo, negro negativo, verde o verde/amarillo tierra', 'RGR N°02 24 y 11.24'],
+      ['Código de colores CC: rojo positivo, negro negativo, verde o verde/amarillo tierra', 'RGR N°02 24 y 11.25'],
       ['Código de colores de CA según el RIC N°04', 'RGR N°02 24'],
       ['Conductor fotovoltaico H1Z2Z2-K o equivalente, aislación de 1.000 V o más en CC', 'RGR N°02 24 y 11'],
     ] },

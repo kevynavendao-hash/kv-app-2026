@@ -362,7 +362,7 @@ export const PARTIDAS = [
       if (v.te === 'te1' && kW > 10) A.add('te1_kw', kW - 10);
       if (v.memoria) A.add('memoria', 1);
       if (v.mediciones) A.add('mediciones', 1);
-      const ref = { te1: 'RIC N°18 (presentación de proyectos) y RIC N°19', te4: 'RGR N°02 y Ley 20.571 (Netbilling)', te6: 'RIC N°15 y RIC N°18' }[v.te];
+      const ref = { te1: 'RIC N°18 (presentación de proyectos) y RIC N°19', te4: 'RGR N°01/2024 y DS 57/2019 (Netbilling, Ley 20.571)', te6: 'RIC N°15 y RIC N°18' }[v.te];
       return {
         cant: 1, unidad: 'trámite',
         tecnico: [
@@ -427,7 +427,7 @@ export const PARTIDAS = [
           ['Paneles', `${np} paneles de ${Wp} Wp = ${coma(kWreal)} kWp`, 'RGR N°02'],
           ['Inversor', 'Certificado para conexión a red; relación CC/CA cercana a 1,2', 'RGR N°02'],
           ['Protecciones', 'Seccionamiento y protección en CC y CA, puesta a tierra de estructuras', 'RGR N°02 y RIC N°06'],
-          ['Trámite', 'Declaración TE4 y conexión Netbilling con la distribuidora', 'RGR N°02 y Ley 20.571'],
+          ['Trámite', 'Declaración TE4 y conexión Netbilling con la distribuidora', 'RGR N°01/2024 y DS 57/2019 (Ley 20.571)'],
         ],
         alertas: ['Usa "Nueva instalación fotovoltaica" para dimensionar strings, cables y protecciones en detalle.'],
         descripcion: `Sistema fotovoltaico de ${coma(kWreal)} kWp (${np} paneles de ${Wp} Wp) conectado a red, ${v.conEquipos ? 'con suministro de paneles e inversor, ' : ''}estructura, protecciones CC y CA${v.te4 ? ', declaración TE4 y conexión Netbilling' : ''} (RGR N°02).`,

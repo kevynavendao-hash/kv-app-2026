@@ -279,15 +279,25 @@ export function qhInversor({ r, Ns, Np = 1, Isc, IscMppt, ImaxMppt, Wp, Pac }) {
   });
 }
 // Fusible de string mayor que la corriente inversa del módulo
-export function qhFusibleFV({ fusible, fusibleMin, Irev, Np }) {
-  if (fusible != null && fusible <= Irev) return '';
+// aislada: ITG RIC N°9.1. Ahí la corriente inversa solo limita si los otros strings pueden devolver más de la que
+// soporta el módulo (9.4), y los fusibles no se pueden omitir (14.3).
+export function qhFusibleFV({ fusible, fusibleMin, Irev, Np, aislada = false, ok = fusible != null && fusible <= Irev }) {
+  if (ok) return '';
+  if (aislada) return caja({
+    que: `no hay fusible gPV que aguante la corriente de un string (${fmt(fusibleMin, 1)} A) sin pasar lo que soporta su cable${Np > 1 ? ` o la corriente inversa del módulo (${fmt(Irev)} A, "máx. fusible en serie" en su ficha)` : ''}.`,
+    pasos: [
+      Np > 2 ? 'Reparte los strings en más de un controlador de carga, para que haya menos en paralelo.' : '',
+      `Usa cable de string de más sección o un panel con corriente inversa máxima de ${fmt(arriba(fusible ?? fusibleMin, 0), 0)} A o más.`,
+    ],
+    ref: 'ITG RIC N°9.1, puntos 9.4, 14.2 y 14.3.',
+  });
   return caja({
     que: `el fusible necesario (${fusible ?? 'más de'} ${fmt(fusibleMin, 1)} A mínimo) es mayor que la corriente inversa que soporta el módulo (${fmt(Irev)} A, "máx. fusible en serie" en su ficha). Ese fusible no protegería a los paneles.`,
     pasos: [
       Np > 2 ? 'Conecta como máximo 2 strings por entrada MPPT directo al inversor: así los fusibles se pueden omitir si la suma de corrientes no pasa la corriente inversa del módulo ni la capacidad del cable.' : '',
       `O elige un panel con corriente inversa máxima de ${fmt(arriba(fusible ?? fusibleMin, 0), 0)} A o más.`,
     ],
-    ref: 'RGR N°02/2024, punto 14 (protecciones de CC).',
+    ref: 'RGR N°02/2024, puntos 9.8, 9.9 y 14.5.',
   });
 }
 // Caída en CC (< 1,5 %) cuando la sección la fija la app
@@ -301,7 +311,7 @@ export function qhCaidaDC({ pct, L, S, pctMax = 1.5, nec = null }) {
       `O acorta el tramo a menos de ${fmt(abajo(Lmax))} m con ${fmt(S)} mm².`,
       'Más paneles en serie (más tensión, si el inversor lo permite) también bajan la caída en %.',
     ],
-    ref: 'RGR N°02/2024: caída de tensión en CC menor a 1,5 %.',
+    ref: 'RGR N°02/2024 e ITG RIC N°9.1, punto 11.16: caída de tensión en CC menor a 1,5 %.',
   });
 }
 

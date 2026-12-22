@@ -379,7 +379,7 @@ export const MANUAL = [
     ])}
     <p>Obtienes cantidad de paneles, strings, inversor sugerido, lado de corriente continua y alterna con sus protecciones, montaje, tierra y rotulación, documentos del TE4, diagrama unilineal, el armado de los tableros y materiales.</p>
     ${lista([
-      '<b>Armado de los tableros:</b> la caja de conexión CC (si va), el tablero FV de CA y, en off-grid, el tablero CC del banco de baterías, con los equipos en riel DIN, los cables con sus colores, la revisión de la norma y los materiales de cada uno. Con un string por entrada MPPT (o 2 sin fusibles) los strings van directo al inversor (RGR N°02, 9.5.1); si tu inversor no trae seccionador de CC, marca esa opción en el paso 3 y se agrega la caja.',
+      '<b>Armado de los tableros:</b> la caja de conexión CC (si va), el tablero FV de CA y, en off-grid, el tablero CC del banco de baterías, con los equipos en riel DIN, los cables con sus colores, la revisión de la norma y los materiales de cada uno. Con un string por entrada MPPT (o 2 sin fusibles) los strings van directo al inversor (RGR N°02, 9.5.1 y 9.8); si tu inversor no trae seccionador de CC, marca esa opción en el paso 3 y se agrega la caja. En los sistemas aislados la caja siempre lleva fusibles en el positivo y el negativo de cada string (ITG RIC N°9.1, 9.6 y 14.3).',
       '<b>🧾 Crear cotización con estos materiales:</b> arma la cotización con materiales, mano de obra y trámite TE4, y el PDF lleva el unilineal y el armado de los tableros.',
       '<b>🖼 Guardar o compartir imagen</b> del unilineal.',
       `Para el informe de ensayos del punto 24 usa ${ver('informes', 'Informes de verificación')}.`,

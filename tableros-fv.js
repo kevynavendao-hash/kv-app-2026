@@ -1,6 +1,6 @@
 // Dibujo del armado de los tableros fotovoltaicos (FV.tablerosFV): vista frontal con los equipos en riel DIN, la
 // barra de tierra, las barras de CC y los cables con sus colores, con el mismo estilo que armador.js.
-// CC: positivo rojo, negativo negro y tierra verde/amarillo (RGR N°02, 11.24). CA: RIC N°04, 5.32.
+// CC: positivo rojo, negativo negro y tierra verde/amarillo (RGR N°02, 11.25; ITG RIC N°9.1, 11.24). CA: RIC N°04, 5.32.
 import { COLORES } from './armador.js';
 
 const U = 24; // px por módulo (18 mm)

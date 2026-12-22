@@ -2,11 +2,12 @@
 // disposiciones transitorias): fotos georreferenciadas (latitud y longitud WGS84) en el orden que pide la SEC.
 // Funciones puras (plantilla, avance, coordenadas y lectura del GPS de la foto) para poder probarlas.
 
-// Condiciones que activan secciones o puntos "según corresponda"
+// Condiciones que activan secciones o puntos "según corresponda". El IVIV pide las fotos de la techumbre desde 30 kW
+// (IX a), pero la RGR N°02 7.7 ya exige acceso y cuerda de vida desde 10 kW, así que se piden desde ahí.
 export const CONDICIONES = {
   bess: 'Tiene baterías (BESS)',
   flotante: 'Es una planta fotovoltaica flotante',
-  techo30: 'Va en techumbre y suma 30 kW o más',
+  techo30: 'Va en techumbre y suma 10 kW o más',
   limitacion: 'Tiene limitación de inyección',
   potInversa: 'Tiene protección de potencia inversa',
   ri: 'Tiene protección RI centralizada',
@@ -62,9 +63,9 @@ export const SECCIONES_IVIV = [
     ['VIII-d1', 'Anclaje y soporte de la planta flotante'],
   ] },
   { id: 'IX', titulo: 'IX. Instalaciones en techumbres (RGR N°02/2024)', cond: 'techo30', items: [
-    ['IX-a1', 'Infraestructura de acceso, pasillo técnico, cuerda de vida y vía de tránsito (desde 30 kW)'],
+    ['IX-a1', 'Infraestructura de acceso y cuerda de vida (RGR N°02 7.7); desde 30 kW, también pasillo técnico y vía de tránsito (7.8)'],
     ['IX-b1', 'Señalización o pintura de las áreas de tránsito seguro'],
-    ['IX-c1', 'Respaldo de la exención (techo de 5° o menos, rígido y transitable), si se aplica'],
+    ['IX-c1', 'Respaldo de la exención (techo de 5° o menos, cubierta rígida y transitable y desplazamiento seguro), si se aplica'],
   ] },
   { id: 'X', titulo: 'X. Casos especiales', items: [
     ['X-a1', 'Instalación múltiple: fotos identificadas de cada vivienda o tecnología', 'multiple'],

@@ -57,6 +57,7 @@ test('protecciones DC: tres strings en paralelo requieren fusible gPV', () => {
   assert.equal(r.tensionFusible, 600);
   near(r.Isecc, 65.625);
   assert.equal(r.seccionador, 80);
+  near(r.IcableArreglo, 1.25 ** 3 * 3 * 14); // circuito de salida: 10.2 (× 1,25 otra vez) y 11.17
 });
 
 test('protecciones DC: dos strings se pueden omitir solo si la suma no supera la corriente inversa', () => {
@@ -218,7 +219,7 @@ test('fvInstalacion: comercio trifásico de 2.500 kWh exige memoria explicativa'
   assert.equal(r.exig.tableroFV, true); // inversor a más de 30 m de sus protecciones CA
   assert.equal(r.exig.modbus, true);
   assert.ok(r.docs.some((d) => d.ref === 'e'));
-  assert.ok(!r.docs.some((d) => d.ref === 'f')); // estructural desde 30 kW
+  assert.match(r.docs.find((d) => d.ref === 'f').doc, /solo si .* 10 % o más del peso sísmico/); // estructural: desde 30 kW siempre
 });
 
 test('fvInstalacion: avisa datos faltantes y capacidad del inversor', () => {
