@@ -21,7 +21,18 @@ const T90 = {
   E:  [19,28,32,38,42,50,54,67,75,89,100,114,127,133,154,158,178,192,207,240,246,278,298,322,346,358,399,402,444,456,483,538,557,621],
   F:  [null,null,null,null,42,50,55,68,77,93,105,126,141,147,172,176,200,216,234,273,279,318,342,371,400,415,464,468,518,533,567,634,657,736],
 };
-export const AMPACIDAD = { 70: T70, 90: T90 };
+// RIC N°04, Tabla N°4.5: cordones, cables planos y otros de uso móvil (H03VV, H05VV, H05RR, H05RN, H07RN y SPT). Solo
+// da el método E (al aire). Clave 60: el H07RN-F, el más usado en obra, trabaja a 60 °C (tabla 4.2).
+const MOVIL = {
+  E: [18.5,22,25,30,34,40,43,53,60,71,80,91,101,106,122,126,142,153,165,191,196,222,238,257,276,286,319,321,355,364,386,430,446,497],
+};
+export const AMPACIDAD = { 60: MOVIL, 70: T70, 90: T90 };
+// Método que tiene columna para ese tipo de cable: el pedido, B1 o el primero que haya
+export const metodoValido = (tipo, metodo) => {
+  const cols = AMPACIDAD[tipo] || T90;
+  return metodo in cols ? metodo : 'B1' in cols ? 'B1' : Object.keys(cols)[0];
+};
+export const tablaIz = (tipo) => (Number(tipo) === 60 ? '4.5' : '4.4');
 
 export const METODOS = {
   A1: 'A1: hasta 3 monopolares en ducto embutido en pared',
@@ -38,6 +49,8 @@ export const TIPOS_CABLE = {
   70: 'Servicio 70 °C (H07V, H07Z1, THWN, NYIFY, acometida)',
   90: 'Servicio 90 °C (THHN, RV, RV-K, RZ1, RZ1-K)',
 };
+// Los mismos más los cordones de la tabla 4.5, para las calculadoras de un solo conductor
+export const TIPOS_CABLE_CORDON = [...Object.entries(TIPOS_CABLE), ['60', 'Cordón o cable de uso móvil (H07RN-F, H05VV-F, SPT)']];
 
 // RIC N°04, Tabla N°4.6: fn por cantidad de conductores activos en ducto
 export function factorFn(n) {
@@ -48,8 +61,9 @@ export function factorFn(n) {
   return 0.5;
 }
 
-// RIC N°04, Tabla N°4.7: ft por temperatura ambiente (o del suelo en D1/D2). Sus columnas de aire nombran A1, A2, B1, B2 y E;
-// el método F no aparece: por criterio usa la misma columna, porque también va al aire.
+// RIC N°04, Tabla N°4.7: ft por temperatura ambiente (o del suelo en D1/D2). La columna de 70 °C nombra también los cordones
+// de la tabla 4.5. Las de aire nombran A1, A2, B1, B2 y E; el método F no aparece: por criterio usa la misma columna,
+// porque también va al aire.
 const FT_RANGOS = [[5,10],[11,15],[16,20],[21,25],[26,30],[31,35],[36,40],[41,45],[46,50],[51,55],[56,60]];
 const FT = {
   t70: [1.22,1.17,1.12,1.06,1.00,0.94,0.87,0.79,0.71,0.61,0.50],
@@ -57,7 +71,7 @@ const FT = {
   t90D:[1.07,1.04,1.00,0.96,0.93,0.89,0.85,0.80,0.76,0.71,0.65],
 };
 export function factorFt(temp, tipo, metodo) {
-  const col = tipo == 70 ? FT.t70 : (metodo === 'D1' || metodo === 'D2') ? FT.t90D : FT.t90;
+  const col = tipo == 90 ? ((metodo === 'D1' || metodo === 'D2') ? FT.t90D : FT.t90) : FT.t70;
   const t = Math.round(temp);
   if (t < 5 || t > 60) return null;
   const i = FT_RANGOS.findIndex(([a, b]) => t >= a && t <= b);

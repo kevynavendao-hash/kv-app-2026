@@ -611,7 +611,8 @@ function resultado(r, p, ej) {
       <tr><td>Conductor de protección</td><td>${sec(al.SpeMm)}</td></tr>
       <tr><td>Capacidad corregida</td><td>${fmt(al.cap.Ic, 0)} A ≥ ${r.InGeneral} A</td></tr>
       <tr><td>Caída de tensión</td><td>${fmt(al.caidaMm)} % (máx. ${fmt(al.pctMax)} %)</td></tr></table>
-      <p class="ref">📘 RIC N°03 5.1.2 y 5.1.3, RIC N°04 tablas 4.2, 4.4 (90 °C), 4.19 y 4.21, RIC N°06 anexo 6.7.</p>`
+      ${al.alAire?.S ? `<p class="note">Criterio: el cordón se calcula dentro de una tubería, con la columna de 70 °C (método ${al.metodo}) de la tabla 4.4 del RIC N°04. Si va al aire, en bandeja perforada o escalerilla, manda su propia tabla, la 4.5: ${al.alAire.S < al.Smm ? `basta con ${sec(al.alAire.S)}, que soporta ${fmt(al.alAire.cap.Ic, 0)} A` : `los mismos ${sec(al.alAire.S)} soportan ${fmt(al.alAire.cap.Ic, 0)} A`} (sin sol directo, nota c).</p>` : ''}
+      <p class="ref">📘 RIC N°03 5.1.2 y 5.1.3, RIC N°04 tablas 4.2, 4.4 (${al.tipoCable} °C, método ${al.metodo})${al.alAire ? ', 4.5' : ''}${!al.ducto ? ' y 4.7' : p.canalAlimentador === 'subterraneo' ? ', 4.7 y 4.29' : ', 4.7, 4.19 y 4.21'}, RIC N°06 anexo 6.7.</p>`
     : '<p class="placeholder">Indica el largo del alimentador para dimensionarlo.</p>'}
   </div>
 

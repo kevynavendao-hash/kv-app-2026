@@ -1,6 +1,6 @@
 // Asistente "Nueva instalación": reglas y cálculo de un proyecto preliminar.
 // Fuentes: RIC N°02, N°03, N°04, N°05, N°10 y N°11. Resultado orientativo, no reemplaza el proyecto.
-import { PROTECCIONES } from './data.js';
+import { PROTECCIONES, metodoValido } from './data.js';
 import { demandaAlumbrado, dimensionarConductor, seccionPorCorriente, caidaTension, corrienteDesdePotencia, dimensionarDucto, RHO_CAIDA_CU, X_CAIDA, capacidadCorregida, SECCIONES_MM2 } from './calc.js';
 import { circuitoBanco } from './factor-potencia.js';
 import { DIFS_IN, verificarDiferencial, verificarTablero, verificarInstalacion } from './ric02.js';
@@ -127,7 +127,7 @@ export function minimosRecinto(tipoInst, r) {
 export const enchufesLocalComercial = (area) => Math.max(3, Math.ceil((area || 0) / 15 - 1e-9));
 
 // ---------- Selección de materiales ----------
-export function materiales({ tipo, canalizaciones = [], costero = false }) {
+export function materiales({ tipo, canalizaciones = [], canalAlimentador = '', costero = false }) {
   const reunion = TIPOS_INSTALACION[tipo]?.reunion;
   const conductores = [];
   const canal = [];
@@ -138,6 +138,7 @@ export function materiales({ tipo, canalizaciones = [], costero = false }) {
     conductores.push({ uso: 'Circuitos y alimentador', tipo: prov === 'feria'
       ? 'Cordón o cable multiconductor flexible para uso extrapesado; en exteriores, apto para lugares mojados y resistente a la luz solar (RIC N°11, 17.3.2, 17.3.6 y 17.4.5.6). Por ejemplo H07RN-F (RIC N°04, tabla 4.2: apto para exteriores e instalaciones provisionales).'
       : 'Cable 450/750 V con cubierta de policloropreno o similar, apto para servicio móvil (RIC N°11, 16.4.4.3), por ejemplo H07RN-F (RIC N°04, tabla 4.2: apto para instalaciones provisionales).', ref: prov === 'feria' ? 'RIC N°11, 17.3.2' : 'RIC N°11, 16.4.4.3' });
+    if (canalizaciones.includes('subterraneo') || canalAlimentador === 'subterraneo') conductores.push({ uso: 'Tramos en ducto subterráneo', tipo: `Cable multiconductor RV-K 0,6/1 kV: la tabla 4.2 del RIC N°04 lo da como apto para subterráneo y no dice lo mismo del H07RN-F.${prov === 'feria' ? ' El alimentador va en cable multiconductor adecuado al uso, también el subterráneo (RIC N°11, 17.4.1.6).' : ' Criterio: en faenas el 16.4.4.3 pide cubierta de policloropreno y servicio móvil en acometidas e instalaciones exteriores, sin distinguir las enterradas; confírmalo con la SEC o lleva ese tramo a la vista.'}`, ref: 'RIC N°04, tabla 4.2' });
     if (prov === 'feria') conductores.push({ uso: 'Prohibidos', tipo: 'Conductores desnudos y monopolares de menos de 10 mm² (RIC N°11, 17.3.2): no se cablea con H07V-K ni THHN dentro de tubo.', ref: 'RIC N°11, 17.3.2' });
     canal.push({
       titulo: 'Instalación provisoria',
@@ -208,8 +209,13 @@ export function materiales({ tipo, canalizaciones = [], costero = false }) {
 
 // ---------- Conductor según instalación (RIC N°04, tabla 4.2 y punto 5.5) ----------
 export function conductorPara(tipoInst, canal, rol) {
-  // Provisorios: solo cable multiconductor o cordón (RIC N°11, 17.3.2, 17.4.1.6 y 17.4.5.6; en faenas, 16.4.4.3)
-  if (provisorioDe(tipoInst)) return { nombre: 'Cordón multiconductor H07RN-F (o equivalente)', familia: 'fuerza', tipo: 70, multi: true };
+  // Provisorios: solo cable multiconductor o cordón (RIC N°11, 17.3.2, 17.4.1.6 y 17.4.5.6; en faenas, 16.4.4.3). En ducto
+  // subterráneo la tabla 4.2 del RIC N°04 no describe el H07RN-F como apto, y sí el RV-K.
+  if (provisorioDe(tipoInst)) {
+    return canal === 'subterraneo'
+      ? { nombre: 'Cable multiconductor RV-K 0,6/1 kV', familia: 'fuerza', tipo: 90, multi: true }
+      : { nombre: 'Cordón multiconductor H07RN-F (o equivalente)', familia: 'fuerza', tipo: 70, multi: true };
+  }
   const reunion = TIPOS_INSTALACION[tipoInst]?.reunion;
   const exterior = canal === 'intemperie' || canal === 'subterraneo';
   if (rol === 'alimentador' || exterior) {
@@ -258,6 +264,18 @@ function siguienteProteccion(I, min = 10) {
 }
 
 const METODO_CANAL = { embutido: 'A1', vista: 'B1', intemperie: 'B1', subterraneo: 'D1' };
+
+// Tipo de cable y método con que se calcula el alimentador. El cordón H07RN-F de los provisorios tiene su tabla propia, la
+// 4.5 del RIC N°04, que solo da valores al aire (método E). Criterio: como va canalizado (RIC N°11, 17.4.5.1 y 16.4.4.1),
+// se calcula dentro de tubería con la columna de 70 °C de la tabla 4.4, porque el RIC no trae un multiconductor de 70 °C en
+// tubería (B2): B1 da lo mismo que la IEC 60364-5-52 con dos conductores cargados (monofásico) y A1 no pasa del valor con
+// tres (trifásico).
+export function cableAlimentador(tipoInst, canal, tri) {
+  const c = conductorPara(tipoInst, canal, 'alimentador');
+  const metodo = METODO_CANAL[canal] || 'B1';
+  if (c.tipo === 90) return { tipo: 90, metodo };
+  return { tipo: 70, metodo: tri ? 'A1' : metodoValido(70, metodo), cordon: true };
+}
 
 const CAP_LUZ = 0.9 * 10 * V_MONO; // 10 A, centros al 90% (RIC N°10, 5.1.4.4)
 const CAP_ENCH = 0.9 * 16 * V_MONO;
@@ -590,15 +608,18 @@ export function calcularInstalacion(p) {
 
   // Alimentador
   const canalAlim = p.canalAlimentador || canalPrincipal;
-  const metodoAlim = METODO_CANAL[canalAlim];
+  const cableAlim = cableAlimentador(p.tipo, canalAlim, tri);
   let alimentador = null;
   if (p.largoAlimentador && InGeneral) {
-    alimentador = dimensionarConductor({
+    const datosAlim = {
       sistema: tri ? 'tri' : 'mono', uso: 'alimentador', I: InGeneral, V: Vsis, L: p.largoAlimentador, fp: p.fp || 1,
-      pctMax: p.pctAlimentador ?? 3, tipo: 90, metodo: metodoAlim, temp: metodoAlim === 'D1' ? 20 : p.temp || 30, nConductores: tri ? 3 : 2,
+      pctMax: p.pctAlimentador ?? 3, tipo: cableAlim.tipo, metodo: cableAlim.metodo, temp: cableAlim.metodo === 'D1' ? 20 : p.temp || 30, nConductores: tri ? 3 : 2,
       // Los mismos valores con que se muestra la caída: si se elige con otros, la sección puede quedar corta
       rho: RHO_CAIDA_CU, X: X_CAIDA, lista: SECCIONES_MM2,
-    });
+    };
+    alimentador = dimensionarConductor(datosAlim);
+    // El mismo cordón al aire, con su tabla (RIC N°04, tabla 4.5)
+    if (cableAlim.cordon) alimentador.alAire = dimensionarConductor({ ...datosAlim, tipo: 60, metodo: 'E' });
   } else faltantes.push('Largo del alimentador, desde el empalme o medidor hasta el tablero.');
   const condAlim = conductorPara(p.tipo, canalAlim, 'alimentador');
   if (alimentador?.S) {
@@ -609,6 +630,7 @@ export function calcularInstalacion(p) {
     alimentador.pctMax = p.pctAlimentador ?? 3;
     alimentador.SpeMm = Spe;
     alimentador.conductor = condAlim.nombre;
+    alimentador.tipoCable = cableAlim.tipo; alimentador.metodo = cableAlim.metodo;
     alimentador.ducto = condAlim.multi ? null : dimensionarDucto(Spe === Sd
       ? [{ familia: condAlim.familia, S: Sd, n: tri ? 5 : 3 }]
       : [{ familia: condAlim.familia, S: Sd, n: tri ? 4 : 2 }, { familia: condAlim.familia, S: Spe, n: 1 }], { subterraneo: canalAlim === 'subterraneo' });
@@ -692,7 +714,7 @@ export function calcularInstalacion(p) {
 
   return {
     tipoInfo, Pluz, Penchufes, Pequipos, Ptotal, demanda: dem, kWdem, Idem, Idis, InGeneral, Vsis,
-    alimentador, circuitos, fases: circuitos.fases, diferenciales, cargas, manual, avisosCirc, minCirc, banco, ric02,
+    alimentador, cableAlim, metodoCirc, circuitos, fases: circuitos.fases, diferenciales, cargas, manual, avisosCirc, minCirc, banco, ric02,
     tablero: { modulos, modulosConReserva, gabinete, general: { In: InGeneral, polos: tri ? 4 : 2 } },
     recintos: detalleRecintos, enchufesLocal, faltantes, avisos, materiales: materiales(p),
     provisorio: prov ? exigenciasProvisorio(p, diferenciales) : null,

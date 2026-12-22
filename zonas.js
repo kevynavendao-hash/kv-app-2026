@@ -50,7 +50,7 @@ export function volumenBano({ tipo = 'banera', d, h, techo = 2.4, hR } = {}) {
   return { vol, limite: vol == null ? 'fuera de los volúmenes del baño' : limite, ref: 'RIC N°11, 6.4.1' };
 }
 
-// Lo que se permite en cada volumen (tabla 6.4.3)
+// Lo que se permite en cada volumen (tabla del punto 6.4.3)
 export const VOLUMENES_BANO = [
   { vol: 0, color: '#1f5fbf', ip: 'IPX7', cableado: 'Solo el necesario para los aparatos fijos de este volumen.', mecanismos: 'No se permiten interruptores ni enchufes.', aparatos: 'Solo aparatos hechos para instalarse en el volumen 0 y aptos para sus condiciones.' },
   { vol: 1, color: '#3d8de0', ip: 'IPX4 (IPX2 sobre el difusor fijo más alto; IPX5 en hidromasaje y baños comunes que se limpian con chorro)', cableado: 'Solo el necesario para los aparatos fijos de los volúmenes 0 y 1.', mecanismos: 'No, salvo interruptores de circuitos a 12 V ca o 30 V cc con la fuente fuera de los volúmenes 0, 1 y 2.', aparatos: 'Aparatos a 12 V ca o 30 V cc. Calentadores de agua, bombas de ducha y equipos de hidromasaje que cumplan su norma, con diferencial adicional de 10 mA como máximo.' },
@@ -143,7 +143,7 @@ export const ZONAS = [
     id: 'bano', grupo: 'casa', icon: '🛁', titulo: 'Baños y duchas', sub: 'Volúmenes 0, 1, 2 y 3 · RIC N°11 sección 6',
     aplica: 'Viviendas, locales, oficinas, hoteles, colegios, gimnasios y todo recinto con bañera, ducha, ducha prefabricada o hidromasaje. Las duchas de emergencia industriales siguen las reglas generales (6.1.3).',
     herramienta: 'bano',
-    zonas: VOLUMENES_BANO.map((v) => ({ nombre: `Volumen ${v.vol}`, color: v.color, donde: ['Interior de la bañera o ducha. Sin receptáculo: hasta 0,05 m del piso en un radio de 1,2 m de la toma (difusor móvil) o 0,6 m del difusor (fijo).', 'Sobre el volumen 0 hasta 2,25 m del piso, en la proyección de la bañera o ducha (con el espacio bajo ella si se abre sin herramienta). Sin receptáculo: radio de 1,2 m o 0,6 m.', 'Franja de 0,6 m alrededor del volumen 1 hasta 2,25 m, y de 2,25 m al cielo (máx. 3 m) sobre el volumen 1. Lavamanos: 0,3 m alrededor y 0,3 m sobre su borde.', 'Franja de 2,4 m alrededor del volumen 2 hasta 2,25 m, de 2,25 m al cielo (máx. 3 m) sobre el volumen 2, y bajo la bañera si se abre solo con herramienta y es IPX4.'][v.vol], permite: [`IP mínimo: ${v.ip} (tabla 6.4.3).`, `Cableado: ${v.cableado} (tabla 6.4.3)`, `Interruptores y enchufes: ${v.mecanismos} (tabla 6.4.3)`, `Otros aparatos y centros: ${v.aparatos} (tabla 6.4.3)`] })),
+    zonas: VOLUMENES_BANO.map((v) => ({ nombre: `Volumen ${v.vol}`, color: v.color, donde: ['Interior de la bañera o ducha. Sin receptáculo: hasta 0,05 m del piso en un radio de 1,2 m de la toma (difusor móvil) o 0,6 m del difusor (fijo).', 'Sobre el volumen 0 hasta 2,25 m del piso, en la proyección de la bañera o ducha (con el espacio bajo ella si se abre sin herramienta). Sin receptáculo: radio de 1,2 m o 0,6 m.', 'Franja de 0,6 m alrededor del volumen 1 hasta 2,25 m, y de 2,25 m al cielo (máx. 3 m) sobre el volumen 1. Lavamanos: 0,3 m alrededor y 0,3 m sobre su borde.', 'Franja de 2,4 m alrededor del volumen 2 hasta 2,25 m, de 2,25 m al cielo (máx. 3 m) sobre el volumen 2, y bajo la bañera si se abre solo con herramienta y es IPX4.'][v.vol], permite: [`IP mínimo: ${v.ip} (tabla del punto 6.4.3).`, `Cableado: ${v.cableado} (tabla del punto 6.4.3)`, `Interruptores y enchufes: ${v.mecanismos} (tabla del punto 6.4.3)`, `Otros aparatos y centros: ${v.aparatos} (tabla del punto 6.4.3)`] })),
     reglas: [
       'Los falsos techos y las mamparas no separan volúmenes; una pared fija sí los corta (figuras 11.6.2, 11.6.4 y 11.6.6) (6.4.1).',
       'Conexión equipotencial suplementaria: une la tierra de los equipos clase I de los volúmenes 1, 2 y 3 (con los enchufes) con las cañerías metálicas de calefacción y clima y las partes metálicas de la estructura (6.4.2.2).',
@@ -151,16 +151,16 @@ export const ZONAS = [
       'Con tensión extra baja: barreras IP2X o aislamiento que resista 500 V por 1 minuto (6.4.2.1).',
       'Hidromasaje y cabinas con circuitos: cable H05VV-F o tubo con conductores 450/750 V, cajas IPX5 que se abren con herramienta y sin empalmes fuera de esas cajas (6.5).',
       'No se permiten tableros en baños (RIC N°10, 5.1.3.2). Todo circuito de alumbrado y enchufes con diferencial de 30 mA (RIC N°10, 5.1.3.5).',
-      'Los cordones de interruptores de tirador se permiten en los volúmenes 1 y 2 (nota 2 de la tabla 6.4.3). Los calefactores bajo el piso pueden ir bajo cualquier volumen con malla o cubierta metálica a la equipotencial (nota 3).',
+      'Los cordones de interruptores de tirador se permiten en los volúmenes 1 y 2 (nota 2 de la tabla del punto 6.4.3). Los calefactores bajo el piso pueden ir bajo cualquier volumen con malla o cubierta metálica a la equipotencial (nota 3).',
     ],
-    ref: 'RIC N°11, 6.1 a 6.6 y tabla 6.4.3; RIC N°10, 5.1.3.2 y 5.1.3.5.',
+    ref: 'RIC N°11, 6.1 a 6.6 y tabla del punto 6.4.3; RIC N°10, 5.1.3.2 y 5.1.3.5.',
   },
   {
     id: 'cocina', grupo: 'casa', icon: '🍳', titulo: 'Cocina, lavadero y gas', sub: 'Lavaplatos, gas, calefacción y tableros · RIC N°04, N°10 y N°11',
     aplica: 'Cocinas y lavaderos de viviendas, locales de comida, cocinerías y casinos. No tienen volúmenes propios como el baño, pero sí distancias y protecciones.',
     herramienta: 'lavamanos',
     zonas: [
-      { nombre: 'Lavaplatos y lavamanos (volumen 2)', color: '#7fb8ee', donde: 'Desde el borde del lavamanos, 0,3 m hacia los lados y desde el piso hasta 0,3 m sobre su borde, esté o no en un baño (RIC N°11, 6.4.1.3 c y figura 11.6.8).', permite: ['Analogía: el RIC habla de «lavamanos o similares»; la app trata el lavaplatos como similar. Confírmalo con el inspector si el proyecto depende de eso.', 'Dentro del volumen 2: IPX4 y sin interruptores ni enchufes de 220 V; solo de tensión extra baja con la fuente fuera de los volúmenes 0, 1 y 2 (RIC N°11, tabla 6.4.3).', 'Criterio: deja los enchufes del mesón fuera de esa franja.'] },
+      { nombre: 'Lavaplatos y lavamanos (volumen 2)', color: '#7fb8ee', donde: 'Desde el borde del lavamanos, 0,3 m hacia los lados y desde el piso hasta 0,3 m sobre su borde, esté o no en un baño (RIC N°11, 6.4.1.3 c y figura 11.6.8).', permite: ['Analogía: el RIC habla de «lavamanos o similares»; la app trata el lavaplatos como similar. Confírmalo con el inspector si el proyecto depende de eso.', 'Dentro del volumen 2: IPX4 y sin interruptores ni enchufes de 220 V; solo de tensión extra baja con la fuente fuera de los volúmenes 0, 1 y 2 (RIC N°11, tabla del punto 6.4.3).', 'Criterio: deja los enchufes del mesón fuera de esa franja.'] },
       { nombre: 'Tuberías de gas', color: '#f0a33a', donde: 'Conductos, shafts o espacios cerrados con tuberías de gas o combustible, y 0,6 m alrededor de ellas en ambientes abiertos.', permite: ['Ninguna canalización eléctrica, enchufe, interruptor ni caja de derivación dentro del shaft común ni a menos de 0,6 m de la tubería en ambiente abierto (RIC N°04, 5.47).'] },
       { nombre: 'Ductos calientes', color: '#e07a5f', donde: 'Ductos de calefacción, escape de gases (campana, calefón) o aire caliente.', permite: ['Canalizaciones a 0,15 m como mínimo; si no se puede, aislarlas térmicamente en todo el tramo (RIC N°04, 5.46).'] },
     ],
@@ -170,7 +170,7 @@ export const ZONAS = [
       'Lavaderos públicos, lavanderías y tintorerías son locales mojados: ver la ficha Locales húmedos y mojados (RIC N°11, 5.6.2).',
       'Interruptores entre 0,80 m y 1,40 m sobre el piso; todos los enchufes de alvéolos protegidos (RIC N°10, 5.1.2.4 y 5.1.2.8).',
     ],
-    ref: 'RIC N°11, 6.4.1.3 c) y tabla 6.4.3; RIC N°04, 5.46 y 5.47; RIC N°10, 5.1.2.4, 5.1.2.8, 5.1.3.2 y 5.2.',
+    ref: 'RIC N°11, 6.4.1.3 c) y tabla del punto 6.4.3; RIC N°04, 5.46 y 5.47; RIC N°10, 5.1.2.4, 5.1.2.8, 5.1.3.2 y 5.2.',
   },
   {
     id: 'educacional', grupo: 'casa', icon: '🏫', titulo: 'Jardines infantiles y colegios', sub: 'Enchufes a 1,5 m y diferenciales · RIC N°11 sección 4',
@@ -179,7 +179,7 @@ export const ZONAS = [
       { nombre: 'Salas de párvulos y salas cuna', color: '#f6c445', donde: 'Desde el piso hasta 1,5 m de altura.', permite: ['Sin enchufes bajo 1,5 m del piso terminado (4.3.4).', 'Enchufes de alvéolos protegidos, cada circuito de enchufes con su diferencial dedicado; la iluminación también con diferencial (4.3.5).'] },
       { nombre: 'Salas de clases', color: '#9ccf6a', donde: 'Toda la sala.', permite: ['Mínimo 3 enchufes triples (2 en párvulos), uno a 1 m como máximo del fondo de la sala (4.3.3).', 'Tablero dentro de la sala solo si alimenta únicamente esa sala, en gabinete con llave para personal calificado (4.3.9).'] },
     ],
-    reglas: ['Cumplen además lo de locales de reunión de personas (4.3.8).', 'Baños y duchas del colegio son «baños comunes»: IPX5 donde se limpian con chorro (nota 1 de la tabla 6.4.3).'],
+    reglas: ['Cumplen además lo de locales de reunión de personas (4.3.8).', 'Baños y duchas del colegio son «baños comunes»: IPX5 donde se limpian con chorro (nota 1 de la tabla del punto 6.4.3).'],
     ref: 'RIC N°11, 4.3.3 a 4.3.9.',
   },
   {

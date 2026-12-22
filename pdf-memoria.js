@@ -131,12 +131,12 @@ export async function generarPDFMemoria(m, r) {
       ['Potencia aparente S = √(P² + Q²)', `${fmt(f.S / 1000, 2)} kVA`],
       ['Factor de potencia FP = P / S', fmt(f.fp, 3)],
     ]);
-    p('El factor de potencia cumple el mínimo de 0,93: no se requiere banco de condensadores.');
+    p('El factor de potencia cumple el mínimo de 0,93 inductivo que la norma técnica de calidad de servicio para sistemas de distribución (art. 3-10) pide en el empalme: no se requiere banco de condensadores.');
   } else kv([
     ['Potencia activa de demanda P', `${fmt(r.tab.P / 1000, 2)} kW`],
     ['Potencia reactiva Q', `${fmt(r.tab.Q / 1000, 2)} kvar`],
     ['Potencia aparente S = √(P² + Q²)', `${fmt(f.S / 1000, 2)} kVA`],
-    ['Factor de potencia FP = P / S', `${fmt(f.fp, 3)} (${f.cumple ? 'cumple' : 'no cumple'} el mínimo de 0,93)`],
+    ['Factor de potencia FP = P / S', `${fmt(f.fp, 3)} (${f.cumple ? 'cumple' : 'no cumple'} el mínimo de 0,93 inductivo de la norma técnica de distribución, art. 3-10)`],
     [`Banco para FP ${fmt(d.fpObj)}: Qc = P · (tan φ1 − tan φ2)`, `${fmt(f.Qc / 1000, 2)} kvar`],
     ['Banco mínimo para FP 0,93', `${fmt(f.Qc93 / 1000, 2)} kvar`],
     ['Condensador por fase en triángulo: C = Qc / (3 · V² · ω)', `${fmt(f.Ctri, 1)} µF`],
@@ -149,7 +149,7 @@ export async function generarPDFMemoria(m, r) {
     const pasos = bco.automatico && bco.escalones ? bco.escalones.pasos : null;
     h2(`Banco de condensadores en el ${nomTG}`);
     kv([
-      ['Banco normalizado', `${fmt(bco.kvar, 1)} kvar (calculado ${fmt(bco.Qc, 1)} kvar) -> FP ${fmt(bco.fpFinal, 3)}`],
+      ['Banco normalizado', `${fmt(bco.kvar, 1)} kvar (calculado ${fmt(bco.Qc, 1)} kvar) -> FP ${fmt(bco.fpFinal, 3)}${bco.capacitivo ? ' capacitivo' : ''}`],
       ['Tipo', pasos ? `Automático, ${pasos.length} escalones: ${pasos.map((x) => fmt(x, 1)).join(' + ')} kvar, con regulador` : 'Fijo'],
       ['Corriente nominal In = Q / (√3 · V)', `${fmt(bco.In, 1)} A`],
       ['Conductores y desconexión >= 135 % de In (RIC N°07, 6.2.4 y 6.2.6)', `${fmt(bco.I135, 1)} A`],
@@ -267,7 +267,7 @@ export async function generarPDFMemoria(m, r) {
       [0.4, 0.15, 0.13, 0.16, 0.16]);
     kv([
       ['Área útil de la bandeja', `${fmt(b.util, 0)} mm²`],
-      ['40 % del área útil (RIC N°04, 7.7.9)', `${fmt(b.limite, 0)} mm²`],
+      ['40 % del área útil (RIC N°04, 7.10.19)', `${fmt(b.limite, 0)} mm²`],
       ['Ocupación', `${fmt(b.pct, 1)} % (${b.cumple ? 'cumple' : 'no cumple'})`],
     ]);
   }

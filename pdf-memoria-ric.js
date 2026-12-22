@@ -98,10 +98,11 @@ export function protecciones(c, m, r, ik) {
       [p.sobrecargaOk, p.corteOk].some((x) => x === false) ? 'No cumple' : p.sobrecargaOk == null ? '-' : 'Cumple']),
     [0.2, 0.1, 0.1, 0.1, 0.14, 0.14, 0.22]);
   const filas = ps.flatMap((p) => p.circuitos.filter((x) => x.In).map((x) => [`${p.nombre}: ${x.cant > 1 ? `${x.cant} × ` : ''}${x.nombre}`, c.fmt(x.Ib, 1), `${x.curva}${x.In}${x.sugerido ? '*' : ''}`, x.Iz != null ? c.fmt(x.Iz, 0) : '-', x.IkMin != null ? c.fmt(x.IkMin * 1000, 0) : '-', t(x.t),
-    [x.sobrecargaOk, x.corteOk].some((y) => y === false) ? 'No cumple' : 'Cumple']));
+    // Sin sección no hay Iz y sin largo no hay Ik mínima: eso no se da por cumplido
+    [x.sobrecargaOk, x.corteOk].some((y) => y === false) ? 'No cumple' : x.Iz == null ? 'Falta sección' : TN && x.corteOk == null ? 'Falta largo' : 'Cumple']));
   if (filas.length) {
     c.tabla(['Circuito', 'Ib A', 'Prot.', 'Iz A', 'Ik mín A', 'Abre en', 'Verificación'], filas, [0.3, 0.09, 0.1, 0.09, 0.12, 0.12, 0.18]);
-    c.p('* Automático sugerido: el primero normalizado mayor o igual que la corriente del circuito. Iz de la tabla 4.4 del RIC N°04 con el método y la temperatura del tablero, sin factor de agrupamiento.', { gris: true, size: 8 });
+    c.p('* Automático sugerido: el primero normalizado mayor o igual que la corriente del circuito. Iz de la tabla 4.4 del RIC N°04, sin factor de agrupamiento, con el cable de los circuitos de cada tablero: ' + ps.filter((p) => p.circuitos.length).map((p) => `${p.nombre}, ${PS.textoCableCircuitos(p.cableC)}`).join('; ') + '.', { gris: true, size: 8 });
   }
 }
 
@@ -267,7 +268,7 @@ export function descripcionPT(c, m, r) {
 // RIC N°08, N°09, N°11, N°15 y generación distribuida, según el tipo y los sistemas
 export function sistemasEspeciales(c, m, r) {
   const s = R.sistemasDe(m); const tipo = R.tipoDe(m);
-  const emerg = s.emergencia || tipo === 'asistencial' || tipo === 'reunion';
+  const emerg = R.llevaEmergencia(m);
   if (!(emerg || s.autogen || s.fv || s.ev || tipo === 'explosivo')) return;
   c.h1('Sistemas de emergencia, autogeneración y especiales');
   if (emerg) {

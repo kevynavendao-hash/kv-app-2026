@@ -31,7 +31,7 @@ const ref = (t) => `<p class="ref">📘 ${t}</p>`;
 const secTxt = (s) => (s == null ? '–' : `${fmt(s)} mm²`);
 
 const RHO = [['0.0225', '0,0225 Ω·mm²/m: cobre en servicio (IEC 60364-5-52)'], ['0.0221', '0,0221 a 90 °C (RV-K, XLPE)'], ['0.0206', '0,0206 a 70 °C (THHN, PVC)'], ['0.018', '0,018 en frío (da menos caída que la real)'], ['0.017241', '0,0172 a 20 °C (IACS)']];
-const FP_OBJ = [['0.93', '0,93 (mínimo exigido)'], ['0.95', '0,95'], ['0.97', '0,97']];
+const FP_OBJ = [['0.93', '0,93 (mínimo inductivo)'], ['0.95', '0,95'], ['0.97', '0,97']];
 const abiertos = new Set(['info', 'tipo', 'tab', 't-0', 'res']);
 // Orden de las secciones en la memoria completa (el paso a paso las toma de a grupos, pasos.js)
 const ORDEN = ['info', 'tipo', 'desc', 'datos', 'tab', 'fp', 'cc', 'sel', 'bd', 'dist', 'ilum', 'ti', 'esp', 'et', 'res'];
@@ -94,6 +94,9 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
     const p = `tableros.${i}`;
     const otros = m().tableros.filter((o, j) => j !== i);
     const metodos = Object.keys(AMPACIDAD[t.tipo] || AMPACIDAD[90]).map((k) => [k, METODOS[k]]);
+    const metodosC = ['B1', ...Object.keys(AMPACIDAD[PS.cableCircuitos(t).tipo]).filter((k) => k !== 'B1')].map((k) => [k, METODOS[k]]);
+    const cableC = !(t.circuitos || []).length ? '' : `<div class="g2">${sel('Cable de los circuitos', `${p}.tipoC`, Object.entries(TIPOS_CABLE).map(([k, v]) => [k, v.replace('Servicio ', '')]), 'data-re')}${sel('Método de los circuitos', `${p}.metodoC`, metodosC)}</div>
+      <p class="tref">Con ellos se calcula la capacidad Iz de cada circuito (Ib ≤ In ≤ Iz).</p>`;
     const pt = parte();
     const circs = (t.circuitos || []).map((c, j) => {
       const q = `${p}.circuitos.${j}`;
@@ -134,9 +137,9 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
           ${sel('Secciones', `${p}.serie`, [['mm2', 'mm² (RV-K, RZ1-K)'], ['awg', 'AWG (THHN)']])}</div>
           ${sel('Método de instalación (tabla 4.4)', `${p}.metodo`, metodos)}
           <div class="g2 g3c">${inp('Temp. (°C)', `${p}.temp`)}${inp('f. agrup. fa', `${p}.fa`)}${inp('f. terreno fs', `${p}.fs`)}</div>
-          <div class="g2">${inp('Ic = factor × In', `${p}.kc`, { ph: '1,25' })}${inp('Disyuntor (A)', `${p}.Id`, { ph: 'automático' })}</div>
-          <p class="tref">fa: RIC N°04, 6.2.4 y 6.2.5 (cables juntos en bandeja o ducto). fs: solo enterrados. Factor 1,25 para motores (RIC N°07); 1 si no hay motores. L y S de cada circuito son para su caída de tensión y para la Ik mínima al final (paso 6).</p>
-          <h4>Circuitos: largo y sección</h4>${circs}`
+          <div class="g2">${inp('Ic = factor × In', `${p}.kc`, { ph: '1,25' })}${inp('Disyuntor (A)', `${p}.Id`, { ph: 'automático' })}${inp('Sección mínima (mm²)', `${p}.Smin`, { ph: t.desde ? '2,5' : '4' })}</div>
+          <p class="tref">fa: RIC N°04, 6.2.4 y 6.2.5 (cables juntos en bandeja o ducto). fs: solo enterrados. Factor 1,25 para motores (RIC N°07); 1 si no hay motores. Sección mínima: escribe la que vas a instalar si es mayor que la calculada. L y S de cada circuito son para su caída de tensión y para la Ik mínima al final (paso 6).</p>
+          <h4>Circuitos: largo y sección</h4>${cableC}${circs}`
         : `<div class="g2">${inp('Disyuntor del alimentador (A)', `${p}.Id`, { ph: `${ultimo?.tab?.tableros.find((x) => x.id === t.id)?.alim.Id ?? ''} (paso 3)` })}</div>
           ${RU.camposTablero(h(), p, t, ultimo?.tab?.tableros.find((x) => x.id === t.id)?.alim.Id || 0)}
           <h4>Automáticos de los circuitos</h4>
@@ -155,13 +158,13 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
       </div>
       ${sel('Método de instalación (tabla 4.4)', `${p}.metodo`, metodos)}
       <div class="g2 g3c">${inp('Temp. (°C)', `${p}.temp`)}${inp('f. agrup. fa', `${p}.fa`)}${inp('f. terreno fs', `${p}.fs`)}</div>
-      <div class="g2">${inp('Ic = factor × In', `${p}.kc`, { ph: '1,25' })}${inp('Disyuntor (A)', `${p}.Id`, { ph: 'automático' })}</div>
+      <div class="g2">${inp('Ic = factor × In', `${p}.kc`, { ph: '1,25' })}${inp('Disyuntor (A)', `${p}.Id`, { ph: 'automático' })}${inp('Sección mínima (mm²)', `${p}.Smin`, { ph: t.desde ? '2,5' : '4' })}</div>
       ${RU.camposTablero(h(), p, t, ultimo?.tab?.tableros.find((x) => x.id === t.id)?.alim.Id || 0)}
-      <p class="tref">fa: RIC N°04, 6.2.4 y 6.2.5 (cables juntos en bandeja o ducto). fs: solo enterrados (resistividad térmica del suelo). Factor 1,25 para motores (RIC N°07); 1 si no hay motores. Deja el disyuntor vacío para elegirlo automáticamente.</p>
+      <p class="tref">fa: RIC N°04, 6.2.4 y 6.2.5 (cables juntos en bandeja o ducto). fs: solo enterrados (resistividad térmica del suelo). Factor 1,25 para motores (RIC N°07); 1 si no hay motores. Deja el disyuntor vacío para elegirlo automáticamente. Sección mínima: escribe la que vas a instalar si es mayor que la calculada.</p>
       ${t.nota ? `<p class="tref">ℹ️ ${esc(t.nota)}</p>` : ''}
       <h4>Circuitos</h4>
       <p class="tref">"Circuitos" = cuántos circuitos iguales. W c/u = potencia por centro (en motores, la del eje). η = rendimiento (1 si no es motor). L y S son opcionales, para la caída del circuito.</p>
-      ${circs}
+      ${cableC}${circs}
       <button type="button" class="add" data-add-c="${i}">+ Circuito</button>
       <div class="result memo-r" id="rt-${i}"></div>
     </div>`;
@@ -342,7 +345,7 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
         <tr><td>Protección del alimentador</td><td>${desc}</td></tr>
         <tr><td>Ib ≤ In ≤ Iz: ${fmt(p.Ib, 1)} ≤ ${p.In ?? '–'} ≤ ${fmt(p.Iz, 1)} A</td><td>${p.sobrecargaOk == null ? '–' : ok(p.sobrecargaOk)}</td></tr>
         <tr><td>Ik máxima en la barra (paso 5)</td><td>${p.Ik == null ? '–' : `${fmt(p.Ik, 2)} kA · ip ${fmt(p.ip, 2)} kA`}</td></tr>
-        <tr><td>Poder de corte de sus protecciones${p.pdcInfo?.origen === 'catalogo' ? `<br><small>${RU.textoOrigenPdc(p.pdcInfo, fmt)}</small>` : ''}</td><td>${p.pdc ? `${fmt(p.pdc, 1)} kA ${ok(p.pdcOk, `≥ ${fmt(p.Ik, 2)} kA`)}` : `mínimo ${p.pdcMin ?? '–'} kA`}</td></tr>
+        <tr><td>Poder de corte de sus protecciones${p.pdcInfo?.origen === 'catalogo' ? `<br><small>${RU.textoOrigenPdc(p.pdcInfo, fmt)}</small>` : ''}</td><td>${p.pdc ? `${fmt(p.pdc, 1)} kA ${ok(p.pdcOk, `≥ ${fmt(p.Ik, 2)} kA`)}` : `mínimo ${p.pdcMin == null ? '–' : fmt(p.pdcMin, 1)} kA`}</td></tr>
         ${filaSel}
         <tr><td>Ik mínima al llegar al tablero (falla a tierra)</td><td>${p.IkMin == null ? '–' : `${fmt(p.IkMin * 1000, 0)} A`}</td></tr>
         <tr><td>Tiempo de apertura con esa corriente</td><td>${p.t == null ? '–' : `${tS(p.t)} ${TN ? ok(p.corteOk, `≤ ${fmt(p.tLim, 1)} s`, `> ${fmt(p.tLim, 1)} s`) : ''}`}${p.magnetico ? ' (magnético)' : ''}</td></tr>
@@ -352,7 +355,7 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
       ${ImMax ? QH.caja({ que: `con la falla mínima al llegar al ${esc(t.nombre)} (${fmt(p.IkMin * 1000, 0)} A) la caja moldeada no alcanza su disparo magnético y el térmico tarda ${tS(p.t)}.`, pasos: [`<b>Baja el disparo magnético Im a ${fmt(ImMax, 0)} A o menos</b> (con la tolerancia de +20 % todavía dispara con ${fmt(p.IkMin * 1000, 0)} A).`, 'O sube la sección del alimentador o acórtalo: sube la Ik mínima.', 'Revisa después la selectividad con la protección de aguas arriba.'], ref: 'RIC N°05, 8.7.6.2 y tabla 5.1 (0,4 s con 220 V a tierra).' }) : ''}
       ${p.soloIEC || p.circuitos.some((c) => c.soloIEC) ? '<p class="tref">Entre 0,4 y 5 s: la IEC 60364-4-41 (411.3.2.3) lo admite en alimentadores y en circuitos de más de 32 A, pero el RIC N°05 no recoge esa excepción para el esquema TN.</p>' : ''}
       ${filas ? `<table class="grid memo-t"><tr><th>Circuito</th><th>Ib A</th><th>Prot.</th><th>Iz A</th><th>Ik mín A</th><th>Abre en</th></tr>${filas}</table>
-      <p class="tref">* Automático sugerido (no escrito). Iz: tabla 4.4 del RIC N°04 con el método y la temperatura del tablero, sin factor de agrupamiento. Ik mínima al final del circuito con su largo y sección del paso 3 (sin largo, no se calcula). ${TN ? 'Esquema TN: con una falla a tierra la protección debe abrir en 0,4 s o menos (RIC N°05, 8.7.6.2 y tabla 5.1, 220 V a tierra).' : 'Esquema TT: la protección contra contactos indirectos la dan los diferenciales; el tiempo queda como dato.'}</p>` : ''}
+      <p class="tref">* Automático sugerido (no escrito). Iz: tabla 4.4 del RIC N°04 con el cable de los circuitos (${PS.textoCableCircuitos(p.cableC)}; se elige ${PASOS ? 'en el paso 3' : 'arriba, en este tablero'}), sin factor de agrupamiento. Ik mínima al final del circuito con su largo y sección del paso 3 (sin largo, no se calcula). ${TN ? 'Esquema TN: con una falla a tierra la protección debe abrir en 0,4 s o menos (RIC N°05, 8.7.6.2 y tabla 5.1, 220 V a tierra).' : 'Esquema TT: la protección contra contactos indirectos la dan los diferenciales; el tiempo queda como dato.'}</p>` : ''}
       ${htmlRic02Tablero(t.id)}`;
   }
 
@@ -372,7 +375,7 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
     const ps = prots().filter((p) => p.Ik != null);
     if (!ps.length) return '';
     return `<h4>Cortocircuito en cada tablero</h4><table class="grid memo-t"><tr><th>Tablero</th><th>Ik máx kA</th><th>ip kA</th><th>Poder de corte mín.</th><th>Ik mín A</th></tr>
-      ${ps.map((p) => `<tr><td>${'· '.repeat(p.nivel)}${esc(p.nombre)}</td><td>${fmt(p.Ik, 2)}</td><td>${fmt(p.ip, 2)}</td><td>${p.pdcMin ?? '–'} kA</td><td>${p.IkMin == null ? '–' : fmt(p.IkMin * 1000, 0)}</td></tr>`).join('')}</table>
+      ${ps.map((p) => `<tr><td>${'· '.repeat(p.nivel)}${esc(p.nombre)}</td><td>${fmt(p.Ik, 2)}</td><td>${fmt(p.ip, 2)}</td><td>${p.pdcMin == null ? '–' : fmt(p.pdcMin, 1)} kA</td><td>${p.IkMin == null ? '–' : fmt(p.IkMin * 1000, 0)}</td></tr>`).join('')}</table>
       <p class="tref">Ik máxima trifásica con c = 1,05 y conductor frío (para el poder de corte). Ik mínima de la falla a tierra con c = 0,95 y conductor caliente (ρ 0,0225), ida por la fase y vuelta por la tierra de protección mínima (RIC N°06, anexo 6.7), al llegar a cada tablero (para comprobar que su protección abre a tiempo); hasta el tablero general la vuelta es por el neutro. IEC 60909-0. Pasan al paso 6.</p>`;
   }
 
@@ -479,7 +482,7 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
     if (!d.banco && f.cumple) {
       return `<div class="big">FP ${fmt(f.fp, 3)} ${ok(true, '≥ 0,93')}</div>
         <table class="kv"><tr><td>P de demanda</td><td>${fmt(r.P / 1000, 2)} kW</td></tr><tr><td>Q</td><td>${fmt(r.Q / 1000, 2)} kvar</td></tr><tr><td>S = √(P² + Q²)</td><td>${fmt(f.S / 1000, 2)} kVA</td></tr></table>
-        <p class="note">El factor de potencia cumple el mínimo de 0,93: no se requiere banco de condensadores.</p>`;
+        <p class="note">El factor de potencia cumple el mínimo de 0,93 inductivo que la norma técnica de distribución pide en el empalme (art. 3-10): no se requiere banco de condensadores.</p>`;
     }
     return `<div class="big">FP ${fmt(f.fp, 3)} ${ok(f.cumple, '≥ 0,93', '< 0,93')}</div>
       ${!d.banco ? '<p class="warn-s">⚠️ El FP es menor que 0,93: marca el banco de condensadores en Datos generales o corrige las cargas.</p>' : ''}
@@ -505,13 +508,14 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
     const nomTG = ultimo.tab.tableros.find((t) => t.id === b.tablero)?.nombre || 'tablero general';
     return `<h4>Banco de condensadores en el ${esc(nomTG)}</h4>
       <table class="kv">
-        <tr><td>Banco normalizado</td><td>${fmt(b.kvar, 1)} kvar (calculado ${fmt(b.Qc, 1)} kvar) → FP ${fmt(b.fpFinal, 3)}</td></tr>
+        <tr><td>Banco normalizado</td><td>${fmt(b.kvar, 1)} kvar (calculado ${fmt(b.Qc, 1)} kvar) → FP ${fmt(b.fpFinal, 3)}${b.capacitivo ? ' capacitivo' : ''}</td></tr>
         <tr><td>Tipo</td><td>${b.automatico && b.escalones ? `Automático, ${b.escalones.pasos.length} escalones: ${b.escalones.pasos.map((x) => fmt(x, 1)).join(' + ')} kvar, con regulador` : 'Fijo'}</td></tr>
         <tr><td>Corriente nominal In = Q / (√3 · V)</td><td>${fmt(b.In, 1)} A</td></tr>
         <tr><td>Conductor y desconexión ≥ 135 % de In</td><td>${fmt(b.I135, 1)} A</td></tr>
         <tr><td>Protección en cada fase</td><td>${b.prot ? `3×${b.prot} A curva ${b.curva}` : '–'}</td></tr>
         <tr><td>Conductor (tabla 4.4, método del ${esc(nomTG)})</td><td>${b.S ? `3×${fmt(b.S, 2)} mm² + T · Iz ${fmt(b.Iz, 0)} A` : 'ninguna sección alcanza'}</td></tr>
       </table>
+      ${!b.finalCumple && !b.escalones ? `<p class="warn-s">⚠️ El banco normalizado más chico sobrecompensa: el FP quedaría en ${fmt(b.fpFinal, 3)} capacitivo y la norma técnica de distribución pide 0,95 o más (art. 3-10). Con esta demanda no pongas más de ${fmt(b.Qmax, 1)} kvar.</p>` : ''}
       <div class="unifilar-wrap">${svgBanco({ ...b, pasos: b.automatico && b.escalones ? b.escalones.pasos : null })}</div>
       <p class="tref">RIC N°07, 6.2.4 (conductores ≥ 135 % de la corriente nominal), 6.2.5 (protección de sobrecorriente en cada conductor activo, tan baja como sea posible) y 6.2.6 (desconexión de todas las fases a la vez, ≥ 135 %). Curva D por la corriente de conexión del banco. Resistencias de descarga a 75 V en 3 minutos (6.2.2), carcasa a tierra (6.1.3) y conexión a través de resistencias de inserción (6.1.4), que trae el contactor para condensadores. Aparece en el diagrama unilineal.</p>`;
   }
@@ -562,7 +566,8 @@ export function vistaMemoria(host, state, save, setTitle, opciones = {}) {
       <table class="kv"><tr><td>Área útil</td><td>${fmt(r.util, 0)} mm²</td></tr><tr><td>40 % del área útil</td><td>${fmt(r.limite, 0)} mm²</td></tr></table>
       <p class="formula">Área de cada cable = π · (D / 2)²</p>
       ${QH.qhBandeja({ ocupada: r.ocupada, util: r.util, pct: r.pct, ancho: M.n(m().bandeja?.ancho), alto: M.n(m().bandeja?.alto) })}
-      ${ref('RIC N°04, punto 7.7.9: los cables no deben ocupar más del 40 % de la sección útil de la bandeja.')}`;
+      <p class="note">Si la bandeja es metálica, adentro va un conductor de protección desnudo, común a los circuitos, según el cortocircuito y de 8,37 mm² como mínimo (7.10.27).</p>
+      ${ref('RIC N°04, punto 7.10.19 (en molduras y bandejas livianas, 7.7.9): los cables no ocupan más del 40 % de la sección de la bandeja.')}`;
   }
 
   // Malla que no cumple: tamaño que sí cumple, con la misma retícula, profundidad y conductor

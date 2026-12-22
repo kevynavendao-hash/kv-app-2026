@@ -92,6 +92,7 @@ const listaCaida = (v) => (v.material === 'al' ? C.SECCIONES_AL : v.material ===
 const labelCaida = (x, v) => (v.material === 'al' ? `${fmt(x)} mm² Al` : v.material === 'pre' ? C.PREENSAMBLADO.find(([y]) => y === x)?.[1] ?? `${fmt(x)} mm²` : secLabelC(x, v.calibre));
 const ok = (b, si = 'Cumple', no = 'No cumple') => `<span class="badge ${b ? 'ok' : 'bad'}">${b ? si : no}</span>`;
 const ref = (t) => `<p class="ref">📘 ${t}</p>`;
+const NOTA_CORDON = '<p class="note">La tabla 4.5 es la de los cordones y cables de uso móvil y solo da su capacidad al aire (método E: colgado, en bandeja perforada o escalerilla) y sin sol directo (nota c). Criterio: si va dentro de una tubería, caso que el RIC no trae, elige «Servicio 70 °C» de la tabla 4.4 con el método B1 en monofásico o A1 en trifásico.</p>';
 
 // Caída DC: sección mínima que cumple la caída (< 1,5 %) y la corriente, con la caída de las secciones vecinas
 function sugerenciaSeccionDC(v, r) {
@@ -225,7 +226,7 @@ const CALCS = [
     },
   },
   {
-    id: 'conductor', icon: '🧵', titulo: 'Sección de conductor', sub: 'RIC N°04 · Tablas 4.4, 4.6, 4.7',
+    id: 'conductor', icon: '🧵', titulo: 'Sección de conductor', sub: 'RIC N°04 · Tablas 4.4 a 4.7',
     fields: [
       sistemaField,
       { id: 'uso', label: 'Uso', type: 'select', options: [['circuito', 'Circuito de iluminación (mín. 1,5 mm²)'], ['enchufes', 'Circuito de enchufes o mixto (mín. 2,5 mm²)'], ['subalimentador', 'Subalimentador (mín. 2,5 mm²)'], ['alimentador', 'Alimentador (mín. 4 mm²)'], ['motor3hp', 'Motor sobre 3 HP (mín. 2,5 mm²)']], def: 'circuito' },
@@ -234,7 +235,7 @@ const CALCS = [
       { id: 'L', label: 'Largo (m)' },
       { id: 'fp', label: 'Factor de potencia', def: '1' },
       { id: 'pctMax', label: 'Caída máxima permitida (%)', type: 'select', options: [['3', '3% (alimentador)'], ['5', '5% (total)']], def: '3' },
-      { id: 'tipo', label: 'Tipo de cable', type: 'select', options: opts(D.TIPOS_CABLE), def: '70' },
+      { id: 'tipo', label: 'Tipo de cable', type: 'select', options: D.TIPOS_CABLE_CORDON, def: '70' },
       { id: 'metodo', label: 'Método de instalación', type: 'select', options: (v) => Object.keys(D.AMPACIDAD[v.tipo || 70]).map((k) => [k, D.METODOS[k]]), def: 'B1' },
       { id: 'temp', label: 'Temperatura ambiente (°C)', hint: 'En D1/D2 usa la temperatura del suelo.', def: '30' },
       { id: 'nConductores', label: 'Conductores activos en el ducto', hint: 'El neutro de un circuito trifásico y la tierra no se cuentan.', def: '2' },
@@ -247,19 +248,21 @@ const CALCS = [
       const lista = C.listaCalibres(v.calibre);
       const sl = (x) => secLabelC(x, v.calibre);
       const r = C.dimensionarConductor({ ...v, tipo: Number(v.tipo), rho: C.RHO_CAIDA_CU, X: C.X_CAIDA, lista });
-      if (!r.porCorriente) return `<p class="warn">Ninguna sección de la tabla 4.4 alcanza esa corriente con estas condiciones. Revisa método, temperatura o usa conductores en paralelo.</p>`;
+      const tab = D.tablaIz(v.tipo);
+      if (!r.porCorriente) return `<p class="warn">Ninguna sección de la tabla ${tab} alcanza esa corriente con estas condiciones. Revisa método, temperatura o usa conductores en paralelo.</p>`;
       return `<div class="big">${sl(r.S)}</div>
         <table class="kv">
         <tr><td>Por capacidad de corriente</td><td>${sl(r.porCorriente.S)}</td></tr>
         <tr><td>Por caída de tensión (${v.pctMax}%)</td><td>${r.porCaida.Snorm ? sl(r.porCaida.Snorm) : `sobre ${sl(lista.at(-1))}`}</td></tr>
         <tr><td>Mínimo reglamentario</td><td>${fmt(r.minimo)} mm²</td></tr>
-        <tr><td>It tabla 4.4</td><td>${fmt(r.cap.It)} A</td></tr>
+        <tr><td>It tabla ${tab}</td><td>${fmt(r.cap.It)} A</td></tr>
         <tr><td>fn (tabla 4.6) · ft (tabla 4.7)</td><td>${fmt(r.cap.fn)} · ${fmt(r.cap.ft)}</td></tr>
         <tr><td>Capacidad corregida Ic</td><td>${fmt(r.cap.Ic)} A</td></tr>
         <tr><td>Caída con esta sección</td><td>${fmt(r.caida.pct)} %</td></tr>
         <tr><td>Conductor de protección</td><td>${sl(r.Spe)}</td></tr></table>
         <p class="formula">Ic = It · fn · ft ≥ I</p>
-        ${ref('RIC N°04 tablas 4.4, 4.6 y 4.7, punto 6.2.6. RIC N°04 punto 5.4 y RIC N°03 punto 5.1.2 (mínimos). RIC N°06 anexo 6.7 (protección).')}
+        ${ref(`RIC N°04 tablas ${tab}, 4.6 y 4.7, punto 6.2.6. RIC N°04 punto 5.4 y RIC N°03 punto 5.1.2 (mínimos). RIC N°06 anexo 6.7 (protección).`)}
+        ${tab === '4.5' ? NOTA_CORDON : ''}
         ${v.metodo === 'F' && r.cap.ft !== 1 ? '<p class="note">Criterio: la tabla 4.7 no nombra el método F. Se usa la columna de los métodos en aire (A1, A2, B1, B2 y E), porque también va al aire.</p>' : ''}
         <p class="note">La protección del circuito debe quedar entre la corriente de diseño y Ic (usa la calculadora de protecciones).</p>`;
     },
@@ -844,7 +847,7 @@ const CALCS = [
   },  {
     id: 'cableprot', icon: '🔗', titulo: 'Conductor vs protección', sub: 'RIC N°10 · Ib ≤ In ≤ Ic',
     fields: [
-      { id: 'tipo', label: 'Tipo de cable', type: 'select', options: opts(D.TIPOS_CABLE), def: '70' },
+      { id: 'tipo', label: 'Tipo de cable', type: 'select', options: D.TIPOS_CABLE_CORDON, def: '70' },
       { id: 'metodo', label: 'Método de instalación', type: 'select', options: (v) => Object.keys(D.AMPACIDAD[v.tipo || 70]).map((k) => [k, D.METODOS[k]]), def: 'B1' },
       calibreField,
       { id: 'S', label: 'Sección del conductor', type: 'select', options: opcionesCalibre, def: '2.5' },
@@ -860,7 +863,8 @@ const CALCS = [
       if (!v.S || !v.In) return null;
       const S = Number(v.S);
       const cap = C.capacidadCorregida({ S, tipo: Number(v.tipo), metodo: v.metodo, temp: v.temp ?? 30, nConductores: v.nConductores || 2 });
-      if (!cap) return '<p class="warn">La tabla 4.4 no tiene esa sección para este método o temperatura.</p>';
+      const tab = D.tablaIz(v.tipo);
+      if (!cap) return `<p class="warn">La tabla ${tab} no tiene esa sección para este método o temperatura.</p>`;
       const maxIn = [...D.PROTECCIONES].reverse().find((x) => x <= cap.Ic + 1e-9) ?? null;
       const sl = (x) => secLabelC(x, v.calibre);
       const minS = C.listaCalibres(v.calibre).find((s) => { const c = C.capacidadCorregida({ S: s, tipo: Number(v.tipo), metodo: v.metodo, temp: v.temp ?? 30, nConductores: v.nConductores || 2 }); return c && c.Ic >= v.In; }) ?? null;
@@ -868,14 +872,15 @@ const CALCS = [
       const okIb = v.Ib == null ? null : v.Ib <= v.In;
       return `<div class="big">${okCable && okIb !== false ? 'Bien coordinado' : 'No coordina'} ${ok(okCable && okIb !== false, 'Cumple', 'Revisar')}</div>
         <table class="kv"><tr><td>Capacidad del conductor Ic</td><td>${fmt(cap.Ic)} A</td></tr>
-        <tr><td>It tabla 4.4 · fn · ft</td><td>${fmt(cap.It)} A · ${fmt(cap.fn)} · ${fmt(cap.ft)}</td></tr>
+        <tr><td>It tabla ${tab} · fn · ft</td><td>${fmt(cap.It)} A · ${fmt(cap.fn)} · ${fmt(cap.ft)}</td></tr>
         <tr><td>In ${fmt(v.In)} A ≤ Ic</td><td>${ok(okCable)}</td></tr>
         ${okIb == null ? '' : `<tr><td>Ib ${fmt(v.Ib)} A ≤ In</td><td>${ok(okIb)}</td></tr>`}
         <tr><td>Protección máxima para este conductor</td><td>${maxIn ? `${maxIn} A` : 'Ninguna de la serie'}</td></tr>
         <tr><td>Sección mínima para ${fmt(v.In)} A</td><td>${minS ? sl(minS) : 'Sobre la mayor de la tabla'}</td></tr></table>
         <p class="formula">Ib ≤ In ≤ Ic, con Ic = It · fn · ft</p>
         ${QH.qhProteccionConductor({ In: v.In, Ic: cap.Ic, Ib: v.Ib, maxIn, minS: minS ? sl(minS) : null })}
-        ${ref('RIC N°10, 5.1.3.4 (la protección debe ser adecuada a la capacidad del conductor). RIC N°03, 5.2.2. RIC N°04, tablas 4.4, 4.6 y 4.7.')}`;
+        ${ref(`RIC N°10, 5.1.3.4 (la protección debe ser adecuada a la capacidad del conductor). RIC N°03, 5.2.2. RIC N°04, tablas ${tab}, 4.6 y 4.7.`)}
+        ${tab === '4.5' ? NOTA_CORDON : ''}`;
     },
   },
   {
@@ -1896,8 +1901,8 @@ function ensureDefaults(calc) {
   const s = state[calc.id];
   calc.migrar?.(s); // datos guardados con campos de versiones anteriores
   for (const f of calc.fields) if (f.def != null && s[f.id] === undefined) s[f.id] = f.def;
-  // Método válido para el tipo de cable
-  if ((calc.id === 'conductor' || calc.id === 'cableprot') && !(s.metodo in D.AMPACIDAD[s.tipo])) s.metodo = 'B1';
+  // Método con columna en la tabla del tipo de cable elegido (al pasar de 90 a 70 °C no quedan A2, B2, D1, D2 ni F)
+  if ('metodo' in s && s.tipo in D.AMPACIDAD) s.metodo = D.metodoValido(s.tipo, s.metodo);
   calc.ajustar?.(s);
 }
 

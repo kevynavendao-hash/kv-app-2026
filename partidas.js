@@ -163,7 +163,7 @@ export function armador(precios = {}, tarifas = []) {
   return { P, add, libre, items, usados, libres };
 }
 
-// Conductor de un circuito: por corriente (RIC N°04, tablas 4.4 y 4.5) y por caída de tensión (RIC N°03 5.1.3).
+// Conductor de un circuito: por corriente (RIC N°04, tablas 4.4 y 4.7) y por caída de tensión (RIC N°03 5.1.3).
 // In: automático del circuito; el conductor lo aguanta completo para quedar protegido (RIC N°10, 5.1.3.4 y 5.1.5.1).
 export function conductorCircuito({ I, In = 0, L, V = 220, sistema = 'mono', fp = 1, pctMax = 3, Smin = 2.5, metodo = 'B1', tipo = 70, temp = 30 }) {
   const lista = SECCIONES_MM2.filter((s) => s >= Smin && s <= 35);

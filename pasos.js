@@ -7,10 +7,10 @@
 // disparo magnético con la Ik mínima) y los datos para dibujar el unilineal desde la memoria. Funciones puras.
 import { n, DISYUNTORES, calcularMemoria, SERIE_MM2, SERIE_AWG } from './memoria.js';
 import { compensacion, circuitoBanco } from './factor-potencia.js';
-import { contenidoExigido, ikTableros, selectividadTableros, kappa, PODER_CORTE, protGeneral, conFabricante, paraCurvas } from './memoria-ric.js';
+import { contenidoExigido, ikTableros, selectividadTableros, kappa, PODER_CORTE, protGeneral, conFabricante, paraCurvas, tipoDe } from './memoria-ric.js';
 import { tiempos, selectividad } from './selectividad.js';
 import * as F from './fabricantes.js';
-import { AMPACIDAD, SECCIONES, CURVAS, factorFt } from './data.js';
+import { AMPACIDAD, SECCIONES, CURVAS, factorFt, metodoValido } from './data.js';
 import { agruparDiferenciales, verificarTablero, verificarInstalacion } from './ric02.js';
 import { seccionProteccion } from './calc.js';
 
@@ -32,8 +32,8 @@ export const PASOS = [
     secciones: ['tab', 'bd'], parte: 'alim', ref: 'RIC N°18, 6.2.3.2.3 a 6.2.3.2.5; RIC N°04; RIC N°03, 5.1.3',
     que: 'Con la corriente de cada tablero se elige el disyuntor, la sección por capacidad de corriente (tabla 4.4 con sus factores) y se revisa la caída acumulada: 3 % hasta cada tablero y 5 % hasta el final de cada circuito.' },
   { id: 'fp', titulo: 'Factor de potencia', corto: 'FP', icon: '📈',
-    secciones: ['fp'], ref: 'RIC N°03',
-    que: 'Con las potencias activa y reactiva de la demanda se revisa el mínimo de 0,93 y se calcula el banco de condensadores si hace falta.' },
+    secciones: ['fp'], ref: 'Norma técnica de distribución (CNE, 2024), art. 3-10; RIC N°07, 6.2',
+    que: 'Con las potencias activa y reactiva de la demanda se revisa el mínimo de 0,93 inductivo que pide la norma técnica de distribución en el empalme y se calcula el banco de condensadores si hace falta.' },
   { id: 'cc', titulo: 'Cortocircuito', corto: 'Cortocircuito', icon: '💥',
     secciones: ['cc'], ref: 'RIC N°18, 6.2.3.2.7; IEC 60909-0',
     que: 'Con el dato de la distribuidora (paso 1) y los cables del paso 3 se calcula la Ik máxima en la barra de cada tablero y la Ik mínima al final de cada alimentador y circuito.' },
@@ -113,8 +113,21 @@ export function disparoMagnetico({ tipo = 'mcb', In, curva = 'C', Im = 0 }) {
   return (CURVAS[curva] || CURVAS.C).max * In;
 }
 
-// Capacidad de corriente Iz del cable de un circuito: tabla 4.4 del RIC N°04 con el método, tipo de cable y
-// temperatura de su tablero, sin factor de agrupamiento.
+// Cable de los circuitos de un tablero: el que se eligió para ellos (tipoC y metodoC). Si no se indicó, conductores de
+// 70 °C (H07V, H07Z1) en ducto a la vista (B1). No se usa el del alimentador: puede ir enterrado o en escalerilla con
+// cable de 90 °C, y daría a los circuitos una capacidad que no tienen. La temperatura es la del tablero, salvo que
+// alimentador y circuitos no compartan medio (suelo o aire): ahí se toma la de la tabla, 20 °C o 30 °C.
+const enSuelo = (metodo) => metodo === 'D1' || metodo === 'D2';
+export function cableCircuitos(t = {}) {
+  const tipo = n(t.tipoC) === 90 ? 90 : 70;
+  const metodo = metodoValido(tipo, t.metodoC || 'B1');
+  const temp = enSuelo(metodo) === enSuelo(t.metodo) ? n(t.temp, 30) : enSuelo(metodo) ? 20 : 30;
+  return { tipo, metodo, temp };
+}
+export const textoCableCircuitos = (c) => `${c.tipo} °C, método ${c.metodo}, ${c.temp} °C`;
+
+// Capacidad de corriente Iz de un cable: tabla 4.4 del RIC N°04 con su tipo, método y temperatura, sin factor de
+// agrupamiento.
 export function izCircuito(S, t) {
   const tipo = n(t.tipo, 90); const metodo = t.metodo || 'B1';
   const col = AMPACIDAD[tipo]?.[metodo];
@@ -174,12 +187,13 @@ export function proteccionesTableros(m, r, ik = ikTableros(r)) {
     const tLim = T_DESCONEXION;
     const q = ik[t.id] || {};
     const fuente = porNombre.get(t.id) || {};
+    const cableC = cableCircuitos(T);
     const circuitos = t.circ.map((c, j) => {
       const cm = (fuente.circuitos || [])[j] || {};
       const InEsc = n(cm.In);
       const In = InEsc > 0 ? InEsc : inSugerido(c.I);
       const curvaC = mc && !mc.curvas.includes(cm.curva || 'C') ? mc.curvas[0] : (cm.curva || 'C');
-      const Iz = c.Sc > 0 ? izCircuito(c.Sc, T) : null;
+      const Iz = c.Sc > 0 ? izCircuito(c.Sc, cableC) : null;
       const zc = zt && c.L > 0 && c.Sc > 0 ? bucle(zt, c.L, c.Sc, x) : null;
       const IkMinC = zc ? ikMin(zc) : null;
       const disp = disparoMagnetico({ In, curva: curvaC });
@@ -202,7 +216,7 @@ export function proteccionesTableros(m, r, ik = ikTableros(r)) {
     }), { InArriba: a.Id });
     difs.forEach((g) => { for (const j of g.keys) circuitos[j].dif = { n: g.n, nombre: g.nombre, In: g.In, sens: g.sens, tipoDif: g.tipoDif, ok: g.ok, polos: g.polos }; });
     const ric02 = verificarTablero({
-      nombre: t.nombre, In: a.Id, tri: String(T.fases ?? '3') !== '1', nCirc: t.circ.reduce((s, c) => s + (c.cant || 1), 0), domiciliario: m.tipo === 'vivienda',
+      nombre: t.nombre, In: a.Id, tri: String(T.fases ?? '3') !== '1', nCirc: t.circ.reduce((s, c) => s + (c.cant || 1), 0), domiciliario: tipoDe(m) === 'vivienda',
       hijos: (t.hijos || []).length, circuitos: t.circ.map((c, j) => ({ nombre: c.nombre, tri: c.tri, n: c.cant || 1, sens: sensCircuito((fuente.circuitos || [])[j]) })), difs, especial: !!m.datos?.ric02especial, S: a.S,
       esquema: m.suministro?.esquema || 'TN',
     });
@@ -221,7 +235,7 @@ export function proteccionesTableros(m, r, ik = ikTableros(r)) {
       Ik: q.Ik ?? null, ip: q.Ik ? kappa(q.R, q.X) * Math.SQRT2 * q.Ik : null, pdc: q.pdc ?? null, pdcMin: q.pdcMin ?? null, pdcOk: q.cumplePdc ?? null,
       IkMin, disparo, magnetico: IkMin != null && disparo ? IkMin * 1000 >= disparo - 1e-9 : null,
       t: tDesp, tLim, corteOk: tDesp != null && TN ? tDesp <= tLim + 1e-9 : null, soloIEC: TN && tDesp != null && soloCumpleIEC(tDesp, a.Id, true),
-      circuitos, difs, ric02,
+      circuitos, cableC, difs, ric02,
     };
   });
 }
@@ -317,6 +331,12 @@ export function estadoPasos(m, r) {
     const pp = padre && porId.get(padre);
     if (pp?.In && p.In && p.In >= pp.In) avisos.prot.push(`${p.nombre}: su protección (${p.In} A) no es menor que la del ${pp.nombre} (${pp.In} A), que lo alimenta.`);
   }
+  // RIC N°10, 5.2 d) y e): en viviendas, 16 A como mínimo en enchufes de cocina o lavadero y en horno o cocina eléctrica
+  if (tipoDe(m) === 'vivienda') {
+    for (const p of prot) for (const c of p.circuitos) {
+      if (c.In && c.In < 16 && /cocina|lavadero|horno/i.test(c.nombre) && !/ilumina|alumbrado|luces/i.test(c.nombre)) avisos.prot.push(`${p.nombre}, ${c.nombre}: queda con ${c.In} A. En una vivienda el circuito exclusivo de enchufes de cocina o lavadero, y el del horno o cocina eléctrica, son de 16 A como mínimo (RIC N°10, 5.2 d y e).`);
+    }
+  }
   const segun = (s) => (s.fuente ? ' según la tabla del fabricante' : '');
   for (const s of selectividadTableros(r, ik)) if (s.s && s.s.tipo !== 'total') avisos.prot.push(`Selectividad ${s.s.tipo === 'parcial' ? 'parcial' : 'nula'} entre ${s.arriba} y ${s.abajo}${segun(s.s)}.`);
   for (const p of prot) {
@@ -386,7 +406,7 @@ export function bancoMemoria(r) {
   if (!c || !(c.banco > 0)) return null;
   const T = raiz.tablero;
   const k = circuitoBanco({ kvar: c.banco, V: d.V, protecciones: DISYUNTORES, secciones: (T.serie || 'mm2') === 'awg' ? SERIE_AWG : SERIE_MM2, iz: (S) => izCircuito(S, T) });
-  return { ...k, tablero: raiz.id, Qc: tab.fp.Qc / 1000, fpFinal: c.fpFinal, automatico: c.automatico, escalones: c.escalones };
+  return { ...k, tablero: raiz.id, Qc: tab.fp.Qc / 1000, fpFinal: c.fpFinal, capacitivo: c.capacitivo, finalCumple: c.finalCumple, Qmax: c.Qmax, automatico: c.automatico, escalones: c.escalones };
 }
 
 // ---------- Unilineal desde la memoria ----------
@@ -405,7 +425,7 @@ export function unilinealDesdeMemoria(m, r, prot = proteccionesTableros(m, r)) {
     const T = t.tablero;
     const nC = t.circ.reduce((s, c) => s + (c.cant || 1), 0);
     nodos.push({ id: t.id, padre: t.desde || null, nombre: t.nombre, tipo: 'tablero', fases: String(T.fases ?? '3') === '1' ? 'mono' : 'tri',
-      pilotos: !(m.tipo === 'vivienda' && nC <= 3 && !(t.hijos || []).length), instrumentos: (t.alim.Id || 0) >= 100, difGeneral: m.datos?.ric02especial && t.circ.length ? 300 : null,
+      pilotos: !(tipoDe(m) === 'vivienda' && nC <= 3 && !(t.hijos || []).length), instrumentos: (t.alim.Id || 0) >= 100, difGeneral: m.datos?.ric02especial && t.circ.length ? 300 : null,
       L: n(T.L), S: t.alim.S, material: 'cu', In: t.alim.Id, curva: p.tipo === 'mccb' ? (p.modelo ? p.modelo.nombre.replace(/^ComPacT /, '') : 'caja moldeada') : (p.curva || T.curva || 'C'), icu: p.pdc ?? (n(T.pdc) || null) });
     res[t.id] = { P: t.Pd / 1000, I: t.alim.In, total: t.pctAcum, caida: t.alim.pct, Ik: p.Ik ?? null, ip: p.ip ?? null };
     t.circ.forEach((c, j) => {

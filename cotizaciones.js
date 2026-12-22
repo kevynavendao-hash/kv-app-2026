@@ -423,7 +423,7 @@ function editor(app, c, ctx) {
       <button type="button" id="share" class="ghost">Compartir</button>
       <button type="button" id="wsp" class="ghost">WhatsApp</button>
     </div>
-    <div class="actions">
+    <div class="actions varias">
       <button type="button" id="guardarprecios" class="ghost">Guardar precios en mis materiales</button>
       <a class="btn ghost" href="#/cobros/nueva?cot=${c.id}">💵 ${obraDeCotizacion(c.id) ? 'Ver cobros' : 'Llevar cobros'}</a>
       <button type="button" id="dup" class="ghost">Duplicar</button>

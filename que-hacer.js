@@ -63,16 +63,16 @@ export function qhFP({ fp, Qc93, Qc, fpObj = 0.95, V = 380, conBanco = false }) 
   if (!(fp < 0.93)) return '';
   const recom = Qc > Qc93 ? Qc : Qc93;
   const b = bancoCondensadores({ Qc: recom, V });
-  const que = `el factor de potencia (${fmt(fp, 3)}) está bajo el mínimo de 0,93 que exige la distribuidora. La instalación pide mucha energía reactiva (motores, transformadores, fluorescentes, soldadoras): por los cables y el empalme circula más corriente de la necesaria y la distribuidora cobra un recargo por mal factor de potencia en la boleta.${conBanco ? ` El FP de arriba es <b>sin</b> el banco: con el banco que se indica, el FP queda en ${fmt(Math.max(0.93, Qc > Qc93 ? fpObj : 0.93), 2)} y el alimentador ya se calculó así.` : ''}`;
+  const que = `el factor de potencia (${fmt(fp, 3)}) está bajo 0,93 inductivo, el mínimo que la norma técnica de distribución pide en el empalme (art. 3-10; no rige para clientes residenciales). La instalación pide mucha energía reactiva (motores, transformadores, fluorescentes, soldadoras): por los cables y el empalme circula más corriente de la necesaria y la distribuidora cobra un recargo por mal factor de potencia en la boleta.${conBanco ? ` El FP de arriba es <b>sin</b> el banco: con el banco que se indica, el FP queda en ${fmt(Math.max(0.93, Qc > Qc93 ? fpObj : 0.93), 2)} y el alimentador ya se calculó así.` : ''}`;
   const pasos = [
     `<b>Instala un banco de condensadores de al menos ${fmt(Qc93 / 1000, 2)} kvar</b> (lo justo para llegar a 0,93).${Qc > Qc93 ? ` Lo recomendable es <b>${fmt(Qc / 1000, 2)} kvar</b> para llegar a ${fmt(fpObj, 2)} con margen.` : ''} Elige el tamaño comercial igual o mayor.`,
-    'Si la carga cambia durante el día (motores que parten y paran), usa un <b>banco automático por etapas con regulador</b> (relé varimétrico): así no queda sobrecompensado cuando las máquinas están detenidas.',
+    'Si la carga cambia durante el día (motores que parten y paran), usa un <b>banco automático por etapas con regulador</b> (relé varimétrico): así no queda sobrecompensado cuando las máquinas están detenidas. El límite por ese lado es 0,95 capacitivo.',
     'Los µF que aparecen son <b>por fase</b>. En triángulo cada condensador queda a la tensión entre fases (380 V): pídelos para 400 V o más. En estrella queda a 220 V, pero necesita el triple de µF.',
     b ? `Corriente del banco ${fmt(b.Ic, 1)} A a ${fmt(V, 0)} V: conductor para ${fmt(b.Icond, 1)} A como mínimo (135 %) y protección contra sobrecorriente en cada fase.` : '',
     'El banco debe descargarse a 75 V o menos en 3 minutos (con resistencias de descarga conectadas siempre), su carcasa metálica va a tierra y se conecta a través de resistencias de inserción, que trae el contactor para condensadores.',
     'Un motor grande que trabaja siempre con carga puede llevar su propio condensador (calculadora "Condensador para el motor").',
   ];
-  return caja({ que, pasos, ref: 'Mínimo 0,93: decreto tarifario de distribución vigente (recargo por mal factor de potencia). Condensadores: RIC N°07, puntos 6.1.3, 6.1.4, 6.2.2, 6.2.4 y 6.2.5.' });
+  return caja({ que, pasos, ref: 'Límites: norma técnica de calidad de servicio para sistemas de distribución (CNE, 2024), art. 3-10 y 3-11. Recargo de 1 % por cada 0,01 bajo 0,93: decreto de precio de nudo vigente, punto 5.2 (DS 4T/2026). Condensadores: RIC N°07, puntos 6.1.3, 6.1.4, 6.2.2, 6.2.4 y 6.2.5.' });
 }
 
 // ---------- Protección vs conductor (RIC N°10, 5.1.3.4) ----------
@@ -208,7 +208,7 @@ export function qhDucto({ Acond, pct, limite, dDucto }) {
     ref: 'RIC N°04, punto 7.16.1.14 y tabla 4.21.',
   });
 }
-// Bandeja (RIC N°04, 7.7.9)
+// Bandeja portaconductores (RIC N°04, 7.10.19; en molduras y bandejas livianas, 7.7.9)
 export function qhBandeja({ ocupada, util, pct, ancho, alto }) {
   if (!(pct > 40)) return '';
   const utilMin = ocupada / 0.4;
@@ -220,7 +220,7 @@ export function qhBandeja({ ocupada, util, pct, ancho, alto }) {
       'O separa los cables en dos bandejas (por ejemplo, fuerza en una y control en otra).',
       'Recuerda aplicar a la capacidad de los cables los factores de agrupamiento de los puntos 6.2.4 y 6.2.5.',
     ],
-    ref: 'RIC N°04, punto 7.7.9.',
+    ref: 'RIC N°04, punto 7.10.19; en molduras y bandejas livianas, 7.7.9.',
   });
 }
 

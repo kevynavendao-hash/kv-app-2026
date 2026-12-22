@@ -1,15 +1,19 @@
 // Pruebas de la auditoría de cálculos y reglamento (diciembre de 2026). Cada una cuida un error encontrado y corregido.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { calcularInstalacion } from '../instalacion.js';
-import { caidaTension, RHO_CAIDA_CU, SECCIONES_MM2, X_CAIDA } from '../calc.js';
+import { calcularInstalacion, TIPOS_INSTALACION } from '../instalacion.js';
+import { caidaTension, capacidadCorregida, RHO_CAIDA_CU, SECCIONES_MM2, X_CAIDA } from '../calc.js';
+import { calcsBandejas } from '../calcs-bandejas.js';
 import * as CC from '../cortocircuito.js';
 import { rMutua } from '../electrodos.js';
+import { compensacion } from '../factor-potencia.js';
+import { factorFt, metodoValido } from '../data.js';
 import { grupoElectrogeno } from '../grupo-electrogeno.js';
 import { recinto } from '../iluminacion.js';
 import { FRANJA, limiteDeslumbramiento, viaEvacuacion } from '../iluminacion-emergencia.js';
 import { TAREAS_SUGERIDAS } from '../mantenimiento.js';
-import { calcularMemoria } from '../memoria.js';
+import { calcularMemoria, memoriaDesdeInstalacion, tipoMemoria } from '../memoria.js';
+import { contenidoExigido, llevaEmergencia, tipoDe } from '../memoria-ric.js';
 import { evaluarAislamientoMotor, minimosIE } from '../motores.js';
 import * as PS from '../pasos.js';
 import * as QH from '../que-hacer.js';
@@ -139,4 +143,107 @@ test('Iluminación industrial: UGR del anexo 10.1 (2.13)', () => {
 
 test('Calendario de mantenimiento: donde la norma no fija el plazo se dice que es criterio', () => {
   for (const [tarea, , ref] of TAREAS_SUGERIDAS) assert.match(ref, /Criterio:|1 año|cada 5 años|NFPA 70E, tabla/, tarea);
+});
+
+test('Factor de potencia: el límite es de la norma técnica de distribución, no del RIC N°03, y el banco no puede sobrecompensar', () => {
+  const m = PS.ejemploLocal({});
+  const fp = contenidoExigido(m, calcularMemoria(m)).items.find((x) => x.id === 'fp');
+  assert.match(fp.ref, /Norma técnica de distribución.*art\. 3-10/);
+  assert.doesNotMatch(fp.ref, /RIC/);
+  assert.match(QH.qhFP({ fp: 0.85, Qc93: 5000, Qc: 6000 }), /art\. 3-10[\s\S]*DS 4T\/2026/);
+  // 2 kW con cos φ 0,8 piden 1,5 kvar: el banco más chico (2,5) deja 0,89 capacitivo, bajo el 0,95 del art. 3-10
+  const chico = compensacion({ P: 2, fp: 0.8 });
+  assert.deepEqual([chico.banco, chico.capacitivo, chico.finalCumple], [2.5, true, false]);
+  assert.ok(Math.abs(chico.fpFinal - 0.8944) < 1e-3 && chico.Qmax < 2.5);
+  const taller = compensacion({ P: 50, fp: 0.8 });
+  assert.deepEqual([taller.capacitivo, taller.finalCumple], [false, true]);
+});
+
+test('Bandejas: conductor de protección desnudo de 8,37 mm² o más y agrupamiento del punto de cada canalización (RIC N°04, 7.10 y 7.11)', () => {
+  const [bandeja] = calcsBandejas({ fmt: (x) => String(x), ok: () => '', ref: (x) => x }).filter((c) => c.id === 'bandeja');
+  const html = bandeja.calc({ ...bandeja.ejemplo, ancho: 200, alto: 100 });
+  assert.match(html, /8,37 mm²/);
+  assert.match(html, /7\.10\.27/);
+});
+
+test('Cordones de uso móvil: tabla 4.5 del RIC N°04, solo al aire y con el factor de temperatura de 70 °C', () => {
+  const tabla = { 1.5: 18.5, 2.5: 25, 4: 34, 6: 43, 10: 60, 16: 80, 25: 101, 35: 126, 50: 153, 70: 196, 95: 238, 120: 276, 150: 319, 185: 364, 240: 430, 300: 497 };
+  for (const [S, I] of Object.entries(tabla)) assert.equal(capacidadCorregida({ S: Number(S), tipo: 60, metodo: 'E', temp: 30, nConductores: 3 }).Ic, I, `${S} mm²`);
+  assert.equal(capacidadCorregida({ S: 6, tipo: 60, metodo: 'B1', temp: 30, nConductores: 3 }), null);
+  assert.equal(factorFt(45, 60, 'E'), factorFt(45, 70, 'E'));
+  // Al cambiar el tipo de cable, el método queda en uno que esa tabla trae
+  assert.deepEqual([metodoValido(70, 'D1'), metodoValido(60, 'B1'), metodoValido(90, 'D1')], ['B1', 'E', 'D1']);
+});
+
+test('Provisorios: el alimentador en cordón H07RN-F no se calcula con la columna de 90 °C', () => {
+  const caso = (tipo, sistema, canalAlimentador, n) => ({ tipo, sistema, canalizaciones: ['vista'], canalAlimentador, largoAlimentador: 10, largoCircuito: 6, temp: 30,
+    recintos: [{ tipo: 'local', area: 20, centros: 2, enchufes: 2 }], equipos: Array.from({ length: n }, (_, i) => ({ nombre: `Equipo ${i + 1}`, W: 2500 })) });
+  for (const tipo of ['carro', 'feria', 'evento', 'faena']) for (const n of [1, 3, 6, 12, 24]) for (const sistema of ['mono', 'tri']) {
+    const p = caso(tipo, sistema, 'intemperie', n);
+    const r = calcularInstalacion(p); const al = r.alimentador;
+    if (!al?.S) continue;
+    assert.equal(al.tipoCable, 70);
+    // En tubería (criterio) y al aire (tabla 4.5) el cordón cubre la protección general
+    assert.ok(al.cap.Ic >= r.InGeneral && al.alAire.cap.Ic >= r.InGeneral, `${tipo} ${sistema} ${n}`);
+    assert.ok(al.alAire.S <= al.Smm);
+    // La memoria parte con el mismo cable
+    const m = memoriaDesdeInstalacion(p, r);
+    assert.deepEqual([m.tableros[0].tipo, m.tableros[0].metodo], ['70', al.metodo]);
+    const a = calcularMemoria(m).tab.tableros[0].alim;
+    assert.ok(a.Id === r.InGeneral && a.Iz >= a.Id - 1e-9);
+  }
+  const sub = calcularInstalacion(caso('feria', 'tri', 'subterraneo', 6)).alimentador;
+  assert.match(sub.conductor, /multiconductor RV-K/);
+  assert.deepEqual([sub.tipoCable, sub.metodo], [90, 'D1']);
+});
+
+test('Memoria: la capacidad Iz de los circuitos sale de su cable y no del alimentador', () => {
+  const p = { tipo: 'vivienda', sistema: 'mono', canalizaciones: ['embutido'], canalAlimentador: 'subterraneo', largoAlimentador: 20, largoCircuito: 12, temp: 30,
+    recintos: [{ tipo: 'living', area: 18 }, { tipo: 'cocina', area: 9 }], equipos: [{ nombre: 'Horno', W: 5000 }] };
+  const r = calcularInstalacion(p);
+  const m = memoriaDesdeInstalacion(p, r);
+  const [t] = PS.proteccionesTableros(m, calcularMemoria(m));
+  assert.deepEqual(t.cableC, { tipo: 70, metodo: 'A1', temp: 30 });
+  // Antes salía 33 A para 2,5 mm² (90 °C enterrado, como el alimentador) con conductores H07V-K embutidos, que soportan 18 A
+  t.circuitos.forEach((c, i) => {
+    const S = r.circuitos[i].S;
+    assert.equal(c.Iz, capacidadCorregida({ S, tipo: 70, metodo: 'A1', temp: 30, nConductores: 2 }).Ic);
+    assert.equal(c.sobrecargaOk, true);
+  });
+  // Un circuito de 32 A en 4 mm² de 70 °C no queda protegido, aunque el alimentador sea de 90 °C
+  const j = m.tableros[0].circuitos.findIndex((c) => Number(c.S) >= 4);
+  Object.assign(m.tableros[0].circuitos[j], { S: '4', In: '32' });
+  assert.equal(PS.proteccionesTableros(m, calcularMemoria(m))[0].circuitos[j].sobrecargaOk, false);
+  // Si no se eligió, 70 °C en ducto a la vista; y se puede cambiar por el que se instala
+  assert.deepEqual(PS.cableCircuitos({ tipo: '90', metodo: 'E', temp: '40' }), { tipo: 70, metodo: 'B1', temp: 40 });
+  assert.deepEqual(PS.cableCircuitos({ tipo: '90', metodo: 'D1', temp: '15', tipoC: '90', metodoC: 'E' }), { tipo: 90, metodo: 'E', temp: 30 });
+});
+
+test('De Nueva instalación a la memoria: mismo tipo, mismos automáticos y misma sección del alimentador', () => {
+  const tipos = { vivienda: 'vivienda', comercio: 'comercio', oficina: 'comercio', reunion: 'reunion', salud: 'asistencial', hotel: 'hotel', bodega: 'bodega', industrial: 'industrial', carro: 'provisorio', feria: 'provisorio', evento: 'provisorio', faena: 'faena' };
+  assert.deepEqual(Object.keys(tipos), Object.keys(TIPOS_INSTALACION));
+  for (const [tipo, esperado] of Object.entries(tipos)) for (const sistema of ['mono', 'tri']) {
+    const p = { tipo, sistema, canalizaciones: ['vista'], canalAlimentador: 'subterraneo', largoAlimentador: 40, largoCircuito: 15, temp: 30,
+      recintos: [{ tipo: 'cocina', area: 12 }, { tipo: 'local', area: 40, centros: 6, enchufes: 6 }], equipos: [{ nombre: 'Horno', W: 1500 }, { nombre: 'Bomba', W: 1100, motor: true }] };
+    const r = calcularInstalacion(p);
+    const m = memoriaDesdeInstalacion(p, r);
+    assert.equal(tipoDe(m), esperado); // hasta la 1.65.0 todos salvo los de reunión quedaban como «Vivienda unifamiliar»
+    const res = calcularMemoria(m); const [t] = PS.proteccionesTableros(m, res);
+    assert.deepEqual(t.circuitos.map((c) => [c.In, c.curva]), r.circuitos.map((c) => [c.In, c.curva]), `${tipo} ${sistema}`);
+    assert.ok(res.tab.tableros[0].alim.S === r.alimentador.Smm, `${tipo} ${sistema}: ${res.tab.tableros[0].alim.S} y ${r.alimentador.Smm} mm²`);
+    assert.equal(PS.tramoRaizFalta(m, res), null);
+  }
+  assert.equal(tipoMemoria('comercio', { edificio: true }), 'edificio');
+  assert.equal(tipoMemoria('reunion', { edificio: true }), 'reunion');
+  assert.equal(tipoMemoria('industrial', { explosivo: true }), 'explosivo');
+  // RIC N°08, 6.1: hoteles, recintos asistenciales y locales como restaurantes o teatros llevan sistema de emergencia
+  assert.deepEqual(['hotel', 'asistencial', 'reunion', 'comercio'].map((tipo) => llevaEmergencia({ tipo })), [true, true, true, false]);
+});
+
+test('Vivienda: aviso si el circuito de cocina, lavadero u horno queda bajo 16 A (RIC N°10, 5.2 d y e)', () => {
+  const m = PS.ejemploLocal({}); m.tipo = 'vivienda'; m.tableros = [{ ...m.tableros[0], desde: '' }];
+  const base = { cant: '1', centros: '1', W: '900', fp: '1', eta: '1', fases: '1', L: '10', S: '2.5', curva: 'C' };
+  const avisos = (circuitos) => { m.tableros[0].circuitos = circuitos; return PS.estadoPasos(m, calcularMemoria(m)).find((p) => p.id === 'prot').avisos.filter((a) => /5\.2 d y e/.test(a)); };
+  assert.equal(avisos([{ ...base, id: 'a', nombre: 'Enchufes cocina' }]).length, 1);
+  assert.equal(avisos([{ ...base, id: 'a', nombre: 'Enchufes cocina', In: '16' }, { ...base, id: 'b', nombre: 'Iluminación cocina' }]).length, 0);
 });

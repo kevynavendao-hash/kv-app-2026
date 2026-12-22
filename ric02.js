@@ -189,7 +189,7 @@ export function verificarTablero(t = {}) {
     else if (d.In == null) add('no', '6.2.6', `${nom}: ningún diferencial normal (hasta ${DIFS_IN.at(-1)} A) cumple con los ${d.nCirc} circuitos que protege; reparte los circuitos en más diferenciales.`);
     else if (d.ok) add('ok', '6.2.6', `${nom} ${d.polos}P ${d.In} A ${d.sens} mA: ${d.porArriba ? `≥ general de ${d.InArriba} A` : `≥ suma de sus automáticos (${d.suma} A)`}.`);
     else add('no', '6.2.6', `${nom} ${d.polos}P ${d.In} A: es menor que la termomagnética de arriba (${d.InArriba ?? '–'} A) y que la suma de sus automáticos (${d.suma} A). Sube el diferencial a ${inDiferencial(Array(1).fill(d.suma), d.InArriba) ?? 'uno mayor'} A o reparte los circuitos.`);
-    if (d.masDe3) add('no', 'RIC N°10 5.1.3.7', `${nom}: protege ${d.nCirc} circuitos (máximo 3).`);
+    if (d.masDe3) add('no', 'RIC N°10 5.1.3.7', `${nom}: protege ${d.nCirc} circuitos (máximo 3). Repártelos en más diferenciales; si es una línea con varios circuitos iguales, divídela en líneas de 3 o menos.`);
     if (d.nCirc > 1) add('exige', '6.2.4.2', `${nom}: del diferencial a sus ${d.nCirc} automáticos con barra de distribución o peine (con el 100 % de sus accesorios, 6.2.4.3), no de dispositivo a dispositivo.`);
   }
   if ((t.difs || []).length > 1) add('exige', '6.2.4.1', `De la protección general a los ${t.difs.length} diferenciales con barra de distribución o peine, protegido contra sobrecarga y cortocircuito por la general (6.2.5.1).`);

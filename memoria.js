@@ -1,6 +1,6 @@
 // Memoria de cálculo para instalaciones industriales y comerciales.
 // Cuadro de cargas, factor de potencia, alimentadores (RIC N°04), caída de tensión (RIC N°03),
-// cortocircuito, bandeja (RIC N°04, 7.7.9) y malla de puesta a tierra (RIC N°06).
+// cortocircuito, bandeja (RIC N°04, 7.10.19) y malla de puesta a tierra (RIC N°06).
 // Funciones puras, sin interfaz, para poder probarlas.
 import { energiaArco, eppPorEnergia } from './seguridad.js';
 import { SECCIONES, AWG, AMPACIDAD, factorFt } from './data.js';
@@ -168,7 +168,7 @@ export function calcularTableros(m = {}) {
     const a = alimentador({
       P: r.Pd, Q: r.Qd, tri, V: d.V, Vf: d.Vf, L: n(t.L), metodo: t.metodo || 'B1', tipo: n(t.tipo, 90),
       temp: n(t.temp, 30), fa: n(t.fa, 1), fs: n(t.fs, 1), serie: t.serie || 'mm2', rho: d.rho, x: d.x,
-      Smin: raiz ? 4 : 2.5, pctMax: limite > 0 ? limite : 0, fpMin: raiz && d.banco ? d.fpObj : 0,
+      Smin: Math.max(raiz ? 4 : 2.5, n(t.Smin, 0)), pctMax: limite > 0 ? limite : 0, fpMin: raiz && d.banco ? d.fpObj : 0,
       kc: n(t.kc, 1.25), IdFijo: n(t.Id, 0),
     });
     const pctAcum = acum + a.pct;
@@ -252,7 +252,7 @@ export function arcoPuntos(cc, t) {
   });
 }
 
-// ---------- Bandeja portaconductores (RIC N°04, 7.7.9: hasta 40 % del área útil) ----------
+// ---------- Bandeja portaconductores (RIC N°04, 7.10.19, y 7.7.9 en las livianas: hasta 40 % de la sección) ----------
 export function bandeja({ ancho, alto, cables = [] }) {
   const filas = cables.map((c) => {
     const D = n(c.D); const cant = n(c.n, 1);
@@ -559,6 +559,18 @@ export function calcularMemoria(m = {}) {
 }
 
 // ---------- Desde "Nueva instalación" ----------
+// Tipo de la memoria (TIPOS de memoria-ric.js) que corresponde a cada tipo de Nueva instalación. Un ambiente explosivo
+// manda siempre; edificio o conjunto habitacional, salvo que sea un local de reunión o asistencial.
+const TIPO_MEMORIA = {
+  vivienda: 'vivienda', comercio: 'comercio', oficina: 'comercio', reunion: 'reunion', salud: 'asistencial', hotel: 'hotel',
+  bodega: 'bodega', industrial: 'industrial', carro: 'provisorio', feria: 'provisorio', evento: 'provisorio', faena: 'faena',
+};
+export function tipoMemoria(tipoInstalacion, { edificio = false, explosivo = false } = {}) {
+  const t = TIPO_MEMORIA[tipoInstalacion] || null;
+  if (explosivo) return 'explosivo';
+  return edificio && !['reunion', 'asistencial'].includes(t) ? 'edificio' : t;
+}
+
 // p: parámetros, r: resultado de calcularInstalacion, est: estimación del plano (o null).
 // nombres: { tipo: nombre del tipo de instalación, canal: nombres de las canalizaciones }.
 const txt = (x, d = 2) => String(Math.round(x * 10 ** d) / 10 ** d).replace('.', ',');
@@ -567,8 +579,7 @@ export function memoriaDesdeInstalacion(p, r, est = null, nombres = {}) {
   const canal = nombres.canal || {};
   const canalPrincipal = p.canalizaciones?.[0] || 'embutido';
   const canalAlim = p.canalAlimentador || canalPrincipal;
-  const METODO = { embutido: 'A1', vista: 'B1', intemperie: 'B1', subterraneo: 'D1' };
-  const metodo = METODO[canalAlim] || 'B1';
+  const { tipo: tipoAlim, metodo } = r.cableAlim;
   const porId = new Map((est?.lista || []).map((x) => [x.id, x]));
   const hayMotor = (p.equipos || []).some((e) => e.motor);
   const fd = r.Ptotal > 0 ? (r.kWdem * 1000) / r.Ptotal : 1;
@@ -584,6 +595,9 @@ export function memoriaDesdeInstalacion(p, r, est = null, nombres = {}) {
     return {
       id: `i${c.id}`, nombre: nombreCirc(c), cant: '1', centros: '1', W: String(Math.round(c.W)), fp: motor ? '0.85' : '1', eta: '1', fases: '1',
       L: String(pl?.masLejano || p.largoCircuito || 15), S: c.S != null ? String(c.S) : '',
+      // El mismo automático: el sugerido de la memoria sale solo de la corriente y puede quedar bajo los 16 A que el
+      // RIC N°10 (5.2 d y e) pide en los circuitos de cocina, lavadero y horno de una vivienda
+      In: c.In ? String(c.In) : '', curva: c.curva || '',
       // Suministros provisorios: el mismo diferencial de Nueva instalación (10 o 30 mA, tipo A o B y su grupo),
       // para que la memoria no los vuelva a juntar de a 3 con 30 mA (RIC N°11, 5.6.1 y 17.4.2.5)
       ...(r.provisorio && c.dif ? { dif: String(c.dif.sens), difG: String(c.dif.n), difTipo: c.dif.tipoDif || '' } : {}),
@@ -608,13 +622,15 @@ export function memoriaDesdeInstalacion(p, r, est = null, nombres = {}) {
   }
   return {
     info: { proyecto: nombres.tipo ? `Nueva instalación: ${nombres.tipo}` : 'Nueva instalación', cliente: '', direccion: '', autor: '' },
-    origen: 'instalacion', tipoInstalacion: p.tipo || '',
+    origen: 'instalacion', tipoInstalacion: p.tipo || '', tipo: tipoMemoria(p.tipo, p) || 'vivienda', _tipoRev: true,
     exigencias: { reunion: !!nombres.reunion, edificio: !!p.edificio, explosivo: !!p.explosivo, mt: !!p.mt },
     datos: { ...DATOS_DEFECTO, fpObj: '0.93', banco: p.bancoKvar > 0 && tri },
     tableros: [{
       id: 'tg', nombre: 'T.G.', desde: '', fases: tri ? '3' : '1', fd: String(Math.round(fd * 1000) / 1000),
       kc: hayMotor ? '1.25' : '1', Id: r.InGeneral ? String(r.InGeneral) : '',
-      L: p.largoAlimentador ? String(p.largoAlimentador) : '', metodo, tipo: '90', temp: String(metodo === 'D1' ? 20 : p.temp || 30), fa: '1', fs: '1', serie: 'mm2',
+      L: p.largoAlimentador ? String(p.largoAlimentador) : '', metodo, tipo: String(tipoAlim), Smin: al?.Smm ? String(al.Smm) : '', temp: String(metodo === 'D1' ? 20 : p.temp || 30), fa: '1', fs: '1', serie: 'mm2',
+      // Los circuitos se calculan con conductores de 70 °C en su propia canalización
+      tipoC: '70', metodoC: r.metodoCirc,
       nota: `Factor de demanda equivalente: tabla 3.1 del RIC N°03 sobre alumbrado y enchufes (${txt(r.demanda.factorGlobal, 3)}), equipos al 100 %. Protección general de Nueva instalación${tri ? ', dimensionada por la fase más cargada' : ''}.`,
       circuitos,
     }],

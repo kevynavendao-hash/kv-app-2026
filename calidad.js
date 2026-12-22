@@ -87,6 +87,10 @@ export function factorTercerArmonico(h3) {
   if (h3 <= 45) return { f: 0.86, base: 'neutro' };
   return { f: 1, base: 'neutro' };
 }
+// Límites de la norma técnica de calidad de servicio para sistemas de distribución (CNE, 2024), art. 3-8, tabla 11, en
+// el punto de conexión de usuarios de BT: tercer armónico hasta 16,6 % de la fundamental (4,6 A en tarifa BT1) y THD
+// de corriente hasta 20 % (no aplica a BT1), el 95 % del tiempo de una semana, en promedios de 10 minutos.
+export const H3_MAX_BT = 16.6;
 // Corriente de neutro por triples armónicos en un circuito trifásico equilibrado: IN = 3 · h3 · Ib
 export function neutroArmonicos({ Ib, h3 }) {
   if (!(Ib > 0)) return null;

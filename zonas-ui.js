@@ -133,7 +133,7 @@ const RESULTADOS = {
         : '<p>Fuera de los volúmenes rigen las reglas generales: enchufes de alvéolos protegidos y diferencial de 30 mA en los circuitos de alumbrado y enchufes (RIC N°10, 5.1.2.8 y 5.1.3.5).</p>'}
       ${svgBano({ tipo: v.tipo, d: num(v.d), h: num(v.h), techo: num(v.techo), hR: num(v.hR) })}
       <p class="note">Una pared fija corta los volúmenes; una mampara o un falso techo no (6.4.1).</p>
-      ${ref('RIC N°11, 6.4.1 y tabla 6.4.3.')}`;
+      ${ref('RIC N°11, 6.4.1 y tabla del punto 6.4.3.')}`;
   },
   lavamanos(v) {
     const r = Z.volumenBano({ tipo: 'lavamanos', d: num(v.d), h: num(v.h), hR: num(v.hR) });

@@ -34,7 +34,7 @@ export function calcsCompensacion({ fmt, ok, ref }) {
         { id: 'fpObj', label: 'Factor de potencia que se quiere lograr', type: 'select', options: [['0.93', '0,93 (mínimo sin recargo)'], ['0.95', '0,95 (con margen, lo habitual)'], ['0.97', '0,97']], def: '0.95' },
         { id: 'V', label: 'Tensión entre fases (V)', def: '380' },
       ],
-      nota: 'Con el factor de potencia medio del mes calcula el recargo de la boleta y el banco de condensadores que lo elimina. En Chile, bajo 0,93 la facturación se recarga en 1 % por cada 0,01 que falte.',
+      nota: 'Con el factor de potencia medio del mes calcula el recargo de la boleta y el banco de condensadores que lo elimina. La norma técnica de distribución pide entre 0,93 inductivo y 0,95 capacitivo en el empalme; bajo 0,93 la facturación se recarga en 1 % por cada 0,01 que falte. Las tarifas residenciales no pagan ese cargo.',
       ejemplo: { modo: 'boleta', kWh: '12000', kvarh: '9500', horas: '220', monto: '1850000', fpObj: '0.95', V: '380' },
       ejemploTxt: 'Taller con 12.000 kWh y 9.500 kvarh en el mes, 220 horas de trabajo y $1.850.000 facturados.',
       accion(a, { v, boton }) {
@@ -59,11 +59,12 @@ export function calcsCompensacion({ fmt, ok, ref }) {
           ${c ? `<tr><td>Potencia reactiva actual</td><td>${fmt(c.Q, 1)} kvar</td></tr>
           <tr><td>Mínimo para llegar a 0,93</td><td>${fmt(c.Q93, 1)} kvar</td></tr>
           <tr><td>Para llegar a ${fmt(Number(v.fpObj), 2)}: Qc = P · (tan φ1 − tan φ2)</td><td>${fmt(c.Qc, 1)} kvar</td></tr>
-          ${c.banco ? `<tr><td><b>Banco normalizado</b></td><td><b>${fmt(c.banco, 1)} kvar</b> → cos φ ${fmt(c.fpFinal, 3)}</td></tr>
+          ${c.banco ? `<tr><td><b>Banco normalizado</b></td><td><b>${fmt(c.banco, 1)} kvar</b> → cos φ ${fmt(c.fpFinal, 3)}${c.capacitivo ? ' capacitivo' : ''}</td></tr>
           <tr><td>Corriente del banco a ${fmt(v.V || 380, 0)} V</td><td>${fmt(c.In, 1)} A</td></tr>
           <tr><td>Conductores, protección y desconexión ≥ 135 % de In</td><td>${fmt(c.I135, 1)} A</td></tr>
           <tr><td>Capacidad por fase (triángulo)</td><td>${fmt(c.Ctri, 0)} µF</td></tr>` : ''}` : ''}
           </table>
+          ${c?.banco && !c.finalCumple && !c.escalones ? `<p class="warn-s">El banco normalizado más chico sobrecompensa: el cos φ quedaría en ${fmt(c.fpFinal, 3)} capacitivo y la norma técnica pide 0,95 o más (art. 3-10). Con esta carga no pongas más de ${fmt(c.Qmax, 1)} kvar: arma el banco con condensadores más chicos.</p>` : ''}
           ${!P ? '<p class="note">Escribe la potencia (o las horas de funcionamiento) para dimensionar el banco.</p>' : ''}
           ${c?.escalones ? `<h4>Banco automático sugerido</h4><p>${c.escalones.pasos.length} escalones: ${c.escalones.pasos.map((x) => fmt(x, 1)).join(' + ')} = ${fmt(c.escalones.total, 1)} kvar, con regulador de factor de potencia.</p>` : ''}
           ${b ? `<h4>Esquema del banco</h4>
@@ -71,12 +72,12 @@ export function calcsCompensacion({ fmt, ok, ref }) {
           <div class="unifilar-wrap">${svgBanco(b)}</div>
           <div class="actions"><button type="button" class="ghost" data-accion="banco-png">🖼️ Guardar como imagen</button></div><p class="note" id="banco-msg"></p>
           <p class="note">La sección del cable depende del método de instalación: elige la que soporte la protección Q0 en <a href="#/conductor">Conductor</a>. Para dibujarlo en el tablero, escribe los kvar en <a href="#/instalacion">Nueva instalación</a> o marca el banco en la <a href="#/memoria">Memoria de cálculo</a>.</p>` : ''}
-          <ul><li><b>Fijo o automático:</b> un banco fijo sirve si la carga es pareja todo el día o para compensar un motor o el vacío de un transformador. Si la carga cambia, usa uno automático por escalones: un banco fijo grande con poca carga sobrecompensa (cos φ capacitivo) y sube la tensión.</li>
+          <ul><li><b>Fijo o automático:</b> un banco fijo sirve si la carga es pareja todo el día o para compensar un motor o el vacío de un transformador. Si la carga cambia, usa uno automático por escalones: un banco fijo grande con poca carga sobrecompensa (cos φ capacitivo) y sube la tensión. La norma técnica también limita ese lado: 0,95 capacitivo o más (art. 3-10).</li>
           <li><b>Con armónicas</b> (variadores, LED, computadores, UPS) usa condensadores con reactancia de desintonía (por ejemplo 7 %) para no entrar en resonancia. Revisa <a href="#/armonicos">Armónicos y neutro</a>.</li>
           <li>Cada banco lleva protección de sobrecorriente en cada fase y desconexión de todas las fases a la vez (6.2.5 y 6.2.6), resistencias de descarga (75 V en 3 minutos o 50 V en 5, 6.2.2) y carcasa a tierra (6.1.3).</li>
           <li><b>Resistencias de inserción:</b> el RIC pide que todos los condensadores se conecten a través de ellas (6.1.4); limitan el golpe de corriente al conectar. Criterio: las traen incorporadas los contactores para condensadores (categoría AC-6b). Un banco fijo conectado directo a su automático no las tiene.</li>
-          <li>El recargo es sobre lo facturado del mes y lo calcula la distribuidora con los kWh y kvarh del medidor: confirma en tu boleta.</li></ul>
-          ${ref('RIC N°07, capítulo 6 (6.1.3, 6.1.4, 6.2.2, 6.2.4 a 6.2.6): condensadores. Recargo por factor de potencia bajo 0,93 según los decretos tarifarios de distribución (SEC, oficio circular 13190).')}`;
+          <li>El recargo es sobre lo facturado del mes y lo calcula la distribuidora con los kWh y kvarh del medidor: confirma en tu boleta. Antes de cobrarlo debe avisarte con la boleta, y puede cobrar desde el mes siguiente. Los clientes residenciales quedan fuera (art. 3-11).</li></ul>
+          ${ref(`RIC N°07, capítulo 6 (6.1.3, 6.1.4, 6.2.2, 6.2.4 a 6.2.6): condensadores. ${Q.REF_FP}: límites y aviso. Recargo: decreto de precio de nudo vigente, punto 5.2 (DS 4T/2026).`)}`;
       },
     },
   ];
