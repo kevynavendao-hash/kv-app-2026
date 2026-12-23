@@ -650,6 +650,8 @@ html.prueba-activa .tabbar{bottom:31px}
 html .pchip.on{background:var(--pri);border-color:var(--pri);color:var(--pri-ink,#fff)}
 #pest-lista>.grupo-h:first-child{margin-top:8px}
 @media (min-width:600px){.pest-chips{flex-wrap:wrap;overflow:visible;margin:-4px 0 4px;padding:2px 0 6px}}
+/* Buscadores sobre el fondo de la página: sin esto, el campo queda del mismo color en el tema claro */
+#esq-q,#zs-q,#fc-q{background:var(--card)}#fc-q{margin-bottom:10px}
 /* Esquemas de conexión */
 .tile[hidden]{display:none}
 .esq-fig{border:1px solid var(--line);border-radius:10px;background:#fff;margin:8px 0;overflow-x:auto}

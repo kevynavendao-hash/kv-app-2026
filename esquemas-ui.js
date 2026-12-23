@@ -57,7 +57,7 @@ function indice(app, setTitle) {
   setTitle('Esquemas de conexión');
   const tarjeta = (e) => `<a class="tile esq-tile" href="#/esquemas/${e.id}" data-id="${e.id}"><span class="ic">${e.icon}</span><b>${esc(e.titulo)}</b><small>${esc(e.sub)}</small></a>`;
   app.innerHTML = `<p class="intro">Elige un esquema y verás qué va en cada borne, los pasos, cómo probarlo y lo que pide el RIC con su punto. El dibujo se puede guardar o compartir como imagen.</p>
-    <input id="esq-q" placeholder="Buscar, por ejemplo: 9/24, fotocelda, generador, 4-20, cámara" aria-label="Buscar esquema de conexión">
+    <input id="esq-q" placeholder="Buscar: 9/24, fotocelda, cámara…" aria-label="Buscar esquema de conexión">
     <div id="esq-lista">${E.GRUPOS_ESQUEMAS.map((g) => `<section data-g="${g.id}"><h3 class="grupo">${esc(g.titulo)}</h3><div class="tiles">${E.ESQUEMAS.filter((e) => e.grupo === g.id).map(tarjeta).join('')}</div></section>`).join('')}</div>
     <p class="note" id="esq-nada" hidden>No hay esquemas con esas palabras. Prueba con otra, o mira los otros dibujos de la app aquí abajo.</p>
     <h3 class="grupo">Otros dibujos de la app</h3>
