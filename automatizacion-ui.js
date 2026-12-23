@@ -297,24 +297,31 @@ export function refsAutomatizacion({ ref }) {
         <label class="field"><span>Escribe un tag para traducirlo</span><input id="isa-tag" value="TIC-101" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
         <div id="isa-res"></div>
         <h4>Cómo se lee un tag</h4>
-        <p>La <b>primera letra</b> es la variable que se mide o controla. Puede seguirle una letra que la modifica (D diferencial, F relación, Q totalizada). Las <b>letras siguientes</b> dicen qué hace el instrumento, en orden: indicar, registrar, controlar, transmitir, alarmar. El <b>número</b> es el lazo: todos los instrumentos del mismo lazo llevan el mismo número (TT-101 mide, TIC-101 controla, TV-101 es la válvula).</p>
+        <p>La <b>primera letra</b> es la variable que se mide o controla. Puede seguirle una letra que la modifica (D diferencial, F relación, Q totalizada, y S en las protecciones que actúan solas: PSV, TSV). Las <b>letras siguientes</b> dicen qué hace el instrumento, en orden: indicar, registrar, controlar, transmitir, alarmar. El <b>número</b> es el lazo: todos los instrumentos del mismo lazo llevan el mismo número (TT-101 mide, TIC-101 controla, TV-101 es la válvula).</p>
         <table class="grid"><tr><th>Letra</th><th>Primera letra (variable)</th><th>Siguiente (función)</th></tr>
-        ${AU.ISA_LETRAS.map(([l, a, b]) => `<tr><td><b>${l}</b></td><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
+        ${AU.ISA_LETRAS.map(([l, a, ...b]) => `<tr><td><b>${l}</b></td><td>${a}</td><td>${b.filter(Boolean).join(' · ') || '—'}</td></tr>`).join('')}</table>
+        <p>El nombre sale de lo que hace el instrumento, no de cómo está construido. Una celda de presión diferencial es FT sobre una placa de orificio, LT en un estanque y PDT en un filtro. Un manómetro es PG y un termómetro, TG.</p>
         <h4>Símbolos en el P&ID</h4>
         <table class="grid simb-tabla"><tr><th>Símbolo</th><th>Significa</th></tr>
-        <tr><td>${IS.campo}<small>Círculo sin línea</small></td><td>Instrumento en terreno (montado en el proceso)</td></tr>
-        <tr><td>${IS.panel}<small>Círculo con línea horizontal</small></td><td>En sala de control, accesible al operador</td></tr>
-        <tr><td>${IS.oculto}<small>Círculo con línea punteada</small></td><td>En sala de control, no accesible (detrás del panel)</td></tr>
-        <tr><td>${IS.dcs}<small>Círculo dentro de un cuadrado</small></td><td>Función en un sistema de control distribuido (DCS) o pantalla</td></tr>
-        <tr><td>${IS.computador}<small>Hexágono</small></td><td>Función de computador</td></tr>
-        <tr><td>${IS.plc}<small>Rombo dentro de un cuadrado</small></td><td>Función de PLC</td></tr>
+        <tr><td>${IS.campo}<small>Círculo sin línea</small></td><td>Instrumento en terreno, fuera de un tablero</td></tr>
+        <tr><td>${IS.panel}<small>Círculo con línea horizontal</small></td><td>En el tablero principal o la sala de control, a la vista del operador</td></tr>
+        <tr><td>${IS.local}<small>Círculo con dos líneas</small></td><td>En un tablero local o secundario, a la vista</td></tr>
+        <tr><td>${IS.oculto}<small>Círculo con línea punteada</small></td><td>Detrás del tablero principal, fuera de la vista del operador</td></tr>
+        <tr><td>${IS.dcs}<small>Círculo dentro de un cuadrado</small></td><td>Función de un sistema con pantalla compartida: PLC, DCS o computador que controla el proceso</td></tr>
+        <tr><td>${IS.sis}<small>Rombo dentro de un cuadrado</small></td><td>Sistema instrumentado de seguridad (SIS), u otro sistema que defina el proyecto. En planos antiguos significaba PLC</td></tr>
+        <tr><td>${IS.computador}<small>Hexágono</small></td><td>Control de nivel superior o software, aparte del sistema que opera la planta</td></tr>
         <tr><td>${IS.valvula}<small>Dos triángulos con un actuador encima</small></td><td>Válvula de control (aquí con actuador de diafragma neumático)</td></tr>
+        <tr><td>${IS.falla}<small>FO, FC o FL junto a la válvula</small></td><td>Qué hace si se queda sin aire o sin energía: FO se abre, FC se cierra y FL se queda donde estaba</td></tr>
         <tr><td>${IS.electrica}<small>Línea punteada</small></td><td>Señal eléctrica (4-20 mA, digital)</td></tr>
         <tr><td>${IS.neumatica}<small>Línea con dos rayas cruzadas</small></td><td>Señal neumática (aire de instrumentos, 3 a 15 psi)</td></tr>
-        <tr><td>${IS.capilar}<small>Línea con cruces (X)</small></td><td>Tubo capilar (por ejemplo, de un termómetro de bulbo)</td></tr>
-        <tr><td>${IS.software}<small>Línea con círculos</small></td><td>Enlace de software o bus de datos</td></tr>
+        <tr><td>${IS.capilar}<small>Línea con cruces (X)</small></td><td>Tubo capilar lleno, de un termómetro de bulbo o de un sello de presión</td></tr>
+        <tr><td>${IS.interno}<small>Línea con círculos vacíos</small></td><td>Enlace de datos dentro de un mismo PLC o DCS</td></tr>
+        <tr><td>${IS.software}<small>Línea con círculos llenos</small></td><td>Enlace de datos entre sistemas distintos, como un PLC y un DCS</td></tr>
         <tr><td>${IS.proceso}<small>Línea continua gruesa</small></td><td>Cañería de proceso</td></tr></table>
-        <p class="note">La norma ISA S5.1 fija la simbología para que cualquier técnico lea el plano igual. Revisa siempre la hoja de simbología del propio proyecto: algunas plantas usan letras "a elección del usuario" con un significado propio.</p>
+        <p class="note">Letras y símbolos según ANSI/ISA-5.1-2024 (tablas 1, 2, 10 y 14). Los pliegos RIC no la mencionan: la industria la usa de forma voluntaria. Revisa siempre la hoja de simbología del propio proyecto, porque los planos antiguos y las letras "a elección del usuario" pueden tener otro significado.</p>
+        <h4>Qué lleva un diagrama de lazo</h4>
+        <p>Es la hoja que se lleva a terreno para cablear, probar y buscar fallas de un lazo. Lo mínimo, según ISA-5.4-1991 (5.2):</p>
+        <ul><li>El tag del lazo y el de cada instrumento, iguales a los del P&ID.</li><li>En el título, con palabras, qué hace el lazo.</li><li>Los otros lazos con que se relaciona: enclavamientos, cascadas y paradas.</li><li>Cada conexión de punta a punta, con el número o el color de sus cables, y sus cajas, bornes y tierras.</li><li>Dónde está cada aparato: terreno, tablero o gabinete.</li><li>De dónde sale la energía: tensión y circuito, o presión del aire.</li><li>La parte del proceso que se mide y la que se controla.</li><li>La posición de falla o la acción de válvulas, solenoides y controladores.</li></ul>
         <h4>Sensores y transmisores habituales</h4>
         <table class="grid"><tr><th>Variable</th><th>Sensores</th><th>Para tener en cuenta</th></tr>
         <tr><td>Temperatura</td><td>PT100, termocupla, termistor, termostato</td><td>PT100 hasta ~600 °C y más exacta; termocupla para alta temperatura. Bornes en <a href="#/transmisor-temp">Conexión de transmisores</a></td></tr>

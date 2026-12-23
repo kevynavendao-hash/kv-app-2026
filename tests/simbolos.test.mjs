@@ -18,5 +18,5 @@ test('las válvulas tienen tantos cuadros como posiciones', () => {
 });
 
 test('están los símbolos de la tabla P&ID', () => {
-  for (const k of ['campo', 'panel', 'oculto', 'dcs', 'computador', 'plc', 'electrica', 'neumatica', 'software', 'proceso']) assert.ok(S.ISA_SIMBOLOS[k], k);
+  for (const k of ['campo', 'panel', 'oculto', 'local', 'dcs', 'computador', 'sis', 'electrica', 'neumatica', 'interno', 'software', 'proceso', 'falla']) assert.ok(S.ISA_SIMBOLOS[k], k);
 });

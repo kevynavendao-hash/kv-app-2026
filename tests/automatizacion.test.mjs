@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as AU from '../automatizacion.js';
@@ -70,6 +71,21 @@ test('ISA 5.1: tags habituales', () => {
   assert.deepEqual(AU.decodificarTag('LSHH').funciones, ['Interruptor (switch)', 'Alto', 'Alto']);
   assert.deepEqual(AU.decodificarTag('LSL-1').funciones, ['Interruptor (switch)', 'Bajo']);
   assert.equal(AU.decodificarTag('12-AB'), null);
+  // Protecciones que actúan solas (nota 12), sistema instrumentado de seguridad (nota 28) y ejes de una vibración
+  for (const t of ['FSV', 'PSV', 'TSV']) assert.deepEqual(AU.decodificarTag(t).funciones, ['Válvula de seguridad o alivio'], t);
+  assert.deepEqual(['PSE-1', 'TSE-1', 'PSL-1'].map((t) => AU.decodificarTag(t).funciones[0]), ['Disco de ruptura', 'Eslabón fusible', 'Interruptor (switch)']);
+  assert.deepEqual(['PZT-10', 'VZT-10', 'ZT-10'].map((t) => AU.decodificarTag(t).modif), [['sistema instrumentado de seguridad'], ['eje Z'], []]);
+  // Después de un interruptor o una alarma, la letra es un estado o un límite
+  assert.deepEqual(['ZSC-109', 'ZSO-109', 'ZSH-109', 'PDAD-7', 'YL-3'].map((t) => AU.decodificarTag(t).funciones.at(-1)), ['Cerrada', 'Abierta', 'Abierta (alto)', 'Desviación', 'Luz piloto']);
+  assert.deepEqual(AU.decodificarTag('TJR-3').funciones, ['Exploración (scan)', 'Registrador']);
+});
+
+test('ISA 5.1-2024: cada letra tiene significado y la ficha explica los símbolos de la tabla 2', () => {
+  assert.equal(AU.ISA_LETRAS.map(([l]) => l).join(''), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ');
+  for (const [l, a, ...b] of AU.ISA_LETRAS) assert.ok(a && (b.some(Boolean) || l === 'F'), l);
+  const ficha = fs.readFileSync(new URL('../automatizacion-ui.js', import.meta.url), 'utf8');
+  assert.match(ficha, /IS\.sis\}<small>Rombo dentro de un cuadrado<\/small><\/td><td>Sistema instrumentado de seguridad/);
+  assert.match(ficha, /pantalla compartida: PLC, DCS/); assert.match(ficha, /ISA-5\.1-2024/); assert.match(ficha, /ISA-5\.4-1991/);
 });
 
 test('ladder: cada ejemplo dibuja un SVG con sus bobinas', () => {

@@ -784,7 +784,7 @@ export const MANUAL = [
       '<b>Señales 4-20 mA y 0-10 V:</b> escala entre señal, valor del proceso y cuentas del PLC, con tabla de calibración.',
       '<b>PT100 y termocuplas:</b> temperatura desde la resistencia o los mV, con tolerancia por clase y compensación de unión fría.',
       '<b>Conexión de transmisores de temperatura:</b> elige el modelo y el sensor, y conecta por el número de borne del dibujo. La numeración cambia con la marca: si la tuya no está en la lista, usa el esquema de su etiqueta.',
-      '<b>ISA 5.1:</b> escribe un tag (por ejemplo TIC-101) y la app te dice qué significa.',
+      '<b>ISA 5.1:</b> escribe un tag (por ejemplo TIC-101) y la app te dice qué significa. También trae los símbolos del P&ID y qué lleva un diagrama de lazo.',
       '<b>Sistemas PLC:</b> partes, direcciones por marca, sensores PNP/NPN, transmisores de 2, 3 y 4 hilos y diagramas ladder.',
     ])}`,
   },
@@ -820,7 +820,7 @@ export const MANUAL = [
     <h3>Las dos rutas</h3>
     ${lista([
       '<b>Vivienda:</b> empalme y alimentador, puesta a tierra, tablero, interruptores 9/12 y 9/24, enchufes, baño, cocina, patio y pruebas de entrega. La casa se completa con cada nivel.',
-      '<b>Instrumentación:</b> una planta de agua potable rural. Símbolos ISA, transmisor de 2 hilos, rango de 4 a 20 mA, lazo con HART, Pt100, caudal, detectores, válvulas, sintonía de un controlador y puesta en marcha.',
+      '<b>Instrumentación:</b> una planta de agua potable rural. Símbolos ISA, transmisor de 2 hilos y su hoja del lazo, rango de 4 a 20 mA, lazo con HART, Pt100, caudal, detectores, válvulas, sintonía de un controlador y puesta en marcha.',
     ])}
     <h3>Cómo se hace un nivel</h3>
     ${pasos([

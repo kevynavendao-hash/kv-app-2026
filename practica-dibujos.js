@@ -109,10 +109,11 @@ export const canieria = (pts, { w = 14, c = '#9fb4c4', agua = false } = {}) => {
 export const bomba = (cx, cy, { r = 20, on = false, c = '#3b82a6' } = {}) => `${circ(cx, cy, r, { f: c, b: '#1f4457', g: 2.4 })}<path d="M${n(cx - r * 0.42)} ${n(cy - r * 0.55)} L${n(cx + r * 0.68)} ${n(cy)} L${n(cx - r * 0.42)} ${n(cy + r * 0.55)} Z" fill="#fff"/>${on ? circ(cx, cy, r + 5, { f: 'none', b: BIEN, g: 2.4, d: '5 5' }) : ''}`;
 // Válvula de control con su actuador
 export const valvula = (cx, cy, { abierta = true, r = 14, c = '#e07a1f' } = {}) => `<path d="M${n(cx - r)} ${n(cy - r * 0.7)} L${n(cx + r)} ${n(cy + r * 0.7)} L${n(cx + r)} ${n(cy - r * 0.7)} L${n(cx - r)} ${n(cy + r * 0.7)} Z" fill="${abierta ? '#fff' : '#334155'}" stroke="${BORDE}" stroke-width="2" stroke-linejoin="round"/>${linea(cx, cy, cx, cy - r * 1.5, { c: BORDE, g: 2.4 })}<path d="M${n(cx - r)} ${n(cy - r * 1.5)} a${r} ${n(r * 0.8)} 0 0 1 ${2 * r} 0 Z" fill="${c}" stroke="${BORDE}" stroke-width="2"/>`;
-// Globo de un instrumento en un plano (ISA 5.1). panel: con la raya de los que van en el tablero o sala de control
-export const globo = (cx, cy, tag, { panel = false, r = 21, f = '#fff', b = TINTA } = {}) => {
+// Globo de un instrumento en un plano (ISA-5.1-2024, tabla 2). panel: con la raya de lo que está a la vista en el tablero
+// principal o en la pantalla. compartido: dentro de un cuadrado, para las funciones de un PLC o un DCS
+export const globo = (cx, cy, tag, { panel = false, compartido = false, r = 21, f = '#fff', b = TINTA } = {}) => {
   const [a, c] = String(tag).split('-');
-  return `${circ(cx, cy, r, { f, b, g: 2 })}${panel ? linea(cx - r, cy, cx + r, cy, { c: b, g: 1.6 }) : ''}${texto(cx, cy - 3.5, a, { s: 12, a: 'middle', b: true, c: b })}${texto(cx, cy + 12.5, c || '', { s: 11.5, a: 'middle', c: b })}`;
+  return `${compartido ? rect(cx - r, cy - r, 2 * r, 2 * r, { f, b, g: 2, r: 1 }) : ''}${circ(cx, cy, r, { f, b, g: 2 })}${panel ? linea(cx - r, cy, cx + r, cy, { c: b, g: 1.6 }) : ''}${texto(cx, cy - 3.5, a, { s: 12, a: 'middle', b: true, c: b })}${texto(cx, cy + 12.5, c || '', { s: 11.5, a: 'middle', c: b })}`;
 };
 
 // ---------- Curvas en el tiempo ----------

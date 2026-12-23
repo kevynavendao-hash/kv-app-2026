@@ -74,7 +74,7 @@ const I6 = {
       },
     },
   ],
-  aprendiste: ['El caudalímetro electromagnético va donde el tubo esté siempre lleno, lejos de la aspiración, del punto más alto y de los codos.', 'Manifold de 3 válvulas: cerrar un lado, abrir la igualadora, cerrar el otro.', 'La igualadora abierta con las dos válvulas abiertas junta los dos lados del proceso.', 'El RIC no trata el montaje de caudalímetros ni manifolds: mandan los manuales.'],
+  aprendiste: ['El caudalímetro electromagnético va donde el tubo esté siempre lleno, lejos de la aspiración, del punto más alto y de los codos.', 'Manifold de 3 válvulas: cerrar un lado, abrir la igualadora, cerrar el otro.', 'La igualadora abierta con las dos válvulas abiertas junta los dos lados del proceso.', 'Criterio: ISA-5.1-2024, 1.5.2. En un filtro la celda se llama PDT. La misma celda sobre una placa de orificio sería FT, y en un estanque, LT.', 'El RIC no trata el montaje de caudalímetros ni manifolds: mandan los manuales.'],
   enlaces: [['isa', 'Letras de los instrumentos (ISA 5.1)'], ['tuberias', 'Diámetros de tuberías']],
 };
 
@@ -236,7 +236,7 @@ const I8 = {
       ],
     },
   ],
-  aprendiste: ['FC cierra y FO abre cuando se pierde el aire o la señal. Se elige por el daño que evita.', 'Acción directa: la salida sube con la medida. Inversa: baja cuando la medida sube.', 'La acción depende de dónde está la válvula y de su posición de falla: si cambias la válvula de FC a FO, la acción se invierte.', 'El RIC no trata válvulas de control ni controladores: es criterio de instrumentación.'],
+  aprendiste: ['Criterio: ISA-5.1-2024, tabla 14. Sin aire o sin energía, FO se abre, FC se cierra y FL se queda donde estaba. Se elige por el daño que evita.', 'Criterio: ISA-5.4-1991, 7.5. Acción directa (DIR): la salida sube con la medida. Inversa (REV): baja cuando la medida sube. Se anota en la hoja del lazo.', 'Criterio: ISA-5.1-2024, tabla 1. XV es una válvula de todo o nada. LV y FV regulan el nivel y el caudal.', 'La acción depende de dónde está la válvula y de su posición de falla: si cambias la válvula de FC a FO, la acción se invierte.', 'El RIC no trata válvulas de control ni controladores: es criterio de instrumentación.'],
   enlaces: [['neumatica', 'Neumática e hidráulica'], ['isa', 'Letras de los instrumentos (ISA 5.1)']],
 };
 

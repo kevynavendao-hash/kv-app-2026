@@ -1,7 +1,8 @@
 // Modo práctica, ruta Instrumentación, niveles 1 a 5: plano, lazo de 4 a 20 mA, escalado, lazo largo y Pt100. Los niveles
 // 6 a 10 están en practica-instrumentacion-2.js. La planta es de agua potable rural. El RIC casi no trata estos temas: donde
-// no hay un punto que citar, la regla dice «Criterio:» y de dónde sale (ISA-5.1, IEC 60751, NAMUR NE 43 o el manual).
-import { punto, aprueba, redes, hayCable, colorCC, revisaOrden, num } from './practica-motor.js';
+// no hay un punto que citar, la regla dice «Criterio:» y de dónde sale (ISA-5.1-2024, ISA-5.4-1991, IEC 60751, NAMUR NE 43
+// o el manual).
+import { punto, aprueba, redes, hayCable, colorCC, revisaOrden, num, elegida } from './practica-motor.js';
 import * as D from './practica-dibujos.js';
 import { rtdR, rtdT } from './automatizacion.js';
 
@@ -15,7 +16,7 @@ export const TAGS1 = [
   { id: 'PT-103', n: 'PT-103', es: 'el transmisor de presión', va: 'red' }, { id: 'LSLL-105', n: 'LSLL-105', es: 'el interruptor de nivel muy bajo', va: 'poz' },
 ];
 export const LUG1 = [
-  { id: 'poz', n: 'Junto al pozo', x: 112, y: 234, r: 24, q: 'al fondo del pozo' }, { id: 'cau', n: 'En la tubería, sobre la placa', x: 100, y: 88, r: 24, q: 'en la tubería, donde se mide el caudal' },
+  { id: 'poz', n: 'Junto al pozo', x: 112, y: 234, r: 24, q: 'al fondo del pozo' }, { id: 'cau', n: 'En la tubería, sobre el medidor', x: 100, y: 88, r: 24, q: 'en la tubería, donde se mide el caudal' },
   { id: 'tab', n: 'En el tablero', x: 172, y: 72, r: 24, q: 'en el tablero' }, { id: 'val', n: 'En la válvula', x: 212, y: 178, r: 24, q: 'en la válvula' },
   { id: 'est', n: 'En el estanque', x: 374, y: 100, r: 24, q: 'en el estanque' }, { id: 'red', n: 'En la salida al pueblo', x: 362, y: 204, r: 24, q: 'en la salida al pueblo' },
 ];
@@ -28,11 +29,12 @@ export function plano({ en = {}, orden = [], nivel = 0.6, agua = false } = {}) {
   s += D.canieria([[46, 246], [46, 140], [236, 140], [236, 28], [298, 28], [298, 46]], { w: 9, agua }) + D.canieria([[318, 138], [318, 250], [400, 250]], { w: 9, agua });
   s += rect(18, 176, 56, 110, { f: '#e8dcc5', b: '#7a6a4a', g: 2, r: 2 }) + `<rect x="21" y="222" width="50" height="62" fill="${D.AGUA}" opacity="0.8"/>` + linea(46, 176, 46, 246, { c: '#9fb4c4', g: 9 }) + D.bomba(46, 256, { r: 14, on: agua }) + texto(82, 196, 'Pozo', { s: 11.5, b: true });
   s += D.estanque(266, 46, 76, 92, nivel) + texto(304, 96, 'TK-101', { a: 'middle', b: true, s: 12 });
-  s += rect(94, 126, 12, 28, { f: '#fff', b: '#475569', g: 1.6, r: 2 }) + linea(100, 108, 100, 126, { g: 1.6 }) + D.valvula(X, 140, { r: 13 }) + linea(184, 148, 196, 162, { g: 1.4 });
+  s += rect(88, 128, 24, 24, { f: '#fff', b: '#475569', g: 1.8, r: 2 }) + texto(100, 144.5, 'M', { s: 12.5, a: 'middle', b: true }) + linea(100, 108, 100, 128, { g: 1.6 }) + D.valvula(X, 140, { r: 13 }) + linea(184, 148, 196, 162, { g: 1.4 });
   s += linea(342, 100, 355, 100, { g: 1.6 }) + linea(362, 224, 362, 244, { g: 1.6 }) + linea(74, 234, 92, 234, { g: 1.6 }) + texto(394, 272, 'Al pueblo', { s: 11.5, a: 'end', b: true });
   for (const l of LUG1) {
     const tag = en[l.id];
-    if (tag) s += D.globo(l.x, l.y, tag, { panel: l.id === 'tab' }); else s += circ(l.x, l.y, 20, { f: '#fff', b: '#0a68e8', g: 2, d: '5 4' }) + (l.id === 'tab' ? linea(l.x - 20, l.y, l.x + 20, l.y, { c: '#0a68e8', g: 1.4 }) : '');
+    const plc = l.id === 'tab';
+    if (tag) s += D.globo(l.x, l.y, tag, { panel: plc, compartido: plc }); else s += (plc ? rect(l.x - 21, l.y - 21, 42, 42, { f: '#fff', b: '#0a68e8', g: 2, r: 1 }) : '') + circ(l.x, l.y, 20, { f: '#fff', b: '#0a68e8', g: 2, d: '5 4' }) + (plc ? linea(l.x - 20, l.y, l.x + 20, l.y, { c: '#0a68e8', g: 1.4 }) : '');
   }
   orden.forEach(([x, y], i) => { s += D.marca(x, y, i + 1, { f: '#c05a00', r: 10 }); });
   return s;
@@ -52,13 +54,13 @@ const REGLAS1 = [
 const I1 = {
   id: 'i1', titulo: 'El plano habla', sub: 'Símbolos y lazo de control', pieza: 'El plano de la planta',
   orden: 'Llegaste a una planta de agua potable rural. El plano perdió los nombres de los instrumentos y hay que ponerlos de nuevo antes de tocar un cable.',
-  datos: [['Primera letra', 'L nivel, F caudal, P presión'], ['Las que siguen', 'T transmite, I indica, C controla, V válvula, S interruptor, LL muy bajo'], ['Globo con raya', 'Va en el tablero'], ['Mismo número', 'Mismo lazo']],
+  datos: [['Primera letra', 'L nivel, F caudal, P presión'], ['Las que siguen', 'T transmite, I indica, C controla, V válvula, S interruptor, LL muy bajo'], ['Globo en un cuadrado', 'Es una función del PLC y se ve en la pantalla'], ['Mismo número', 'Mismo lazo']],
   etapas: [
     {
       tipo: 'ubicar', titulo: 'Pon los nombres', pide: 'Toca un nombre y después el globo donde va.', boton: 'Revisar el plano', logro: 'El plano volvió a servir: cualquiera encuentra cada instrumento.', piezas: TAGS1.map((t) => ({ id: t.id, n: t.n })), lugares: LUG1, cabe: 1, dibujo: dibPlano,
       solucion: Object.fromEntries(TAGS1.map((t) => [t.id, t.va])),
-      pistas: ['LT, LIC y LV comparten el número 101: son del mismo lazo.', 'El único globo con raya al medio está en el tablero. Ahí va el que controla.', 'LSLL avisa cuando queda muy poca agua. ¿Dónde hace falta ese aviso para cuidar la bomba?'],
-      revisar: (r) => TAGS1.map((t) => { const l = LUG1.find((x) => x.id === r[t.id]); return punto(r[t.id] === t.va, `${t.n} está en su lugar`, `${t.n} es ${t.es} y quedó ${l.q}. El que vaya a terreno a buscarlo no lo encuentra.`, 'Criterio: el RIC no trata los planos de instrumentación. En ISA-5.1 la primera letra es lo que se mide, las siguientes dicen qué hace, y el número es el del lazo.'); }),
+      pistas: ['LT, LIC y LV comparten el número 101: son del mismo lazo.', 'El único globo dentro de un cuadrado es del PLC. Ahí va el que controla.', 'LSLL avisa cuando queda muy poca agua. ¿Dónde hace falta ese aviso para cuidar la bomba?'],
+      revisar: (r) => TAGS1.map((t) => { const l = LUG1.find((x) => x.id === r[t.id]); return punto(r[t.id] === t.va, `${t.n} está en su lugar`, `${t.n} es ${t.es} y quedó ${l.q}. El que vaya a terreno a buscarlo no lo encuentra.`, 'Criterio: el RIC no trata los planos de instrumentación. La primera letra es lo que se mide y las siguientes dicen qué hace (ISA-5.1-2024, tabla 1). El número es el del lazo.'); }),
     },
     {
       tipo: 'ordenar', titulo: 'Sigue el lazo', pide: 'El pueblo abre las llaves. Ordena lo que pasa, de principio a fin.', boton: 'Hacer andar el lazo', logro: 'El nivel bajó, el lazo corrigió y el estanque volvió a su valor.', tarjetas: CARTAS1, solucion: ['niv', 'mide', 'comp', 'sal', 'abre', 'sube'],
@@ -67,7 +69,7 @@ const I1 = {
       revisar: revisaOrden(REGLAS1, { niv: 'el cambio de nivel', mide: 'la medición', comp: 'la comparación', sal: 'el cambio de la salida', abre: 'el movimiento de la válvula', sube: 'la vuelta del nivel' }),
     },
   ],
-  aprendiste: ['Criterio: ISA-5.1. La primera letra es la variable y las demás, la función. LT mide y transmite el nivel, LIC lo indica y controla, LV es su válvula.', 'Criterio: ISA-5.1. Los instrumentos del mismo lazo llevan el mismo número.', 'Criterio: ISA-5.1. Un globo con raya va en el tablero o la sala de control. Sin raya, en terreno.', 'El RIC no trata los planos de instrumentación ni los lazos de control.'],
+  aprendiste: ['Criterio: ISA-5.1-2024, tabla 1. La primera letra es la variable y las demás, la función. LT mide y transmite el nivel, LIC lo indica y controla, LV es su válvula.', 'Criterio: ISA-5.1-2024, 3.1.57. El tag se arma con el número del lazo: los instrumentos del mismo lazo lo comparten.', 'Criterio: ISA-5.1-2024, tabla 2. Globo solo, en terreno. Con una raya, a la vista en el tablero principal. Dentro de un cuadrado, función de un PLC o un DCS.', 'El RIC no trata los planos de instrumentación ni los lazos de control.'],
   enlaces: [['isa', 'Letras de los instrumentos (ISA 5.1)'], ['esquemas/transmisor-2h', 'Transmisor de 2 hilos a un PLC']],
 };
 
@@ -113,9 +115,34 @@ function dibLazo2(r, { viva = false } = {}) {
   if (viva && e.tipo === 'directa') s += D.chispa(79, 206, 0.95);
   return { h: 312, cuerpo: s, alt: `Fuente de 24 V, fusible y entrada analógica en el tablero, y transmisor de nivel en el estanque, con ${r.length} cables. ${viva ? `La entrada recibe ${num(e.mA)} mA.` : ''}` };
 }
+// La hoja del lazo. t: lo que queda escrito en ella
+const H2 = [
+  { id: 'tit', n: 'Título', caja: [12, 252, 376, 34], ops: [{ id: 'lam', n: 'Lazo 101, lámina 3 de 12', d: 'Dónde va en la carpeta', t: ['Lazo 101, lámina 3 de 12'] }, { id: 'fun', n: 'Lazo 101, nivel del estanque TK-101', d: 'Qué mide', t: ['Lazo 101, nivel del estanque TK-101'] }] },
+  { id: 'cab', n: 'Cable', caja: [96, 56, 116, 42], ops: [{ id: 'tip', n: 'Apantallado, 2 × 1 mm²', d: 'Qué cable es', t: ['Apantallado', '2 × 1 mm²'] }, { id: 'num', n: 'C-101, par 1', d: 'Cuál es', t: ['Cable C-101', 'par 1'] }] },
+  { id: 'pan', n: 'Pantalla', caja: [96, 164, 116, 56], ops: [{ id: 'nad', n: 'Sin anotar', d: 'Se ve en el dibujo que la tiene', t: ['Pantalla'] }, { id: 'tie', n: 'Aislada en el transmisor', d: 'A tierra en el tablero', t: ['Pantalla aislada', 'en este extremo'], tierra: true }] },
+  { id: 'bor', n: 'Bornes del tablero', caja: [220, 164, 76, 56], ops: [{ id: 'tab', n: 'Tablero de la caseta', d: 'Adónde llega', t: ['Tablero', 'caseta'] }, { id: 'reg', n: 'Regleta X1, bornes 5 y 6', d: 'En qué punto', t: ['Regleta X1', '5 y 6'] }] },
+  { id: 'ene', n: 'Energía', caja: [276, 32, 112, 46], ops: [{ id: 'con', n: '24 V CC, 20 mA', d: 'Cuánto consume', t: ['24 V CC', '20 mA'] }, { id: 'cor', n: '24 V CC, fusible F1', d: 'De dónde sale', t: ['24 V CC', 'fusible F1'] }] },
+];
+function dibHoja(r) {
+  const o = Object.fromEntries(H2.map((h) => [h.id, elegida(h, r)])); const T = '#c05a00'; const a = (d) => trazo(d, { c: T, g: 1.8, dash: '6 4' });
+  let s = `<rect width="400" height="300" fill="#dfe5ea"/>` + rect(6, 6, 388, 286, { f: '#fffef9', b: '#475569', g: 1.6, r: 2 }) + linea(214, 6, 214, 246, { c: '#94a3b8', g: 1.2 }) + linea(6, 246, 394, 246, { c: '#475569', g: 1.4 }) + linea(6, 28, 394, 28, { c: '#94a3b8', g: 1.2 });
+  s += texto(108, 22, 'Terreno', { s: 12, a: 'middle', b: true }) + texto(304, 22, 'Tablero', { s: 12, a: 'middle', b: true });
+  // Estanque, transmisor y su cable hasta la regleta
+  s += D.estanque(18, 150, 52, 56, 0.5) + texto(44, 222, 'TK-101', { s: 11, a: 'middle', c: GRIS }) + linea(44, 146, 44, 154, { g: 1.6 }) + D.globo(44, 122, 'LT-101', { r: 23 });
+  for (const [y, t, k] of [[112, '+', '5'], [136, '−', '6']]) s += rect(68, y - 9, 16, 18, { f: '#fff', g: 1.4, r: 1 }) + texto(76, y + 4.5, t, { s: 13, a: 'middle', b: true }) + a(`M84 ${y} H248`) + rect(248, y - 9, 22, 18, { f: '#fff', g: 1.4, r: 1 }) + (o.bor?.id === 'reg' ? texto(259, y + 4.5, k, { s: 12, a: 'middle', b: true }) : '');
+  s += [104, 200].map((x) => `<ellipse cx="${x}" cy="124" rx="7" ry="23" fill="none" stroke="${T}" stroke-width="1.6"/>`).join('') + rect(248, 147, 22, 14, { f: '#fff', g: 1.4, r: 1 });
+  if (o.pan?.tierra) s += a('M200 147 V154 H248') + texto(259, 158.5, 'T', { s: 11.5, a: 'middle', b: true });
+  // La energía entra por el 5 y la señal vuelve por el 6 a la entrada del PLC
+  s += a('M270 112 H300 V80') + a('M270 136 H318') + D.globo(342, 136, 'LIC-101', { r: 24, panel: true, compartido: true }) + texto(342, 178, 'Entrada AI0', { s: 11, a: 'middle', c: GRIS }) + texto(342, 191, 'del PLC', { s: 11, a: 'middle', c: GRIS });
+  for (const h of H2) {
+    const [x, y, w, alto] = h.caja; const t = o[h.id]?.t; s += rect(x, y, w, alto, { f: t ? '#f1f6fb' : '#fff', b: '#94a3b8', g: 1, r: 5, d: t ? '' : '4 3' });
+    if (t) t.forEach((q, i) => { s += texto(x + w / 2, y + alto / 2 + 4.4 + (i - (t.length - 1) / 2) * 14, q, { s: 12, a: 'middle', b: i === 0 }); });
+  }
+  return { h: 300, cuerpo: s, alt: `Hoja del lazo 101, con el transmisor en terreno y la regleta y el PLC en el tablero. ${H2.map((h) => `${h.n}: ${o[h.id]?.n || 'sin completar'}`).join('. ')}.` };
+}
 const I2 = {
   id: 'i2', titulo: 'El primer lazo', sub: 'Transmisor de 2 hilos, 4 a 20 mA', pieza: 'El transmisor de nivel',
-  orden: 'El transmisor del estanque ya está montado. Tiene dos hilos: por ellos recibe la energía y por los mismos manda la medida. Cabléalo hasta el PLC.',
+  orden: 'El transmisor del estanque ya está montado. Tiene dos hilos: por ellos recibe la energía y por los mismos manda la medida. Cabléalo hasta el PLC y deja su hoja al día.',
   datos: [['Fuente', '24 V CC'], ['Transmisor', 'Necesita 12 V o más entre sus bornes'], ['Entrada del PLC', '250 Ω, para 4 a 20 mA'], ['Estanque', 'A la mitad: debe leer 12 mA']],
   etapas: [
     {
@@ -141,9 +168,23 @@ const I2 = {
         return aprueba(ps) && !p.cero ? [...ps, colorCC(r, [['fp', 'P'], ['tp', 'P'], ['ap', 'S'], ['fm', 'M'], ['sp', 'PE']])] : ps;
       },
     },
+    {
+      tipo: 'montar', titulo: 'Deja la hoja del lazo', pide: 'Completa el diagrama de lo que cableaste. Quien venga de noche a buscar una falla solo va a tener esta hoja.', boton: 'Entregar la hoja', logro: 'Con esta hoja cualquiera encuentra el cable, los bornes y dónde cortar la energía.', huecos: H2, dibujo: dibHoja, solucion: { tit: 'fun', cab: 'num', pan: 'tie', bor: 'reg', ene: 'cor' },
+      pistas: ['Imagina que no conoces la planta. ¿Con ese dato encuentras el cable correcto entre muchos iguales?', 'Para cambiar el transmisor hay que quitarle la energía sin apagar lo demás. La hoja tiene que decir dónde.'],
+      revisar(r) {
+        const PUNTO = 'Criterio: cada conexión va de punta a punta, con el número o el color de su cable, sus bornes y sus tierras (ISA-5.4-1991, 5.2, número 4).';
+        return [
+          punto(r.tit === 'fun', 'El título dice qué hace el lazo', 'Llaman porque «el 101 está malo». El título no dice qué mide y nadie se atreve a sacarlo de servicio.', 'Criterio: el título cuenta con palabras qué hace el lazo (ISA-5.4-1991, 5.2, número 2).'),
+          punto(r.cab === 'num', 'El cable se puede encontrar', 'En la bandeja hay once cables apantallados iguales. El técnico soltó el de otro lazo y apagó la bomba.', PUNTO),
+          punto(r.pan === 'tie', 'La hoja muestra dónde va a tierra la pantalla', 'El que cambió el transmisor vio la pantalla suelta y la conectó ahí. Quedó a tierra en los dos extremos y la lectura tiembla.', `${PUNTO} En su figura 2, la pantalla va a tierra en el tablero y en el transmisor queda doblada y encintada.`),
+          punto(r.bor === 'reg', 'Se sabe en qué bornes medir', 'El tablero tiene cuarenta bornes. Para medir hubo que seguir el cable con la mano, con todo energizado.', PUNTO),
+          punto(r.ene === 'cor', 'Se sabe dónde cortar la energía', 'Hay que cambiar el transmisor y la hoja no dice dónde se corta. Apagaron el tablero entero y el pueblo quedó sin agua.', 'Criterio: de cada fuente se anota la tensión y el circuito o el corte (ISA-5.4-1991, 5.2, número 6).'),
+        ];
+      },
+    },
   ],
-  aprendiste: ['Criterio: en un lazo de 2 hilos la fuente, el fusible, el transmisor y la entrada van en serie. La misma corriente pasa por todos.', 'Criterio: 4 mA es el mínimo de la medida y 20 mA el máximo. Con 0 mA el lazo está cortado: por eso se parte en 4.', 'Los instrumentos montados en el tablero se alimentan de circuitos independientes, con protección de 10 A como máximo (RIC N°02, 6.2.15).', 'Si los 24 V son una medida de protección, la fuente es aislada y el circuito no se pone a tierra (RIC N°05, 8.6.2 a y b).'],
-  enlaces: [['esquemas/transmisor-2h', 'Transmisor de 2 hilos a un PLC'], ['senal-analogica', 'Señal de 4 a 20 mA']],
+  aprendiste: ['Criterio: en un lazo de 2 hilos la fuente, el fusible, el transmisor y la entrada van en serie. La misma corriente pasa por todos.', 'Criterio: 4 mA es el mínimo de la medida y 20 mA el máximo. Con 0 mA el lazo está cortado: por eso se parte en 4.', 'Criterio: la hoja del lazo lleva título, tags, cables, bornes, tierras, ubicación y energía (ISA-5.4-1991, 5.2).', 'Los instrumentos montados en el tablero se alimentan de circuitos independientes, con protección de 10 A como máximo (RIC N°02, 6.2.15).', 'Si los 24 V son una medida de protección, la fuente es aislada y el circuito no se pone a tierra (RIC N°05, 8.6.2 a y b).'],
+  enlaces: [['esquemas/transmisor-2h', 'Transmisor de 2 hilos a un PLC'], ['isa', 'Qué lleva un diagrama de lazo'], ['senal-analogica', 'Señal de 4 a 20 mA']],
 };
 
 // ============================== 3. Escalar ==============================
@@ -185,7 +226,7 @@ const I3 = {
     { tipo: 'ajustar', titulo: 'Ajusta el rango', pide: 'Mueve los dos valores hasta que la pantalla diga lo mismo que el estanque en los tres casos.', boton: 'Dejar en servicio', logro: 'La pantalla dice lo mismo que el estanque.', controles: CTRL3, inicial: { lrv: 0, urv: 58.8 }, dibujo: dibEscalar(0), solucion: { lrv: 0, urv: 39.2 }, pistas: ['Con el estanque vacío no hay presión sobre el sensor.', 'Multiplica los metros de agua por 9,8.'], revisar: revisa3(0) },
     { tipo: 'ajustar', titulo: 'El sensor se cambió de lugar', pide: 'Para no subir al estanque, bajaron el sensor a la caseta: quedó 1 m más abajo que el fondo. Corrige el rango.', boton: 'Dejar en servicio', logro: 'El sensor quedó abajo y la pantalla sigue diciendo la verdad.', controles: CTRL3, inicial: { lrv: 0, urv: 39.2 }, dibujo: dibEscalar(1), solucion: { lrv: 9.8, urv: 49 }, pistas: ['Aunque el estanque esté vacío, el tubo que baja hasta el sensor queda con agua.', 'El tramo que se mide sigue siendo de 4 m. Los dos valores se corren lo mismo.'], revisar: revisa3(1) },
   ],
-  aprendiste: ['Nivel en metros × 9,8 da la presión en kPa.', 'Con el sensor más abajo que el fondo, el 4 mA no parte en 0 kPa: parte en la presión de ese tramo.', 'La mitad del rango siempre son 12 mA. Es la forma más rápida de comprobar una escala.', 'El RIC no trata el escalado de señales: es criterio de instrumentación.'],
+  aprendiste: ['Nivel en metros × 9,8 da la presión en kPa.', 'Con el sensor más abajo que el fondo, el 4 mA no parte en 0 kPa: parte en la presión de ese tramo.', 'La mitad del rango siempre son 12 mA. Es la forma más rápida de comprobar una escala.', 'Criterio: ISA-5.1-2024, 1.5.2 b). El sensor mide presión, pero el tag dice LT porque aquí sirve para medir nivel. El nombre sale de la función.', 'El RIC no trata el escalado de señales: es criterio de instrumentación.'],
   enlaces: [['senal-analogica', 'Escalar una señal de 4 a 20 mA']],
 };
 

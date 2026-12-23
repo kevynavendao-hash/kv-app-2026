@@ -10,16 +10,19 @@ const burbuja = (cx = 30, cy = 22) => `<circle cx="${cx}" cy="${cy}" r="16"/>${t
 export const ISA_SIMBOLOS = {
   campo: svg(60, 44, burbuja(), 'Círculo sin línea'),
   panel: svg(60, 44, `<circle cx="30" cy="22" r="16"/><line x1="14" y1="22" x2="46" y2="22"/>${txt(30, 18, 'TT')}${txt(30, 33, '101')}`, 'Círculo con línea horizontal'),
+  local: svg(60, 44, `<circle cx="30" cy="22" r="16"/><line x1="14" y1="20" x2="46" y2="20"/><line x1="14" y1="24" x2="46" y2="24"/>${txt(30, 16, 'TI')}${txt(30, 34, '101')}`, 'Círculo con dos líneas horizontales'),
   oculto: svg(60, 44, `<circle cx="30" cy="22" r="16"/><line x1="14" y1="22" x2="46" y2="22" stroke-dasharray="3 3"/>${txt(30, 18, 'TT')}${txt(30, 33, '101')}`, 'Círculo con línea punteada'),
   dcs: svg(60, 44, `<rect x="12" y="4" width="36" height="36"/><circle cx="30" cy="22" r="16"/><line x1="14" y1="22" x2="46" y2="22"/>${txt(30, 18, 'TIC')}${txt(30, 33, '101')}`, 'Círculo dentro de un cuadrado'),
   computador: svg(60, 44, `<polygon points="12,22 21,6 39,6 48,22 39,38 21,38"/><line x1="12" y1="22" x2="48" y2="22"/>${txt(30, 18, 'TY')}${txt(30, 33, '101')}`, 'Hexágono'),
-  plc: svg(60, 44, `<rect x="12" y="4" width="36" height="36"/><polygon points="30,4 48,22 30,40 12,22"/><line x1="12" y1="22" x2="48" y2="22"/>${txt(30, 19, 'LC')}${txt(30, 32, '7')}`, 'Rombo dentro de un cuadrado'),
+  sis: svg(60, 44, `<rect x="12" y="4" width="36" height="36"/><polygon points="30,4 48,22 30,40 12,22"/><line x1="12" y1="22" x2="48" y2="22"/>${txt(30, 19, 'LZ')}${txt(30, 32, '7')}`, 'Rombo dentro de un cuadrado'),
   electrica: svg(90, 20, '<line x1="4" y1="10" x2="86" y2="10" stroke-dasharray="6 4"/>', 'Línea punteada'),
   neumatica: svg(90, 20, '<line x1="4" y1="10" x2="86" y2="10"/><line x1="24" y1="16" x2="30" y2="4"/><line x1="29" y1="16" x2="35" y2="4"/><line x1="56" y1="16" x2="62" y2="4"/><line x1="61" y1="16" x2="67" y2="4"/>', 'Línea con rayas cruzadas'),
-  software: svg(90, 20, '<line x1="4" y1="10" x2="86" y2="10"/><circle cx="22" cy="10" r="3" fill="currentColor"/><circle cx="45" cy="10" r="3" fill="currentColor"/><circle cx="68" cy="10" r="3" fill="currentColor"/>', 'Línea con círculos'),
+  software: svg(90, 20, '<line x1="4" y1="10" x2="86" y2="10"/><circle cx="22" cy="10" r="3" fill="currentColor"/><circle cx="45" cy="10" r="3" fill="currentColor"/><circle cx="68" cy="10" r="3" fill="currentColor"/>', 'Línea con círculos llenos'),
+  interno: svg(90, 20, '<path d="M4 10 H18 M26 10 H41 M49 10 H64 M72 10 H86"/><circle cx="22" cy="10" r="4"/><circle cx="45" cy="10" r="4"/><circle cx="68" cy="10" r="4"/>', 'Línea con círculos vacíos'),
   proceso: svg(90, 20, '<line x1="4" y1="10" x2="86" y2="10" stroke-width="4"/>', 'Línea continua gruesa'),
   capilar: svg(90, 20, '<line x1="4" y1="10" x2="86" y2="10"/><line x1="22" y1="16" x2="28" y2="4"/><line x1="22" y1="4" x2="28" y2="16"/><line x1="56" y1="16" x2="62" y2="4"/><line x1="56" y1="4" x2="62" y2="16"/>', 'Línea con cruces'),
   valvula: svg(70, 44, '<polygon points="10,14 35,26 10,38"/><polygon points="60,14 35,26 60,38"/><line x1="35" y1="26" x2="35" y2="10"/><path d="M25 10 a10 8 0 0 1 20 0 z"/>', 'Válvula de control con actuador de diafragma'),
+  falla: svg(70, 54, `<polygon points="10,14 35,26 10,38"/><polygon points="60,14 35,26 60,38"/><line x1="35" y1="26" x2="35" y2="10"/><path d="M25 10 a10 8 0 0 1 20 0 z"/>${txt(35, 50, 'FC')}`, 'Válvula de control con las letras FC'),
 };
 
 // ---------- Válvulas direccionales (ISO 1219) ----------
