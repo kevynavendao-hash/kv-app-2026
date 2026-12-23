@@ -662,7 +662,7 @@ html .pchip.on{background:var(--pri);border-color:var(--pri);color:var(--pri-ink
 .pr-rutas{display:grid;grid-template-columns:repeat(2,1fr);margin-bottom:12px}
 @media (min-width:560px){.pr-rutas{grid-template-columns:repeat(4,1fr)}}
 .pr-fig{border:1px solid var(--line);border-radius:12px;background:#fff;margin:8px -8px;overflow:hidden;scroll-margin-top:calc(66px + env(safe-area-inset-top))}
-.pr-fig svg{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.pr-fig>svg{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 .pr-fig.falla{position:relative;border-color:#d92d20}
 .pr-fig.falla::after{content:"";position:absolute;inset:0;border-radius:11px;pointer-events:none;box-shadow:inset 0 0 0 3px #d92d20,inset 0 0 32px 2px #d92d2099}
 .pr-fig.suena::after{animation:pr-alarma .7s ease-in-out 5 alternate}
@@ -678,6 +678,14 @@ html .pchip.on{background:var(--pri);border-color:var(--pri);color:var(--pri-ink
 @keyframes pr-gira{to{transform:rotate(360deg)}}
 .pr-nueva{animation:pr-nueva 1s .4s cubic-bezier(.3,1.4,.5,1) both}
 @keyframes pr-nueva{from{transform:translateY(-80px);opacity:0}}
+.pr-luego{animation:pr-luego .35s both}
+@keyframes pr-luego{from{opacity:0}}
+.pr-late{animation:pr-late .7s ease-in-out infinite alternate}
+@keyframes pr-late{from{opacity:.2}}
+.pr-sube{animation:pr-sube 3s .4s linear both}
+@keyframes pr-sube{from{transform:translateY(var(--h))}}
+.pr-traza{animation:pr-traza 3s .4s linear both}
+@keyframes pr-traza{from{clip-path:inset(-9px 100% -9px -9px)}to{clip-path:inset(-9px)}}
 .pr-barra{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:10px 0 6px}.pr-barra i{display:block;height:100%;border-radius:99px;background:var(--ok);transition:width .4s}
 .pr-cuenta{display:flex;justify-content:space-between;gap:10px;font-size:14px;margin:0 0 10px}.pr-cuenta span{color:var(--mute)}
 .pr-inicio>p{margin:8px 0}
@@ -739,7 +747,7 @@ html .pr-rango input[type=range]{flex:1;min-width:0;height:42px;padding:0;border
 .pr-res li p{margin:6px 0 0}.pr-res .pr-t{display:flex;gap:8px;margin:0;line-height:1.3}.pr-res li p+.pr-t{margin-top:9px}.pr-res .pr-logro{margin:0 0 10px;font-size:15px}.pr-res .pr-r{color:var(--mute);font-size:13.5px}
 .pr-ic{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;font-size:12px;font-weight:800;color:var(--on-st,#fff);background:var(--ok)}.mal .pr-ic{background:var(--bad)}.ojo .pr-ic{background:var(--c-yellow,#d9a400);color:#111}.ok .pr-ic{background:var(--ok)}
 @media (min-width:600px){.pr-etapa .pr-fig{max-width:560px;margin-inline:auto}}
-@media (prefers-reduced-motion:reduce){.pr-pulso,.pr-corre,.pr-gira,.pr-nueva,.pr-fig.suena::after{animation:none}.pr-barra i{transition:none}}
+@media (prefers-reduced-motion:reduce){.pr-pulso,.pr-corre,.pr-gira,.pr-nueva,.pr-luego,.pr-late,.pr-sube,.pr-traza,.pr-fig.suena::after{animation:none}.pr-barra i{transition:none}}
 
 /* Redes industriales */
 .tiles .tile.rd-tile{padding:0 0 10px;overflow:hidden;gap:0}

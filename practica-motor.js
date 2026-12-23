@@ -71,6 +71,21 @@ export function redes(cables, internos = []) {
   for (const [a, b] of internos) padre.set(raiz(a), raiz(b));
   return { juntos: (a, b) => raiz(a) === raiz(b), con: (x) => [...padre.keys()].filter((y) => raiz(y) === raiz(x)) };
 }
+// Cables por donde pasa corriente, con su sentido, para dibujarla andando: i si va del borne a al b del cable y ~i si va al revés.
+// sale: bornes de donde la corriente sale a los cables (la fuente y la salida de cada aparato). llega: bornes por donde vuelve a la
+// fuente. En servicio normal por la tierra no pasa corriente; con tierra: true también se recorre.
+export function sentido(cables, sale, llega = [], { tierra = false } = {}) {
+  const va = new Map();
+  const recorre = (raiz, vuelve) => {
+    const visto = new Set([raiz]);
+    for (const x of visto) cables.forEach((c, i) => {
+      const y = c.k === 'PE' && !tierra ? null : c.a === x ? c.b : c.b === x ? c.a : null;
+      if (y && !visto.has(y)) { visto.add(y); va.set(i, (c.a === x) === vuelve ? ~i : i); }
+    });
+  };
+  sale.forEach((x) => recorre(x, false)); llega.forEach((x) => recorre(x, true));
+  return [...va.values()];
+}
 export const mismoCable = (c, a, b) => (c.a === a && c.b === b) || (c.a === b && c.b === a);
 export const hayCable = (cables, a, b) => cables.some((c) => mismoCable(c, a, b));
 // Conductores de una red que no llevan un color permitido

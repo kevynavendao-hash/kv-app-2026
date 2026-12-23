@@ -43,6 +43,13 @@ export const estrellas = (o = 1) => [[34, 22], [70, 44], [112, 18], [150, 34], [
 // ---------- Lo que se mueve ----------
 // Línea de trazos que avanza: la corriente, una señal o el agua. El trazo suma 8 o 16, lo que avanza en cada vuelta; si no, pega saltos
 export const corre = (d, c = '#fff7c2', g = 1.8, dash = '4 12') => trazo(d, { c, g, dash }).replace('/>', ' class="pr-corre"/>');
+// Una señal de instrumento: puntos que viajan por su línea
+export const viaja = (d, c = '#ff7a1a', g = 6) => corre(d, c, g, '0 16');
+// Lo que se ve recién a los t segundos, cuando ya pasó lo anterior. Al probar, la página baja hasta el dibujo: por eso los
+// movimientos que pasan una sola vez parten 0,4 s después (aquí y en styles.css)
+export const luego = (t, s) => `<g class="pr-luego" style="animation-delay:${n(t + 0.4)}s">${s}</g>`;
+// Luz de aviso, que late
+export const late = (s) => `<g class="pr-late">${s}</g>`;
 
 // ---------- Cables ----------
 // Hacia dónde sale el cable de cada borne
@@ -52,21 +59,22 @@ export function curva(a, b, extra = 0) {
   const [ax, ay] = SALE[a.d || 'abajo']; const [bx, by] = SALE[b.d || 'abajo'];
   return `M${n(a.x)} ${n(a.y)} C${n(a.x + ax * k)} ${n(a.y + ay * k)} ${n(b.x + bx * k)} ${n(b.y + by * k)} ${n(b.x)} ${n(b.y)}`;
 }
-export function cable(a, b, k, { sel = false, vivo = false, extra = 0, w = 4.6 } = {}) {
+// vivo: 1 si la corriente va de a hasta b, −1 si va al revés
+export function cable(a, b, k, { sel = false, vivo = 0, extra = 0, w = 4.6 } = {}) {
   const h = HILOS[k]; const p = curva(a, b, extra);
   const t = (c, g, mas = '') => `<path d="${p}" fill="none" stroke="${c}" stroke-width="${g}" stroke-linecap="round"${mas}/>`;
   return (sel ? t('#ff9f1c', w + 7) : t('#ffffff', w + 3, ' opacity="0.85"'))
     + t(h.borde || '#0b1520', w + 1.6, h.borde ? '' : ' opacity="0.35"') + t(h.c, w)
     + (h.franja ? t(h.franja, w - 1.8, ' stroke-dasharray="6 8"') : '')
-    + (vivo ? t('#fff7c2', 1.8, ' stroke-dasharray="3 13" class="pr-corre"') : '');
+    + (vivo ? corre(vivo > 0 ? p : curva(b, a, extra), '#fff7c2', 2, '4 12') : '');
 }
 // dd: en un borne, otra salida del cable según el borne al que va
 const saliendo = (b, otro) => (b.dd?.[otro] ? { ...b, d: b.dd[otro] } : b);
-// Todos los cables de una respuesta, con su índice para poder tocarlos
+// Todos los cables de una respuesta, con su índice para poder tocarlos. vivos: los que llevan corriente, como los entrega sentido()
 export const cables = (bornes, lista, { sel = -1, vivos = [] } = {}) => lista.map((c, i) => {
   const a = saliendo(bornes[c.a], c.b); const b = saliendo(bornes[c.b], c.a); const extra = (i % 3) * 5;
   // La franja ancha e invisible es para acertarle con el dedo
-  return `<g data-cable="${i}">${cable(a, b, c.k, { sel: i === sel, vivo: vivos.includes(i), extra })}<path d="${curva(a, b, extra)}" fill="none" stroke="#000" stroke-opacity="0" stroke-width="20"/></g>`;
+  return `<g data-cable="${i}">${cable(a, b, c.k, { sel: i === sel, vivo: vivos.includes(i) ? 1 : vivos.includes(~i) ? -1 : 0, extra })}<path d="${curva(a, b, extra)}" fill="none" stroke="#000" stroke-opacity="0" stroke-width="20"/></g>`;
 }).join('');
 // Borne de tornillo. Lo toca la pantalla, así que va grande.
 export const borneG = (x, y, t = '', { lado = 'arriba', f = '#fff', r = 9, s = 13 } = {}) => {
@@ -126,15 +134,26 @@ export function multimetro(x, y, { lectura = '—', modo = 'V', u = '', w = 118,
 // Puntas de prueba en los puntos elegidos
 export const puntas = (a, b) => (a ? marca(a.x, a.y, '+', { f: MAL, r: 10 }) : '') + (b ? marca(b.x, b.y, '−', { f: '#1b1b1b', r: 10 }) : '');
 
-// Estanque con agua. nivel de 0 a 1 (más de 1 rebalsa)
-export function estanque(x, y, w, h, nivel, { nombre = '', c = AGUA } = {}) {
-  const v = Math.min(1, Math.max(0, nivel)); const hy = (h - 6) * v; const top = y + h - 3 - hy;
-  return `${sombra(x, y, w, h, 6)}${rect(x, y, w, h, { f: '#f8fafc', r: 6, g: 2.4 })}${v > 0.004 ? `<rect x="${n(x + 3)}" y="${n(top)}" width="${n(w - 6)}" height="${n(hy)}" rx="3" fill="${c}" opacity="0.85"/><path d="M${n(x + 3)} ${n(top + 2)} q${n((w - 6) / 8)} -5 ${n((w - 6) / 4)} 0 t${n((w - 6) / 4)} 0 t${n((w - 6) / 4)} 0 t${n((w - 6) / 4)} 0" fill="none" stroke="#fff" stroke-width="1.6" opacity="0.8"/>` : ''}${
-    nivel > 1 ? `<path d="M${n(x - 2)} ${n(y + 2)} q-9 14 -5 ${n(h * 0.5)} M${n(x + w + 2)} ${n(y + 2)} q9 14 5 ${n(h * 0.5)}" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round"/>` : ''}${nombre ? texto(x + w / 2, y - 7, nombre, { a: 'middle', b: true }) : ''}`;
+// Estanque con agua. nivel de 0 a 1 (más de 1 rebalsa). sigue: niveles por los que pasa el agua, en seg segundos, hasta quedar en nivel
+export function estanque(x, y, w, h, nivel, { nombre = '', c = AGUA, sigue = null, seg = 3 } = {}) {
+  const lim = (k) => Math.min(1, Math.max(0, k)); const v = lim(nivel); const H = h - 6; const ola = n((w - 6) / 4);
+  const agua = (x0, y0, alto) => `<rect x="${n(x0)}" y="${n(y0)}" width="${n(w - 6)}" height="${n(alto)}" rx="3" fill="${c}" opacity="0.85"/><path d="M${n(x0)} ${n(y0 + 2)} q${n(ola / 2)} -5 ${ola} 0 t${ola} 0 t${ola} 0 t${ola} 0" fill="none" stroke="#fff" stroke-width="1.6" opacity="0.8"/>`;
+  // El agua sube y baja dentro de un recorte del porte del estanque. La curva de la animación son los mismos niveles
+  const paso = sigue?.map((k) => Math.round((1 - v + lim(k)) * 1000) / 1000);
+  const llena = sigue ? (seg * Math.max(0, sigue.findIndex((k) => k >= 1))) / (sigue.length - 1) : 0;
+  const cae = [-1, 1].map((l) => `M${n(l < 0 ? x - 2 : x + w + 2)} ${n(y + 2)} q${9 * l} 14 ${5 * l} ${n(h * 0.5)}`).join(' ');
+  const rebalse = nivel > 1 ? trazo(cae, { c, g: 5 }) + corre(cae, '#e8f6fd', 2, '5 11') : '';
+  return `${sombra(x, y, w, h, 6)}${rect(x, y, w, h, { f: '#f8fafc', r: 6, g: 2.4 })}${
+    paso ? `<svg x="${n(x + 3)}" y="${n(y + 3)}" width="${n(w - 6)}" height="${n(H)}"><g class="pr-sube" style="--h:${n(H)}px;animation-duration:${seg}s;animation-timing-function:linear(${paso.join(',')})">${agua(0, H * (1 - v), H * 2)}</g></svg>` : v > 0.004 ? agua(x + 3, y + 3 + H * (1 - v), H * v) : ''}${
+    paso && rebalse ? luego(llena, rebalse) : rebalse}${nombre ? texto(x + w / 2, y - 7, nombre, { a: 'middle', b: true }) : ''}`;
 }
+// Niveles de un estanque que pasa de a a b, rápido al principio y lento al final
+export const hacia = (a, b) => Array.from({ length: 13 }, (_, i) => (i === 12 ? b : b + (a - b) * Math.exp(-i / 3)));
 // Tubería de proceso con agua
 export const canieria = (pts, { w = 14, c = '#9fb4c4', agua = false } = {}) => { const p = camino(pts, 10); return `<path d="${p}" fill="none" stroke="#5f7486" stroke-width="${w + 3}" stroke-linejoin="round"/><path d="${p}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/>${agua ? `<path d="${p}" fill="none" stroke="${AGUA}" stroke-width="${n(w * 0.5)}" stroke-linejoin="round" stroke-dasharray="9 7" class="pr-corre"/>` : ''}`; };
-export const bomba = (cx, cy, { r = 20, on = false, c = '#3b82a6' } = {}) => `${circ(cx, cy, r, { f: c, b: '#1f4457', g: 2.4 })}<path d="M${n(cx - r * 0.42)} ${n(cy - r * 0.55)} L${n(cx + r * 0.68)} ${n(cy)} L${n(cx - r * 0.42)} ${n(cy + r * 0.55)} Z" fill="#fff"/>${on ? circ(cx, cy, r + 5, { f: 'none', b: BIEN, g: 2.4, d: '5 5' }) : ''}`;
+// Trazo que cierra justo en un círculo de radio r, para que al girar no se note la unión
+const anillo = (r) => { const k = Math.round((Math.PI * r) / 5); return `${Math.round((Math.PI * r * 1000) / k) / 1000}`; };
+export const bomba = (cx, cy, { r = 20, on = false, c = '#3b82a6' } = {}) => `${circ(cx, cy, r, { f: c, b: '#1f4457', g: 2.4 })}<path d="M${n(cx - r * 0.42)} ${n(cy - r * 0.55)} L${n(cx + r * 0.68)} ${n(cy)} L${n(cx - r * 0.42)} ${n(cy + r * 0.55)} Z" fill="#fff"/>${on ? gira(cx, cy, 2, circ(0, 0, r + 5, { f: 'none', b: BIEN, g: 2.4, d: anillo(r + 5) })) : ''}`;
 // Válvula de control con su actuador
 export const valvula = (cx, cy, { abierta = true, r = 14, c = '#e07a1f' } = {}) => `<path d="M${n(cx - r)} ${n(cy - r * 0.7)} L${n(cx + r)} ${n(cy + r * 0.7)} L${n(cx + r)} ${n(cy - r * 0.7)} L${n(cx - r)} ${n(cy + r * 0.7)} Z" fill="${abierta ? '#fff' : '#334155'}" stroke="${BORDE}" stroke-width="2" stroke-linejoin="round"/>${linea(cx, cy, cx, cy - r * 1.5, { c: BORDE, g: 2.4 })}<path d="M${n(cx - r)} ${n(cy - r * 1.5)} a${r} ${n(r * 0.8)} 0 0 1 ${2 * r} 0 Z" fill="${c}" stroke="${BORDE}" stroke-width="2"/>`;
 // Globo de un instrumento en un plano (ISA-5.1-2024, tabla 2). panel: con la raya de lo que está a la vista en el tablero
@@ -145,14 +164,16 @@ export const globo = (cx, cy, tag, { panel = false, compartido = false, r = 21, 
 };
 
 // ---------- Curvas en el tiempo ----------
-// series: [{ pts: [[x, y], …], c, g, d }]. Devuelve el gráfico con sus ejes.
-export function grafico({ x, y, w, h, x0, x1, y0, y1, series, ejeX = '', ejeY = '', marcasY = [], marcasX = [], bandas = [] }) {
+// series: [{ pts: [[x, y], …], c, g, d }]. Devuelve el gráfico con sus ejes. traza: segundos que demora en dibujarse de
+// izquierda a derecha, como en un registrador. Las series cortadas (d) son referencias y están desde el principio
+export function grafico({ x, y, w, h, x0, x1, y0, y1, series, ejeX = '', ejeY = '', marcasY = [], marcasX = [], bandas = [], traza = 0 }) {
   const X = (v) => x + ((v - x0) / (x1 - x0)) * w; const Y = (v) => y + h - ((Math.min(y1, Math.max(y0, v)) - y0) / (y1 - y0)) * h;
   let s = rect(x, y, w, h, { f: '#0f1b2a', b: '#0b1520', r: 6 });
   for (const [a, b, c] of bandas) s += `<rect x="${n(x)}" y="${n(Y(b))}" width="${n(w)}" height="${n(Math.max(1, Y(a) - Y(b)))}" fill="${c}" opacity="0.22"/>`;
   for (const [v, t] of marcasY) s += linea(x, Y(v), x + w, Y(v), { c: '#2b3d52', g: 1 }) + texto(x - 5, Y(v) + 4, t, { s: 11, a: 'end', c: GRIS });
   for (const [v, t] of marcasX) s += linea(X(v), y, X(v), y + h, { c: '#223246', g: 1 }) + texto(X(v), y + h + 14, t, { s: 11, a: 'middle', c: GRIS });
-  for (const q of series) if (q.pts.length) s += `<path d="${q.pts.map(([a, b], i) => `${i ? 'L' : 'M'}${n(X(a))} ${n(Y(b))}`).join(' ')}" fill="none" stroke="${q.c}" stroke-width="${q.g || 2.4}" stroke-linejoin="round"${q.d ? ` stroke-dasharray="${q.d}"` : ''}/>`;
+  const curvas = (qs) => qs.filter((q) => q.pts.length).map((q) => `<path d="${q.pts.map(([a, b], i) => `${i ? 'L' : 'M'}${n(X(a))} ${n(Y(b))}`).join(' ')}" fill="none" stroke="${q.c}" stroke-width="${q.g || 2.4}" stroke-linejoin="round"${q.d ? ` stroke-dasharray="${q.d}"` : ''}/>`).join('');
+  s += traza ? `${curvas(series.filter((q) => q.d))}<g class="pr-traza" style="animation-duration:${traza}s">${curvas(series.filter((q) => !q.d))}</g>` : curvas(series);
   if (ejeY) s += texto(x + 2, y - 6, ejeY, { s: 11.5, c: GRIS });
   if (ejeX) s += texto(x + w, y + h + 28, ejeX, { s: 11.5, a: 'end', c: GRIS });
   return s;

@@ -1,6 +1,6 @@
 // Modo práctica, ruta Instrumentación, niveles 6 a 10: caudal, protección del pozo, válvulas, sintonía y puesta en marcha.
 // Siguen a los de practica-instrumentacion-1.js, con la misma planta de agua potable rural.
-import { punto, aprueba, redes, colorCC, revisaOrden, simularPI, medirRespuesta, num, elegida } from './practica-motor.js';
+import { punto, aprueba, redes, sentido, colorCC, revisaOrden, simularPI, medirRespuesta, num, elegida } from './practica-motor.js';
 import * as D from './practica-dibujos.js';
 import { plano, COMPLETO } from './practica-instrumentacion-1.js';
 
@@ -33,11 +33,14 @@ export function manifold6(pasos) {
   for (const p of pasos) { v[p] = !v[p]; if (v.H && v.L && v.E) paso = true; if (!v.H && !v.L && !v.E) atrapado = true; }
   return { v, paso, atrapado, cero: v.E && !(v.H && v.L), fuera: !v.H && !v.L && v.E };
 }
-function dibManifold(r) {
+function dibManifold(r, { viva = false } = {}) {
   const { v, paso } = manifold6(r); let s = D.fondoTecnico(270);
   s += D.canieria([[0, 226], [400, 226]], { w: 17, agua: true }) + D.cuerpo(150, 192, 100, 68, { f: '#7fa9c9', b: '#2f5f86', g: 2.4, r: 14 }) + [0, 1, 2, 3, 4].map((i) => linea(168 + i * 16, 200, 168 + i * 16, 252, { c: '#dbe8ee', g: 3, d: '4 4' })).join('') + texto(200, 184, 'Filtro', { s: 12.5, a: 'middle', b: true });
   const tubo = (d, con) => trazo(d, { c: '#5f7486', g: 9 }) + trazo(d, { c: con ? D.AGUA : '#dbe4ee', g: 5 });
   s += tubo('M104 218 V146', true) + tubo('M296 218 V146', true) + tubo('M104 118 V46 H150', v.H || v.E) + tubo('M296 118 V46 H250', v.L || v.E) + tubo('M104 98 H186', v.H || v.E) + tubo('M214 98 H296', v.L || v.E);
+  // Con las tres abiertas el agua se salta el filtro. Al soltar el transmisor, sale a presión por el lado que quedó abierto
+  if (v.H && v.L && v.E) s += corre('M104 218 V98 H296 V218', '#fff', 2.4);
+  if (viva) for (const [on, x, l] of [[v.H, 150, -1], [v.L, 250, 1]]) if (on) s += [-26, -12, 4].map((dy) => corre(`M${x} 46 q${22 * l} ${dy} ${46 * l} ${dy + 26}`, D.AGUA, 3.4, '9 7')).join('');
   const llave = (x, y, on, vertical) => circ(x, y, 15, { f: on ? '#d6f2de' : '#f6d3cf', b: on ? D.BIEN : D.MAL, g: 2.4 }) + linea(x - (on === vertical ? 0 : 9), y - (on === vertical ? 9 : 0), x + (on === vertical ? 0 : 9), y + (on === vertical ? 9 : 0), { g: 4 });
   s += llave(104, 132, v.H, true) + texto(80, 128, 'H', { b: true, a: 'end' }) + texto(80, 143, 'alta', { s: 11.5, a: 'end', c: GRIS }) + llave(296, 132, v.L, true) + texto(320, 128, 'L', { b: true }) + texto(320, 143, 'baja', { s: 11.5, c: GRIS }) + llave(200, 98, v.E, false) + texto(200, 128, 'E', { b: true, a: 'middle' }) + texto(200, 142, 'igualadora', { s: 11.5, a: 'middle', c: GRIS });
   const dp = v.E ? 0 : v.H && v.L ? 35 : null;
@@ -89,11 +92,21 @@ export function bomba7({ con, log }, { agua, cable }) {
   const contacto = con === 'nc' ? agua : !agua; const entrada = cable && contacto ? 1 : 0;
   return { entrada, anda: log === 'para0' ? entrada === 1 : entrada === 0 };
 }
-function dibPozo(r) {
+function dibPozo(r, { viva = false } = {}) {
   const [alt, con, log] = H7.map((h) => elegida(h, r)); let s = D.fondoTecnico(290);
-  s += rect(20, 60, 80, 220, { f: '#e8dcc5', b: '#7a6a4a', g: 2.4, r: 2 }) + `<rect x="24" y="118" width="72" height="158" fill="${D.AGUA}" opacity="0.75"/>` + texto(108, 76, 'Pozo', { b: true }) + linea(84, 60, 84, 214, { c: '#9fb4c4', g: 8 }) + rect(74, 208, 20, 46, { f: '#3b82a6', b: '#1f4457', g: 2, r: 4 }) + texto(108, 262, 'Aspiración', { s: 11.5 }) + linea(96, 258, 106, 258, { g: 1.4 });
+  // Al probar, el pozo se va secando mientras la bomba anda, hasta que la boya la detiene. Si solo falla con el cable cortado, se
+  // muestra ese caso: nadie la detiene y queda en seco
+  const [parte, sinAgua, sinCable] = viva ? [[true, true], [false, true], [false, false]].map(([agua, cable]) => bomba7(r, { agua, cable }).anda) : []; const SEG = 3.6;
+  const cortado = parte && !sinAgua && sinCable; const sigue = sinAgua || cortado;
+  const baja = parte ? (sigue ? 150 : alt.y - 104) : 0; const seca = baja > 138;
+  s += rect(20, 60, 80, 220, { f: '#e8dcc5', b: '#7a6a4a', g: 2.4, r: 2 }) + `<svg x="24" y="118" width="72" height="158"><g class="pr-sube" style="--h:${-baja}px;animation-duration:${SEG}s"><rect y="${baja}" width="72" height="${158 + baja}" fill="${D.AGUA}" opacity="0.75"/></g></svg>` + texto(108, 76, 'Pozo', { b: true });
+  const tubo = linea(84, 60, 84, 214, { c: '#9fb4c4', g: 8 }); s += tubo + (parte ? corre('M84 208 V62', D.AGUA, 4.5, '9 7') + D.luego(SEG, tubo) : '');
+  s += rect(74, 208, 20, 46, { f: '#3b82a6', b: '#1f4457', g: 2, r: 4 }) + texto(108, 262, 'Aspiración', { s: 11.5 }) + linea(96, 258, 106, 258, { g: 1.4 });
   if (alt) s += trazo(`M40 60 V${alt.y - 24} L48 ${alt.y}`, { c: '#1b1b1b', g: 2.4 }) + `<ellipse cx="50" cy="${alt.y + 4}" rx="13" ry="9" fill="#e8590c" stroke="#7a2e06" stroke-width="2"/>`;
+  if (viva) s += D.luego(parte ? SEG : 0, (seca ? D.chispa(84, 232, 1.2) : '') + D.etiqueta(60, 100, !parte ? 'No parte' : sigue ? 'En seco' : seca ? 'Tragó aire' : 'Se detuvo', { f: parte && !seca ? D.BIEN : D.MAL }));
   s += D.cuerpo(160, 14, 120, 224, { f: '#fbfcfd', g: 2.2, r: 12 }) + texto(220, 34, 'Tablero', { a: 'middle', b: true }) + trazo('M40 60 V34 Q40 26 48 26 H150 V82 H160', { c: '#1b1b1b', g: 2.4 });
+  if (cortado) s += rect(92, 21, 16, 10, { f: '#eef4f8', b: 'none', g: 0, r: 0 }) + D.etiqueta(100, 17, 'Cortado', { f: D.MAL }) + trazo('M93 21 l5 5 l-5 5 M107 21 l-5 5 l5 5', { c: '#1b1b1b', g: 2 });
+  if (alt && con?.nc && !viva) s += corre(`M48 ${alt.y} L40 ${alt.y - 24} V34 Q40 26 48 26 H150 V82 H160`, '#ffd35c', 1.8); // hay agua: la señal llega
   if (con) s += texto(220, 60, con.nc ? 'NC' : 'NA', { a: 'middle', b: true }) + linea(184, 92, 204, 92, { g: 2.4 }) + linea(236, 92, 256, 92, { g: 2.4 }) + linea(204, 92, con.nc ? 238 : 232, con.nc ? 92 : 76, { g: 3.4, c: con.nc ? D.BIEN : TINTA }) + texto(220, 112, 'con agua', { s: 11.5, a: 'middle', c: GRIS });
   if (log) s += texto(220, 178, 'Entrada en 0', { s: 12, a: 'middle', b: true }) + D.etiqueta(220, 202, log.para === 0 ? 'Bomba detenida' : 'Bomba andando', { f: log.para === 0 ? D.MAL : D.BIEN, s: 11 }) + texto(220, 224, 'sin señal', { s: 11.5, a: 'middle', c: GRIS });
   // Tres casos simulados
@@ -147,7 +160,13 @@ const I7 = {
     },
     {
       tipo: 'cablear', titulo: 'Conecta el sensor PNP', pide: 'El sensor avisa si la válvula está abierta. Conéctalo a la fuente y a la entrada I0. Después mueve la válvula.', boton: 'Energizar', logro: 'El PLC sabe si la válvula está abierta. Muévela y mira la entrada I0.', mandos: [{ id: 'm', n: 'Válvula' }], mandos0: { m: true },
-      bornes: B7, hilos: ['P', 'M', 'S'], dibujo: dibPNP, solucion: [{ a: 'fp', b: 'bn', k: 'P' }, { a: 'fm', b: 'bu', k: 'M' }, { a: 'bk', b: 'di', k: 'S' }, { a: 'fm', b: 'co', k: 'M' }],
+      bornes: B7, hilos: ['P', 'M', 'S'], dibujo: dibPNP,
+      vivos(r, m) { // sin metal delante, solo circula lo que gasta el sensor
+        const e = estadoPNP(r, !!m.m); if (e.corto || (!e.alim && !e.entrada)) return [];
+        const punta = (x) => r.filter((c) => [c.a, c.b].includes(x)).length === 1; const toca = (i, x) => { const c = r[i < 0 ? ~i : i]; return [c.a, c.b].includes(x) && punta(x); };
+        return sentido(r, ['fp', ...(e.entrada && e.salida ? ['bk'] : [])], ['fm']).filter((i) => (e.entrada || !toca(i, 'co')) && (e.alim || !toca(i, 'bu')));
+      },
+      solucion: [{ a: 'fp', b: 'bn', k: 'P' }, { a: 'fm', b: 'bu', k: 'M' }, { a: 'bk', b: 'di', k: 'S' }, { a: 'fm', b: 'co', k: 'M' }],
       pistas: ['BN es marrón, BU es azul y BK es negro. Dos son de alimentación y uno es la salida.', 'PNP entrega +24 V por la salida. Para que circule corriente, el común de la entrada va al otro lado de la fuente.'],
       revisar(r) {
         const con = estadoPNP(r, true); const sin = estadoPNP(r, false); const NORMA = 'Criterio: los colores salen de la norma de sensores de proximidad (IEC 60947-5-2). Marrón al +, azul al − y negro es la salida. El RIC no trata esta conexión.';
@@ -178,35 +197,44 @@ const H8 = [
 export const sinAire = (r) => ({ lv: r.lv === 'FO' || r.lv === 'FL', fv: r.fv === 'FO', xv: r.xv === 'FO' || r.xv === 'FL' });
 function dibValvulas(r, { viva = false } = {}) {
   const v = viva ? sinAire(r) : { lv: true, fv: false, xv: true }; let s = D.fondoTecnico(290);
-  s += D.canieria([[36, 250], [36, 160], [100, 160]], { w: 13, agua: v.lv || v.fv }) + D.canieria([[100, 160], [100, 250], [36, 250]], { w: 11, agua: v.fv }) + D.canieria([[100, 160], [296, 160], [296, 40], [336, 40], [336, 62]], { w: 13, agua: v.lv }) + D.canieria([[150, 40], [150, 154]], { w: 7, c: '#d9e4a8', agua: false });
-  s += D.estanque(300, 62, 76, 100, viva && v.lv ? 1.05 : 0.7) + texto(338, 184, 'TK-101', { s: 12, a: 'middle', b: true }) + D.bomba(36, 206, { r: 17, on: true }) + texto(12, 274, 'Bomba', { s: 12, b: true }) + rect(128, 12, 44, 32, { f: '#eef5b8', b: '#7a8a1f', g: 2, r: 5 }) + texto(150, 33, 'Cloro', { s: 11.5, a: 'middle', b: true });
+  s += D.canieria([[36, 250], [36, 160], [100, 160]], { w: 13, agua: v.lv || v.fv }) + D.canieria([[100, 160], [100, 250], [36, 250]], { w: 11, agua: v.fv }) + D.canieria([[100, 160], [296, 160], [296, 40], [336, 40], [336, 62]], { w: 13, agua: v.lv }) + D.canieria([[150, 40], [150, 154]], { w: 7, c: '#d9e4a8' }) + (v.xv ? corre('M150 46 V152', '#7a8a1f', 3.4, '5 11') : '');
+  s += D.estanque(300, 62, 76, 100, viva && v.lv ? 1.05 : 0.7, { sigue: viva && v.lv ? D.hacia(0.7, 1.05) : null }) + texto(338, 184, 'TK-101', { s: 12, a: 'middle', b: true }) + D.bomba(36, 206, { r: 17, on: true }) + texto(12, 274, 'Bomba', { s: 12, b: true }) + rect(128, 12, 44, 32, { f: '#eef5b8', b: '#7a8a1f', g: 2, r: 5 }) + texto(150, 33, 'Cloro', { s: 11.5, a: 'middle', b: true });
   s += D.valvula(244, 160, { r: 14, abierta: v.lv }) + D.valvula(100, 256, { r: 12, abierta: v.fv }) + D.valvula(150, 104, { r: 11, abierta: v.xv });
   for (const [id, x, y] of [['lv', 244, 192], ['fv', 128, 262], ['xv', 184, 110]]) if (r[id]) s += D.etiqueta(x, y, r[id]);
   s += rect(238, 222, 152, 56, { f: '#fdfefe', b: '#475569', r: 10 }) + texto(314, 242, 'Aire de instrumentos', { s: 12, a: 'middle', b: true }) + texto(314, 264, viva ? '0 bar' : '6 bar', { s: 17, a: 'middle', b: true, c: viva ? D.MAL : D.BIEN });
   if (viva && !v.lv && !v.fv) s += D.chispa(36, 206, 1.5);
-  if (viva && v.lv) s += D.etiqueta(338, 28, 'Rebalsa', { f: D.MAL }); if (viva && v.xv) s += D.etiqueta(148, 144, 'Sigue el cloro', { f: D.MAL });
+  if (viva && v.lv) s += D.luego(1.5, D.etiqueta(338, 28, 'Rebalsa', { f: D.MAL })); if (viva && v.xv) s += D.etiqueta(148, 144, 'Sigue el cloro', { f: D.MAL });
   return { h: 290, cuerpo: s, alt: `Planta con tres válvulas neumáticas y ${viva ? 'sin aire' : 'aire a 6 bar'}. LV-101: ${r.lv || 'sin elegir'}. FV-108: ${r.fv || 'sin elegir'}. XV-109: ${r.xv || 'sin elegir'}.` };
 }
-// Nivel de un estanque, en %, con un controlador PI. entrada: la válvula regula lo que entra; si no, lo que sale
+// Nivel de un estanque en 40 min, en %, con un controlador PI. entrada: la válvula regula lo que entra; si no, lo que sale
+const GOLPE8 = 8; // min en que el pueblo gasta más, o llega más agua
 export function nivel8(entrada, accion) {
   const sp = 60; let h = 60; let integral = 50; const pts = [];
-  for (let i = 0; i <= 600; i++) {
-    const t = i / 10; const e = accion === 'inversa' ? sp - h : h - sp; const libre = 4 * e + integral; const u = Math.min(100, Math.max(0, libre));
+  for (let i = 0; i <= 400; i++) {
+    const t = i / 10; const e = accion === 'inversa' ? sp - h : h - sp; const libre = 3 * e + integral; const u = Math.min(100, Math.max(0, libre));
     if (libre === u) integral += e * 0.4 * 0.1;
-    const otro = t >= 8 ? 62 : 50; // a los 8 min el pueblo gasta más, o llega más agua
-    h = Math.min(100, Math.max(0, h + (entrada ? u - otro : otro - u) * 0.1 * 0.32)); pts.push([t, h]);
+    const otro = t >= GOLPE8 ? 70 : 50; h = Math.min(100, Math.max(0, h + (entrada ? u - otro : otro - u) * 0.1 * 0.1)); pts.push([t, h]);
   }
   return pts;
 }
-function dibAccion(r) {
-  let s = D.fondoTecnico(300);
-  [[true, r.ent, 'Válvula en la entrada', 'A los 8 min el pueblo gasta más', 14], [false, r.sal, 'Válvula en la salida', 'A los 8 min llega más agua', 158]].forEach(([entrada, acc, t, q, y]) => {
-    const pts = nivel8(entrada, acc); const fin = pts.at(-1)[1]; const ok = Math.abs(fin - 60) < 4;
-    s += D.cuerpo(8, y - 6, 116, 134, { f: '#fdfefe', g: 1.8, r: 10 }) + texto(66, y + 10, t.split(' en ')[0], { s: 12, a: 'middle', b: true }) + texto(66, y + 24, `en ${t.split(' en ')[1]}`, { s: 12, a: 'middle', b: true }) + D.estanque(42, y + 66, 48, 40, fin >= 99 ? 1.05 : fin / 100);
-    s += (entrada ? D.canieria([[12, y + 54], [66, y + 54], [66, y + 66]], { w: 6 }) + D.valvula(34, y + 54, { r: 8 }) : D.canieria([[66, y + 106], [66, y + 116], [120, y + 116]], { w: 6 }) + D.valvula(98, y + 116, { r: 8 }));
-    s += D.grafico({ x: 166, y: y + 10, w: 222, h: 92, x0: 0, x1: 60, y0: 0, y1: 100, series: [{ pts: [[0, 60], [60, 60]], c: '#ffd35c', g: 1.6, d: '6 5' }, { pts: pts.filter((_, i) => i % 5 === 0), c: ok ? '#6ee7a0' : '#ff8a80', g: 2.8 }], marcasY: [[0, '0'], [60, '60'], [100, '100']], marcasX: [[8, '8'], [30, '30 min'], [55, '55']] }) + texto(168, y + 4, `Nivel, % · ${q}`, { s: 11.5, c: GRIS });
+// Antes de probar se ve solo hasta el cambio. Al dejarlo en automático, el estanque y la curva avanzan juntos
+function dibAccion(r, { viva = false } = {}) {
+  let s = D.fondoTecnico(300); const SEG = 6;
+  [[true, r.ent, 'la entrada', 'A los 8 min el pueblo gasta más', 14], [false, r.sal, 'la salida', 'A los 8 min llega más agua', 158]].forEach(([entrada, acc, donde, q, y]) => {
+    const todo = nivel8(entrada, acc).filter((_, i) => i % 4 === 0); const pts = viva ? todo : todo.filter(([t]) => t <= GOLPE8); const fin = pts.at(-1)[1]; const ok = Math.abs(fin - 60) < 4; const c = ok ? '#6ee7a0' : '#ff8a80';
+    const tope = (SEG / 40) * (todo.find(([, h]) => h <= 0 || h >= 100)?.[0] ?? 40);
+    s += D.cuerpo(8, y - 6, 116, 134, { f: '#fdfefe', g: 1.8, r: 10 }) + texto(66, y + 10, 'Válvula', { s: 12, a: 'middle', b: true }) + texto(66, y + 24, `en ${donde}`, { s: 12, a: 'middle', b: true });
+    const llega = (agua) => D.canieria([[12, y + 54], [66, y + 54], [66, y + 66]], { w: 6, agua }) + (entrada ? D.valvula(34, y + 54, { r: 8, abierta: agua }) : ''); const sale = (agua) => D.canieria([[66, y + 106], [66, y + 116], [120, y + 116]], { w: 6, agua }) + (entrada ? '' : D.valvula(98, y + 116, { r: 8, abierta: agua }));
+    // Con la acción al revés, el controlador cierra justo la válvula que tenía que abrir. Vacío, el estanque ya no entrega
+    s += llega(true) + sale(true) + (ok ? '' : D.luego(tope, (entrada ? llega(false) : '') + sale(false)));
+    s += D.estanque(42, y + 66, 48, 40, fin >= 99 ? 1.05 : fin / 100, viva ? { sigue: pts.map(([, h]) => h / 100), seg: SEG } : {});
+    const G = { x: 166, y: y + 10, w: 222, h: 92 };
+    s += D.grafico({ ...G, x0: 0, x1: 40, y0: 0, y1: 100, series: [{ pts: [[0, 60], [40, 60]], c: '#ffd35c', g: 1.6, d: '6 5' }, { pts, c, g: 2.8 }], marcasY: [[0, '0'], [60, '60'], [100, '100']], marcasX: [[8, '8'], [20, '20 min'], [35, '35']], traza: viva ? SEG : 0 }) + texto(168, y + 4, `Nivel, % · ${q}`, { s: 11.5, c: GRIS });
+    const aviso = !viva ? '' : ok ? 'Vuelve a 60 %' : fin > 60 ? 'Rebalsa' : 'Se vacía';
+    if (aviso) s += D.luego(ok ? SEG : tope, texto(382, G.y + (ok ? 26 : fin > 60 ? 20 : 82), aviso, { s: 13, a: 'end', b: true, c }));
   });
-  return { h: 300, cuerpo: s, alt: `Dos tendencias de nivel. Con la válvula en la entrada y acción ${r.ent}, el nivel termina en ${num(nivel8(true, r.ent).at(-1)[1], 0)} %. Con la válvula en la salida y acción ${r.sal}, termina en ${num(nivel8(false, r.sal).at(-1)[1], 0)} %.` };
+  const queda = (entrada, acc) => { const f = nivel8(entrada, acc).at(-1)[1]; return f <= 0 ? 'el estanque se vacía' : f >= 100 ? 'el estanque rebalsa' : 'el nivel vuelve a 60 %'; };
+  return { h: 300, cuerpo: s, alt: `Dos estanques a 60 %, uno con la válvula en la entrada y acción ${r.ent}, y otro con la válvula en la salida y acción ${r.sal}. ${viva ? `En automático, en el primero ${queda(true, r.ent)} y en el segundo ${queda(false, r.sal)}.` : 'Falta dejarlos en automático.'}` };
 }
 const I8 = {
   id: 'i8', titulo: 'Si se corta el aire', sub: 'Posición de falla y acción del controlador', pieza: 'Las válvulas',
@@ -227,7 +255,7 @@ const I8 = {
       },
     },
     {
-      tipo: 'ajustar', titulo: 'Elige la acción', pide: 'Las dos válvulas abren cuando sube la señal. Elige hacia dónde corrige el controlador en cada estanque y mira la tendencia.', boton: 'Dejar en automático', logro: 'Los dos niveles vuelven solos a su valor.',
+      tipo: 'ajustar', titulo: 'Elige la acción', pide: 'Las dos válvulas abren cuando sube la señal. Elige hacia dónde corrige el controlador en cada estanque y déjalos en automático.', boton: 'Dejar en automático', logro: 'Los dos niveles vuelven solos a su valor.',
       controles: [{ id: 'ent', n: 'Válvula en la entrada', t: 'lista', ops: [['directa', 'Directa'], ['inversa', 'Inversa']] }, { id: 'sal', n: 'Válvula en la salida', t: 'lista', ops: [['directa', 'Directa'], ['inversa', 'Inversa']] }], inicial: { ent: 'directa', sal: 'inversa' }, dibujo: dibAccion, solucion: { ent: 'inversa', sal: 'directa' },
       pistas: ['Directa: si sube el nivel, sube la salida. Inversa: si sube el nivel, baja la salida.', 'Si el nivel sube, ¿conviene abrir o cerrar esa válvula?'],
       revisar: (r) => [
@@ -248,9 +276,9 @@ export function respuesta9(r) {
   return { pts, cambio, golpe };
 }
 const seg = (t) => (Number.isFinite(t) ? `${num(t, 0)} s` : 'no se asienta');
-function dibSintonia(r) {
+function dibSintonia(r, { viva = false } = {}) {
   const { pts, cambio, golpe } = respuesta9(r); const cada = pts.filter((_, i) => i % 4 === 0); const ok = cambio.sobrepaso <= 15 && cambio.asienta <= 25 && cambio.cruces <= 2 && golpe.asienta <= 25;
-  const X = { x: 40, w: 348, x0: 0, x1: PROC9.T, marcasX: [[5, '5'], [30, '30'], [60, '60'], [90, '90 s']] };
+  const X = { traza: viva ? 5 : 0, x: 40, w: 348, x0: 0, x1: PROC9.T, marcasX: [[5, '5'], [30, '30'], [60, '60'], [90, '90 s']] };
   let s = D.fondoTecnico(318);
   s += D.grafico({ ...X, y: 24, h: 128, y0: 1, y1: 4.5, ejeY: 'Presión de la red, bar', marcasY: [[1, '1'], [2, '2'], [3, '3'], [4, '4']], marcasX: X.marcasX, series: [{ pts: cada.map((p) => [p.t, p.sp]), c: '#ffd35c', g: 1.8, d: '6 5' }, { pts: cada.map((p) => [p.t, p.y]), c: ok ? '#6ee7a0' : '#ff8a80', g: 2.8 }] });
   s += texto(X.x + 6 + (5 / 110) * 348, 38, 'Se pide 3 bar', { s: 11, c: '#e2e8f0' }) + texto(X.x + (60 / 110) * 348 + 5, 38, 'El pueblo abre las llaves', { s: 11, c: '#e2e8f0' });
@@ -298,6 +326,7 @@ function dibDiagnostico(r, { a = '', b = '', hecho = false } = {}) {
   s += D.cuerpo(10, 12, 218, 246, { f: '#fbfcfd', g: 2.2, r: 12 }) + texto(120, 30, 'Tablero', { a: 'middle', b: true });
   s += h('M44 92 V66 H196 V92') + rect(104, 58, 34, 16, { f: '#fff', g: 1.8, r: 3 }) + texto(121, 52, 'Fusible', { s: 11.5, a: 'middle', c: GRIS }) + h('M196 92 H300') + h('M44 92 V178 H84 V206', '#1b1b1b') + rect(24, 118, 40, 40, { f: '#eef2f6', b: '#475569', r: 5 }) + texto(44, 142, '24 V', { s: 12, a: 'middle', b: true });
   s += h('M352 92 V170 H176 V206', '#d97706') + rect(68, 222, 124, 28, { f: '#eef2f6', b: '#475569', r: 6 }) + texto(130, 241, hecho ? '12 mA' : '0 mA · FALLA', { s: 13, a: 'middle', b: true, c: hecho ? D.BIEN : D.MAL });
+  if (hecho) s += ['M44 118 V66 H104', 'M138 66 H196 V92 H300 V78', 'M352 78 V170 H176 V222', 'M84 222 V178 H44 V158'].map((d) => corre(d, '#fff7c2', 2)).join(''); // con el cable reparado, la corriente da toda la vuelta
   s += D.cuerpo(274, 28, 106, 50, { f: '#2f5f86', b: '#163b58', g: 2, r: 14 }) + texto(327, 58, 'LT-101', { s: 13, a: 'middle', b: true, c: '#fff' }) + linea(300, 78, 300, 92, { g: 2.4 }) + linea(352, 78, 352, 92, { g: 2.4 });
   s += D.cuerpo(246, 188, 146, 84, { f: '#f2b705', b: '#8a6500', g: 2, r: 14 }) + D.pantalla(258, 198, 122, 38, V === null ? '—' : num(V), { u: V === null ? '' : 'V', s: 19 }) + texto(319, 260, 'Voltímetro CC', { s: 12, a: 'middle', b: true });
   return { h: 286, cuerpo: s, alt: `Lazo del transmisor LT-101 con seis puntos de medida. El PLC marca ${hecho ? '12 mA' : 'cero miliamperes y falla'}. Voltímetro: ${V === null ? 'sin medir' : `${num(V)} volts`}.` };
@@ -325,7 +354,7 @@ const I10 = {
     },
     {
       tipo: 'ordenar', titulo: 'Pon la planta en marcha', pide: 'Ordena los pasos, del primero al último.', boton: 'Abrir el agua al pueblo', logro: 'El agua llega al pueblo.', tarjetas: CARTAS10, solucion: ['mon', 'cab', 'ene', 'laz', 'man', 'aut'],
-      dibujo: (r, { hecho = false } = {}) => ({ h: 296, cuerpo: plano({ en: COMPLETO, orden: r.map((id) => PASO10[id]), agua: hecho, nivel: hecho ? 0.75 : 0.2 }), alt: `Plano de la planta con sus instrumentos. Pasos marcados: ${r.length}.${hecho ? ' El agua corre hacia el pueblo.' : ''}` }),
+      dibujo: (r, { hecho = false } = {}) => ({ h: 296, cuerpo: plano({ en: COMPLETO, orden: r.map((id) => PASO10[id]), anda: hecho, desde: 0.2, nivel: hecho ? 0.75 : 0.2 }), alt: `Plano de la planta con sus instrumentos. Pasos marcados: ${r.length}.${hecho ? ' El agua corre hacia el pueblo.' : ''}` }),
       pistas: ['Lo que se puede revisar sin energía va primero.', 'Automático es lo último: antes todo se probó a mano.'],
       revisar: revisaOrden(REGLAS10, { mon: 'el montaje', cab: 'la medición de los cables', ene: 'energizar', laz: 'la prueba de lazo', man: 'la prueba en manual', aut: 'el automático' }),
     },
