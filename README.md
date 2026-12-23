@@ -167,9 +167,20 @@ Sección propia en el inicio:
 - **Instrumentos ISA 5.1 y P&ID:** traductor de tags (TIC-101, PDT, LSHH…), tabla de letras y símbolos según ISA-5.1-2024, contenido de un diagrama de lazo (ISA-5.4-1991) y sensores habituales.
 - **Sistemas PLC:** partes, direcciones por marca, sensores PNP/NPN, salidas relé o transistor, lógica en ladder y diagramas ladder en SVG (autorretención, inversión de giro, TON y CTU), y seguridad.
 - **Cilindros neumáticos e hidráulicos** (fuerza, aire libre por ciclo, diámetro mínimo, velocidad y potencia de la bomba) y guía de **neumática e hidráulica** (válvulas, accionamientos, FRL, electroneumática y fallas).
-- **Direcciones IP y Modbus** (subred, misma red, desplazamiento de registros, tiempo de trama RTU) y guía de **comunicaciones industriales** (RS-485, Modbus, Ethernet, IIoT con MQTT y seguridad de la red).
+- **Direcciones IP y Modbus** (subred, misma red, desplazamiento de registros, tiempo de trama RTU). La guía de comunicaciones está en *Redes industriales*.
 
 Lógica en `automatizacion.js`, pantallas en `automatizacion-ui.js`, pruebas en `tests/automatizacion.test.mjs`.
+
+## Redes industriales
+
+Pantalla `#/redes` (Calcular › Automatización): 12 fichas con dibujos propios, datos clave, pasos, fallas típicas y lo que pide el RIC con su punto.
+
+- **Lo básico:** topologías, direcciones IP, y cables y conectores. **Protocolos:** PROFINET, PROFIBUS DP, RS-485 y Modbus RTU, Modbus TCP, redes de sensores y campo, y datos a la nube. **En terreno:** comparar 13 protocolos, diagnóstico de 6 redes por síntoma con lista de revisión, y 4 casos completos.
+- **Herramientas** (`herramienta` de cada ficha): `falla` (a quién deja sin comunicación un cable cortado), `ip`, `separacion` (de los cables de fuerza, guía de montaje PROFINET según la EN 50174-2), `segmentos` (PROFIBUS), `mensaje` (Modbus TCP y RTU, con CRC), `comparar` y `diagnostico`.
+- **Láminas:** cada ficha y cada caso se guarda o comparte como un PNG, que arma `lamina()` con los mismos dibujos y datos.
+- El RIC no trata los protocolos industriales: las fichas lo dicen, y los datos salen de las guías oficiales que están en `FUENTES`. Las notas del RIC siguen la regla de las etiquetas (Criterio, Analogía, En la app).
+
+Textos en `redes.js`, tablas en `redes-datos.js`, cuentas en `redes-calculo.js`, dibujos en `redes-dibujos.js`, pantalla en `redes-ui.js`, pruebas en `tests/redes.test.mjs`.
 
 ## Circuitos CC y CA
 

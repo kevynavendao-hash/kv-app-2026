@@ -193,7 +193,7 @@ export function mensajeModbus({ fn, unidad = 1, dir, cantidad = 1, valor = 0, tr
   const pdu = [['Función', [f.fn], f.nombre], ['Dirección', dosBytes(dir), `Desplazamiento ${miles(dir)}`], dato];
   const bytesPDU = pdu.flatMap(([, b]) => b);
   const tcp = [['Transacción', dosBytes(transaccion), 'Número de la consulta: vuelve igual en la respuesta'], ['Protocolo', [0, 0], 'Siempre 0 en Modbus'],
-    ['Largo', dosBytes(bytesPDU.length + 1), `${bytesPDU.length + 1} bytes desde aquí`], ['Unidad', [unidad], 'Equipo detrás de una pasarela'], ...pdu];
+    ['Largo', dosBytes(bytesPDU.length + 1), `${bytesPDU.length + 1} bytes desde aquí`], ['Unidad', [unidad], unidad === 255 ? 'Directo al equipo, sin pasarela' : `Equipo ${unidad}, detrás de una pasarela`], ...pdu];
   // En RTU la dirección 0 es para todos y nadie responde; 248 a 255 están reservadas
   const rtu = unidad > 247 ? null : [['Esclavo', [unidad], unidad ? `Equipo ${unidad}` : 'Para todos; nadie responde'], ...pdu, ['CRC', crcModbus([unidad, ...bytesPDU]), 'Control de errores']];
   const datos = f.leer === 'bits' ? 1 + Math.ceil(cantidad / 8) : f.leer ? 1 + 2 * cantidad : 4;

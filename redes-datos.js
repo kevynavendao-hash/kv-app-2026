@@ -8,6 +8,7 @@ export const FUENTES = {
   modbusApp: { nombre: 'Protocolo de aplicación Modbus V1.1b3 y Modbus TCP (Modbus Organization)', url: 'https://modbus.org/modbus-specifications' },
   pbDiseno: { nombre: 'PROFIBUS, guía de diseño 8.012 V1.29 (PI)', url: 'https://se.profibus.com/fileadmin/media/downloadsection/installation_guide/PROFIBUS_Design_Guideline_8012_V129_Sep20.pdf' },
   pbMontaje: { nombre: 'PROFIBUS, guía de montaje 8.022 V1.47 (PI)', url: 'https://se.profibus.com/fileadmin/media/downloadsection/installation_guide/PROFIBUS_Assembling_8022_V147_Sep20.pdf' },
+  pbConector: { nombre: 'Conector PROFIBUS, manual de Siemens', url: 'https://cache.industry.siemens.com/dl/files/857/109793857/att_1055387/v1/profibus_connector_manual_en-US_en-US.pdf' },
   pnMontaje: { nombre: 'PROFINET, guía de montaje 8.072 V2.12 (PI)', url: 'https://se.profibus.com/fileadmin/media/downloadsection/installation_guide/PROFINET_Assembling_8072_V212_Sept22.pdf' },
   pnCables: { nombre: 'PROFINET, guía de cableado 2.252 V5.3 (PI)', url: 'https://se.profibus.com/fileadmin/media/downloadsection/installation_guide/PN-Cabling-Guide_2252_V53_May23.pdf' },
   pnTipos: { nombre: 'Tipos de cable PROFINET A, B y C (PI Norteamérica)', url: 'https://us.profinet.com/copper-fiber-profinet-cables-network/' },
@@ -18,9 +19,9 @@ export const FUENTES = {
   serie: { nombre: 'Guía de RS-232, RS-422 y RS-485 (Analog Devices)', url: 'https://www.analog.com/en/technical-articles/guide-to-selecting-and-using-rs232-rs422-and-rs485-serial-data-standards.html' },
   odva: { nombre: 'EtherNet/IP y DeviceNet, guías de ODVA' },
   asi: { nombre: 'AS-Interface, datos de AS-International para ASi-3 y ASi-5' },
-  iolink: { nombre: 'IO-Link, descripción del sistema (IO-Link Community)' },
+  iolink: { nombre: 'IO-Link, descripción del sistema (IO-Link Community)', url: 'https://io-link.com/fileadmin/user_upload/Downloads/About_IO-Link/IO-Link_System_Description_eng_2018.pdf' },
   hart: { nombre: 'Protocolo HART (FieldComm Group)' },
-  can: { nombre: 'CANopen y DeviceNet, datos de CAN in Automation (CiA)' },
+  can: { nombre: 'CANopen, datos de CAN in Automation (CiA)', url: 'https://can-cia.org/can-knowledge/canopen-lower-layers' },
   ff: { nombre: 'Bus de campo H1 a 31,25 kbit/s, notas de medición de Fluke' },
   mqtt: { nombre: 'MQTT 3.1.1 (OASIS) y OPC UA (OPC Foundation)' },
   rgr02: { nombre: 'Instrucción técnica RGR N°02/2024 (SEC), instalaciones fotovoltaicas' },
@@ -42,7 +43,7 @@ export const PROTOCOLOS = [
   { id: 'hart', nombre: 'HART', medio: 'Los 2 hilos del lazo de 4-20 mA', velocidad: '1.200 bit/s', largo: 'El del lazo', equipos: 'Uno por lazo, o varios en paralelo', topologia: 'Punto a punto o multipunto', energia: 'Sí, por el lazo', identidad: 'Dirección y tag del transmisor', uso: 'Configurar y diagnosticar transmisores 4-20 mA', ficha: 'campo' },
   { id: 'devicenet', nombre: 'DeviceNet', medio: 'Cable de 4 hilos con pantalla: 2 de datos y 2 de 24 V', velocidad: '125, 250 o 500 kbit/s', largo: '500, 250 o 100 m con cable grueso', equipos: 'Hasta 64', topologia: 'Tronco con derivaciones de 6 m como máximo', energia: 'Sí, 24 V', identidad: 'Número de nodo', uso: 'Plantas existentes con PLC Allen-Bradley', ficha: 'campo' },
   { id: 'canopen', nombre: 'CANopen', medio: 'Par trenzado y común', velocidad: '125 kbit/s a 1 Mbit/s', largo: '500 m a 125 kbit/s y 100 m a 500 kbit/s', equipos: 'Direcciones 1 a 127', topologia: 'Cadena, con 120 Ω en las dos puntas', energia: 'No', identidad: 'Número de nodo', uso: 'Variadores, servos, máquinas móviles y grúas', ficha: 'campo' },
-  { id: 'mqtt', nombre: 'MQTT', medio: 'Cualquier red con internet: cable, WiFi o celular', velocidad: 'La de la conexión', largo: 'Sin límite, va por la red', equipos: 'Los que admita el broker', topologia: 'Todos conectados a un broker', energia: 'No', identidad: 'Tema y nombre de cliente', uso: 'Mandar datos a la nube, paneles y celulares', ficha: 'nube' },
+  { id: 'mqtt', nombre: 'MQTT', medio: 'Cualquier red IP: cable, WiFi o celular', velocidad: 'La de la conexión', largo: 'Sin límite, va por la red', equipos: 'Los que admita el broker', topologia: 'Todos conectados a un broker', energia: 'No', identidad: 'Tema y nombre de cliente', uso: 'Mandar datos a la nube, paneles y celulares', ficha: 'nube' },
   { id: 'opcua', nombre: 'OPC UA', medio: 'Ethernet', velocidad: 'La de la red Ethernet', largo: '100 m en cobre', equipos: 'Los que admita el servidor', topologia: 'Cliente y servidor', energia: 'No', identidad: 'IP, puerto 4840 y usuario', uso: 'Unir PLC de distintas marcas con SCADA y sistemas de gestión', ficha: 'nube' },
 ];
 export const protocoloPorId = (id) => PROTOCOLOS.find((p) => p.id === id);

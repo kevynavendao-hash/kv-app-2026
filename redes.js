@@ -224,7 +224,7 @@ export const REDES = [
       ['Falla a ratos', 'Pantalla suelta, segmento muy largo o cable junto a la fuerza', 'Prueba a menor velocidad. Si mejora, el problema es el cable'],
     ],
     ric: [SIN_RIC, TABLERO, FUNCIONAL, TENDIDO],
-    fuentes: ['pbDiseno', 'pbMontaje'], enlaces: [['redes/casos', 'Caso: panel, dos PLC y E/S remota'], ['redes/cables', 'Conector DB9 y separación con la fuerza']],
+    fuentes: ['pbDiseno', 'pbMontaje', 'pbConector'], enlaces: [['redes/casos', 'Caso: panel, dos PLC y E/S remota'], ['redes/cables', 'Conector DB9 y separación con la fuerza']],
   },
   {
     id: 'rs485', grupo: 'protocolos', titulo: 'RS-485 y Modbus RTU', sub: 'Cadena, terminadores, polaridad y parámetros',
@@ -312,7 +312,7 @@ export const REDES = [
     ],
     dibujos: [['Dónde va cada red', () => D.dibujoPiramide(), 'niveles'], ['AS-i', () => D.dibujoASi(), 'AS-i'], ['IO-Link', () => D.dibujoIOLink(), 'IO-Link'], ['HART', () => D.dibujoHART(), 'HART']],
     partes: [
-      { t: 'AS-i', ul: ['Los módulos perforan el cable plano: no hay que pelar ni cortar.', 'Un módulo nuevo viene con la dirección 0. Grábale una libre con la consola o desde el maestro.', 'Con 31 equipos el ciclo dura 5 ms y con 62 dura 10 ms. La versión ASi-5 llega a 96 equipos y es más rápida.', 'La forma de la red es libre, y se suman todas las ramas para el largo.'] },
+      { t: 'AS-i', ul: ['Los módulos perforan el cable plano: no hay que pelar ni cortar.', 'Un módulo nuevo viene normalmente con la dirección 0. Grábale una libre con la consola o desde el maestro.', 'Con 31 equipos el ciclo dura 5 ms y con 62 dura 10 ms. La versión ASi-5 llega a 96 equipos y es más rápida.', 'La forma de la red es libre, y se suman todas las ramas para el largo.'] },
       { t: 'IO-Link', ul: ['No es un bus: cada aparato tiene su puerto en el maestro, y el maestro se conecta a la red del PLC.', 'El archivo IODD describe el sensor, igual que el GSD en PROFINET.', 'Al cambiar un sensor, el maestro puede guardar y devolverle sus ajustes.'] },
       { t: 'HART', ul: ['La medida sigue en 4-20 mA. Los datos van encima, en una señal de 1.200 bit/s que no altera el promedio.', 'Conecta el comunicador en los bornes del transmisor o de la resistencia, sin abrir el lazo.', 'Si el lazo tiene menos de 250 Ω, agrega una resistencia en serie.'] },
       { t: 'PROFIBUS PA y Foundation Fieldbus', ul: ['Un par lleva datos y energía a los transmisores, a 31,25 kbit/s.', 'Terminador en las dos puntas del tronco.', 'Existen en seguridad intrínseca para zonas con riesgo de explosión.'] },
