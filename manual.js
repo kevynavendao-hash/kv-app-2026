@@ -56,8 +56,9 @@ export const MANUAL = [
   {
     id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.72.0)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
-    <h3>Versión 1.72.0: redes industriales y práctica de generación</h3>
+    <h3>Versión 1.72.0: redes industriales, práctica de generación y textos del RIC</h3>
     ${lista([
+      `<b>${ver('normativa', 'Preguntas RIC')}, corregida:</b> faltaban líneas en puntos de los pliegos RIC y RPTD, las RGR y la ITG RIC N°9.1 que citan otro pliego. El 7.1.6 del RIC N°04, sobre canalizaciones de comunicación junto a las eléctricas, se leía al revés. Ahora salen completos. Si copiaste un texto de ahí, vuelve a revisarlo.`,
       `<b>12 fichas de ${ver('redes', 'Redes industriales')}</b> en 🧮 Calcular › Automatización: topologías, direcciones IP, cables y conectores, PROFINET, PROFIBUS DP, RS-485 y Modbus, redes de sensores, datos a la nube, comparación, diagnóstico y casos de terreno. Traen dibujos, datos clave, fallas típicas y lo que pide el RIC.`,
       '<b>Siete herramientas:</b> toca un cable del dibujo y mira quién queda sin comunicación, revisa si dos equipos se ven por su IP, separa los datos de la fuerza, cuenta los segmentos de PROFIBUS, arma un mensaje Modbus, compara dos protocolos o busca una falla por el síntoma.',
       '<b>Láminas para compartir:</b> cada ficha y cada caso se guarda como una sola imagen, con sus dibujos y sus datos.',

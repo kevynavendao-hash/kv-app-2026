@@ -326,7 +326,7 @@ Los resultados de las calculadoras, Nueva instalación, el plano, la instalació
 
 ## Preguntas RIC
 
-Buscador sin conexión sobre el texto de los 19 pliegos RIC y las 6 instrucciones RGR (`ric-index.json`, generado con `tools/indexar.py` desde los PDF con `pdftotext -layout`; los textos se nombran `RIC-N-04….txt` o `RGR-N-02-2024.txt`). Muestra los puntos numerados que responden la pregunta, con pliego y número.
+Buscador sin conexión sobre el texto de los 19 pliegos RIC y las 6 instrucciones RGR (`ric-index.json`, generado con `tools/indexar.py` desde los PDF con `pdftotext -layout`; los textos se nombran `RIC-N-04….txt` o `RGR-N-02-2024.txt`). Muestra los puntos numerados que responden la pregunta, con pliego y número. El extractor salta el índice de contenidos y los pies de página, pero conserva las líneas que citan otro pliego (`tests/ric-index.test.mjs`).
 
 ## Calculadoras
 

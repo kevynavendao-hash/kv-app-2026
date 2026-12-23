@@ -9,7 +9,7 @@ src, out = sys.argv[1], sys.argv[2]
 TIT = {}
 chunks = []
 pat = re.compile(r'^\s{0,24}(\d{1,2}(?:\.\d{1,2}){0,4})\.?\s{1,}(\S.*)$')
-skip = re.compile(r'\.{5,}|\t{2,}|Pliego Técnico Normativo|SEC - División|P\s?á\s?g\s?i\s?n\s?a|Página\s*\d|^\s*—–——–\s*$|^\s*\d{1,3}\s*$', re.I)
+skip = re.compile(r'\.{5,}|\t{2,}|^\s*Pliego Técnico (Normativo )?R(IC|PTD) N°\s?\d+\s*$|SEC - División|^\s*SUPERINTENDENCIA DE ELECTRICIDAD Y COMBUSTIBLES – Unidad de .*\d\s*$|P\s?á\s?g\s?i\s?n\s?a\s*\d|^\s*—–——–\s*$|^\s*\d{1,3}\s*$', re.I)
 
 
 def agregar(code, n, partes):
@@ -18,7 +18,7 @@ def agregar(code, n, partes):
         return
     while len(txt) > 1600:
         cut = txt.rfind('. ', 0, 1500)
-        cut = cut + 1 if cut > 600 else 1500
+        cut = cut + 1 if cut > 600 else txt.rfind(' ', 0, 1500)  # sin partir palabras ni cifras
         chunks.append({'p': code, 'n': n, 'x': txt[:cut].strip()})
         txt = txt[cut:].strip()
     chunks.append({'p': code, 'n': n, 'x': txt})
@@ -43,7 +43,7 @@ def por_numeros(f, code, desde=0, titulo_al_final=False):
                 cur = {'n': ma.group(2), 't': [ma.group(1).capitalize() + ':']}
                 continue
         m = pat.match(line)
-        if m and not re.match(r'^\d+([.,]\d+)?\s+(mm|m|A|V|kV|kW|W|%|°C|ºC)\b', line.strip()):
+        if m and not re.match(r'^\d+([.,]\d+)?\s+(mm|m|A|V|kV|kW|W|kVA|MVA|MW|%|°C|ºC)\b', line.strip()):
             num, rest = m.group(1), m.group(2)
             if re.fullmatch(r'[\d\s,.\-–/a-zA-Z]{0,20}', rest) and not re.search(r'[A-Za-zÁÉÍÓÚÑáéíóúñ]{4,}', rest):
                 cur['t'].append(line); continue
