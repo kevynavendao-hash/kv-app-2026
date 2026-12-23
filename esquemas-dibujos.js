@@ -159,7 +159,7 @@ export function dibujoAislacion() {
 }
 
 export function dibujoTierra62() {
-  const l = leyenda(574, [['VERDE', 'Al electrodo (E, X)'], ['A', 'Potencial (P, Y)'], ['ROJA', 'Corriente (C, Z)'], ['I', 'Corriente por el terreno']]);
+  const l = leyenda(574, [['VERDE', 'E y ES al electrodo X'], ['A', 'S a la estaca Y'], ['ROJA', 'H a la estaca Z'], ['I', 'Corriente por el terreno']]);
   const X = 56; const Z = 364; const y0 = 196; const pos = (f) => X + (Z - X) * f; const Y = pos(0.62);
   const estaca = (x, f = '#9aa5b1', d = '') => rect(x - 3, y0 - 14, 6, 50, { f, b: d ? '#94a3b8' : '#475569', g: 1.2, r: 2, d });
   const cota = (y, x1, x2, t) => linea(x1, y, x2, y, { g: 1.4 }) + flecha(x1 + 5, y, 180) + flecha(x2 - 5, y, 0) + rect((x1 + x2) / 2 - t.length * 3.3 - 4, y - 9, t.length * 6.6 + 8, 18, { f: '#efe3d0', b: 'none', r: 3 }) + texto((x1 + x2) / 2, y + 4.3, t, { s: 12.5, a: 'middle', b: true });
@@ -171,9 +171,9 @@ export function dibujoTierra62() {
     + hilo('PE', [[X, 42], [X, 122]]) + circ(X, 124, 4.6, { f: '#fff', b: '#c62828', g: 2 })
     + texto(12, 18, ['A la instalación,', 'sin tensión'], { b: true }) + texto(X + 12, 70, ['Conductor', 'suelto en la', 'camarilla'], { s: 12, b: true, c: '#c62828' })
     + [0.52, 0.72].map((f) => estaca(pos(f), '#fff', '3 3')).join('') + estaca(Y) + estaca(Z)
-    + hilo('VERDE', [[190, 142], [190, 160], [X, 160], [X, 178]], { w: 3 })
-    + hilo('A', [[234, 142], [234, 170], [Y, 170], [Y, 182]], { w: 3 }) + hilo('ROJA', [[278, 142], [278, 156], [Z, 156], [Z, 182]], { w: 3 })
-    + instrumento(164, 24, 140, 118, { pantalla: ['Ω'], bornes: [['E', 190, 'VERDE', 'arriba'], ['P', 234, 'A', 'arriba'], ['C', 278, 'ROJA', 'arriba']], yb: 142 }) + texto(312, 60, 'Telurómetro', { b: true })
+    + hilo('VERDE', [[186, 142], [186, 156], [X - 3, 156], [X - 3, 178]], { w: 3 }) + hilo('VERDE', [[216, 142], [216, 168], [X + 5, 168], [X + 5, 178]], { w: 3 })
+    + hilo('A', [[250, 142], [250, 170], [Y, 170], [Y, 182]], { w: 3 }) + hilo('ROJA', [[282, 142], [282, 156], [Z, 156], [Z, 182]], { w: 3 })
+    + instrumento(164, 24, 140, 118, { pantalla: ['Ω'], bornes: [['E', 186, 'VERDE', 'arriba'], ['ES', 216, 'VERDE', 'arriba'], ['S', 250, 'A', 'arriba'], ['H', 282, 'ROJA', 'arriba']], yb: 142 }) + texto(312, 60, ['Telurómetro', 'de 4 bornes'], { b: true, s: 12 })
     + texto(X + 14, y0 + 50, 'X', { b: true, s: 15 }) + texto(Y + 8, y0 + 50, 'Y', { b: true, s: 15 }) + texto(Z + 7, y0 + 50, 'Z', { b: true, s: 15 })
     + linea(X, y0 + 78, X, y0 + 154, { c: '#8b6b43', g: 1, d: '3 3' }) + linea(Y, y0 + 40, Y, y0 + 132, { c: '#8b6b43', g: 1, d: '3 3' }) + linea(Z, y0 + 40, Z, y0 + 154, { c: '#8b6b43', g: 1, d: '3 3' })
     + cota(y0 + 122, X, Y, '62 % de la distancia') + cota(y0 + 146, X, Z, '6 veces la diagonal mayor, o más')
@@ -186,34 +186,42 @@ export function dibujoTierra62() {
     + l.svg };
 }
 
-export function dibujoBucle() {
-  const l = leyenda(560, ['F', 'N', 'PE', 'I']);
+// Bucle de falla en el último enchufe. tt: la corriente vuelve por el terreno; si no, por la unión neutro-protección (TN-S)
+function bucle(tt) {
+  const l = leyenda(556, ['F', 'N', 'PE', 'I']);
   const I = (pts) => hilo('I', pts, { w: 3, d: '7 5', halo: false });
-  const aparato = (x, w, t) => rect(x, 46, w, 82, { f: '#fff', r: 4 }) + texto(x + w / 2, 142, t, { s: 11.5, a: 'middle' });
+  const aparato = (x, w, t, d = 0) => rect(x, 46, w, 82, { f: '#fff', r: 4 }) + texto(x + w / 2 - d, 142, t, { s: 11.5, a: 'middle' });
   const contacto = (x, y) => linea(x, y, x + 21, y - 3, { g: 2.4 }) + circ(x, y, 2.4, { f: TINTA }) + circ(x + 20, y, 2.4, { f: TINTA });
-  return { h: l.fin, alt: 'Medición del bucle de falla en el último enchufe del circuito: la corriente sale del transformador por la fase, pasa por el instrumento y vuelve por el conductor de protección y el terreno', cuerpo:
-    rect(0, 436, 400, 82, { f: '#efe3d0', b: 'none', r: 0 }) + linea(0, 436, 400, 436, { c: '#8b6b43', g: 2.4 })
-    + rect(38, 36, 70, 104, { f: '#fff' }) + texto(12, 24, 'Transformador', { b: true })
-    + trazo('M62 62 v5 a7 7 0 0 1 0 14 a7 7 0 0 1 0 14 a7 7 0 0 1 0 14 v5', { g: 2.4 }) + linea(62, 62, 108, 62) + linea(62, 114, 108, 114)
-    + rect(136, 12, 252, 160, { f: '#f8fafc', r: 8, g: 1.8 }) + texto(146, 30, 'Tablero', { b: true })
-    + hilo('N', [[108, 62], [172, 62]]) + hilo('F', [[108, 114], [172, 114]]) + aparato(166, 42, 'Automático') + aparato(230, 48, 'Diferencial')
-    + hilo('N', [[198, 62], [238, 62]]) + hilo('F', [[198, 114], [238, 114]])
-    + contacto(176, 62) + contacto(176, 114) + contacto(242, 62) + contacto(242, 114) + rect(248, 80, 14, 14, { f: '#f2b705', b: '#8a6500', g: 0.8, r: 2 }) + texto(255, 91, 'T', { s: 10, a: 'middle', b: true })
-    + hilo('N', [[264, 62], [354, 62], [354, 212]]) + hilo('F', [[264, 114], [306, 114], [306, 212]])
-    + hilo('PE', [[330, 156], [330, 212]]) + hilo('PE', [[372, 156], [372, 424]]) + hilo('N', [[62, 62], [18, 62], [18, 424]])
-    + barra(318, 146, 64, '', { pe: true }) + texto(288, 163, 'Barra PE', { s: 11.5, a: 'end', b: true })
-    + tierraVara(18) + tierraVara(372)
-    + enchufe(330, 212) + texto(286, 246, ['Último enchufe', 'del circuito'], { a: 'end', b: true })
-    + trazo('M326 262 C326 304 262 288 262 322', { c: '#334155', g: 9 }) + trazo('M326 262 C326 304 262 288 262 322', { c: HILOS.I.c, g: 3, dash: '7 5' })
-    + instrumento(196, 322, 132, 96, { pantalla: ['Zs en Ω'], nombre: '' }) + texto(186, 360, ['Medidor de bucle', '(sin disparo)'], { a: 'end', b: true })
-    + I([[68, 124], [296, 124], [296, 208]]) + I([[338, 206], [338, 176], [384, 176], [384, 498], [6, 498], [6, 50], [56, 50]])
-    + flecha(140, 124, 0, HILOS.I.c) + flecha(296, 190, 90, HILOS.I.c) + flecha(384, 300, 90, HILOS.I.c) + flecha(200, 498, 180, HILOS.I.c) + flecha(6, 260, 270, HILOS.I.c)
-    + texto(200, 482, 'Esquema TT: la corriente vuelve por el terreno', { s: 12, a: 'middle', b: true })
-    + texto(200, 537, 'En TN-S vuelve por el conductor de protección, sin el terreno', { s: 12, a: 'middle' })
-    + texto(40, 456, 'Tierra de servicio', { s: 11.5 }) + texto(350, 456, 'Tierra de protección', { s: 11.5, a: 'end' })
+  const vara = (x) => rect(x - 3, 420, 6, 50, { f: '#c98b4b', b: '#7a4f22', g: 1.2, r: 2 });
+  return { h: l.fin, alt: tt
+    ? 'Medición del bucle de falla en esquema TT: la corriente sale por la fase, pasa por el instrumento, baja por la protección y vuelve por el terreno a la tierra del transformador'
+    : 'Medición del bucle de falla en esquema TN-S: la corriente sale por la fase, pasa por el instrumento, vuelve por la protección y pasa al neutro en la unión del tablero principal', cuerpo:
+    rect(0, 436, 400, 76, { f: '#efe3d0', b: 'none', r: 0 }) + linea(0, 436, 400, 436, { c: '#8b6b43', g: 2.4 })
+    + rect(38, 36, 66, 104, { f: '#fff' }) + texto(12, 24, 'Transformador', { b: true })
+    + trazo('M62 62 v5 a7 7 0 0 1 0 14 a7 7 0 0 1 0 14 a7 7 0 0 1 0 14 v5', { g: 2.4 }) + linea(62, 62, 104, 62) + linea(62, 114, 104, 114)
+    + rect(130, 12, 258, 172, { f: '#f8fafc', r: 8, g: 1.8 }) + texto(140, 30, 'Tablero principal', { b: true })
+    + hilo('N', [[104, 62], [190, 62]]) + hilo('F', [[104, 114], [190, 114]]) + aparato(182, 42, 'Automático') + aparato(246, 48, 'Diferencial', 5)
+    + hilo('N', [[214, 62], [254, 62]]) + hilo('F', [[214, 114], [254, 114]])
+    + contacto(192, 62) + contacto(192, 114) + contacto(258, 62) + contacto(258, 114) + rect(263, 80, 14, 14, { f: '#f2b705', b: '#8a6500', g: 0.8, r: 2 }) + texto(270, 91, 'T', { s: 10, a: 'middle', b: true })
+    + hilo('N', [[280, 62], [354, 62], [354, 224]]) + hilo('F', [[280, 114], [306, 114], [306, 224]])
+    + hilo('N', [[62, 62], [18, 62], [18, 424]]) + vara(18) + vara(158) + rect(142, 420, 32, 10, { f: '#dbe4ee', r: 2, g: 1.2 })
+    + (tt ? '' : hilo('N', [[150, 160], [150, 424]])) + hilo('PE', [[166, 168], [166, 424]]) + hilo('PE', [[230, 168], [230, 204], [330, 204], [330, 224]])
+    + barra(144, 156, 100, '', { pe: true }) + texto(250, 167, 'PE', { s: 11.5, b: true })
+    + (tt ? '' : linea(150, 62, 150, 160, { g: 4, c: '#c62828' }) + circ(150, 62, 4.4, { f: '#c62828', b: '#fff', g: 1.2 }) + circ(150, 160, 4.4, { f: '#c62828', b: '#fff', g: 1.2 }) + texto(144, 84, 'unión', { s: 11, b: true, c: '#c62828', a: 'end' }))
+    + enchufe(330, 224) + texto(286, 258, ['Último enchufe', 'del circuito'], { a: 'end', b: true })
+    + trazo('M326 274 C326 310 326 300 326 330', { c: '#334155', g: 9 }) + trazo('M326 274 C326 310 326 300 326 330', { c: HILOS.I.c, g: 3, dash: '7 5' })
+    + instrumento(262, 330, 126, 92, { pantalla: ['Zs en Ω'], nombre: '' }) + texto(252, 364, ['Medidor', 'de bucle', 'sin disparo'], { a: 'end', b: true, s: 12 })
+    + I([[68, 124], [296, 124], [296, 220]]) + flecha(118, 124, 0, HILOS.I.c) + flecha(296, 178, 90, HILOS.I.c)
+    + (tt
+      ? I([[322, 220], [322, 212], [220, 212], [220, 178], [176, 178], [176, 492], [6, 492], [6, 52], [56, 52]]) + flecha(270, 212, 180, HILOS.I.c) + flecha(176, 300, 90, HILOS.I.c) + flecha(90, 492, 180, HILOS.I.c) + flecha(6, 260, 270, HILOS.I.c)
+      : I([[322, 220], [322, 212], [220, 212], [220, 178], [138, 178], [138, 52], [68, 52]]) + flecha(270, 212, 180, HILOS.I.c) + flecha(138, 120, 270, HILOS.I.c) + flecha(118, 52, 180, HILOS.I.c))
+    + texto(30, 456, 'Tierra de servicio', { s: 11.5 }) + texto(tt ? 184 : 172, 456, tt ? 'Tierra de protección' : 'Tierra de la instalación', { s: 11.5 })
+    + (tt ? texto(100, 484, 'vuelve por el terreno', { s: 12, a: 'middle', b: true }) : '')
+    + texto(200, 532, tt ? 'TT: sin unión entre neutro y protección' : 'TN-S: vuelve por la unión neutro-protección, no por el terreno', { s: 12, a: 'middle', b: true })
     + l.svg };
 }
-const tierraVara = (x) => rect(x - 3, 420, 6, 54, { f: '#c98b4b', b: '#7a4f22', g: 1.2, r: 2 });
+export const dibujoBucleTNS = () => bucle(false);
+export const dibujoBucleTT = () => bucle(true);
 
 export function dibujoPruebaDiferencial() {
   const l = leyenda(506, ['F', 'N', 'PE', 'I']);

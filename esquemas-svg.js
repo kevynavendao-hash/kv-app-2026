@@ -21,7 +21,7 @@ export const HILOS = {
   PE: { c: '#2e9d3a', franja: '#f2d100', n: 'Protección (PE)' },
   R: { c: '#8e3fb5', n: 'Retorno' },
   R2: { c: '#d97706', n: 'Retorno 2' },
-  V: { c: '#0e8a8a', n: 'Viajeros' },
+  V: { c: '#8d5524', n: 'Viajeros' },
   P: { c: '#c62828', n: '+24 V CC' },
   M: { c: '#1b1b1b', n: '0 V' },
   S: { c: '#d97706', n: 'Señal' },
