@@ -8,22 +8,27 @@ export const SENALES = {
   '0-10': { nombre: '0 a 10 V', min: 0, max: 10, u: 'V' },
   '1-5': { nombre: '1 a 5 V', min: 1, max: 5, u: 'V' },
 };
-// Cuentas del convertidor que corresponden al rango nominal de la señal
+// Cuentas del convertidor que corresponden al rango nominal de la señal. desdeCero: la entrada mide desde 0 mA o 0 V, así
+// que una señal con cero vivo (4 a 20 mA o 1 a 5 V) parte en el 20 % de las cuentas y no en 0
 export const CUENTAS = {
   s7: { nombre: 'Siemens S7-1200/1500 (0 a 27.648)', min: 0, max: 27648 },
-  s7200: { nombre: 'Siemens S7-200 / LOGO! (0 a 32.000 · LOGO! 0 a 1.000)', min: 0, max: 32000 },
+  s7200: { nombre: 'Siemens S7-200 (0 a 32.000)', min: 0, max: 32000, desdeCero: true },
+  logo: { nombre: 'Siemens LOGO! (0 a 1.000)', min: 0, max: 1000, desdeCero: true },
   b12: { nombre: '12 bits (0 a 4.095)', min: 0, max: 4095 },
   b15: { nombre: '15 bits (0 a 32.767)', min: 0, max: 32767 },
   b16: { nombre: '16 bits (0 a 65.535)', min: 0, max: 65535 },
-  arduino: { nombre: 'Arduino 10 bits (0 a 1.023)', min: 0, max: 1023 },
+  arduino: { nombre: 'Arduino 10 bits (0 a 1.023)', min: 0, max: 1023, desdeCero: true },
 };
+// Cuentas que da el convertidor en el mínimo y en el máximo de la señal
+export const rangoCuentas = (senal, cuentas) => { const s = SENALES[senal]; const c = CUENTAS[cuentas]; return { min: c.desdeCero ? (c.max * s.min) / s.max : c.min, max: c.max }; };
 
 const lin = (x, x0, x1, y0, y1) => y0 + ((x - x0) * (y1 - y0)) / (x1 - x0);
 
 // desde: 'senal' (mA o V medido), 'valor' (unidad de ingeniería) o 'cuentas'
 export function escalar({ senal = '4-20', desde = 'senal', x, lo, hi, cuentas = 's7' }) {
-  const s = SENALES[senal]; const c = CUENTAS[cuentas];
-  if (!s || !c || x == null || lo == null || hi == null || hi === lo) return null;
+  const s = SENALES[senal];
+  if (!s || !CUENTAS[cuentas] || x == null || lo == null || hi == null || hi === lo) return null;
+  const c = rangoCuentas(senal, cuentas);
   let sig;
   if (desde === 'senal') sig = x;
   else if (desde === 'valor') sig = lin(x, lo, hi, s.min, s.max);

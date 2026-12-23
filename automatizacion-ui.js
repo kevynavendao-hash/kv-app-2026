@@ -109,9 +109,9 @@ export function calcsAutomatizacion({ fmt, ok }) {
       calc(v) {
         const r = AU.escalar({ senal: v.senal, desde: v.desde, x: v.x, lo: v.lo, hi: v.hi, cuentas: v.cuentas });
         if (!r) return null;
-        const s = AU.SENALES[v.senal]; const u = v.unidad || '';
+        const s = AU.SENALES[v.senal]; const u = v.unidad || ''; const c = AU.rangoCuentas(v.senal, v.cuentas);
         const badge = { ok: 'ok', aviso: 'warn', falla: 'bad' }[r.diagnostico.nivel];
-        const tabla = [0, 25, 50, 75, 100].map((p) => { const sig = s.min + (p / 100) * (s.max - s.min); return `<tr><td>${p} %</td><td>${fmt(sig, 2)} ${s.u}</td><td>${fmt(v.lo + (p / 100) * (v.hi - v.lo), 2)} ${esc(u)}</td><td>${fmt(AU.CUENTAS[v.cuentas].min + (p / 100) * (AU.CUENTAS[v.cuentas].max - AU.CUENTAS[v.cuentas].min), 0)}</td></tr>`; }).join('');
+        const tabla = [0, 25, 50, 75, 100].map((p) => { const sig = s.min + (p / 100) * (s.max - s.min); return `<tr><td>${p} %</td><td>${fmt(sig, 2)} ${s.u}</td><td>${fmt(v.lo + (p / 100) * (v.hi - v.lo), 2)} ${esc(u)}</td><td>${fmt(c.min + (p / 100) * (c.max - c.min), 0)}</td></tr>`; }).join('');
         return `<div class="big">${fmt(r.valor, 2)} ${esc(u)}</div>
           <table class="kv"><tr><td>Señal</td><td>${fmt(r.senal, 3)} ${r.u}</td></tr>
           <tr><td>Porcentaje del rango</td><td>${fmt(r.pct, 1)} %</td></tr>
@@ -121,6 +121,7 @@ export function calcsAutomatizacion({ fmt, ok }) {
           <p class="formula">valor = mín + (señal − ${s.min}) · (máx − mín) / ${s.max - s.min}<br>pendiente = ${fmt(r.pendiente, 4)} ${esc(u)} por ${s.u}</p>
           <h4>Tabla de calibración (para comprobar en 5 puntos)</h4>
           <table class="grid"><tr><th>Rango</th><th>Señal</th><th>Proceso</th><th>Cuentas</th></tr>${tabla}</table>
+          ${AU.CUENTAS[v.cuentas].desdeCero && s.min > 0 ? `<p class="note">Este equipo mide desde 0 ${s.u}: con ${s.min} ${s.u} ya entrega ${fmt(c.min, 0)} cuentas. Al escalar, el mínimo va en ese valor y no en 0.${v.cuentas === 'arduino' && s.u === 'mA' ? ' La cuenta supone una resistencia de 250 Ω y la referencia de 5 V.' : ''}</p>` : ''}
           ${v.senal === '4-20' ? `<p class="note">El "cero vivo" de 4 mA permite distinguir un valor cero de un cable cortado (0 mA). Para medir la corriente sin abrir el lazo se usa una pinza de mA o el borne de prueba del transmisor. Con una resistencia de 250 Ω en serie, 4-20 mA se convierte en 1-5 V.</p>` : ''}`;
       },
     },
@@ -326,7 +327,7 @@ export function refsAutomatizacion({ ref }) {
         <table class="grid"><tr><th>Variable</th><th>Sensores</th><th>Para tener en cuenta</th></tr>
         <tr><td>Temperatura</td><td>PT100, termocupla, termistor, termostato</td><td>PT100 hasta ~600 °C y más exacta; termocupla para alta temperatura. Bornes en <a href="#/transmisor-temp">Conexión de transmisores</a></td></tr>
         <tr><td>Presión</td><td>Piezorresistivo, capacitivo, presostato</td><td>Manométrica (relativa) o absoluta; protege con sifón el vapor</td></tr>
-        <tr><td>Nivel</td><td>Ultrasónico, radar, hidrostático, flotador, boya, conductivo</td><td>Espuma y vapor afectan al ultrasónico; el radar no</td></tr>
+        <tr><td>Nivel</td><td>Ultrasónico, radar, hidrostático, flotador, boya, conductivo</td><td>Vapor y espuma afectan al ultrasónico. Al radar no lo afecta el vapor, pero sí una espuma densa</td></tr>
         <tr><td>Caudal</td><td>Electromagnético, vórtex, ultrasónico, placa orificio, turbina</td><td>El electromagnético solo mide líquidos conductores; respeta tramos rectos</td></tr>
         <tr><td>Presencia</td><td>Inductivo (metal), capacitivo (cualquier material), fotoeléctrico, magnético (reed)</td><td>Ver conexión PNP/NPN en Sistemas PLC</td></tr></table>
         </section>`,

@@ -12,6 +12,16 @@ test('4-20 mA: 12 mA en un transmisor de 0 a 10 bar', () => {
   near(AU.escalar({ senal: '0-10', desde: 'cuentas', x: 27648, lo: -20, hi: 80 }).valor, 80);
 });
 
+test('En los equipos que miden desde 0, los 4 mA ya son el 20 % de las cuentas', () => {
+  const c = (cuentas, x, senal = '4-20') => AU.escalar({ senal, x, lo: 0, hi: 10, cuentas }).cuentas;
+  // S7-200 (EM 231): 4 mA son 6.400 y 20 mA son 32.000. LOGO! (AM2): de 200 a 1.000. Arduino con 250 Ω y 5 V: de 205 a 1.023
+  assert.deepEqual([4, 12, 20].map((x) => c('s7200', x)), [6400, 19200, 32000]);
+  assert.deepEqual([4, 12, 20].map((x) => c('logo', x)), [200, 600, 1000]);
+  assert.deepEqual([c('arduino', 4), c('arduino', 1, '1-5'), c('arduino', 20)], [205, 205, 1023]);
+  assert.deepEqual([c('s7200', 0, '0-20'), c('logo', 5, '0-10'), c('s7', 4)], [0, 500, 0]);
+  near(AU.escalar({ senal: '4-20', desde: 'cuentas', x: 6400, lo: 0, hi: 10, cuentas: 's7200' }).valor, 0);
+});
+
 test('4-20 mA: diagnóstico NAMUR NE 43', () => {
   assert.equal(AU.diagnostico('4-20', 0).nivel, 'falla');
   assert.equal(AU.diagnostico('4-20', 3.7).nivel, 'aviso');
