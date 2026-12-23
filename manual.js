@@ -845,7 +845,7 @@ export const MANUAL = [
     <h3>De dónde salen las reglas</h3>
     <p>Las reglas del RIC llevan su pliego y su punto, revisados contra el PDF. Lo que el RIC no fija lleva la etiqueta <b>Criterio</b>. El RIC no trata los transmisores, el lazo de 4 a 20 mA ni la sintonía: por eso en Instrumentación casi todo es criterio, y cada caso lo dice.</p>
     <p>En Minería las reglas salen de la sección 13 del RIC N°11 y de los pliegos que la completan. Una faena minera cumple además el Reglamento de Seguridad Minera, que esta ruta no revisa.</p>
-    <p>En Generación mandan los pliegos del RIC para el respaldo del hospital y las instrucciones RGR de la SEC para los paneles, las baterías y la central. La sintonía del regulador, los márgenes del sincronismo y la votación de dos de tres no están en esos textos: van como criterio.</p>
+    <p>En Generación mandan los pliegos del RIC para el respaldo del hospital y las instrucciones RGR de la SEC para los paneles, las baterías y la central. La de centrales de agua no da márgenes para el sincronismo: se usan por analogía los de cogeneración (RGR N°05/2020, 18.4). La sintonía del regulador y la votación de dos de tres no están en esos textos y van como criterio.</p>
     ${tip('Son casos simplificados para aprender. No reemplazan un curso ni la supervisión de un instalador autorizado. En una instalación real manda el texto vigente del RIC y el manual del equipo.')}
     ${ir('practica', 'Abrir el modo práctica')}`,
   },
