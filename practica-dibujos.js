@@ -30,6 +30,16 @@ export const marca = (x, y, t, { f = '#12324f', r = 11 } = {}) => circ(x, y, r, 
 export const resplandor = (cx, cy, r, { c = LUZ, o = 0.55 } = {}) => [1, 0.72, 0.46].map((k, i) => `<circle cx="${n(cx)}" cy="${n(cy)}" r="${n(r * k)}" fill="${c}" opacity="${n(o * (0.35 + i * 0.3) * 10) / 10}"/>`).join('');
 export const chispa = (x, y, k = 1) => `<path d="M0 -16 L4 -5 L15 -9 L7 1 L16 9 L4 7 L1 18 L-4 7 L-15 11 L-8 1 L-16 -7 L-4 -5 Z" fill="#ffd23f" stroke="#e8590c" stroke-width="1.6" stroke-linejoin="round" transform="translate(${n(x)} ${n(y)}) scale(${k})"/>`;
 
+// ---------- Fondos de las escenas ----------
+export const forma = (d, f, mas = '') => `<path d="${d}" fill="${f}"${mas}/>`;
+export const degradado = (id, paradas) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${paradas.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+// Color intermedio entre dos, con t de 0 a 1
+export function mezcla(a, b, t) {
+  const p = (c, i) => parseInt(c.slice(1 + i * 2, 3 + i * 2), 16);
+  return `#${[0, 1, 2].map((i) => Math.round(p(a, i) + (p(b, i) - p(a, i)) * t).toString(16).padStart(2, '0')).join('')}`;
+}
+export const estrellas = (o = 1) => [[34, 22], [70, 44], [112, 18], [150, 34], [226, 16], [262, 40], [306, 20], [338, 52], [372, 28], [388, 74], [54, 78], [322, 84]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 3 ? 0.9 : 1.4}" fill="#fff" opacity="${n(o * (i % 2 ? 0.6 : 0.9) * 10) / 10}"/>`).join('');
+
 // ---------- Cables ----------
 // Hacia dónde sale el cable de cada borne
 const SALE = { arriba: [0, -1], abajo: [0, 1], izq: [-1, 0], der: [1, 0] };

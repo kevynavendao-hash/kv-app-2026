@@ -107,7 +107,7 @@ export const CLAVES = {
   'fallas-casa': 'falla domiciliaria salta el automatico se corta la luz diferencial salta',
   zonas: 'baño piscina volumenes gas zonas de seguridad recintos instalaciones especiales',
   esquemas: 'como conectar cablear conexionado dibujo diagrama bornes hilos',
-  practica: 'practicar aprender entrenar juego simulador niveles ejercicios capacitacion curso',
+  practica: 'practicar aprender entrenar juego simulador niveles ejercicios capacitacion curso generacion hidroelectrica turbina sincronismo pid',
   verificacion: 'informe de verificacion pruebas medicion certificado',
   iviv: 'informe visual fotos gps te4',
   declarar: 'te1 te2 te3 te4 declaracion sec tramite e-declarador',

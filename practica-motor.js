@@ -1,6 +1,6 @@
 // Motor del modo práctica: avance y estrellas, redes que forman los cables, revisión de cada etapa y simulaciones.
-// Funciones puras, sin pantalla. Los niveles están en practica-vivienda-*.js, practica-instrumentacion-*.js y
-// practica-mineria-*.js.
+// Funciones puras, sin pantalla. Los niveles están en practica-vivienda-*.js, practica-instrumentacion-*.js,
+// practica-mineria-*.js y practica-generacion-*.js.
 
 // ---------- Avance de la persona (localStorage) ----------
 export const CLAVE_AVANCE = 'ric-practica-v1';
@@ -49,7 +49,7 @@ export function falta(et, r) {
   if (et.tipo === 'ubicar') { const f = et.piezas.filter((p) => !r[p.id]).map((p) => p.n); return f.length ? `Te falta ubicar: ${enLista(f)}.` : ''; }
   if (et.tipo === 'cablear') return r.length ? '' : 'Todavía no hay cables. Toca un borne y después otro.';
   if (et.tipo === 'ordenar') return r.length === et.tarjetas.length ? '' : 'Ordena todas las tarjetas antes de revisar.';
-  if (et.tipo === 'medir') return !r.pares?.length ? 'Todavía no has medido. Toca dos puntos del dibujo.' : r.dx ? '' : 'Ya mediste. Ahora elige qué encontraste.';
+  if (et.tipo === 'medir') return !r.pares?.length ? (et.uno ? 'Todavía no lees ningún instrumento. Tócalos en el dibujo.' : 'Todavía no has medido. Toca dos puntos del dibujo.') : r.dx ? '' : 'Ya mediste. Ahora elige qué encontraste.';
   if (et.tipo === 'maniobrar') return r.length ? '' : 'Todavía no has hecho ninguna maniobra.';
   return '';
 }

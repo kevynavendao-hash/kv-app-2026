@@ -133,19 +133,19 @@ const B2 = {
   n: { x: 200, y: 298, n: 'N', l: 'arriba', d: 'izq', de: 'Neutro de control', dd: { ga2: 'der', ga1: 'der', cg: 'der', g22: 'der' } },
 };
 // KR conecta la red y KG el grupo. Parte de cómo estaban y avanza hasta que se quedan quietos. pega: los contactos de KR
-// quedaron soldados. zumba: un contactor se corta solo y vuelve a entrar.
+// quedaron soldados. zumba: un contactor se corta solo y vuelve a entrar. juntos: en algún momento los dos estuvieron cerrados.
 export function transfiere2(cs, { red = false, grupo = false, pega = false }, { kr = false, kg = false } = {}) {
-  let zumba = false;
+  let zumba = false; let juntos = false;
   const cierra = (a1, a2) => {
     const q = redes(cs, [...(kr ? [] : [['r21', 'r22']]), ...(kg ? [] : [['g21', 'g22']])]); const viva = (x) => (red && q.juntos(x, 'cr')) || (grupo && q.juntos(x, 'cg'));
     return (viva(a1) && q.juntos(a2, 'n')) || (viva(a2) && q.juntos(a1, 'n'));
   };
   for (let i = 0; i < 6; i++) {
-    const r = (pega && kr) || cierra('ra1', 'ra2'); const cambia = r !== kr; kr = r;
-    const g = cierra('ga1', 'ga2'); zumba = cambia || g !== kg; kg = g;
+    const r = (pega && kr) || cierra('ra1', 'ra2'); const cambia = r !== kr; kr = r; juntos ||= kr && kg;
+    const g = cierra('ga1', 'ga2'); zumba = cambia || g !== kg; kg = g; juntos ||= kr && kg;
     if (!zumba) break;
   }
-  return { kr, kg, zumba };
+  return { kr, kg, zumba, juntos };
 }
 // Lo que hace el tablero en cada caso
 export function casos2(cs) {
@@ -158,8 +158,7 @@ function peor2(cs) {
   const c = casos2(cs);
   if (c.corto || !c.normal.kr || c.normal.zumba) return { ...c.normal, corto: c.corto };
   if (!c.sinRed.kg || c.sinRed.kr) return { corte: true, grupo: true, ...c.sinRed };
-  if (c.prueba.kr && c.prueba.kg) return { grupo: true, ...c.prueba };
-  if (c.vuelve.kr && c.vuelve.kg) return { grupo: true, ...c.vuelve };
+  if (c.prueba.juntos || c.vuelve.juntos) return { grupo: true, kr: true, kg: true }; // el momento en que se encuentran
   return c.pegado.kg ? { corte: true, grupo: true, pega: true, ...c.pegado } : c.normal;
 }
 export function mueve2(m, v, cs) {
@@ -229,7 +228,7 @@ function dibTormenta(r, { viva = false } = {}) {
   return { h: 300, cuerpo: s, alt: `Control de transferencia y registro de la tensión en la última tormenta: un parpadeo de 0,3 segundos, una baja a 72 por ciento, una falla en 52 por ciento y la vuelta en 76 y después 92 por ciento. Parte con menos de ${r.baja} por ciento, espera ${num(r.espera)} segundos y vuelve con más de ${r.alta} por ciento.` };
 }
 const TT = 'El tablero de transferencia garantiza que la red y el grupo jamás estén presentes a la vez en la carga (RIC N°02, 4.25.1.9).';
-const CAMBIO = 'El cambio parte solo si la tensión cae bajo 0,6 veces la nominal durante al menos 0,5 segundos, y se restablece sobre 0,85 veces (RIC N°08, 8.14).';
+const CAMBIO = 'El cambio se inicia de manera automática si la tensión cae bajo 0,6 veces la nominal durante al menos 0,5 segundos, y se restablece cuando supera 0,85 veces (RIC N°08, 8.14).';
 const G2 = {
   id: 'g2', titulo: 'Nunca las dos a la vez', sub: 'Transferencia automática con enclavamiento', pieza: 'La sala de transferencia',
   orden: 'El grupo ya está en su caseta. Falta que el hospital pase solo de la red al grupo y vuelva, sin que las dos fuentes se encuentren nunca.',
@@ -242,13 +241,13 @@ const G2 = {
       solucion: [{ a: 'cr', b: 'g21', k: 'C' }, { a: 'g22', b: 'ra1', k: 'C' }, { a: 'ra2', b: 'n', k: 'N' }, { a: 'cg', b: 'r21', k: 'C' }, { a: 'r22', b: 'ga1', k: 'C' }, { a: 'ga2', b: 'n', k: 'N' }],
       pistas: ['Un contacto NC está cerrado cuando su contactor está suelto, y se abre cuando entra.', 'La fase que va a la bobina de KR pasa antes por el contacto NC de KG. Y al revés.', 'A2 de cada bobina va al neutro.'],
       revisar(cs) {
-        const c = casos2(cs); const juntas = (x) => x.kr && x.kg; const mal = cs.filter((x) => { const q = redes(cs); return q.juntos(x.a, 'n') !== (x.k === 'N'); });
+        const c = casos2(cs); const mal = cs.filter((x) => { const q = redes(cs); return q.juntos(x.a, 'n') !== (x.k === 'N'); });
         const JUNTAS = `${TT} Criterio: además de este enclavamiento eléctrico se pone uno mecánico entre los dos contactores.`;
         return [
           punto(!c.corto, 'El mando está libre de cortos', 'Una fase de control llega al neutro sin pasar por una bobina. Salta la protección y la transferencia no se mueve.', 'Criterio: entre la fase y el neutro de control siempre va una bobina. El mando sale de un circuito independiente, protegido con 10 A como máximo (RIC N°02, 6.2.15).'),
           punto(c.corto || (c.normal.kr && !c.normal.zumba), 'Con red, KR alimenta al hospital', c.normal.zumba ? 'KR entra, su propio contacto le corta la bobina, se suelta y vuelve a entrar. Zumba hasta quemarse.' : 'Hay red en la calle y el hospital está a oscuras: la bobina de KR no recibe su fase o su neutro.', 'Criterio: un contactor entra cuando su bobina tiene fase en un borne y neutro en el otro, y se queda así.'),
           punto(c.corto || (c.sinRed.kg && !c.sinRed.kr && !c.sinRed.zumba), 'Sin red, KG pasa el hospital al grupo', c.sinRed.kr ? 'KR sigue cerrado aunque se cortó la red. El grupo no puede tomar la carga con seguridad.' : 'El grupo está andando y KG no cierra. El hospital sigue a oscuras.', 'Para los grupos 1 y 2 la transferencia es automática. En el grupo 0 puede ser manual (RIC N°08, 8.8.1).'),
-          punto(!juntas(c.prueba) && !juntas(c.vuelve), 'La red y el grupo nunca entran juntos', `${juntas(c.prueba) ? 'Haces partir el grupo para la prueba mensual, con la red presente.' : 'La red vuelve mientras el grupo sigue alimentando.'} KR y KG quedan cerrados a la vez: las dos fuentes chocan en las barras.`, JUNTAS),
+          punto(!c.prueba.juntos && !c.vuelve.juntos, 'La red y el grupo nunca entran juntos', `${c.prueba.juntos ? 'Haces partir el grupo para la prueba mensual, con la red presente. KG entra' : 'La red vuelve mientras el grupo sigue alimentando. KR entra'} sin esperar que el otro suelte, y las dos fuentes chocan en las barras.`, JUNTAS),
           punto(!c.pegado.kg, 'Si KR se queda pegado, KG no entra', 'Se corta la red y los contactos de KR están soldados. KG cierra igual, y el grupo energiza la línea de la calle justo cuando la cuadrilla la repara.', JUNTAS),
           punto(!mal.length, 'El neutro se reconoce por su color', 'Hay un cable que va al neutro sin ser blanco, o uno blanco que lleva fase. El que mantenga el tablero va a confiar en el color.', 'El neutro va en blanco (RIC N°04, 5.32). Para los cables de control el RIC no fija color.'),
         ];
@@ -257,7 +256,7 @@ const G2 = {
     {
       tipo: 'ajustar', titulo: 'Ajusta cuándo cambia y cuándo vuelve', pide: 'El registro muestra un parpadeo (1), una baja corta (2), la falla de verdad (3) y la red que vuelve de a poco (4). Ajusta el control y repite la tormenta.', boton: 'Repetir la tormenta', logro: 'Una sola partida, dentro de los 15 segundos, y la vuelta recién con la red sana.',
       controles: [{ id: 'baja', n: 'Parte si la tensión baja de', min: 40, max: 90, paso: 5, u: '%' }, { id: 'espera', n: 'Espera antes de partir', min: 0, max: 10, paso: 0.5, u: 's' }, { id: 'alta', n: 'Vuelve si la tensión sube de', min: 60, max: 100, paso: 5, u: '%' }],
-      inicial: { baja: 90, espera: 0, alta: 70 }, dibujo: dibTormenta, solucion: { baja: 60, espera: 2, alta: 85 },
+      inicial: { baja: 90, espera: 0, alta: 70 }, dibujo: dibTormenta, solucion: { baja: 60, espera: 0.5, alta: 85 },
       pistas: ['La norma dice bajo cuánto y por cuánto tiempo tiene que caer la tensión para partir.', 'Suma: la espera, 8 segundos de partida y 1 de cambio. El Grupo 1 tolera 15.', 'Si vuelves con la red en 76 %, los equipos trabajan mal. La norma pide más de 0,85.'],
       revisar(r) {
         const total = r.espera + PARTE2 + CAMBIA2;
@@ -268,6 +267,7 @@ const G2 = {
           punto(r.alta >= 85, 'Vuelve a la red cuando está sana', `${r.alta <= 75 ? 'La red volvió con 76 %' : `La red puede quedar en ${r.alta + 1} %`} y el control la acepta igual. Los motores se calientan y los equipos se reinician.`, CAMBIO),
           punto(r.alta <= 90, 'Vuelve a la red cuando ya se puede', `La red se quedó en 92 % y el control pide ${num(r.alta, 0)} %. El grupo sigue andando hasta acabar el diésel.`, CAMBIO),
           punto(r.baja <= 70, 'No parte por una baja corta', `La red bajó a 72 % por 2,5 segundos. Con ${num(r.baja, 0)} % el control la cuenta como falla${r.espera <= 2.5 ? ' y hace partir el grupo de más' : ''}.`, 'Criterio: la norma obliga a partir bajo 0,6 veces la nominal (RIC N°08, 8.14). Más arriba parte igual, pero también por bajas que se arreglan solas.', { aviso: true }),
+          punto(r.espera <= 0.5 || total > 15, 'Parte apenas la norma lo pide', `La red ya cayó y el control espera ${num(r.espera)} segundos antes de llamar al grupo. Todo lo que no tiene UPS sigue apagado.`, CAMBIO, { aviso: true }),
           punto(r.alta !== 90, 'Vuelve con el valor de la norma', 'Con 88 % la red ya sirve y tú sigues gastando diésel.', 'Criterio: la norma manda restablecer sobre 0,85 veces la nominal (RIC N°08, 8.14). Un ajuste más alto solo alarga la espera.', { aviso: true }),
         ];
       },
@@ -325,7 +325,7 @@ function dibUps(r, { viva = false } = {}) {
   s += rect(8, 226, 184, 42, { f: '#fff', b: '#94a3b8', g: 1.4, r: 6 }) + texto(16, 241, r.min ? `Autonomía: ${r.min} min` : 'Autonomía', { s: 11.5, b: true }) + rect(16, 248, 168, 12, { f: '#eef2f6', b: '#64748b', g: 1.3, r: 4 }) + (r.min ? rect(17.5, 249.5, (165 * Number(r.min)) / 60, 9, { f: dura ? '#9bd3ae' : '#f0b36b', b: 'none', g: 0, r: 3 }) : '');
   s += rect(208, 226, 184, 42, { f: '#fff', b: '#94a3b8', g: 1.4, r: 6 }); if (r.cab) { const [c, b, t] = { thhn: ['#d7dce2', '#8b95a1', 'THHN'], goma: ['#2b2f36', '#0b1520', 'H07RN-F'], rz1: ['#3b9b57', '#1c5c30', 'RZ1-K'] }[r.cab]; s += rect(216, 238, 128, 18, { f: c, b, g: 1.6, r: 8 }) + texto(280, 251, t, { s: 11.5, a: 'middle', b: true, c: r.cab === 'thhn' ? TINTA : '#fff' }) + [241, 247, 253].map((y, i) => linea(344, y, 372, y, { c: ['#0a58c2', '#f8fafc', '#2e9d3a'][i], g: 4 })).join('') + linea(344, 247, 372, 247, { c: '#94a3b8', g: 0.8 }); } else s += texto(300, 251, 'Cable', { s: 11.5, a: 'middle', b: true });
   if (viva) {
-    const t = corta ? 'La sala quedó 8 s a oscuras' : parpa ? 'La sala parpadeó' : r.lug === 'clo' ? 'Explotó el gas de las baterías' : r.lug === 'cam' ? 'Baterías al alcance de todos' : r.bat === 'aut' ? 'La batería de camión no aguantó' : !dura ? `Se acabó a los ${r.min} minutos` : r.bat === 'cor' ? 'Hay que cambiarlas a los 5 años' : humoC ? 'El cable llenó de humo la sala' : '';
+    const t = corta ? 'La sala quedó 8 s a oscuras' : parpa ? 'La sala parpadeó' : r.lug === 'clo' ? 'Explotó el gas de las baterías' : r.lug === 'cam' ? 'Baterías al alcance de todos' : r.bat === 'aut' ? 'La batería de camión no aguantó' : !dura ? (r.min ? `Se acabó a los ${r.min} minutos` : 'La sala no tiene respaldo') : r.bat === 'cor' ? 'Hay que cambiarlas a los 5 años' : humoC ? 'El cable llenó de humo la sala' : '';
     s += t ? D.etiqueta(200, 288, t, { f: D.MAL, s: 12.5 }) : D.etiqueta(200, 288, 'La sala no notó el corte', { f: D.BIEN, s: 12.5 });
   }
   const nom = (h) => elegida(h, r)?.n.toLowerCase() || 'sin elegir';

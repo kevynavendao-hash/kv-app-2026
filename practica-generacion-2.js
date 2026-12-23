@@ -222,7 +222,7 @@ const G7 = {
     },
   ],
   aprendiste: ['Criterio: ISA-5.1-2024, tabla 14. Sin energía, FO se abre, FC se cierra y FL se queda donde estaba. Se elige por el daño que evita.', 'Antes de llenar la tubería se controla que funcionen los órganos de cierre y de regulación del caudal (RGR N°04/2020, 22.5.4).', 'El alternador se contrasta con el embalamiento de la turbina (RGR N°04/2020, 8.3.1).', 'Criterio: cerrar rápido castiga la tubería y cerrar lento embala la turbina. El tiempo se prueba botando carga de a poco.'],
-  enlaces: [['automatizacion', 'Instrumentación y automatización'], ['grupo-electrogeno', 'Calcular un grupo electrógeno']],
+  enlaces: [['neumatica', 'Neumática e hidráulica'], ['isa', 'Letras de los instrumentos (ISA 5.1)']],
 };
 
 // ============================== 8. El transmisor que miente ==============================
@@ -325,7 +325,7 @@ const G8 = {
     },
   ],
   aprendiste: ['La cámara de carga mantiene en carga la tubería forzada y evita que entre aire (RGR N°04/2020, 4.2.8).', 'Criterio: una medida que no se mueve cuando las otras sí es una toma tapada o una válvula de raíz cerrada.', 'Criterio: si sale y llega la misma corriente, el cable está bien. El problema está en el transmisor o antes.', 'Criterio: antes de tocar un transmisor que participa en un disparo, se pone su canal en mantención. Al final se compara y se saca.'],
-  enlaces: [['esquemas/transmisor-2h', 'Transmisor de 2 hilos'], ['automatizacion', 'Instrumentación y automatización']],
+  enlaces: [['senal-analogica', 'Escalar y diagnosticar el lazo'], ['esquemas/transmisor-2h', 'Transmisor de 2 hilos a un PLC']],
 };
 
 // ============================== 9. Regulador y sincronismo ==============================
@@ -424,7 +424,7 @@ const G9 = {
     },
   ],
   aprendiste: ['Una central que es parte importante de su red lleva regulador, para mantener la frecuencia durante los cambios de potencia (RGR N°04/2020, 8.2).', 'Criterio: si la medida sube y hay que bajar la salida, la acción es inversa. Al revés, el lazo se escapa.', 'Analogía: para cerrar, máximo 10° de desfase, 0,5 Hz y 10 % de tensión (RGR N°05/2020, 18.4, de cogeneración).', 'Una central sin inversor lleva protección RI centralizada (RGR N°04/2020, 13.1), y si la red se cae se desconecta en 2 segundos como máximo (RGR N°04/2020, 11.15).'],
-  enlaces: [['motor-velocidad', 'Velocidad del motor'], ['automatizacion', 'Instrumentación y automatización']],
+  enlaces: [['motor-velocidad', 'Velocidad según la frecuencia y los polos'], ['isa', 'Letras de los instrumentos (ISA 5.1)']],
 };
 
 // ============================== 10. Dos de tres ==============================
@@ -521,7 +521,7 @@ const G10 = {
     },
   ],
   aprendiste: ['La velocidad, la circulación del aceite de lubricación, la presión del aceite de regulación y el agua de refrigeración obligan a un disparo inmediato (RGR N°04/2020, 11.6).', DOS10, 'Criterio: un disparo que trabaja sin energía también actúa si se corta un cable.', 'Los circuitos de protección se prueban antes de que entre el agua (RGR N°04/2020, 22.5.11).', 'La puesta en marcha la hace el instalador autorizado que declara la instalación, con la distribuidora cuando corresponda (RGR N°04/2020, 22.1).'],
-  enlaces: [['esquemas/transmisor-2h', 'Transmisor de 2 hilos'], ['automatizacion', 'Instrumentación y automatización'], ['grupo-electrogeno', 'Calcular un grupo electrógeno']],
+  enlaces: [['plc', 'Sistemas PLC'], ['conexion-nb', 'Conexión de la generación a la red'], ['grupo-electrogeno', 'Calcular un grupo electrógeno']],
 };
 
 export const GENERACION_2 = [G6, G7, G8, G9, G10];
