@@ -96,9 +96,9 @@ const G6 = {
       revisar(r) {
         const b = r.bat; const adentro = b !== 'cas';
         return [
-          punto(b === 'cas' ? true : b === 'pas' ? null : false, 'El banco está en un lugar permitido', { ent: 'El entretecho se llena de humo y nadie lo ve hasta que cae el cielo.', esc: 'El humo sube por la escalera, que es por donde baja la gente.', sala: 'El humo sale en la misma sala donde duermen 40 personas.', ofi: 'El humo llena la pieza donde duerme el cuidador, que era quien tenía que avisar.' }[b], 'No se instala en entretechos ni debajo de las escaleras (RGR N°06/2024, 8.2.1). Adentro tampoco va en dormitorios, salas de clases, baños o cocinas (RGR N°06/2024, 8.5.1).'),
+          punto(b === 'cas' ? true : b === 'pas' ? null : false, 'El banco está en un lugar permitido', { ent: 'El entretecho se llena de humo y nadie lo ve hasta que cae el cielo.', esc: 'El humo sube por la escalera, que es por donde baja la gente.', sala: 'El humo sale en la misma sala donde duermen 40 personas.', ofi: 'El humo llena la pieza donde duerme el cuidador, que era quien tenía que avisar.' }[b], 'No se instala en entretechos ni debajo de las escaleras (RGR N°06/2024, 8.2.1 d) y e)). Adentro tampoco va en dormitorios, salas de clases, baños o cocinas (RGR N°06/2024, 8.5.1).'),
           punto(!adentro, 'El tamaño del banco sirve para ese lugar', 'Son 30 kWh adentro de un edificio lleno de gente. Una falla así no se apaga con un extintor.', 'Al interior de viviendas o locales de reunión de personas la capacidad no supera los 20 kWh, y el fabricante tiene que permitirlo (RGR N°06/2024, 8.5.2). En una caseta exclusiva no hay límite de capacidad (RGR N°06/2024, 8.8.2).'),
-          punto(b === 'pas' ? false : b === 'esc' ? null : true, 'La salida queda libre', 'El banco se quema justo al lado de la puerta por donde todos tienen que salir.', 'No se instala a menos de 600 mm de una salida (RGR N°06/2024, 8.2.1). En un pasillo que lleva a una salida quedan libres 1 m de ancho o más (RGR N°06/2024, 8.5.7).'),
+          punto(b === 'pas' ? false : b === 'esc' ? null : true, 'La salida queda libre', 'El banco se quema justo al lado de la puerta por donde todos tienen que salir.', 'No se instala a menos de 600 mm hacia los lados de una salida (RGR N°06/2024, 8.2.1 a)). En un pasillo que lleva a una salida de incendios queda libre 1 m de ancho o más (RGR N°06/2024, 8.5.7).'),
           punto(r.ext === b, 'El extintor está donde está el banco', 'El cuidador llega al banco con las manos vacías y tiene que volver a buscar el extintor.', 'Sobre 20 kWh de litio, el recinto del banco tiene un extintor que no reaccione con la química de la batería (RGR N°06/2024, 7.10.6).'),
           punto(r.ala === 'ofi', 'Alguien se entera de la alarma', r.ala === 'cas' ? 'La alarma suena en la caseta, a 3 m de una escuela con las ventanas cerradas. Nadie la escucha.' : 'La alarma suena donde no hay nadie que sepa qué hacer con el banco.', 'La alarma va donde una persona autorizada se entere de que se activó. También puede avisar por mensaje (RGR N°06/2024, 7.10.7).'),
         ];
@@ -112,16 +112,16 @@ const G6 = {
       revisar(r) {
         const q = noche6(r); const falta = r.mod === 'isla' && q.muere;
         return [
-          punto(r.mod !== 'sig', 'La calle queda sin tensión', 'El banco sigue alimentando la línea del valle. La cuadrilla que la repara recibe la descarga, y en minutos el banco queda vacío.', 'El inversor lleva anti-isla siempre activada y se desconecta cuando se corta la red (RGR N°06/2024, 11.10.1).'),
+          punto(r.mod !== 'sig', 'La calle queda sin tensión', 'El banco sigue alimentando la línea del valle. La cuadrilla que la repara recibe la descarga, y en minutos el banco queda vacío.', 'El inversor lleva anti-isla siempre activada y se desconecta cuando se corta la red (RGR N°06/2024, 11.10.1). Solo se exime una isla autorizada por la distribuidora (RGR N°06/2024, 11.10.4).'),
           punto(r.mod === 'par' ? false : r.mod === 'isla' || null, 'El albergue sigue con luz', 'El inversor se apaga junto con la red. El banco está cargado y las 40 personas quedan a oscuras.', 'Al cortarse la red se permite pasar a isla interna con un interruptor de transferencia automática, del inversor o externo, o con el puerto de cargas críticas (RGR N°06/2024, 11.10.1).'),
-          punto(r.min >= 10, 'Las celdas no se vacían de más', `Dejaste que baje a ${r.min} %. Una celda de litio vacía se daña y después no recibe carga.`, 'Si el fabricante no dice otra cosa, el litio se descarga un 90 % como máximo, así que queda 10 % (RGR N°06/2024, 4.1 del anexo D).'),
+          punto(r.min >= 10, 'Las celdas no se vacían de más', `Dejaste que baje a ${r.min} %. Una celda de litio vacía se daña y después no recibe carga.`, 'Si el fabricante no dice otra cosa, el litio se descarga un 90 % como máximo, así que queda 10 %. Está en el anexo de recomendaciones (RGR N°06/2024, 4.1 del anexo D).'),
           punto(r.mod === 'isla' ? !falta : null, 'La carga alcanza hasta la mañana', `${r.car === 'todo' ? 'Con toda la escuela conectada el banco se vacía rápido.' : `El corte llegó con ${num(r.res, 0)} % en el banco.`} A las ${hora(q.muere || 0)} se apagó todo, con nieve afuera.`, 'En el inversor se programan los niveles de carga que lo hacen pasar de un modo a otro, según para qué se puso el banco (RGR N°06/2024, 11.10.5). Criterio: en un corte se alimenta solo lo que no puede faltar.'),
           punto(r.mod === 'isla' ? r.res < 100 : null, 'El banco también sirve los días normales', 'Guardas todo para el corte y el banco no se usa nunca más.', 'Criterio: con la reserva justa, el resto de la carga ahorra energía cada tarde.', { aviso: true }),
         ];
       },
     },
   ],
-  aprendiste: ['Adentro de una vivienda o de un local donde se reúne gente, el banco llega hasta 20 kWh (RGR N°06/2024, 8.5.2). Uno más grande va en una caseta exclusiva, a 1 m o más de cualquier edificación o con muros RF60 (RGR N°06/2024, 8.8.4).', 'El inversor se separa de la red cuando se corta y puede seguir en isla interna (RGR N°06/2024, 11.10.1).', 'Al litio le queda 10 % como mínimo, salvo que el fabricante diga otra cosa (RGR N°06/2024, 4.1 del anexo D).', 'Un banco que es parte de un sistema de emergencia cumple además el RIC N°08 (RGR N°06/2024, 11.10.3).'],
+  aprendiste: ['Adentro de una vivienda o de un local donde se reúne gente, el banco llega hasta 20 kWh (RGR N°06/2024, 8.5.2). Uno más grande va afuera o en una dependencia anexa, en una sala de acceso restringido o en una caseta exclusiva (RGR N°06/2024, 8.6.2, 8.7.2 y 8.8.2).', 'La caseta queda a 1 m o más de cualquier edificación. Si no, lleva elementos cortafuego RF60 para litio o RF120 para plomo ácido (RGR N°06/2024, 8.8.4).', 'Sobre 20 kWh de litio se agregan acceso solo para mantenimiento, ventilación, luz de emergencia, extintor y alarma (RGR N°06/2024, 7.10), y detección de humo, salvo en lugares desocupados de menos de 140 m² (RGR N°06/2024, 7.10.4).', 'El inversor se separa de la red cuando se corta y puede seguir en isla interna (RGR N°06/2024, 11.10.1). Una placa avisa que hay baterías (RGR N°06/2024, 15.15) y que puede quedar en isla (RGR N°02/2024, 18.4).', 'Si el banco es parte de un sistema de emergencia, su conexión, su reconexión y sus protecciones siguen el RIC N°08 (RGR N°06/2024, 11.10.3).'],
   enlaces: [['bess', 'Baterías de litio y plomo'], ['bess-plomo', 'Banco de plomo ácido'], ['fv-inversor', 'Elegir el inversor']],
 };
 
@@ -213,7 +213,7 @@ const G7 = {
       revisar(r) {
         const e = cierre7(r); const bien = e.p <= e.lim && e.n <= CAIDA7.nMax;
         return [
-          punto(e.p <= e.lim, 'La tubería aguanta el cierre', `Cerraste en ${num(r.t)} s. El agua que venía bajando choca contra la válvula y la presión sube a ${num(e.p, 0)} m. La tubería aguanta ${e.lim}.`, 'En la puesta en marcha se prueban desconexiones a 1/4, 1/2, 3/4 y carga máxima, y se mide la sobrepresión (RGR N°04/2020, 22.10). Criterio: mientras más rápido el cierre, mayor el golpe de ariete. La instrucción no fija un tiempo.'),
+          punto(e.p <= e.lim, 'La tubería aguanta el cierre', `Cerraste en ${num(r.t)} s. El agua que venía bajando choca contra la válvula y la presión sube a ${num(e.p, 0)} m. La tubería aguanta ${e.lim}.`, 'En la puesta en marcha se prueban desconexiones a 1/4, 1/2, 3/4 y carga máxima, y se mide la sobrepresión (RGR N°04/2020, 22.10 d)). Criterio: mientras más rápido el cierre, mayor el golpe de ariete. La instrucción no fija un tiempo.'),
           punto(e.n <= CAIDA7.nMax, 'El alternador aguanta la velocidad', `Mientras la válvula se cierra, la turbina recibe agua y nada la frena. Llega al ${num(e.n, 0)} % de su velocidad.`, 'El diseño del alternador se contrasta con el embalamiento de la turbina (RGR N°04/2020, 8.3.1). En los ensayos se ajusta hasta obtener las sobrevelocidades y sobrepresiones especificadas (RGR N°04/2020, 22.11).'),
           punto(bien ? e.lim - e.p >= 5 && CAIDA7.nMax - e.n >= 5 : null, 'Queda margen para los dos lados', `Llegaste a ${num(e.p, 0)} m de ${e.lim} y a ${num(e.n, 0)} % de 150. Un poco de desgaste en la válvula y te pasas.`, 'Criterio: deja margen, porque el tiempo de cierre cambia con los años.', { aviso: true }),
           punto(bien ? r.tub === '10' : null, 'La tubería que ya está puesta sirve', 'Funciona, pero cambiaste 350 metros de tubería.', 'Criterio: un volante en el eje cuesta mucho menos que una tubería de otra clase.', { aviso: true }),
@@ -221,7 +221,7 @@ const G7 = {
       },
     },
   ],
-  aprendiste: ['Criterio: ISA-5.1-2024, tabla 14. Sin energía, FO se abre, FC se cierra y FL se queda donde estaba. Se elige por el daño que evita.', 'Antes de llenar la tubería se controla que funcionen los órganos de cierre y de regulación del caudal (RGR N°04/2020, 22.5.4).', 'El alternador se contrasta con el embalamiento de la turbina (RGR N°04/2020, 8.3.1).', 'Criterio: cerrar rápido castiga la tubería y cerrar lento embala la turbina. El tiempo se prueba botando carga de a poco.'],
+  aprendiste: ['Criterio: ISA-5.1-2024, tabla 14. Sin energía, FO se abre, FC se cierra y FL se queda donde estaba. Se elige por el daño que evita.', 'Antes de llenar la tubería se controla que funcionen los órganos de cierre y de regulación del caudal (RGR N°04/2020, 22.5.4).', 'El alternador se contrasta con el embalamiento de la turbina (RGR N°04/2020, 8.3.1).', 'La central lleva manómetros para vigilar la presión de la cañería (RGR N°04/2020, 6.3).', 'Criterio: cerrar rápido castiga la tubería y cerrar lento embala la turbina. El tiempo se prueba botando carga de a poco.'],
   enlaces: [['neumatica', 'Neumática e hidráulica'], ['isa', 'Letras de los instrumentos (ISA 5.1)']],
 };
 
@@ -385,7 +385,7 @@ function dibSincro(r, { viva = false } = {}) {
   if (viva) s += D.etiqueta(108, 304, e.ok ? 'Entró sin que se notara' : !e.df ? 'La aguja nunca llegó' : 'Un golpe en el eje', { f: e.ok ? D.BIEN : D.MAL, s: 12 });
   return { h: 322, cuerpo: s, alt: `Sincronoscopio con medidores de la red, 380 volts y 50 hertz, y del generador, ${num(r.v, 0)} volts y ${num(r.f)} hertz.${viva ? ` El interruptor cerró con ${num(Math.abs(e.fi), 0)} grados de desfase.` : ` El botón se aprieta a los ${num(Math.abs(Number(r.a)), 0)} grados.`}` };
 }
-const REG9 = 'Si la central es una parte importante de su red, lleva un regulador que mantiene la frecuencia durante los cambios de potencia (RGR N°04/2020, 8.2).';
+const REG9 = 'Si la central trabaja en red aislada o es una parte importante de su red, lleva un regulador que mantiene la frecuencia durante los cambios de potencia (RGR N°04/2020, 8.2).';
 const SINC9 = 'La salida es compatible con la tensión, la forma de onda y la frecuencia de la red (RGR N°04/2020, 17.1). Analogía: esa instrucción no da valores para sincronizar. La de cogeneración fija como máximo 10° de desfase, 0,5 Hz y 10 % de la tensión (RGR N°05/2020, 18.4).';
 const G9 = {
   id: 'g9', titulo: 'Una velocidad quieta', sub: 'Regulador PID y sincronismo', pieza: 'La casa de máquinas',
@@ -423,7 +423,7 @@ const G9 = {
       },
     },
   ],
-  aprendiste: ['Una central que es parte importante de su red lleva regulador, para mantener la frecuencia durante los cambios de potencia (RGR N°04/2020, 8.2).', 'Criterio: si la medida sube y hay que bajar la salida, la acción es inversa. Al revés, el lazo se escapa.', 'Analogía: para cerrar, máximo 10° de desfase, 0,5 Hz y 10 % de tensión (RGR N°05/2020, 18.4, de cogeneración).', 'Una central sin inversor lleva protección RI centralizada (RGR N°04/2020, 13.1), y si la red se cae se desconecta en 2 segundos como máximo (RGR N°04/2020, 11.15).'],
+  aprendiste: ['Una central en red aislada, o que es parte importante de su red, lleva un regulador que mantiene la frecuencia durante los cambios de potencia (RGR N°04/2020, 8.2).', 'Criterio: si la medida sube y hay que bajar la salida, la acción es inversa. Al revés, el lazo se escapa.', 'Analogía: para cerrar, máximo 10° de desfase, 0,5 Hz y 10 % de tensión (RGR N°05/2020, 18.4, de cogeneración).', 'El tablero de la central muestra en su puerta las RPM, la presión del caudal y la frecuencia (RGR N°04/2020, 11.11).', 'Una central sin inversor lleva protección RI centralizada (RGR N°04/2020, 13.1), y si la red se cae se desconecta en 2 segundos como máximo (RGR N°04/2020, 11.15).'],
   enlaces: [['motor-velocidad', 'Velocidad según la frecuencia y los polos'], ['isa', 'Letras de los instrumentos (ISA 5.1)']],
 };
 
@@ -465,10 +465,10 @@ const TARJETAS10 = [
 const NOMBRES10 = { prueba: 'la revisión', llena: 'el llenado', gira: 'el primer giro', excita: 'la excitación', red: 'la conexión a la red', bota: 'la prueba de desconexión' };
 const REGLAS10 = [
   ['prueba', 'llena', 'Entró el agua, un sello empezó a botar y no hubo cómo cerrar. Nadie había probado los dispositivos de seguridad.', 'Antes de cargar el agua se verifican el aceite, la refrigeración, los órganos de cierre y los dispositivos de seguridad (RGR N°04/2020, 22.5).'],
-  ['llena', 'gira', 'Abriste la turbina con la tubería a medio llenar. El aire atrapado salió de golpe por la máquina.', 'El llenado es lento, por bypass o con una válvula apenas abierta (RGR N°04/2020, 22.7). Mientras tanto se impide que el grupo gire (RGR N°04/2020, 22.8).'],
+  ['llena', 'gira', 'Abriste la turbina con la tubería a medio llenar. El aire atrapado salió de golpe por la máquina.', 'El llenado es lento, por bypass o con una válvula o compuerta abierta solo en parte (RGR N°04/2020, 22.7), y se impide que el grupo gire con el agua de las fugas (RGR N°04/2020, 22.8).'],
   ['gira', 'excita', 'Pediste tensión a una máquina que nunca había girado. Un cojinete apretado se descubrió a plena velocidad.', 'Las primeras vueltas van por debajo de la velocidad de sincronismo, atento a ruidos y temperaturas (RGR N°04/2020, 22.9). Solo si eso sale bien se sigue con lo eléctrico (RGR N°04/2020, 22.10).'],
-  ['excita', 'red', 'Cerraste el interruptor con dos fases cambiadas. Las tensiones chocaron y saltó hasta la protección de la calle.', 'Primero se controla la conexión de las fases y se prueba la excitación, y después se acopla a la red (RGR N°04/2020, 22.10).'],
-  ['red', 'bota', 'No puedes botar una carga que todavía no tienes.', 'Los ensayos de desconexión se hacen con la central ya acoplada, a 1/4, 1/2, 3/4 y carga máxima (RGR N°04/2020, 22.10).'],
+  ['excita', 'red', 'Cerraste el interruptor con dos fases cambiadas. Las tensiones chocaron y saltó hasta la protección de la calle.', 'Primero se controla la conexión de las fases y se prueba la excitación, y después se acopla a la red (RGR N°04/2020, 22.10 a), b) y c)).'],
+  ['red', 'bota', 'No puedes botar una carga que todavía no tienes.', 'Los ensayos de desconexión a 1/4, 1/2, 3/4 y carga máxima vienen después del acoplamiento a la red (RGR N°04/2020, 22.10 c) y d)).'],
 ];
 const ICONO10 = {
   prueba: rect(-8, -5, 16, 14, { f: '#e0a100', b: '#6b4a00', g: 1.6, r: 2 }) + trazo('M-3 -5 V-10 H9 l5 5', { c: '#6b4a00', g: 2.4 }),
@@ -520,7 +520,7 @@ const G10 = {
       revisar: revisaOrden(REGLAS10, NOMBRES10),
     },
   ],
-  aprendiste: ['La velocidad, la circulación del aceite de lubricación, la presión del aceite de regulación y el agua de refrigeración obligan a un disparo inmediato (RGR N°04/2020, 11.6).', DOS10, 'Criterio: un disparo que trabaja sin energía también actúa si se corta un cable.', 'Los circuitos de protección se prueban antes de que entre el agua (RGR N°04/2020, 22.5.11).', 'La puesta en marcha la hace el instalador autorizado que declara la instalación, con la distribuidora cuando corresponda (RGR N°04/2020, 22.1).'],
+  aprendiste: ['Desde 5 kW, la velocidad, la circulación del aceite de lubricación, la presión del aceite de regulación y la circulación del agua de refrigeración obligan a un disparo inmediato (RGR N°04/2020, 11.5 y 11.6).', DOS10, 'Criterio: un disparo que trabaja sin energía también actúa si se corta un cable.', 'Los circuitos de protección se prueban antes de que entre el agua (RGR N°04/2020, 22.5.11).', 'La puesta en marcha la hace el instalador autorizado que declara la instalación, con la distribuidora cuando corresponda (RGR N°04/2020, 22.1).'],
   enlaces: [['plc', 'Sistemas PLC'], ['conexion-nb', 'Conexión de la generación a la red'], ['grupo-electrogeno', 'Calcular un grupo electrógeno']],
 };
 
