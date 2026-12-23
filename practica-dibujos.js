@@ -97,8 +97,8 @@ export const panel = (x, y, w, h, t, f = '#fdfefe') => cuerpo(x, y, w, h, { f, g
 // Jumbo de perforación, de lado y con el brazo a la derecha. x, y: el suelo bajo la rueda de atrás
 export const jumbo = (x, y, { k = 1, on = false, c = '#f2a900' } = {}) => en(x, y, k, `${rect(4, -40, 88, 24, { f: c, b: '#7a5200', g: 2, r: 5 })}${rect(22, -70, 32, 32, { f: c, b: '#7a5200', g: 2, r: 4 })}${rect(27, -64, 22, 16, { f: '#dff1f8', b: '#7a5200', g: 1.4, r: 2 })}${
   linea(88, -34, 132, -52, { c: '#7a5200', g: 9 })}${linea(88, -34, 132, -52, { c, g: 6 })}${rect(104, -64, 74, 9, { f: '#64748b', b: '#334155', g: 1.6, r: 2 })}${linea(178, -59.5, 192, -59.5, { c: '#334155', g: 3.4 })}${[20, 74].map((w) => circ(w, -13, 13, { f: '#263445', g: 2 }) + circ(w, -13, 5, { f: '#cbd5e1', g: 1 })).join('')}${on ? circ(58, -76, 5, { f: '#ffb703', b: '#7a5200', g: 1.4 }) : ''}`);
-// Minero de pie, con casco. x, y: el suelo
-export const minero = (x, y, { k = 1, c = '#e8590c' } = {}) => en(x, y, k, `${rect(-8, -34, 16, 22, { f: c, b: '#7a2e06', g: 1.4, r: 4 })}${linea(-8, -24, 8, -24, { c: '#ffe066', g: 3 })}${rect(-7, -13, 6, 13, { f: '#334155', b: 'none', g: 0, r: 2 })}${rect(1, -13, 6, 13, { f: '#334155', b: 'none', g: 0, r: 2 })}${circ(0, -41, 6.5, { f: '#e8b58a', b: '#7a4a2a', g: 1.2 })}<path d="M-8.5 -42 a8.5 8.5 0 0 1 17 0 Z" fill="#fff" stroke="#475569" stroke-width="1.4"/>`);
+// Trabajador de pie. x, y: el suelo. casco: false para la gente de un edificio
+export const minero = (x, y, { k = 1, c = '#e8590c', casco = true } = {}) => en(x, y, k, `${rect(-8, -34, 16, 22, { f: c, b: '#7a2e06', g: 1.4, r: 4 })}${linea(-8, -24, 8, -24, { c: '#ffe066', g: 3 })}${rect(-7, -13, 6, 13, { f: '#334155', b: 'none', g: 0, r: 2 })}${rect(1, -13, 6, 13, { f: '#334155', b: 'none', g: 0, r: 2 })}${circ(0, -41, 6.5, { f: '#e8b58a', b: '#7a4a2a', g: 1.2 })}${casco ? '<path d="M-8.5 -42 a8.5 8.5 0 0 1 17 0 Z" fill="#fff" stroke="#475569" stroke-width="1.4"/>' : '<path d="M-6.8 -42 a6.8 6.8 0 0 1 13.6 0 q-7 -3 -13.6 0 Z" fill="#4a3322" stroke="#2b1c10" stroke-width="1"/>'}`);
 
 // ---------- Instrumentos ----------
 // Pantalla con cifras claras sobre fondo oscuro
