@@ -54,8 +54,15 @@ export const MANUAL = [
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.72.0)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.73.0)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
+    <h3>Versión 1.73.0: el modo práctica se ve funcionar</h3>
+    ${lista([
+      `<b>Escenas nuevas en el ${ver('practica', 'Modo práctica')}:</b> la casa, la planta de agua y la mina se ven desde arriba, como el valle, y crecen con cada nivel que terminas. Lo que falta sale en línea punteada.`,
+      '<b>La corriente y las señales se mueven:</b> al probar un cableado ves por dónde pasa la corriente y hacia dónde, y la señal de 4 a 20 mA viaja del transmisor al controlador y de ahí a la válvula.',
+      '<b>El error se nota en el dibujo:</b> un estanque rebalsa, una correa parte sola, un empalme estalla o alguien queda a oscuras, según lo que hiciste. Abajo sigue la explicación con su regla.',
+      '<b>Las curvas se dibujan en vivo</b> en los niveles de sintonía, de baterías y de la central de agua.',
+    ])}
     <h3>Versión 1.72.0: redes industriales, práctica de generación y textos del RIC</h3>
     ${lista([
       `<b>${ver('normativa', 'Preguntas RIC')}, corregida:</b> faltaban líneas en puntos de los pliegos RIC y RPTD, las RGR y la ITG RIC N°9.1 que citan otro pliego. El 7.1.6 del RIC N°04, sobre canalizaciones de comunicación junto a las eléctricas, se leía al revés. Ahora salen completos. Si copiaste un texto de ahí, vuelve a revisarlo.`,
@@ -863,10 +870,11 @@ export const MANUAL = [
   },
   {
     id: 'practica', icon: '🔧', titulo: 'Modo práctica', rutas: ['practica'],
-    html: `<p>Instalaciones dibujadas donde montas, cableas, ajustas y mides sin riesgo. Si algo queda mal, la app muestra qué pasa y qué regla lo evita.</p>
+    html: `<p>Instalaciones dibujadas donde montas, cableas, ajustas y mides sin riesgo. Si algo queda mal, el dibujo muestra qué pasa y la app te dice qué regla lo evita.</p>
     <h3>Las cuatro rutas</h3>
+    <p>Cada ruta tiene su escena. Lo que falta se ve en línea punteada, y cada nivel terminado pone su pieza.</p>
     ${lista([
-      '<b>Vivienda:</b> empalme y alimentador, puesta a tierra, tablero, interruptores 9/12 y 9/24, enchufes, baño, cocina, patio y pruebas de entrega. La casa se completa con cada nivel.',
+      '<b>Vivienda:</b> empalme y alimentador, puesta a tierra, tablero, interruptores 9/12 y 9/24, enchufes, baño, cocina, patio y pruebas de entrega.',
       '<b>Instrumentación:</b> una planta de agua potable rural. Símbolos ISA, transmisor de 2 hilos y su hoja del lazo, rango de 4 a 20 mA, lazo con HART, Pt100, caudal, detectores, válvulas, sintonía de un controlador y puesta en marcha.',
       '<b>Minería:</b> una mina chica de cobre. Subestación móvil, cable de arrastre, neutro con resistencia, correa transportadora, protecciones de su motor, bloqueo con candado, luz del túnel, bomba de drenaje, zonas con vapores inflamables y puesta en marcha.',
       '<b>Generación:</b> un valle nevado. Grupo electrógeno, transferencia y UPS del hospital, paneles, inversor y baterías de la escuela, y una central chica de agua con su toma, sus transmisores de nivel, su regulador de velocidad, el sincronismo y un disparo de dos de tres.',
@@ -876,7 +884,7 @@ export const MANUAL = [
       'Pestaña 📚 Norma › Aprender › <b>Modo práctica</b>. Elige la ruta y toca el nivel que sigue.',
       'Lee el encargo y sus datos. Cada nivel tiene de una a tres etapas.',
       'Trabaja sobre el dibujo: elige la pieza de cada recuadro, une dos bornes tocándolos o arrastrando de uno a otro, mueve los ajustes, haz las maniobras o pon los pasos en orden.',
-      'Toca el botón de abajo para probar lo que hiciste. Lo que queda mal sale con su consecuencia y su regla, y con <b>Corregir</b> sigues desde donde estabas.',
+      'Toca el botón de abajo para probar lo que hiciste y mira el dibujo: la corriente y las señales se mueven por donde pasan, y si algo quedó mal se nota. Abajo sale cada consecuencia con su regla, y con <b>Corregir</b> sigues desde donde estabas.',
       'Si no sale, toca <b>Pista</b>. Después de dos intentos aparece <b>Muéstrame cómo va</b>, que deja puesta la respuesta para que la mires y la pruebes.',
     ])}
     <h3>Estrellas y avance</h3>

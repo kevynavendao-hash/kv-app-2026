@@ -1,12 +1,11 @@
 // Modo práctica, ruta Generación eléctrica, niveles 1 a 5: respaldo del hospital (grupo electrógeno, transferencia y
 // UPS), paneles de la escuela y su conexión a la red.
-import { punto, num, elegida, redes, malColor } from './practica-motor.js';
+import { punto, num, elegida, redes, malColor, corrientes } from './practica-motor.js';
 import { kvaPartida, caidaPartida, CLASES, CONSUMO_L_KWH, FP_GRUPO } from './grupo-electrogeno.js';
 import { porTemp, caidaDC, capacidadCC, PANEL_DEFECTO, INVERSOR_DEFECTO } from './fv.js';
 import * as D from './practica-dibujos.js';
 
-const { texto, rect, circ, linea, trazo, visto, panel, en, TINTA, GRIS } = D;
-const corre = (s) => s.replace('/>', ' class="pr-corre"/>'); // línea de trazos que avanza
+const { texto, rect, circ, linea, trazo, corre, visto, panel, en, TINTA, GRIS } = D;
 
 // ============================== 1. Grupo electrógeno del hospital ==============================
 const GRUPOS1 = {
@@ -170,11 +169,11 @@ const estado2 = (cs, viva, m) => (!viva ? { kr: false, kg: false } : m.kr === un
 const polo2 = (x, on, c) => circ(x, 56, 4, { f: '#fff', g: 1.6 }) + circ(x + 34, 56, 4, { f: '#fff', g: 1.6 }) + linea(x + 4, 56, x + (on ? 30 : 27), on ? 56 : 41, { c: on ? c : '#475569', g: 4 });
 function dibTransferencia(cs, { viva = false, mandos = {} } = {}) {
   const e = estado2(cs, viva, mandos); const red = viva && !e.corte; const grupo = viva && !!e.grupo; const choque = red && grupo && e.kr && e.kg; const calle = !red && grupo && e.kr && e.kg; const luz = (e.kr && red) || (e.kg && grupo);
-  const AZ = '#0a58c2'; const AM = '#d99a00'; const va = (x1, x2, on, c) => linea(x1, 56, x2, 56, { c: on ? c : '#9aa8b8', g: 4 }) + (on ? corre(linea(x1, 56, x2, 56, { c: '#fff7c2', g: 1.8, d: '3 9' })) : '');
+  const AZ = '#0a58c2'; const AM = '#d99a00'; const va = (x1, x2, on, c) => linea(x1, 56, x2, 56, { c: on ? c : '#9aa8b8', g: 4 }) + (on ? corre(`M${x1} 56 H${x2}`, '#fff7c2', 1.8, '4 12') : '');
   let s = D.fondoTecnico(322) + '<rect width="400" height="104" fill="#dbeaf3"/><rect y="94" width="400" height="10" fill="#c9d8b4"/><g transform="translate(0 10)">';
   s += trazo('M22 86 L31 14 L40 86 M18 28 H44 M20 42 H42 M26 58 L38 74 M36 58 L24 74', { c: '#475569', g: 2.4 }) + texto(52, 24, 'Red', { s: 12, b: true });
-  s += va(44, 104, red || calle, calle ? AM : AZ) + polo2(104, e.kr, calle ? AM : AZ) + va(142, 176, (e.kr && red) || calle || (e.kg && grupo), e.kg && grupo && !red ? AM : AZ) + texto(121, 34, 'KR', { s: 12.5, a: 'middle', b: true });
-  s += va(224, 258, luz, e.kg && grupo ? AM : AZ) + polo2(258, e.kg, AM) + va(296, 330, grupo, AM) + texto(275, 34, 'KG', { s: 12.5, a: 'middle', b: true });
+  s += va(44, 104, red || calle, calle ? AM : AZ) + polo2(104, e.kr, red ? AZ : calle ? AM : '#475569') + va(142, 176, (e.kr && red) || calle || (e.kg && grupo), e.kg && grupo && !red ? AM : AZ) + texto(121, 34, 'KR', { s: 12.5, a: 'middle', b: true });
+  s += va(224, 258, luz, e.kg && grupo ? AM : AZ) + polo2(258, e.kg, grupo ? AM : '#475569') + va(296, 330, grupo, AM) + texto(275, 34, 'KG', { s: 12.5, a: 'middle', b: true });
   s += rect(178, 38, 44, 46, { f: '#fff', b: '#475569', g: 1.8, r: 2 }) + trazo('M172 40 L200 18 L228 40 Z', { f: '#9c4a32', c: '#5f2a1a', g: 1.8 }) + [184, 204].map((x) => rect(x, 46, 12, 12, { f: luz && !choque ? '#ffe27a' : '#33475c', b: '#475569', g: 1.2, r: 1 })).join('') + rect(194, 64, 12, 20, { f: '#8a5a2b', b: '#5f2a1a', g: 1.2, r: 1 });
   s += grupoG(328, 85, 0.62, { on: grupo }) + texto(362, 32, 'Grupo', { s: 12, a: 'middle', b: true });
   if (calle) s += D.minero(64, 86, { k: 0.62 }) + D.chispa(50, 48, 0.9);
@@ -216,14 +215,14 @@ function dibTormenta(r, { viva = false } = {}) {
   let s = D.fondoPared(300) + D.cuerpo(6, 8, 388, 70, { f: '#22303f', b: '#0f172a', g: 2, r: 8 }) + texto(18, 27, 'Control de transferencia', { s: 12, b: true, c: '#fff' });
   s += [['Parte con menos de', `${num(r.baja, 0)} %`, '#ff9d8a'], ['Espera', `${num(r.espera)} s`, '#ffd35c'], ['Vuelve con más de', `${num(r.alta, 0)} %`, '#9ff2b8']].map(([t, v, c], i) => D.pantalla(16 + i * 124, 34, 120, 38, '', {}) + texto(76 + i * 124, 48, t, { s: 11, a: 'middle', c: '#cbd5e1' }) + texto(76 + i * 124, 66, v, { s: 16, a: 'middle', b: true, c })).join('');
   const grid = Array.from({ length: FIN2 * 10 + 1 }, (_, i) => [i / 10, tormenta2(i / 10)]);
-  s += D.grafico({ x: X, y: Y, w: W, h: H, x0: 0, x1: FIN2, y0: 0, y1: 110, series: [{ pts: grid, c: '#6fb7ff', g: 2.6 }, ...(q ? [{ pts: q.pts, c: '#ffd35c', g: 2.6 }] : [])], marcasY: [[0, '0'], [50, '50'], [100, '100']], marcasX: [[0, '0'], [20, '20 s'], [40, '40 s'], [60, '60 s']] });
+  s += D.grafico({ traza: viva ? 4 : 0, x: X, y: Y, w: W, h: H, x0: 0, x1: FIN2, y0: 0, y1: 110, series: [{ pts: grid, c: '#6fb7ff', g: 2.6 }, ...(q ? [{ pts: q.pts, c: '#ffd35c', g: 2.6 }] : [])], marcasY: [[0, '0'], [50, '50'], [100, '100']], marcasX: [[0, '0'], [20, '20 s'], [40, '40 s'], [60, '60 s']] });
   s += linea(X, y(r.baja), X + W, y(r.baja), { c: '#ff7a66', g: 2, d: '7 5' }) + linea(X, y(r.alta), X + W, y(r.alta), { c: '#5fe08a', g: 2, d: '7 5' });
   s += [['1', 6.15, 24], ['2', 15.2, 60], ['3', 35, 40], ['4', 51, 64]].map(([t, a, b]) => D.marca(x(a), y(b), t, { f: '#475569', r: 8.5 })).join('');
   s += texto(X, 96, 'Tensión en la última tormenta, en % de la nominal', { s: 11.5, c: GRIS });
   s += linea(44, 283, 62, 283, { c: '#2f7fb8', g: 4 }) + texto(67, 287, 'Red', { s: 11.5 }) + (viva ? linea(104, 283, 122, 283, { c: '#d99a00', g: 4 }) + texto(127, 287, 'Hospital', { s: 11.5 }) : '');
   if (q) {
     const t = q.partidas.length === 0 ? 'El grupo nunca partió' : q.mala > 15 + 0.35 ? `${num(q.mala, 0)} s casi sin luz` : q.partidas.length > 1 ? `El grupo partió ${q.partidas.length} veces` : q.queda === 'grupo' ? 'Nunca volvió a la red' : q.vueltas.some(([, v]) => v < 85) ? 'Volvió a una red mala' : 'Una partida y una vuelta';
-    s += D.etiqueta(284, 287, t, { f: t === 'Una partida y una vuelta' ? D.BIEN : D.MAL, s: 12 });
+    s += D.luego(4, D.etiqueta(284, 287, t, { f: t === 'Una partida y una vuelta' ? D.BIEN : D.MAL, s: 12 }));
   }
   return { h: 300, cuerpo: s, alt: `Control de transferencia y registro de la tensión en la última tormenta: un parpadeo de 0,3 segundos, una baja a 72 por ciento, una falla en 52 por ciento y la vuelta en 76 y después 92 por ciento. Parte con menos de ${r.baja} por ciento, espera ${num(r.espera)} segundos y vuelve con más de ${r.alta} por ciento.` };
 }
@@ -237,7 +236,7 @@ const G2 = {
     {
       tipo: 'cablear', titulo: 'Cablea el enclavamiento', pide: 'Lleva la fase de cada fuente a la bobina de su contactor, de modo que uno no pueda entrar si el otro está cerrado.', boton: 'Probar la transferencia', logro: 'Con cualquiera de los dos cerrado, el otro no puede entrar.',
       bornes: B2, hilos: ['C', 'N'], mandos: [{ id: 'corte', n: 'Red', t: 'Cortar o devolver la red' }, { id: 'grupo', n: 'Grupo', t: 'Partir o parar el grupo' }, { id: 'pega', n: 'KR', t: 'Pegar los contactos de KR' }], mueve: mueve2, dibujo: dibTransferencia,
-      vivos: (cs, m) => { const e = estado2(cs, true, m); const q = redes(cs, [...(e.kr ? [] : [['r21', 'r22']]), ...(e.kg ? [] : [['g21', 'g22']])]); return cs.map((c, i) => ((!e.corte && q.juntos(c.a, 'cr')) || (e.grupo && q.juntos(c.a, 'cg')) ? i : -1)).filter((i) => i >= 0); },
+      vivos: (cs, m) => { const e = estado2(cs, true, m); return corrientes(cs, { n: 0, ...(e.corte ? {} : { cr: 220 }), ...(e.grupo ? { cg: 220 } : {}) }, [['ra1', 'ra2', 500], ['ga1', 'ga2', 500]], [...(e.kr ? [] : [['r21', 'r22']]), ...(e.kg ? [] : [['g21', 'g22']])]); },
       solucion: [{ a: 'cr', b: 'g21', k: 'C' }, { a: 'g22', b: 'ra1', k: 'C' }, { a: 'ra2', b: 'n', k: 'N' }, { a: 'cg', b: 'r21', k: 'C' }, { a: 'r22', b: 'ga1', k: 'C' }, { a: 'ga2', b: 'n', k: 'N' }],
       pistas: ['Un contacto NC está cerrado cuando su contactor está suelto, y se abre cuando entra.', 'La fase que va a la bobina de KR pasa antes por el contacto NC de KG. Y al revés.', 'A2 de cada bobina va al neutro.'],
       revisar(cs) {
@@ -317,7 +316,7 @@ function dibUps(r, { viva = false } = {}) {
   // UPS o grupo
   if (r.ups === 'gru') s += rect(148, 124, 94, 88, { f: '#e9eef3', b: '#94a3b8', g: 1.4, r: 4 }) + grupoG(152, 206, 0.82, { on: viva });
   else if (r.ups) s += D.cuerpo(154, 72, 82, 138, { f: '#2b3a4d', b: '#0f172a', g: 2, r: 6 }) + D.pantalla(161, 80, 68, 26, viva ? (parpa ? '10 ms' : '0 ms') : 'Red', { s: 14, c: viva && parpa ? '#ffb4a8' : '#9ff2b8' }) + texto(195, 122, parpa ? 'Offline' : 'En línea', { s: 11.5, a: 'middle', b: true, c: '#fff' }) + [0, 1, 2, 3, 4].map((i) => linea(166, 134 + i * 7, 224, 134 + i * 7, { c: '#5f7488', g: 1.8 })).join('') + (parpa ? trazo('M170 186 H186 M204 186 H220 M186 186 L203 176', { c: '#ffd35c', g: 2.6 }) : rect(170, 176, 20, 20, { f: '#fff', b: '#0f172a', g: 1.2, r: 2 }) + trazo('M174 192 L186 180 M174 183 h5 M181 191 q2 -4 5 0', { g: 1.3 }) + rect(200, 176, 20, 20, { f: '#fff', b: '#0f172a', g: 1.2, r: 2 }) + trazo('M204 192 L216 180 M204 184 q2 -4 5 0 M211 191 h5', { g: 1.3 }) + linea(190, 186, 200, 186, { c: '#ffd35c', g: 2.6 }));
-  const vive = viva && luz; s += trazo('M134 176 H154', { c: '#c2413a', g: 3 }) + linea(236, 176, 262, 176, { c: vive ? '#0a58c2' : '#94a3b8', g: 3 }) + (vive ? corre(linea(134, 176, 154, 176, { c: '#fff7c2', g: 1.6, d: '3 7' })) + corre(linea(236, 176, 262, 176, { c: '#fff7c2', g: 1.6, d: '3 7' })) : '');
+  const vive = viva && luz; s += trazo('M134 176 H154', { c: '#c2413a', g: 3 }) + linea(236, 176, 262, 176, { c: vive ? '#0a58c2' : '#94a3b8', g: 3 }) + (vive ? corre('M134 176 H154', '#fff7c2', 1.6, '3 5') + corre('M236 176 H262', '#fff7c2', 1.6, '3 5') : '');
   // Sala de parto
   s += (luz ? D.resplandor(324, 74, 46, { o: 0.5 }) : '') + linea(324, 26, 324, 48, { c: luz ? '#64748b' : '#cbd5e1', g: 3.4 }) + `<path d="M296 66 a28 19 0 0 1 56 0 Z" fill="${luz ? '#ffd35c' : '#475569'}" stroke="#8a6500" stroke-width="1.8"/>` + camilla3(282, 164) + trazo('M292 173 V212 M356 173 V212', { c: '#64748b', g: 3 }) + rect(266, 100, 44, 32, { f: '#0d1f17', b: '#64748b', g: 1.6, r: 3 }) + trazo(luz ? 'M270 117 h7 l4 -9 l5 17 l4 -8 h16' : 'M270 117 H306', { c: luz ? '#9ff2b8' : '#ff7a66', g: 1.8 }) + D.minero(376, 212, { k: 0.95, c: '#2f7fb8', casco: false });
   if (humoC) s += humo([[270, 200, 11], [288, 192, 13], [308, 198, 12], [330, 190, 14], [352, 198, 12]], 0.6);
@@ -339,13 +338,16 @@ function leer3(a, b, modo) {
   const V = BANCO3[modo]; const pot = (x) => { const i = Number(x[1]) - 1; const bajo = V.slice(i + 1).reduce((q, v) => q + v, 0); return x[0] === 'p' ? bajo + V[i] : bajo; };
   return `${num(pot(a) - pot(b), 1)} V`;
 }
-function dibBanco(r, { a, b, modo = 'rep' } = {}) {
+function dibBanco(r, { a, b, modo = 'rep', viva = false, hecho = false } = {}) {
   let s = D.fondoTecnico(290) + rect(6, 60, 388, 116, { f: '#dbe4ee', b: '#94a3b8', g: 1.4, r: 6 });
   [0, 1, 2, 3].forEach((i) => { const x = 23 + i * 92; s += D.cuerpo(x, 96, 78, 74, { f: '#b9dcea', b: '#0f3d50', g: 2, r: 5 }) + texto(x + 39, 142, `Batería ${i + 1}`, { s: 11.5, a: 'middle', b: true }) + texto(x + 39, 158, '12 V', { s: 12, a: 'middle' }); if (i < 3) s += trazo(`M${85 + i * 92} 88 V78 H${131 + i * 92} V88`, { c: '#b7791f', g: 5 }); });
   s += trazo('M39 88 V34 H92', { c: '#c2413a', g: 4 }) + trazo('M361 88 V34 H292', { c: '#1b1b1b', g: 4 }) + D.cuerpo(92, 14, 200, 38, { f: '#2b3a4d', b: '#0f172a', g: 2, r: 6 }) + texto(192, 31, modo === 'car' ? 'UPS con la sala a plena carga' : 'UPS con red, baterías en reposo', { s: 11.5, a: 'middle', b: true, c: '#fff' }) + texto(192, 45, 'Banco de 48 V', { s: 11, a: 'middle', c: '#b8c7d6' });
-  if (modo === 'car') s += corre(trazo('M39 88 V34 H92', { c: '#fff7c2', g: 1.6, dash: '3 9' })) + corre(trazo('M292 34 H361 V88', { c: '#fff7c2', g: 1.6, dash: '3 9' }));
+  if (modo === 'car') s += corre('M39 88 V34 H92', '#fff7c2', 1.6, '4 12') + corre('M292 34 H361 V88', '#fff7c2', 1.6, '4 12');
   s += en(18, 186, 0.62, D.multimetro(0, 0, { lectura: a && b ? leer3(a, b, modo) : '—', modo: 'V CC', w: 150, h: 156 }));
   s += panel(124, 190, 268, 92, 'Prueba anual') + ['La UPS se apagó a los 12 minutos.', 'Mínimo con toda la carga: 40,8 V,', 'que son 10,2 V por batería.'].map((t, i) => texto(136, 224 + i * 18, t, { s: 12 })).join('');
+  // Con el informe entregado: la batería mala, o el próximo corte
+  if (hecho) s += D.late(rect(207, 96, 78, 74, { f: 'none', b: D.MAL, g: 4, r: 5 })) + D.etiqueta(246, 163, '5,9 V', { f: D.MAL });
+  else if (viva && r.dx) s += (r.dx === 'b2' ? D.etiqueta(154, 163, 'Nueva', { f: '#1f5fbf' }) : '') + D.luego(0.7, D.etiqueta(200, 69, 'En el próximo corte se apagó otra vez', { f: D.MAL }));
   return { h: 290, cuerpo: s, alt: `Cuatro baterías de 12 V en serie, unidas a una UPS de 48 V, ${modo === 'car' ? 'alimentando la sala a plena carga' : 'en reposo'}. Un tester mide entre los bornes que elijas.` };
 }
 const G3 = {
@@ -410,7 +412,7 @@ function dibTecho(r, { viva = false } = {}) {
   const vivo = viva && !quema; s += D.cuerpo(8, 236, 250, 58, { f: '#f8fafc', b: quema && viva ? D.MAL : '#475569', g: 2, r: 8 }) + texto(18, 252, 'Inversor: 600 V', { s: 11.5, b: true }) + D.pantalla(18, 258, 104, 28, viva ? (quema ? 'Falla' : num(e.Voc, 0)) : '—', { u: viva && !quema ? 'V' : '', s: 16, c: quema ? '#ffb4a8' : '#9ff2b8' });
   s += ['1', '2'].map((t, i) => { const usa = i === 0 || r.este !== 'par'; return rect(136 + i * 60, 242, 54, 44, { f: usa ? '#e4f3ea' : '#eef2f6', b: usa ? D.BIEN : '#94a3b8', g: 1.4, r: 4 }) + texto(163 + i * 60, 258, `MPPT ${t}`, { s: 11, a: 'middle', b: true }) + (usa ? [0, ...(r.este === 'par' ? [1] : [])].map((k) => circ(163 + i * 60 + (r.este === 'par' ? k * 16 - 8 : 0), 272, 6, { f: mezcla ? '#7f8ea3' : (i + k) ? B : A, b: '#fff', g: 1.4 })).join('') : texto(163 + i * 60, 276, 'Libre', { s: 11, a: 'middle', c: GRIS })); }).join('');
   s += rect(266, 236, 126, 58, { f: '#fff', b: '#94a3b8', g: 1.4, r: 8 }) + texto(329, 252, `${CABLES4[r.cable].n} mm²`, { s: 12, a: 'middle', b: true }) + linea(278, 263, 380, 263, { c: '#c62828', g: 1.6 + CABLES4[r.cable].S * 0.7 }) + linea(278, 273, 380, 273, { c: '#1b1b1b', g: 1.6 + CABLES4[r.cable].S * 0.7 }) + texto(329, 289, viva ? `Caída ${num(e.caida, 2)} %` : '45 m de largo', { s: 11, a: 'middle', c: viva && e.caida >= 1.5 ? D.MAL : GRIS, b: viva && e.caida >= 1.5 });
-  if (vivo) s += corre(linea(278, 263, 380, 263, { c: '#fff7c2', g: 1.8, d: '4 9' })) + corre(linea(380, 273, 278, 273, { c: '#fff7c2', g: 1.8, d: '4 9' }));
+  if (vivo) s += corre('M278 263 H380', '#fff7c2', 1.8, '4 12') + corre('M380 273 H278', '#fff7c2', 1.8, '4 12');
   if (viva && quema) s += D.chispa(70, 240, 1.8) + humo([[96, 226, 8], [108, 212, 10], [124, 198, 12]]);
   if (viva) {
     const t = quema ? `${num(e.Voc, 0)} V: se quemó el inversor` : r.este === 'mez' ? 'Un techo frena al otro' : r.este === 'par' ? 'Dos techos en una entrada' : r.cable === 'thhn' ? 'El sol parte la aislación' : e.caida >= 1.5 ? 'Se pierde energía en el cable' : e.kWp < INV4.pide ? `Faltan paneles: ${num(e.kWp)} kWp` : '';
@@ -484,7 +486,7 @@ const G4 = {
     {
       tipo: 'cablear', titulo: 'Conecta la serie y su tierra', pide: 'Une tres paneles en serie hasta el inversor y lleva los marcos a la barra de tierra. Usa rojo para el positivo y negro para el negativo.', boton: 'Que salga el sol', logro: 'Llegan 149 V con la polaridad correcta, y cada marco tiene su propia tierra.',
       bornes: B4, hilos: ['DP', 'DN', 'PE'], mandos: [{ id: 'saca', n: 'Panel 2', t: 'Sacar el panel 2' }, { id: 'falla', n: 'Panel 1', t: 'Falla en el panel 1' }], dibujo: dibSerie,
-      vivos: (cs, m) => { const e = mide4(cs, { sin: m.saca ? 2 : 0 }); return !m.saca && e.V > 0 && !e.corto.length ? cs.map((c, i) => (c.k !== 'PE' ? i : -1)).filter((i) => i >= 0) : []; },
+      vivos: (cs, m) => { const e = mide4(cs, { sin: m.saca ? 2 : 0 }); return !m.saca && e.V > 0 && !e.corto.length ? corrientes(cs, { in: 0 }, [['ip', 'in', 20], ...[1, 2, 3].map((i) => [`n${i}`, `p${i}`, 1, VOC4])]) : []; },
       solucion: [{ a: 'ip', b: 'p1', k: 'DP' }, { a: 'n1', b: 'p2', k: 'DN' }, { a: 'n2', b: 'p3', k: 'DN' }, { a: 'n3', b: 'in', k: 'DN' }, { a: 'm1', b: 't', k: 'PE' }, { a: 'm2', b: 't', k: 'PE' }, { a: 'm3', b: 't', k: 'PE' }],
       pistas: ['En serie, el negativo de un panel va al positivo del que sigue.', 'Imagina que sacas el panel 2 para limpiarlo. ¿Los marcos 1 y 3 siguen a tierra?', 'Quedan libres un + y un −: esos van al inversor.'],
       revisar(cs) {
@@ -548,7 +550,7 @@ function dibConexion(r, { viva = false } = {}) {
   if (r.pla === 'pla') s += rect(294, 156, 72, 48, { f: '#ffd23f', b: '#7a5200', g: 1.8, r: 3 }) + texto(330, 171, 'PRECAUCIÓN', { s: 9.5, a: 'middle', b: true }) + texto(330, 183, 'Generación', { s: 10, a: 'middle' }) + texto(330, 195, 'fotovoltaica', { s: 10, a: 'middle' });
   else if (r.pla) s += texto(330, r.pla === 'den' ? 178 : 186, r.pla === 'den' ? ['Letrero', 'adentro'] : 'Sin aviso', { s: 11.5, a: 'middle', c: GRIS });
   if (isla) s += D.chispa(376, 64, 1.6);
-  const cab = (d) => trazo(d, { c: anda ? '#0a58c2' : '#94a3b8', g: 3.4 }) + (anda ? corre(trazo(d, { c: '#fff7c2', g: 1.6, dash: '3 8' })) : ''); s += cab('M104 128 H146') + cab('M282 112 H298');
+  const cab = (d) => trazo(d, { c: anda ? '#0a58c2' : '#94a3b8', g: 3.4 }) + (anda ? corre(d, '#fff7c2', 1.6, '3 8') : ''); s += cab('M104 128 H146') + cab('M282 112 H298');
   if (viva) {
     const t = isla ? 'La escuela energizó la calle' : salta ? 'El automático salta al mediodía' : r.lug === 'sue' ? 'El agua llegó al inversor' : r.lug === 'coc' ? 'Vapor y grasa en el inversor' : r.aut === 'uni' ? 'El neutro quedó conectado' : r.dif !== 'b' ? (r.dif === 'b3' ? 'El diferencial corta tarde' : 'El diferencial quedó ciego') : r.pla !== 'pla' ? 'Nadie avisa a la cuadrilla' : '';
     s += t ? D.etiqueta(200, 284, t, { f: D.MAL, s: 12.5 }) : D.etiqueta(200, 284, 'Se cortó la red y todo se detuvo solo', { f: D.BIEN, s: 12.5 });
@@ -576,7 +578,7 @@ function dibConector(r, { viva = false, hecho = false } = {}) {
   if (v.ta) s += trazo('M44 38 Q190 26 338 38 L366 122 Q200 136 18 122 Z', { f: '#6b7f5a', c: '#3f4d33', g: 2 }) + texto(200, 86, 'Lona', { s: 14, a: 'middle', b: true, c: '#fff' });
   // Conector quemado, seccionador, inversor y automático
   const on = v.ac && v.dc && !v.ta; const C = v.ta ? '#94a3b8' : '#c62828'; s += trazo('M200 118 V150 H72 V196', { c: C, g: 4 }) + trazo('M96 222 H158', { c: v.dc && !v.ta ? '#c62828' : '#94a3b8', g: 4 }) + trazo('M242 222 H300', { c: on ? '#0a58c2' : '#94a3b8', g: 4 }) + trazo('M348 222 H392', { c: v.ac ? '#0a58c2' : '#94a3b8', g: 4 });
-  if (on) s += [trazo('M200 118 V150 H72 V196', { c: '#fff7c2', g: 1.6, dash: '4 9' }), trazo('M96 222 H158', { c: '#fff7c2', g: 1.6, dash: '4 9' }), trazo('M242 222 H300', { c: '#fff7c2', g: 1.6, dash: '4 9' })].map(corre).join('');
+  if (on) s += ['M200 118 V150 H72 V196', 'M96 222 H158', 'M242 222 H300'].map((d) => corre(d, '#fff7c2', 1.6)).join('');
   s += rect(184, 126, 32, 20, { f: '#2b2118', b: '#000', g: 1.6, r: 4 }) + trazo('M190 132 l6 5 l-4 5 M206 130 l-5 6 l6 6', { c: '#ff9f1c', g: 2 }) + texto(128, 143, 'Conector quemado', { s: 11, a: 'middle', b: true, c: D.MAL });
   s += llave5(72, 222, v.dc, 'Seccionador CC') + llave5(324, 222, v.ac, 'Automático CA') + D.cuerpo(158, 194, 84, 58, { f: '#f8fafc', b: '#334155', g: 2, r: 6 }) + D.pantalla(166, 202, 68, 20, on ? '8,0 kW' : 'Detenido', { s: 12, c: on ? '#9ff2b8' : '#ffd35c' }) + texto(200, 242, 'Inversor', { s: 11.5, a: 'middle', b: true });
   s += v.ca ? en(200, 276, 1, `${trazo('M-7 -2 V-9 a7 7 0 0 1 14 0 V-2', { c: '#64748b', g: 3.4 })}${rect(-11, -3, 22, 18, { f: '#d6453d', b: '#3b0d0a', g: 1.6, r: 4 })}`) + rect(216, 268, 40, 20, { f: '#fff', b: '#7d1f14', g: 1.4, r: 3 }) + texto(236, 282, 'Tarjeta', { s: 10, a: 'middle', b: true, c: D.MAL }) : circ(200, 276, 14, { f: '#fff', b: '#94a3b8', g: 1.8, d: '4 4' }) + texto(220, 280, 'Candado', { s: 11, c: GRIS });
