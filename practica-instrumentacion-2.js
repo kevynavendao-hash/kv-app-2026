@@ -1,6 +1,6 @@
 // Modo práctica, ruta Instrumentación, niveles 6 a 10: caudal, protección del pozo, válvulas, sintonía y puesta en marcha.
 // Siguen a los de practica-instrumentacion-1.js, con la misma planta de agua potable rural.
-import { punto, aprueba, redes, sentido, colorCC, revisaOrden, simularPI, medirRespuesta, num, elegida } from './practica-motor.js';
+import { punto, aprueba, redes, corrientes, colorCC, revisaOrden, simularPI, medirRespuesta, num, elegida } from './practica-motor.js';
 import * as D from './practica-dibujos.js';
 import { plano, COMPLETO } from './practica-instrumentacion-1.js';
 
@@ -161,11 +161,8 @@ const I7 = {
     {
       tipo: 'cablear', titulo: 'Conecta el sensor PNP', pide: 'El sensor avisa si la válvula está abierta. Conéctalo a la fuente y a la entrada I0. Después mueve la válvula.', boton: 'Energizar', logro: 'El PLC sabe si la válvula está abierta. Muévela y mira la entrada I0.', mandos: [{ id: 'm', n: 'Válvula' }], mandos0: { m: true },
       bornes: B7, hilos: ['P', 'M', 'S'], dibujo: dibPNP,
-      vivos(r, m) { // sin metal delante, solo circula lo que gasta el sensor
-        const e = estadoPNP(r, !!m.m); if (e.corto || (!e.alim && !e.entrada)) return [];
-        const punta = (x) => r.filter((c) => [c.a, c.b].includes(x)).length === 1; const toca = (i, x) => { const c = r[i < 0 ? ~i : i]; return [c.a, c.b].includes(x) && punta(x); };
-        return sentido(r, ['fp', ...(e.entrada && e.salida ? ['bk'] : [])], ['fm']).filter((i) => (e.entrada || !toca(i, 'co')) && (e.alim || !toca(i, 'bu')));
-      },
+      // Sin metal delante solo circula lo que gasta el sensor
+      vivos: (r, m) => { const e = estadoPNP(r, !!m.m); return e.corto ? [] : corrientes(r, { fp: 24, fm: 0 }, [...(e.alim ? [['bn', 'bu', 2400]] : []), ['di', 'co', 4000]], e.led ? [['bn', 'bk']] : []); },
       solucion: [{ a: 'fp', b: 'bn', k: 'P' }, { a: 'fm', b: 'bu', k: 'M' }, { a: 'bk', b: 'di', k: 'S' }, { a: 'fm', b: 'co', k: 'M' }],
       pistas: ['BN es marrón, BU es azul y BK es negro. Dos son de alimentación y uno es la salida.', 'PNP entrega +24 V por la salida. Para que circule corriente, el común de la entrada va al otro lado de la fuente.'],
       revisar(r) {

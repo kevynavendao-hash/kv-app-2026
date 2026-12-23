@@ -48,6 +48,8 @@ export const viaja = (d, c = '#ff7a1a', g = 6) => corre(d, c, g, '0 16');
 // Lo que se ve recién a los t segundos, cuando ya pasó lo anterior. Al probar, la página baja hasta el dibujo: por eso los
 // movimientos que pasan una sola vez parten 0,4 s después (aquí y en styles.css)
 export const luego = (t, s) => `<g class="pr-luego" style="animation-delay:${n(t + 0.4)}s">${s}</g>`;
+// Algo que llega a su lugar desde x, y en seg segundos. cae: parte lento y termina rápido
+export const llega = (x, y, s, { seg = 1.8, cae = false } = {}) => `<g class="pr-mueve" style="--x:${n(x)}px;--y:${n(y)}px;animation-duration:${seg}s${cae ? ';animation-timing-function:cubic-bezier(.6,0,1,.7)' : ''}">${s}</g>`;
 // Luz de aviso, que late
 export const late = (s) => `<g class="pr-late">${s}</g>`;
 
@@ -59,6 +61,8 @@ export function curva(a, b, extra = 0) {
   const [ax, ay] = SALE[a.d || 'abajo']; const [bx, by] = SALE[b.d || 'abajo'];
   return `M${n(a.x)} ${n(a.y)} C${n(a.x + ax * k)} ${n(a.y + ay * k)} ${n(b.x + bx * k)} ${n(b.y + by * k)} ${n(b.x)} ${n(b.y)}`;
 }
+// Color de la corriente que se ve pasar: oscuro en el neutro, que es blanco, y rojo en la protección, que solo lleva la de una falla
+const PASA = { N: '#d97706', PE: '#e02410' };
 // vivo: 1 si la corriente va de a hasta b, −1 si va al revés
 export function cable(a, b, k, { sel = false, vivo = 0, extra = 0, w = 4.6 } = {}) {
   const h = HILOS[k]; const p = curva(a, b, extra);
@@ -66,11 +70,11 @@ export function cable(a, b, k, { sel = false, vivo = 0, extra = 0, w = 4.6 } = {
   return (sel ? t('#ff9f1c', w + 7) : t('#ffffff', w + 3, ' opacity="0.85"'))
     + t(h.borde || '#0b1520', w + 1.6, h.borde ? '' : ' opacity="0.35"') + t(h.c, w)
     + (h.franja ? t(h.franja, w - 1.8, ' stroke-dasharray="6 8"') : '')
-    + (vivo ? corre(vivo > 0 ? p : curva(b, a, extra), '#fff7c2', 2, '4 12') : '');
+    + (vivo ? corre(vivo > 0 ? p : curva(b, a, extra), PASA[k] || '#fff7c2', 2, '4 12') : '');
 }
 // dd: en un borne, otra salida del cable según el borne al que va
 const saliendo = (b, otro) => (b.dd?.[otro] ? { ...b, d: b.dd[otro] } : b);
-// Todos los cables de una respuesta, con su índice para poder tocarlos. vivos: los que llevan corriente, como los entrega sentido()
+// Todos los cables de una respuesta, con su índice para poder tocarlos. vivos: los que llevan corriente, como los entrega corrientes()
 export const cables = (bornes, lista, { sel = -1, vivos = [] } = {}) => lista.map((c, i) => {
   const a = saliendo(bornes[c.a], c.b); const b = saliendo(bornes[c.b], c.a); const extra = (i % 3) * 5;
   // La franja ancha e invisible es para acertarle con el dedo

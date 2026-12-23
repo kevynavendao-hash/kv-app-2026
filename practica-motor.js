@@ -71,20 +71,24 @@ export function redes(cables, internos = []) {
   for (const [a, b] of internos) padre.set(raiz(a), raiz(b));
   return { juntos: (a, b) => raiz(a) === raiz(b), con: (x) => [...padre.keys()].filter((y) => raiz(y) === raiz(x)) };
 }
-// Cables por donde pasa corriente, con su sentido, para dibujarla andando: i si va del borne a al b del cable y ~i si va al revés.
-// sale: bornes de donde la corriente sale a los cables (la fuente y la salida de cada aparato). llega: bornes por donde vuelve a la
-// fuente. En servicio normal por la tierra no pasa corriente; con tierra: true también se recorre.
-export function sentido(cables, sale, llega = [], { tierra = false } = {}) {
-  const va = new Map();
-  const recorre = (raiz, vuelve) => {
-    const visto = new Set([raiz]);
-    for (const x of visto) cables.forEach((c, i) => {
-      const y = c.k === 'PE' && !tierra ? null : c.a === x ? c.b : c.b === x ? c.a : null;
-      if (y && !visto.has(y)) { visto.add(y); va.set(i, (c.a === x) === vuelve ? ~i : i); }
-    });
-  };
-  sale.forEach((x) => recorre(x, false)); llega.forEach((x) => recorre(x, true));
-  return [...va.values()];
+// Por qué cables pasa corriente y hacia dónde, para dibujarla andando: i si va del borne a al b del cable y ~i si va al revés. Se
+// resuelve el circuito tal como quedó armado, así que un cable de más queda quieto y uno mal puesto muestra lo que pasa por él.
+// fuentes: { borne: volts }. cargas: [[borne, borne, ohms], …]. internos: contactos cerrados por dentro de los aparatos.
+export function corrientes(cables, fuentes, cargas, internos = []) {
+  const HILO = 0.01; const ramas = [...cables.map((c) => [c.a, c.b, HILO]), ...internos.map(([a, b]) => [a, b, HILO]), ...cargas];
+  const nudos = [...new Set(ramas.flatMap(([a, b]) => [a, b]))].filter((x) => !(x in fuentes)); const n = nudos.length;
+  // Suma de corrientes en cada nudo. La fuga de 1e-9 evita que un borne suelto deje el sistema sin solución
+  const m = nudos.map((x, i) => nudos.map((_, j) => (i === j ? 1e-9 : 0)).concat(0));
+  for (const [a, b, r] of ramas) for (const [x, y] of [[a, b], [b, a]]) {
+    const i = nudos.indexOf(x); if (i < 0) continue;
+    m[i][i] += 1 / r; if (y in fuentes) m[i][n] += fuentes[y] / r; else m[i][nudos.indexOf(y)] -= 1 / r;
+  }
+  for (let k = 0; k < n; k++) { // la matriz tiene la diagonal dominante: no hace falta reordenar filas
+    for (let i = k + 1; i < n; i++) { const f = m[i][k] / m[k][k]; if (f) for (let j = k; j <= n; j++) m[i][j] -= f * m[k][j]; }
+  }
+  const V = { ...fuentes };
+  for (let k = n - 1; k >= 0; k--) V[nudos[k]] = nudos.reduce((q, y, j) => (j > k ? q - m[k][j] * V[y] : q), m[k][n]) / m[k][k];
+  return cables.map((c, i) => { const I = (V[c.a] - V[c.b]) / HILO; return Math.abs(I) < 1e-4 ? null : I > 0 ? i : ~i; }).filter((i) => i !== null);
 }
 export const mismoCable = (c, a, b) => (c.a === a && c.b === b) || (c.a === b && c.b === a);
 export const hayCable = (cables, a, b) => cables.some((c) => mismoCable(c, a, b));

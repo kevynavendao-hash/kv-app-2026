@@ -2,7 +2,7 @@
 // 6 a 10 están en practica-instrumentacion-2.js. La planta es de agua potable rural. El RIC casi no trata estos temas: donde
 // no hay un punto que citar, la regla dice «Criterio:» y de dónde sale (ISA-5.1-2024, ISA-5.4-1991, IEC 60751, NAMUR NE 43
 // o el manual).
-import { punto, aprueba, redes, sentido, hayCable, colorCC, revisaOrden, num, elegida } from './practica-motor.js';
+import { punto, aprueba, redes, corrientes, hayCable, colorCC, revisaOrden, num, elegida } from './practica-motor.js';
 import * as D from './practica-dibujos.js';
 import { rtdR, rtdT } from './automatizacion.js';
 
@@ -151,7 +151,7 @@ const I2 = {
       tipo: 'cablear', titulo: 'Cablea el lazo', pide: 'Une los aparatos en serie: un solo camino que sale del +24 V y vuelve al 0 V. No olvides la pantalla.', boton: 'Energizar el lazo', logro: 'El PLC lee 12 mA: el estanque está a la mitad.',
       bornes: B2, hilos: ['P', 'S', 'M', 'PE'], dibujo: dibLazo2,
       solucion: [{ a: 'fp', b: 'q1', k: 'P' }, { a: 'q2', b: 'tp', k: 'P' }, { a: 'tm', b: 'ap', k: 'S' }, { a: 'am', b: 'fm', k: 'M' }, { a: 'sp', b: 'pe', k: 'PE' }],
-      vivos: (r) => (['bien', 'entradaInvertida', 'sinEntrada'].includes(estadoLazo2(r).tipo) ? sentido(r, ['fp', 'q2', 'tm'], ['fm']) : []),
+      vivos: (r) => (['bien', 'entradaInvertida', 'entradaArriba', 'sinEntrada'].includes(estadoLazo2(r).tipo) ? corrientes(r, { fp: 24, fm: 0 }, [['tp', 'tm', 1750], ['ap', 'am', 250]], [['q1', 'q2']]) : []),
       pistas: ['El camino es: +24 V, fusible, borne + del transmisor, borne − del transmisor, AI+, AI− y 0 V.', 'La pantalla no es un conductor de la señal. Se conecta a tierra en un solo extremo, el del tablero.'],
       revisar(r) {
         const e = estadoLazo2(r); const p = pantallaBien(r); const verde = r.some((c) => c.k === 'PE' && !(['sp', 'pe', 'sc'].includes(c.a) && ['sp', 'pe', 'sc'].includes(c.b)));
@@ -334,7 +334,7 @@ const I5 = {
     },
     {
       tipo: 'cablear', titulo: 'Conecta la sonda', pide: 'Lleva los tres hilos al transmisor. Mira el dibujo impreso en el aparato: ahí está el par.', boton: 'Leer la temperatura', logro: 'El transmisor marca 20 °C, lo mismo que la bomba detenida.',
-      bornes: B5, hilos: ['SM'], dibujo: dibPt, vivos: (r) => (lectura5(r).falla ? [] : sentido(r, ['t3'], ['t1', 't2'])), solucion: [{ a: 'B', b: 't1', k: 'SM' }, { a: 'C', b: 't2', k: 'SM' }, { a: 'A', b: 't3', k: 'SM' }],
+      bornes: B5, hilos: ['SM'], dibujo: dibPt, vivos: (r) => (lectura5(r).falla ? [] : corrientes(r, { t3: 1, t1: 0, t2: 0 }, [['A', 'B', RS5]], [['B', 'C']])), solucion: [{ a: 'B', b: 't1', k: 'SM' }, { a: 'C', b: 't2', k: 'SM' }, { a: 'A', b: 't3', k: 'SM' }],
       pistas: ['El par va en los bornes 1 y 2. El hilo solo va en el 3.', 'El transmisor mide entre 1 y 2 para saber cuánto cable hay y descontarlo.'],
       revisar(r) {
         const L = lectura5(r); const puente = hayCable(r, 't1', 't2'); const dT = L.T - T5;
