@@ -1,7 +1,9 @@
 // Sección Automatización: calculadoras (señales analógicas, sensores de temperatura, cilindros, redes) y
-// guías (ISA 5.1, PLC con diagramas ladder, neumática e hidráulica, comunicaciones industriales).
+// guías (ISA 5.1, conexión de transmisores de temperatura, PLC con diagramas ladder, neumática e hidráulica,
+// comunicaciones industriales).
 // Mismo formato que CALCS y REFS de app.js.
 import * as AU from './automatizacion.js';
+import * as TX from './transmisor.js';
 import { ISA_SIMBOLOS as IS, VALVULAS, ACCIONAMIENTOS as AC, COMPONENTES as CO, LADDER as LD, SENSORES } from './simbolos.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -145,6 +147,7 @@ export function calcsAutomatizacion({ fmt, ok }) {
     },
     {
       id: 'sensor-temp', grupo: 'auto', icon: '🌡️', titulo: 'PT100 y termocuplas', sub: 'Ω ↔ °C, mV ↔ °C y unión fría',
+      nota: '<a class="linkbtn" href="#/transmisor-temp">🔌 Cómo conectar el sensor a un transmisor de 4-20 mA ›</a>',
       fields: [
         { id: 'sensor', label: 'Sensor', type: 'select', options: [['pt100', 'PT100 (RTD 100 Ω)'], ['pt1000', 'PT1000 (RTD 1.000 Ω)'], ['K', AU.TC.K.nombre], ['J', AU.TC.J.nombre], ['T', AU.TC.T.nombre]], def: 'pt100' },
         { id: 'modo', label: 'Tengo', type: 'seg', options: [['medida', 'La lectura (Ω o mV)'], ['temp', 'La temperatura']], def: 'medida' },
@@ -281,6 +284,9 @@ export function calcsAutomatizacion({ fmt, ok }) {
   ];
 }
 
+// Conexión de transmisores de temperatura: modelo y sensor elegidos (se recuerdan mientras la app está abierta)
+const txSel = { id: 'novus', s: 'rtd3' };
+
 export function refsAutomatizacion({ ref }) {
   return [
     {
@@ -309,7 +315,7 @@ export function refsAutomatizacion({ ref }) {
         <p class="note">La norma ISA S5.1 fija la simbología para que cualquier técnico lea el plano igual. Revisa siempre la hoja de simbología del propio proyecto: algunas plantas usan letras "a elección del usuario" con un significado propio.</p>
         <h4>Sensores y transmisores habituales</h4>
         <table class="grid"><tr><th>Variable</th><th>Sensores</th><th>Para tener en cuenta</th></tr>
-        <tr><td>Temperatura</td><td>PT100, termocupla, termistor, termostato</td><td>PT100 hasta ~600 °C y más exacta; termocupla para alta temperatura</td></tr>
+        <tr><td>Temperatura</td><td>PT100, termocupla, termistor, termostato</td><td>PT100 hasta ~600 °C y más exacta; termocupla para alta temperatura. Bornes en <a href="#/transmisor-temp">Conexión de transmisores</a></td></tr>
         <tr><td>Presión</td><td>Piezorresistivo, capacitivo, presostato</td><td>Manométrica (relativa) o absoluta; protege con sifón el vapor</td></tr>
         <tr><td>Nivel</td><td>Ultrasónico, radar, hidrostático, flotador, boya, conductivo</td><td>Espuma y vapor afectan al ultrasónico; el radar no</td></tr>
         <tr><td>Caudal</td><td>Electromagnético, vórtex, ultrasónico, placa orificio, turbina</td><td>El electromagnético solo mide líquidos conductores; respeta tramos rectos</td></tr>
@@ -323,6 +329,63 @@ export function refsAutomatizacion({ ref }) {
             : '<p class="placeholder">Escribe letras y número, por ejemplo PDT-205 o LSHH-3.</p>';
         };
         el.querySelector('#isa-tag').addEventListener('input', pintar);
+        pintar();
+      },
+    },
+    {
+      id: 'transmisor-temp', grupo: 'auto', icon: '🔌', titulo: 'Conexión de transmisores de temperatura', sub: 'Bornes para PT100, termocupla y mV según la marca',
+      html: () => `<section class="result">
+        <p>Transmisores de cabezal a 2 hilos: los dos cables del lazo de 4-20 mA también los alimentan. Elige el modelo antes de mirar el dibujo, porque los números y la polaridad cambian con la marca.</p>
+        <label class="field"><span>Transmisor</span><select id="tx-modelo">${TX.TRANSMISORES.map((t) => `<option value="${t.id}"${t.id === txSel.id ? ' selected' : ''}>${esc(TX.nombreTx(t))}${TX.queAcepta(t) ? ` (${TX.queAcepta(t)})` : ''}</option>`).join('')}</select></label>
+        <div class="field"><span>Sensor</span><div class="seg" id="tx-sensor" role="group" aria-label="Sensor">${Object.entries(TX.SENSORES_TX).map(([k, x]) => `<button type="button" data-v="${k}">${x.boton}</button>`).join('')}</div></div>
+        <div id="tx-res"></div>
+        <h4>La numeración cambia con la marca</h4>
+        <p>Un esquema de otra marca puede dejar el lazo con la polaridad invertida o el sensor en otros bornes.</p>
+        ${TX.htmlModelos()}
+        <p class="note">Si el tuyo no está, usa el esquema de su etiqueta o de su manual. La versión para riel DIN de un mismo modelo puede tener otros bornes.</p>
+        <h4>Pasos para conectarlo</h4>
+        <ol><li>Corta la energía y aplica las 5 reglas de oro antes de tocar los cables (RIC N°17, 6.3.1 y 6.3.2). Usa el <a href="#/trabajo-seguro">Checklist de trabajo seguro</a>.</li>
+          <li>Programa en el transmisor el tipo de sensor, la cantidad de hilos y el rango. El PLC debe usar el mismo rango: qué temperatura es 4 mA y cuál es 20 mA.</li>
+          <li>Revisa el manual de la entrada del PLC. Algunas ya alimentan al transmisor a 2 hilos: en ese caso no pongas otra fuente y sigue el esquema del módulo.</li>
+          <li>Con el lazo energizado, mide la tensión entre el + y el − del transmisor. No puede bajar del mínimo de su hoja, tampoco con 20 mA.</li>
+          <li>Haz el ensayo funcional que pide el RIC N°19, 7.11.1. Por ejemplo, calienta el sensor o usa un simulador, y comprueba que el PLC muestra la misma temperatura.</li></ol>
+        <p class="note">El RIC exige el corte de energía y el ensayo funcional. Los demás pasos y la tabla de fallas salen de los manuales de los fabricantes y de la práctica.</p>
+        <details><summary><b>Si no funciona</b></summary>
+        <table class="grid"><tr><th>Qué ves</th><th>Qué revisar</th></tr>
+        <tr><td>0 mA</td><td>La fuente, un cable del lazo abierto, o el + y el − cruzados</td></tr>
+        <tr><td>Fijo en 3,6 mA o menos, o en 21 mA o más</td><td>El transmisor avisa una falla del sensor: cortado, en corto o mal conectado. También pasa si se programó otro sensor u otra cantidad de hilos</td></tr>
+        <tr><td>PT100 de 2 hilos que marca de más</td><td>La resistencia del cable se suma: unos 2,6 °C por cada ohm. Usa 3 o 4 hilos</td></tr>
+        <tr><td>Termocupla que marca otra temperatura</td><td>El tipo programado, y que el cable de extensión sea del mismo tipo que la termocupla</td></tr>
+        <tr><td>Baja cuando la temperatura sube</td><td>El + y el − de la termocupla están cruzados</td></tr>
+        <tr><td>No llega a 20 mA</td><td>Falta tensión: hay demasiada resistencia en el lazo o la fuente es baja</td></tr>
+        <tr><td>Lectura que salta</td><td>Ruido eléctrico: aleja el cable de la fuerza y de los variadores, y usa par trenzado con pantalla</td></tr></table></details>
+        <details><summary><b>Colores de los cables</b></summary>
+        <ul><li><b>PT100:</b> rojo a un lado y blanco al otro, según los códigos de la IEC 60751. El dibujo los usa en todas las marcas, aunque solo las hojas de Endress+Hauser los indican. En una PT100 doble, el segundo sensor es amarillo y negro o gris.</li>
+          <li><b>Si los colores son otros,</b> mide con el sensor suelto: entre cables del mismo lado hay casi 0 Ω, y entre los dos lados, cerca de 108 Ω a 20 °C. La PT100 no tiene polaridad: lo que importa es que los cables de un mismo lado queden juntos, como en el dibujo.</li>
+          <li><b>Termocupla:</b> llega al transmisor con cable de extensión o compensación de su mismo tipo, no con cobre. El negativo es blanco en el código IEC 60584-3 y rojo en el ANSI MC96.1. En cables DIN 43714 y JIS el rojo es el positivo.</li>
+          <li><b>Si no sabes cuál es el positivo,</b> mide en mV y calienta la punta. Cuando la lectura sube, la punta roja del multímetro está en el positivo.</li></ul>
+        ${TX.htmlColoresTC()}</details>
+        <h4>Qué pide el RIC</h4>
+        <p>El RIC no trata cómo se conecta un transmisor, una termocupla ni un lazo de 4-20 mA: los bornes salen de la hoja de cada fabricante. Estos puntos de la instalación sí se aplican.</p>
+        ${TX.htmlRic()}
+        <h4>Calculadoras relacionadas</h4>
+        <p><a class="linkbtn" href="#/sensor-temp">🌡️ Probar el sensor solo: Ω o mV a °C ›</a><br><a class="linkbtn" href="#/lazo-corriente">🔗 Lazo de 4-20 mA: ¿alcanza la fuente? ›</a><br><a class="linkbtn" href="#/senal-analogica">🧭 Escala de la señal en el PLC ›</a></p>
+        ${ref('Bornes y datos: hoja del fabricante citada en cada modelo. Colores: IEC 60751, IEC 60584-3 y ANSI MC96.1. Instalación: RIC N°02, N°04, N°05, N°07, N°11, N°12, N°13, N°17 y N°19, en los puntos citados.')}</section>`,
+      despues(el) {
+        const modelo = el.querySelector('#tx-modelo'); const botones = [...el.querySelectorAll('#tx-sensor button')];
+        const pintar = () => {
+          const t = TX.transmisorPorId(txSel.id);
+          txSel.s = TX.sensorValido(t, txSel.s);
+          botones.forEach((b) => {
+            const on = b.dataset.v === txSel.s;
+            b.disabled = !t.con[b.dataset.v];
+            b.classList.toggle('on', on);
+            b.setAttribute('aria-pressed', on);
+          });
+          el.querySelector('#tx-res').innerHTML = TX.htmlConexion(t, txSel.s);
+        };
+        modelo.addEventListener('change', () => { txSel.id = modelo.value; pintar(); });
+        botones.forEach((b) => b.addEventListener('click', () => { txSel.s = b.dataset.v; pintar(); }));
         pintar();
       },
     },

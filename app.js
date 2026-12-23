@@ -1651,7 +1651,7 @@ const SECCIONES_INICIO = [
   ] },
   { id: 'motores', titulo: '⚙️ Motores y transformadores', corto: 'Motores', ids: ['comandos', 'motor', 'motor-grupo', 'motor-partida', 'motor-conexiones', 'motor-velocidad', 'motor-fp', 'motor-mono', 'motor-desbalance', 'motor-megger', 'motor-eficiencia', 'motor-checklist', 'transformador'] },
   { id: 'automatizacion', titulo: '🤖 Automatización', corto: 'Automatización', grupos: [
-    { titulo: 'Instrumentación', ids: ['senal-analogica', 'lazo-corriente', 'sensor-temp', 'isa'] },
+    { titulo: 'Instrumentación', ids: ['senal-analogica', 'lazo-corriente', 'sensor-temp', 'transmisor-temp', 'isa'] },
     { titulo: 'PLC y comunicaciones', ids: ['plc', 'redes-ip', 'redes'] },
     { titulo: 'Neumática e hidráulica', ids: ['cilindros', 'neumatica'] },
   ] },
