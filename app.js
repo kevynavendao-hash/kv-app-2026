@@ -35,6 +35,8 @@ import { rutaFallasCasa } from './fallas-casa-ui.js';
 import { rutaZonas } from './zonas-ui.js';
 import { rutaEsquemas, esquemaPlegado } from './esquemas-ui.js';
 import { ESQUEMAS } from './esquemas.js';
+import { rutaRedes } from './redes-ui.js';
+import { REDES } from './redes.js';
 import { rutaPractica } from './practica-ui.js';
 import { ZONAS } from './zonas.js';
 import { calcsTerreno, refsTerreno, subCalendario } from './calcs-terreno.js';
@@ -1619,6 +1621,7 @@ const PANTALLAS = [
   { id: 'comandos', icon: '🎛️', titulo: 'Esquemas de comandos', sub: '15 circuitos de fuerza y mando con simulador, lógica y fallas' },
   { id: 'fallas-casa', icon: '🩺', titulo: 'Fallas domiciliarias', sub: 'Síntoma, causas, cómo medir y solución' },
   { id: 'esquemas', icon: '🔌', titulo: 'Esquemas de conexión', sub: 'Interruptores, enchufes, instrumentos, PLC, generador, cargador y cámaras, borne por borne' },
+  { id: 'redes', icon: '📡', titulo: 'Redes industriales', sub: 'PROFINET, PROFIBUS, Modbus, RS-485 e IP: 12 fichas con dibujos, casos y diagnóstico' },
   { id: 'practica', icon: '🔧', titulo: 'Modo práctica', sub: 'Monta, cablea y mide en 30 niveles de vivienda, instrumentación y minería' },
   { id: 'zonas', icon: '🚿', titulo: 'Zonas de seguridad', sub: 'Baños, piscinas, gas, explosivos, ascensores y más, con lo que se permite en cada zona' },
   { id: 'verificacion', icon: '📋', titulo: 'Informes de verificación', sub: 'Pruebas inicial, tierra, FV, electromovilidad y catástrofe, con PDF' },
@@ -1659,7 +1662,7 @@ const SECCIONES_INICIO = [
   { id: 'motores', titulo: '⚙️ Motores y transformadores', corto: 'Motores', ids: ['comandos', 'motor', 'motor-grupo', 'motor-partida', 'motor-conexiones', 'motor-velocidad', 'motor-fp', 'motor-mono', 'motor-desbalance', 'motor-megger', 'motor-eficiencia', 'motor-checklist', 'transformador'] },
   { id: 'automatizacion', titulo: '🤖 Automatización', corto: 'Automatización', grupos: [
     { titulo: 'Instrumentación', ids: ['senal-analogica', 'lazo-corriente', 'sensor-temp', 'transmisor-temp', 'isa'] },
-    { titulo: 'PLC y comunicaciones', ids: ['plc', 'redes-ip', 'redes'] },
+    { titulo: 'PLC y comunicaciones', ids: ['plc', 'redes', 'redes-ip'] },
     { titulo: 'Neumática e hidráulica', ids: ['cilindros', 'neumatica'] },
   ] },
   { id: 'terreno', titulo: '📋 Terreno y verificación', ids: ['fallas-casa', 'esquemas', 'verificacion', 'iviv', 'mant-plan', 'mant-calendario', 'termografia'] },
@@ -1846,7 +1849,7 @@ function montarBuscadorInicio(todos) {
     ultimaBusqueda = input.value;
     caja.hidden = !q; secs.hidden = !!q;
     if (!q) { caja.innerHTML = ''; res = []; return; }
-    items ??= indiceBuscar({ pantallas: [...todos.values()], fichas: ZONAS, esquemas: ESQUEMAS, ...datosParaBuscar() });
+    items ??= indiceBuscar({ pantallas: [...todos.values()], fichas: ZONAS, esquemas: ESQUEMAS, redes: REDES, ...datosParaBuscar() });
     res = buscarEnApp(items, q);
     let grupo = '';
     caja.innerHTML = res.map((r, i) => {
@@ -2156,6 +2159,7 @@ function route() {
   else if (id.startsWith('comandos')) { $('#back').hidden = false; rutaComandos(app, id.split('/')[1], { setTitle }); }
   else if (id === 'zonas' || id.startsWith('zonas/')) { $('#back').hidden = false; rutaZonas(app, id.split('/')[1], { setTitle }); }
   else if (id === 'esquemas' || id.startsWith('esquemas/')) { $('#back').hidden = false; rutaEsquemas(app, id.split('/')[1], { setTitle }); }
+  else if (id === 'redes' || id.startsWith('redes/')) { $('#back').hidden = false; rutaRedes(app, id.split('/')[1], { setTitle }); }
   else if (id === 'practica' || id.startsWith('practica/')) { $('#back').hidden = false; rutaPractica(app, id.split('/')[1], { setTitle }); }
   else if (id === 'fallas-casa' || id.startsWith('fallas-casa/')) { $('#back').hidden = false; rutaFallasCasa(app, id.split('/')[1], { setTitle, state, save }); }
   else if (id === 'iviv' || id.startsWith('iviv/')) { $('#back').hidden = false; rutaIVIV(app, id.split('/')[1], { setTitle }, params); }
@@ -2204,10 +2208,10 @@ function atras() {
   if (/^#\/fallas-casa\/./.test(h)) return '#/fallas-casa';
   if (/^#\/zonas\/./.test(h)) return '#/zonas';
   if (/^#\/practica\/./.test(h)) return '#/practica';
-  if (/^#\/esquemas\/./.test(h)) {
-    // Un esquema se abre también desde calculadoras, guías de medición y otros esquemas: vuelve a la pantalla que lo abrió
+  if (/^#\/(esquemas|redes)\/./.test(h)) {
+    // Un esquema o una ficha de redes se abre también desde otras pantallas y fichas: vuelve a la que lo abrió
     const antes = pila[pila.length - 2]?.ruta;
-    return antes && !INI.pestanaDeRuta(antes) ? `#/${antes}` : '#/esquemas';
+    return antes && !INI.pestanaDeRuta(antes) ? `#/${antes}` : `#/${h.split('/')[1]}`;
   }
   if (/^#\/comandos\/./.test(h)) return '#/comandos';
   if (h.startsWith('#/preguntas?p=') && history.length > 1) { history.back(); return null; }
