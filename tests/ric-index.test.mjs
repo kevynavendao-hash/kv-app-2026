@@ -32,3 +32,12 @@ test('cada pliego conserva las citas a otros pliegos, sin pies de página', () =
   const pies = chunks.filter((c) => /P á g i n a|Página ?\d+ ?\||SEC - División/.test(c.x)).map((c) => `${c.p} ${c.n}`);
   assert.deepEqual(pies, []);
 });
+
+test('la ITG RIC N°9.1 (FV aisladas) también conserva las citas a los pliegos', () => {
+  const extra = JSON.parse(fs.readFileSync(new URL('../normas-extra.json', import.meta.url), 'utf8')).chunks;
+  const itg = (n) => extra.filter((c) => c.p === 'ITG RIC N°9.1' && c.n === n).map((c) => c.x).join(' ');
+  assert.ok(itg('11.24').endsWith('deberá ajustarse a lo indicado en el Pliego Técnico Normativo RIC N°04 del DS N°8/2020 del Ministerio de Energía.'));
+  assert.ok(itg('15.6').includes('requerimientos de seguridad y valores establecidos en el Pliego Técnico Normativo RIC N°06'));
+  assert.ok(!extra.some((c) => c.p === 'ITG RIC N°9.1' && /COMBUSTIBLES – Unidad de/.test(c.x)), 'pie de página dentro de un punto');
+  assert.ok(itg('18.3.18').includes('protección cumplen con el Pliego Técnico Normativo RIC N°06'));
+});
