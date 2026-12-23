@@ -88,6 +88,18 @@ export const tecla = (x, y, { w = 46, h = 62, arriba = false } = {}) => `${cuerp
 // Enchufe chileno de tres alvéolos en línea; el del centro es la protección
 export const toma = (cx, cy, { r = 25, ancho = 66, alto = 62 } = {}) => `${cuerpo(cx - ancho / 2, cy - alto / 2, ancho, alto, { f: '#fff', r: 10 })}${circ(cx, cy, r, { f: '#f1f5f9', b: '#94a3b8' })}${[-13, 0, 13].map((d) => circ(cx + d, cy, 4, { f: TINTA, g: 0.5 })).join('')}`;
 
+// ---------- Rótulos y piezas de la mina ----------
+export const ROCA = '#8b7a68'; export const TIERRA = '#c9ab7e';
+export const en = (x, y, k, s) => `<g transform="translate(${n(x)} ${n(y)})${k === 1 ? '' : ` scale(${k})`}">${s}</g>`;
+export const visto = (x, y) => circ(x, y, 9, { f: BIEN, b: '#fff', g: 1.8 }) + trazo(`M${n(x - 4)} ${n(y)} l3 3.4 l5.4 -6.6`, { c: '#fff', g: 2.2 });
+// Recuadro con título, para mostrar de cerca una parte
+export const panel = (x, y, w, h, t, f = '#fdfefe') => cuerpo(x, y, w, h, { f, g: 1.8, r: 10 }) + texto(x + w / 2, y + 15, t, { s: 12, a: 'middle', b: true });
+// Jumbo de perforación, de lado y con el brazo a la derecha. x, y: el suelo bajo la rueda de atrás
+export const jumbo = (x, y, { k = 1, on = false, c = '#f2a900' } = {}) => en(x, y, k, `${rect(4, -40, 88, 24, { f: c, b: '#7a5200', g: 2, r: 5 })}${rect(22, -70, 32, 32, { f: c, b: '#7a5200', g: 2, r: 4 })}${rect(27, -64, 22, 16, { f: '#dff1f8', b: '#7a5200', g: 1.4, r: 2 })}${
+  linea(88, -34, 132, -52, { c: '#7a5200', g: 9 })}${linea(88, -34, 132, -52, { c, g: 6 })}${rect(104, -64, 74, 9, { f: '#64748b', b: '#334155', g: 1.6, r: 2 })}${linea(178, -59.5, 192, -59.5, { c: '#334155', g: 3.4 })}${[20, 74].map((w) => circ(w, -13, 13, { f: '#263445', g: 2 }) + circ(w, -13, 5, { f: '#cbd5e1', g: 1 })).join('')}${on ? circ(58, -76, 5, { f: '#ffb703', b: '#7a5200', g: 1.4 }) : ''}`);
+// Minero de pie, con casco. x, y: el suelo
+export const minero = (x, y, { k = 1, c = '#e8590c' } = {}) => en(x, y, k, `${rect(-8, -34, 16, 22, { f: c, b: '#7a2e06', g: 1.4, r: 4 })}${linea(-8, -24, 8, -24, { c: '#ffe066', g: 3 })}${rect(-7, -13, 6, 13, { f: '#334155', b: 'none', g: 0, r: 2 })}${rect(1, -13, 6, 13, { f: '#334155', b: 'none', g: 0, r: 2 })}${circ(0, -41, 6.5, { f: '#e8b58a', b: '#7a4a2a', g: 1.2 })}<path d="M-8.5 -42 a8.5 8.5 0 0 1 17 0 Z" fill="#fff" stroke="#475569" stroke-width="1.4"/>`);
+
 // ---------- Instrumentos ----------
 // Pantalla con cifras claras sobre fondo oscuro
 export const pantalla = (x, y, w, h, txt, { u = '', c = '#9ff2b8', s = 22, f = '#0d1f17' } = {}) => `${rect(x, y, w, h, { f, b: '#0b1520', g: 1.6, r: 6 })}${texto(x + w - 8, y + h / 2 + s * 0.36, `${txt}${u ? ` ${u}` : ''}`, { s, a: 'end', b: true, c })}`;

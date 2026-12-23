@@ -326,7 +326,7 @@ const V4 = {
         const on = estadoLuz(r, true); const off = estadoLuz(r, false); const red = redes(r);
         const manda = on.on && !off.on;
         return [
-          punto(!on.corto && !off.corto, 'No hay cortocircuito', '¡Chispazo! La fase quedó unida directo con el neutro o con la tierra. El automático corta apenas lo subes.', 'Criterio: antes de energizar, mide continuidad entre fase, neutro y protección. No debe haber.'),
+          punto(!on.corto && !off.corto, 'No hay cortocircuito', '¡Chispazo! La fase quedó unida directo con el neutro o con la tierra. El automático corta apenas lo subes.', 'La aislación se mide entre fase, neutro y protección (RIC N°19, 7.3.1), antes de la puesta en servicio (RIC N°19, sección 8). Este corto ya se nota con un probador de continuidad.'),
           punto(on.corto || off.corto || on.on, 'La luz prende', 'Subes el interruptor y no pasa nada: falta un tramo del camino entre la fase, la luminaria y el neutro.', 'Criterio: sigue el camino con el dedo. Tiene que ir del tablero al interruptor, a la luminaria y volver por el neutro.'),
           punto(!on.on || manda, 'El interruptor la apaga', 'La luz queda prendida siempre: el interruptor no está en el camino.', 'Cada centro de luz de la vivienda tiene su propio interruptor (RIC N°10, 5.2.2 a).'),
           punto(!manda || !off.conFase, 'El interruptor corta la fase', 'La luz se apaga, pero el portalámparas queda con 220 V. Quien cambie la ampolleta recibe la descarga.', 'Criterio: el interruptor corta la fase, nunca el neutro. Se comprueba con el ensayo de polaridad (RIC N°19, 7.8.1).'),

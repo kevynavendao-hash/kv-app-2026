@@ -58,6 +58,7 @@ test('lleva a la calculadora aunque falten tildes o haya errores de tipeo', () =
   for (const q of ['transmisor', 'transmisor de temperatura', 'conectar pt100', 'pt100 3 hilos', 'conexión termocupla', 'novus', 'tmt71'])
     assert.equal(primero(q), '#/transmisor-temp', q);
   assert.equal(primero('pt100'), '#/sensor-temp');
+  for (const q of ['hoja de lazo', 'simbolos isa', 'tag de instrumento', 'p&id']) assert.equal(primero(q), '#/isa', q);
   assert.ok(rutas('termopar').slice(0, 2).includes('#/sensor-temp'));
 });
 

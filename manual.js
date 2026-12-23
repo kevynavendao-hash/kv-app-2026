@@ -817,16 +817,17 @@ export const MANUAL = [
   {
     id: 'practica', icon: '🔧', titulo: 'Modo práctica', rutas: ['practica'],
     html: `<p>Instalaciones dibujadas donde montas, cableas, ajustas y mides sin riesgo. Si algo queda mal, la app muestra qué pasa y qué regla lo evita.</p>
-    <h3>Las dos rutas</h3>
+    <h3>Las tres rutas</h3>
     ${lista([
       '<b>Vivienda:</b> empalme y alimentador, puesta a tierra, tablero, interruptores 9/12 y 9/24, enchufes, baño, cocina, patio y pruebas de entrega. La casa se completa con cada nivel.',
       '<b>Instrumentación:</b> una planta de agua potable rural. Símbolos ISA, transmisor de 2 hilos y su hoja del lazo, rango de 4 a 20 mA, lazo con HART, Pt100, caudal, detectores, válvulas, sintonía de un controlador y puesta en marcha.',
+      '<b>Minería:</b> una mina chica de cobre. Subestación móvil, cable de arrastre, neutro con resistencia, correa transportadora, protecciones de su motor, bloqueo con candado, luz del túnel, bomba de drenaje, zonas con vapores inflamables y puesta en marcha.',
     ])}
     <h3>Cómo se hace un nivel</h3>
     ${pasos([
       'Pestaña 📚 Norma › Aprender › <b>Modo práctica</b>. Elige la ruta y toca el nivel que sigue.',
       'Lee el encargo y sus datos. Cada nivel tiene de una a tres etapas.',
-      'Trabaja sobre el dibujo: elige la pieza de cada recuadro, une dos bornes tocándolos o arrastrando de uno a otro, mueve los ajustes o pon los pasos en orden.',
+      'Trabaja sobre el dibujo: elige la pieza de cada recuadro, une dos bornes tocándolos o arrastrando de uno a otro, mueve los ajustes, haz las maniobras o pon los pasos en orden.',
       'Toca el botón de abajo para probar lo que hiciste. Lo que queda mal sale con su consecuencia y su regla, y con <b>Corregir</b> sigues desde donde estabas.',
       'Si no sale, toca <b>Pista</b>. Después de dos intentos aparece <b>Muéstrame cómo va</b>, que deja puesta la respuesta para que la mires y la pruebes.',
     ])}
@@ -835,6 +836,7 @@ export const MANUAL = [
     <p>Los niveles se abren en orden. Si prefieres elegir, marca <b>Abrir todos los niveles, sin seguir el orden</b>. <b>Borrar mi avance en esta ruta</b> parte de cero solo en esa ruta.</p>
     <h3>De dónde salen las reglas</h3>
     <p>Las reglas del RIC llevan su pliego y su punto, revisados contra el PDF. Lo que el RIC no fija lleva la etiqueta <b>Criterio</b>. El RIC no trata los transmisores, el lazo de 4 a 20 mA ni la sintonía: por eso en Instrumentación casi todo es criterio, y cada caso lo dice.</p>
+    <p>En Minería las reglas salen de la sección 13 del RIC N°11 y de los pliegos que la completan. Una faena minera cumple además el Reglamento de Seguridad Minera, que esta ruta no revisa.</p>
     ${tip('Son casos simplificados para aprender. No reemplazan un curso ni la supervisión de un instalador autorizado. En una instalación real manda el texto vigente del RIC y el manual del equipo.')}
     ${ir('practica', 'Abrir el modo práctica')}`,
   },

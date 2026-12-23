@@ -230,14 +230,14 @@ Datos en `esquemas.js`, dibujos en `esquemas-dibujos.js` con las piezas de `esqu
 
 ## Modo práctica
 
-Pantalla `#/practica` (Norma › Aprender): dos rutas de 10 niveles, vivienda e instrumentación, donde se monta, se cablea, se ajusta y se mide sobre un dibujo. Al probar, cada punto mal resuelto muestra su consecuencia y su regla: el pliego y punto del RIC, o la etiqueta Criterio o Analogía. En instrumentación el RIC casi no tiene puntos que citar, y cada caso lo dice.
+Pantalla `#/practica` (Norma › Aprender): tres rutas de 10 niveles, vivienda, instrumentación y minería, donde se monta, se cablea, se ajusta y se mide sobre un dibujo. Al probar, cada punto mal resuelto muestra su consecuencia y su regla: el pliego y punto del RIC, o la etiqueta Criterio o Analogía. En instrumentación el RIC casi no tiene puntos que citar, y cada caso lo dice. En minería manda la sección 13 del RIC N°11.
 
 - **Un nivel** es un objeto con `titulo`, `sub`, `pieza` (lo que aparece en la escena al terminarlo), `orden`, `datos`, `etapas`, `aprendiste` y `enlaces` a otras pantallas.
-- **Una etapa** tiene un `tipo`: `montar` (la pieza de cada recuadro), `ubicar` (el lugar de cada pieza), `cablear` (borne con borne), `ajustar` (deslizadores y listas), `ordenar` (pasos en orden), `medir` (instrumento y diagnóstico) o `maniobrar` (secuencia de válvulas). Su función `revisar(respuesta)` devuelve los puntos revisados, cada uno con título, consecuencia y regla. Los que llevan `aviso` se muestran, pero no impiden pasar.
+- **Una etapa** tiene un `tipo`: `montar` (la pieza de cada recuadro), `ubicar` (el lugar de cada pieza), `cablear` (borne con borne), `ajustar` (deslizadores y listas), `ordenar` (pasos en orden), `medir` (instrumento y diagnóstico) o `maniobrar` (secuencia de maniobras: válvulas, interruptores, candados). En `maniobrar`, `voz` pone las palabras de cada mando e `impide(respuesta, id)` devuelve por qué un movimiento no se puede hacer. Su función `revisar(respuesta)` devuelve los puntos revisados, cada uno con título, consecuencia y regla. Los que llevan `aviso` se muestran, pero no impiden pasar.
 - **Avance:** 3 estrellas sin tropiezos, 2 con uno o dos y 1 con más. Se guarda en `localStorage` (`ric-practica-v1`) y entra en el respaldo.
 - **Para sumar una ruta** se agregan sus niveles en `practica-<ruta>.js`, su escena en `practica-escenas.js` y una entrada en `RUTAS`. El índice, los candados, las estrellas y el paso de un nivel a otro salen de esa lista. Los archivos nuevos van también en `sw.js`.
 
-Rutas en `practica.js`, revisión y cálculos en `practica-motor.js`, niveles en `practica-vivienda-1.js`, `practica-vivienda-2.js`, `practica-instrumentacion-1.js` y `practica-instrumentacion-2.js`, dibujos en `practica-dibujos.js` y `practica-escenas.js`, pantalla en `practica-ui.js`, pruebas en `tests/practica.test.mjs`.
+Rutas en `practica.js`, revisión y cálculos en `practica-motor.js`, niveles en `practica-vivienda-1.js`, `practica-vivienda-2.js`, `practica-instrumentacion-1.js`, `practica-instrumentacion-2.js`, `practica-mineria-1.js` y `practica-mineria-2.js`, dibujos en `practica-dibujos.js` y `practica-escenas.js`, pantalla en `practica-ui.js`, pruebas en `tests/practica.test.mjs`.
 
 ## Zonas de seguridad e instalaciones especiales (RIC N°11)
 

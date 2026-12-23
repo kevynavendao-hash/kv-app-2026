@@ -53,6 +53,9 @@ const nombreB = (bs, id) => bs[id].de || bs[id].n;
 const cableTxt = (et, c) => `${D.HILOS[c.k].n}: ${nombreB(et.bornes, c.a)} con ${nombreB(et.bornes, c.b)}`;
 const uSeg = (c, v) => `${M.num(v, 1)}${c.u ? ` ${v === 1 && c.u1 ? c.u1 : c.u}` : ''}`;
 const redondear = (x) => Math.round(x * 10) / 10;
+// Palabras de un mando en una etapa de maniobras. Si el nivel no dice otra cosa, es una válvula.
+const VALVULA = { si: 'Abierta', no: 'Cerrada', poner: 'abrir', sacar: 'cerrar', el: 'la' };
+const voz = (m) => ({ ...VALVULA, ...m.voz });
 
 const TIPOS = {
   montar: {
@@ -185,15 +188,19 @@ const TIPOS = {
   },
 
   maniobrar: {
-    sobre: (et, p) => et.mandos.map((m) => zona('mover', m.id, `${m.n}, ${et.estado(p.r)[m.id] ? 'abierta' : 'cerrada'}`, circZ(m.x, m.y, 21), 'borne')).join(''),
+    sobre: (et, p) => et.mandos.map((m) => zona('mover', m.id, `${m.n}, ${M.minus(voz(m)[et.estado(p.r)[m.id] ? 'si' : 'no'])}`, circZ(m.x, m.y, 21), 'borne')).join(''),
     bandeja(et, p) {
-      const hoy = et.estado(p.r); const n = (id) => M.minus(et.mandos.find((m) => m.id === id).n);
-      return `${grupo('Válvulas', et.mandos.map((m) => boton('mover', m.id, `<b>${esc(m.n)}</b><small>${hoy[m.id] ? 'Abierta. Toca para cerrar' : 'Cerrada. Toca para abrir'}</small>`)).join(''), 'pr-ops')}
-        ${p.r.length ? `<ol class="pr-lect">${p.r.map((id, i) => `<li>${et.estado(p.r.slice(0, i))[id] ? 'Cerrar' : 'Abrir'} la ${esc(n(id))}</li>`).join('')}</ol>` : ''}
+      const hoy = et.estado(p.r); const hizo = (id, antes) => { const m = et.mandos.find((x) => x.id === id); const w = voz(m); return `${M.mayus(antes[id] ? w.sacar : w.poner)} ${w.el} ${M.minus(m.n)}`; };
+      return `${grupo(et.mandosN || 'Válvulas', et.mandos.map((m) => { const w = voz(m); return boton('mover', m.id, `<b>${esc(m.n)}</b><small>${esc(hoy[m.id] ? `${w.si}. Toca para ${w.sacar}` : `${w.no}. Toca para ${w.poner}`)}</small>`); }).join(''), 'pr-ops')}
+        ${p.r.length ? `<ol class="pr-lect">${p.r.map((id, i) => `<li>${esc(hizo(id, et.estado(p.r.slice(0, i))))}</li>`).join('')}</ol>` : ''}
         <div class="pr-fila">${accion('deshacer', 'Deshacer el último', { off: !p.r.length })}${accion('vaciar', 'Empezar de nuevo', { off: !p.r.length })}</div>`;
     },
     toques: {
-      mover(p, et, v) { p.r = [...p.r, v]; return true; },
+      mover(p, et, v) {
+        p.aviso = et.impide?.(p.r, v) || ''; // lo que físicamente no se puede hacer, como mover algo con candado
+        if (p.aviso) return false;
+        p.r = [...p.r, v]; return true;
+      },
       deshacer(p) { p.r = p.r.slice(0, -1); return true; },
       vaciar(p) { p.r = []; return true; },
     },
@@ -301,7 +308,7 @@ function vistaNivel(app, { ruta, nivel, i, siguiente }, setTitle) {
     const et = etapa(); const s = $('#pr-etapa'); const k = foco || document.activeElement?.closest?.('[data-k]')?.dataset.k; const paso = p.puntos && M.aprueba(p.puntos);
     const quedan = et.pistas.length - p.pistas;
     const pistas = p.pistas ? `<div class="pr-pistas"><b>${p.pistas === 1 ? 'Pista' : 'Pistas'}</b><ul>${et.pistas.slice(0, p.pistas).map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` : '';
-    const mandos = p.viva && et.tipo === 'cablear' && et.mandos ? `<div class="pr-ctl"><span>Prueba ahora</span>${grupo('Mandos', et.mandos.map((m) => boton('mando', m.id, esc(`Mover: ${m.n}`), { cl: 'pr-ficha', on: !!p.mandos[m.id] })).join(''), 'pr-fichas')}</div>` : '';
+    const mandos = p.viva && et.tipo === 'cablear' && et.mandos ? `<div class="pr-ctl"><span>Prueba ahora</span>${grupo('Mandos', et.mandos.map((m) => boton('mando', m.id, esc(m.t || `Mover: ${m.n}`), { cl: 'pr-ficha', on: !!p.mandos[m.id] })).join(''), 'pr-fichas')}</div>` : '';
     s.classList.toggle('aprobada', !!paso);
     s.innerHTML = `<h3>${esc(et.titulo)}</h3><p class="pr-pide">${esc(et.pide)}</p>
       ${et.dibujo ? `<div class="pr-fig" id="pr-fig">${figura()}</div>` : ''}${mandos}
@@ -347,7 +354,7 @@ function vistaNivel(app, { ruta, nivel, i, siguiente }, setTitle) {
       const et = etapa(); p.tropiezos += 3; p.r = Array.isArray(et.solucion) ? [...et.solucion] : { ...et.solucion, ...(p.r.pares ? { pares: p.r.pares } : {}) }; p.u = {}; p.aviso = `Así va. Toca «${et.boton}» para ver qué hace.`;
       pintarEtapa({ foco: 'marcha' }); irA('#pr-etapa');
     },
-    mando(v) { p.mandos = { ...p.mandos, [v]: !p.mandos[v] }; pintarEtapa(); },
+    mando(v) { const { mueve } = etapa(); p.mandos = mueve ? mueve(p.mandos, v, p.r) : { ...p.mandos, [v]: !p.mandos[v] }; pintarEtapa(); },
     seguir() {
       if (p.i === nivel.etapas.length - 1) return terminar();
       p.i++; Object.assign(p, nuevaEtapa(etapa())); pintar(); irA('.pr-pasos');
