@@ -91,6 +91,8 @@ export const toma = (cx, cy, { r = 25, ancho = 66, alto = 62 } = {}) => `${cuerp
 // ---------- Rótulos y piezas de la mina ----------
 export const ROCA = '#8b7a68'; export const TIERRA = '#c9ab7e';
 export const en = (x, y, k, s) => `<g transform="translate(${n(x)} ${n(y)})${k === 1 ? '' : ` scale(${k})`}">${s}</g>`;
+// Algo que gira sobre x, y: seg es lo que tarda una vuelta, negativo al revés y 0 quieto
+export const gira = (x, y, seg, s) => en(x, y, 1, seg ? `<g class="pr-gira" style="animation-duration:${n(Math.abs(seg) * 10) / 10}s${seg < 0 ? ';animation-direction:reverse' : ''}">${s}</g>` : s);
 export const visto = (x, y) => circ(x, y, 9, { f: BIEN, b: '#fff', g: 1.8 }) + trazo(`M${n(x - 4)} ${n(y)} l3 3.4 l5.4 -6.6`, { c: '#fff', g: 2.2 });
 // Recuadro con título, para mostrar de cerca una parte
 export const panel = (x, y, w, h, t, f = '#fdfefe') => cuerpo(x, y, w, h, { f, g: 1.8, r: 10 }) + texto(x + w / 2, y + 15, t, { s: 12, a: 'middle', b: true });

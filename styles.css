@@ -669,6 +669,8 @@ html .pchip.on{background:var(--pri);border-color:var(--pri);color:var(--pri-ink
 @keyframes pr-pulso{0%{transform:scale(.7);opacity:1}100%{transform:scale(1.55);opacity:0}}
 .pr-corre{animation:pr-corre .7s linear infinite}
 @keyframes pr-corre{to{stroke-dashoffset:-16}}
+.pr-gira{animation:pr-gira 2s linear infinite}
+@keyframes pr-gira{to{transform:rotate(360deg)}}
 .pr-barra{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:10px 0 6px}.pr-barra i{display:block;height:100%;border-radius:99px;background:var(--ok);transition:width .4s}
 .pr-cuenta{display:flex;justify-content:space-between;gap:10px;font-size:14px;margin:0 0 10px}.pr-cuenta span{color:var(--mute)}
 .pr-inicio>p{margin:8px 0}
@@ -730,4 +732,4 @@ html .pr-rango input[type=range]{flex:1;min-width:0;height:42px;padding:0;border
 .pr-res li p{margin:6px 0 0}.pr-res .pr-t{display:flex;gap:8px;margin:0;line-height:1.3}.pr-res li p+.pr-t{margin-top:9px}.pr-res .pr-logro{margin:0 0 10px;font-size:15px}.pr-res .pr-r{color:var(--mute);font-size:13.5px}
 .pr-ic{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;font-size:12px;font-weight:800;color:var(--on-st,#fff);background:var(--ok)}.mal .pr-ic{background:var(--bad)}.ojo .pr-ic{background:var(--c-yellow,#d9a400);color:#111}.ok .pr-ic{background:var(--ok)}
 @media (min-width:600px){.pr-etapa .pr-fig{max-width:560px;margin-inline:auto}}
-@media (prefers-reduced-motion:reduce){.pr-pulso,.pr-corre{animation:none}.pr-barra i{transition:none}}
+@media (prefers-reduced-motion:reduce){.pr-pulso,.pr-corre,.pr-gira{animation:none}.pr-barra i{transition:none}}
