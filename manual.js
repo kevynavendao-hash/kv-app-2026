@@ -54,8 +54,15 @@ export const MANUAL = [
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.72.0)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.73.0)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
+    <h3>Versión 1.73.0: el modo práctica se ve funcionar</h3>
+    ${lista([
+      `<b>Escenas nuevas en el ${ver('practica', 'Modo práctica')}:</b> la casa, la planta de agua y la mina se ven desde arriba, como el valle, y crecen con cada nivel que terminas. Lo que falta sale en línea punteada.`,
+      '<b>La corriente y las señales se mueven:</b> al probar un cableado ves por dónde pasa la corriente y hacia dónde, y la señal de 4 a 20 mA viaja del transmisor al controlador y de ahí a la válvula.',
+      '<b>El error se nota en el dibujo:</b> un estanque rebalsa, una correa parte sola, un empalme estalla o alguien queda a oscuras, según lo que hiciste. Abajo sigue la explicación con su regla.',
+      '<b>Las curvas se dibujan en vivo</b> en los niveles de sintonía, de baterías y de la central de agua.',
+    ])}
     <h3>Versión 1.72.0: redes industriales, práctica de generación y textos del RIC</h3>
     ${lista([
       `<b>${ver('normativa', 'Preguntas RIC')}, corregida:</b> faltaban líneas en puntos de los pliegos RIC y RPTD, las RGR y la ITG RIC N°9.1 que citan otro pliego. El 7.1.6 del RIC N°04, sobre canalizaciones de comunicación junto a las eléctricas, se leía al revés. Ahora salen completos. Si copiaste un texto de ahí, vuelve a revisarlo.`,
