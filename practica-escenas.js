@@ -1,19 +1,12 @@
-// Escenas del modo práctica: la casa, la planta de agua y la mina, que crecen con cada nivel terminado. Lo que falta se ve como en
-// un plano, en línea punteada. Funciones puras que devuelven texto SVG. Son ilustraciones: las medidas están en los niveles.
-import { rect, circ, linea, trazo, texto, resplandor, jumbo, minero, LUZ, AGUA, BIEN } from './practica-dibujos.js';
+// Escenas del modo práctica: la casa, la planta de agua, la mina y el valle (practica-valle.js), que crecen con cada nivel terminado.
+// Lo que falta se ve como en un plano, en línea punteada. Funciones puras que devuelven texto SVG. Son ilustraciones: las medidas están en los niveles.
+import { rect, circ, linea, trazo, texto, resplandor, jumbo, minero, forma, degradado, mezcla, estrellas, LUZ, AGUA, BIEN } from './practica-dibujos.js';
+import { valle } from './practica-valle.js';
 
 const n = (x) => Math.round(x * 10) / 10;
 const PLANO = '#9cc9f2';
-const forma = (d, f, mas = '') => `<path d="${d}" fill="${f}"${mas}/>`;
 const falta = (d) => trazo(d, { c: PLANO, g: 1.4, dash: '4 4' });
 const cuadroFalta = (x, y, w, h, r = 3) => rect(x, y, w, h, { f: 'none', b: PLANO, g: 1.4, d: '4 4', r });
-const degradado = (id, paradas) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${paradas.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
-// Color intermedio entre dos, con t de 0 a 1
-export function mezcla(a, b, t) {
-  const p = (c, i) => parseInt(c.slice(1 + i * 2, 3 + i * 2), 16);
-  return `#${[0, 1, 2].map((i) => Math.round(p(a, i) + (p(b, i) - p(a, i)) * t).toString(16).padStart(2, '0')).join('')}`;
-}
-const estrellas = (o = 1) => [[34, 22], [70, 44], [112, 18], [150, 34], [226, 16], [262, 40], [306, 20], [338, 52], [372, 28], [388, 74], [54, 78], [322, 84]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 3 ? 0.9 : 1.4}" fill="#fff" opacity="${n(o * (i % 2 ? 0.6 : 0.9) * 10) / 10}"/>`).join('');
 const persona = (x, y, h, c, piel = '#e8b58a') => `${rect(x - h * 0.17, y - h * 0.68, h * 0.34, h * 0.68, { f: c, b: 'none', g: 0, r: n(h * 0.13) })}${circ(x, y - h * 0.84, h * 0.16, { f: piel, b: 'none', g: 0 })}`;
 
 // ============================== La casa ==============================
@@ -219,9 +212,14 @@ export const ESCENAS = {
     marcas: { m1: [358, 162], m2: [88, 234], m3: [384, 254], m4: [160, 234], m5: [272, 144], m6: [238, 236], m7: [118, 152], m8: [40, 262], m9: [76, 50], m10: [308, 238] },
     focos: { m1: [359, 194, 30], m2: [62, 196, 46], m3: [376, 208, 24], m4: [190, 192, 60], m5: [271, 166, 17], m6: [247, 194, 18], m7: [118, 174, 40], m8: [40, 232, 26], m9: [96, 76, 34], m10: [302, 194, 42] },
   },
+  valle: {
+    h: 310, dibujo: valle, alt: 'Valle nevado visto desde arriba, con su río, un hospital, una escuela, un pueblo y una central de pasada en el cerro',
+    marcas: { g1: [118, 250], g2: [226, 264], g3: [192, 279], g4: [299, 188], g5: [231, 214], g6: [262, 270], g7: [180, 54], g8: [118, 76], g9: [162, 182], g10: [334, 146] },
+    focos: { g1: [141, 240, 24], g2: [211, 240, 21], g3: [192, 252, 21], g4: [282, 204, 32], g5: [238, 214, 20], g6: [246, 246, 21], g7: [186, 80, 30], g8: [148, 106, 40], g9: [198, 164, 38], g10: [312, 172, 54] },
+  },
 };
-// hechos: niveles terminados de la ruta; total: cuántos tiene
-export function escena(id, hechos, total) {
+// hechos: niveles terminados de la ruta; total: cuántos tiene; nuevo: el que se acaba de terminar, cuya pieza cae en su lugar
+export function escena(id, hechos, total, nuevo = '') {
   const e = ESCENAS[id]; const set = new Set(hechos);
-  return { h: e.h, cuerpo: e.dibujo((x) => set.has(x), total ? set.size / total : 0), alt: `${e.alt}. ${set.size === total ? 'Está terminada.' : `Lleva ${set.size} de ${total} partes.`}` };
+  return { h: e.h, cuerpo: e.dibujo((x) => set.has(x), total ? set.size / total : 0, nuevo), alt: `${e.alt}. ${set.size === total ? 'Está terminada.' : `Lleva ${set.size} de ${total} partes.`}` };
 }

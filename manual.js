@@ -56,11 +56,13 @@ export const MANUAL = [
   {
     id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.72.0)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
-    <h3>Versión 1.72.0: redes industriales</h3>
+    <h3>Versión 1.72.0: redes industriales y práctica de generación</h3>
     ${lista([
       `<b>12 fichas de ${ver('redes', 'Redes industriales')}</b> en 🧮 Calcular › Automatización: topologías, direcciones IP, cables y conectores, PROFINET, PROFIBUS DP, RS-485 y Modbus, redes de sensores, datos a la nube, comparación, diagnóstico y casos de terreno. Traen dibujos, datos clave, fallas típicas y lo que pide el RIC.`,
       '<b>Siete herramientas:</b> toca un cable del dibujo y mira quién queda sin comunicación, revisa si dos equipos se ven por su IP, separa los datos de la fuerza, cuenta los segmentos de PROFIBUS, arma un mensaje Modbus, compara dos protocolos o busca una falla por el síntoma.',
       '<b>Láminas para compartir:</b> cada ficha y cada caso se guarda como una sola imagen, con sus dibujos y sus datos.',
+      `<b>Ruta de generación eléctrica</b> en el ${ver('practica', 'Modo práctica')}: 10 niveles en un valle nevado, con el respaldo de un hospital, los paneles y las baterías de una escuela y una central chica de agua. Las reglas salen del RIC y de las instrucciones RGR N°02, N°04 y N°06.`,
+      '<b>Modo práctica, corregido en las cuatro rutas:</b> si un punto no se alcanza a revisar porque falló otro, ya no aparece como bueno.',
     ])}
     <h3>Versión 1.71.0: práctica de minería e instrumentos según ISA</h3>
     ${lista([
@@ -861,11 +863,12 @@ export const MANUAL = [
   {
     id: 'practica', icon: '🔧', titulo: 'Modo práctica', rutas: ['practica'],
     html: `<p>Instalaciones dibujadas donde montas, cableas, ajustas y mides sin riesgo. Si algo queda mal, la app muestra qué pasa y qué regla lo evita.</p>
-    <h3>Las tres rutas</h3>
+    <h3>Las cuatro rutas</h3>
     ${lista([
       '<b>Vivienda:</b> empalme y alimentador, puesta a tierra, tablero, interruptores 9/12 y 9/24, enchufes, baño, cocina, patio y pruebas de entrega. La casa se completa con cada nivel.',
       '<b>Instrumentación:</b> una planta de agua potable rural. Símbolos ISA, transmisor de 2 hilos y su hoja del lazo, rango de 4 a 20 mA, lazo con HART, Pt100, caudal, detectores, válvulas, sintonía de un controlador y puesta en marcha.',
       '<b>Minería:</b> una mina chica de cobre. Subestación móvil, cable de arrastre, neutro con resistencia, correa transportadora, protecciones de su motor, bloqueo con candado, luz del túnel, bomba de drenaje, zonas con vapores inflamables y puesta en marcha.',
+      '<b>Generación:</b> un valle nevado. Grupo electrógeno, transferencia y UPS del hospital, paneles, inversor y baterías de la escuela, y una central chica de agua con su toma, sus transmisores de nivel, su regulador de velocidad, el sincronismo y un disparo de dos de tres.',
     ])}
     <h3>Cómo se hace un nivel</h3>
     ${pasos([
@@ -881,6 +884,7 @@ export const MANUAL = [
     <h3>De dónde salen las reglas</h3>
     <p>Las reglas del RIC llevan su pliego y su punto, revisados contra el PDF. Lo que el RIC no fija lleva la etiqueta <b>Criterio</b>. El RIC no trata los transmisores, el lazo de 4 a 20 mA ni la sintonía: por eso en Instrumentación casi todo es criterio, y cada caso lo dice.</p>
     <p>En Minería las reglas salen de la sección 13 del RIC N°11 y de los pliegos que la completan. Una faena minera cumple además el Reglamento de Seguridad Minera, que esta ruta no revisa.</p>
+    <p>En Generación mandan los pliegos del RIC para el respaldo del hospital y las instrucciones RGR de la SEC para los paneles, las baterías y la central. La de centrales de agua no da márgenes para el sincronismo: se usan por analogía los de cogeneración (RGR N°05/2020, 18.4). La sintonía del regulador y la votación de dos de tres no están en esos textos y van como criterio.</p>
     ${tip('Son casos simplificados para aprender. No reemplazan un curso ni la supervisión de un instalador autorizado. En una instalación real manda el texto vigente del RIC y el manual del equipo.')}
     ${ir('practica', 'Abrir el modo práctica')}`,
   },

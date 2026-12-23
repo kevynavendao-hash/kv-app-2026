@@ -1622,7 +1622,7 @@ const PANTALLAS = [
   { id: 'fallas-casa', icon: '🩺', titulo: 'Fallas domiciliarias', sub: 'Síntoma, causas, cómo medir y solución' },
   { id: 'esquemas', icon: '🔌', titulo: 'Esquemas de conexión', sub: 'Interruptores, enchufes, instrumentos, PLC, generador, cargador y cámaras, borne por borne' },
   { id: 'redes', icon: '📡', titulo: 'Redes industriales', sub: 'PROFINET, PROFIBUS, Modbus, RS-485 e IP: 12 fichas con dibujos, casos y diagnóstico' },
-  { id: 'practica', icon: '🔧', titulo: 'Modo práctica', sub: 'Monta, cablea y mide en 30 niveles de vivienda, instrumentación y minería' },
+  { id: 'practica', icon: '🔧', titulo: 'Modo práctica', sub: 'Monta, cablea y mide en 40 niveles de vivienda, instrumentación, minería y generación' },
   { id: 'zonas', icon: '🚿', titulo: 'Zonas de seguridad', sub: 'Baños, piscinas, gas, explosivos, ascensores y más, con lo que se permite en cada zona' },
   { id: 'verificacion', icon: '📋', titulo: 'Informes de verificación', sub: 'Pruebas inicial, tierra, FV, electromovilidad y catástrofe, con PDF' },
   { id: 'sev', icon: '🪨', titulo: 'Sondeo eléctrico vertical (SEV)', sub: 'Capas del terreno, curvas patrón y ρ para la malla' },

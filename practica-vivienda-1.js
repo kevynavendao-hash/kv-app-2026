@@ -311,7 +311,7 @@ const V4 = {
         return [
           punto(alt.m >= 0.8 && alt.m <= 1.4, 'El interruptor queda a la altura correcta', alt.m < 0.8 ? 'Hay que agacharse a oscuras para prender la luz.' : 'Una niña o una persona en silla de ruedas no lo alcanza.', 'El interruptor va entre 0,80 m y 1,40 m, medidos desde su punto más bajo hasta el piso terminado, y desde donde se vea su efecto (RIC N°10, 5.1.2.4).'),
           punto(cab.S >= 1.5, 'El conductor tiene la sección mínima', 'El conductor de 1 mm² trabaja al límite con 10 A y se corta fácil al apretarlo en el borne.', 'En los circuitos de iluminación el mínimo es 1,5 mm² (RIC N°04, 5.4).'),
-          punto(cab.S <= 1.5, 'El cable tiene la sección justa', 'Cumple, pero 2,5 mm² es más caro y más difícil de meter en la caja del interruptor.', 'Criterio: para un circuito de 10 A con pocas luces LED alcanza con 1,5 mm².', { aviso: true }),
+          punto(cab.S < 1.5 ? null : cab.S === 1.5, 'El cable tiene la sección justa', 'Cumple, pero 2,5 mm² es más caro y más difícil de meter en la caja del interruptor.', 'Criterio: para un circuito de 10 A con pocas luces LED alcanza con 1,5 mm².', { aviso: true }),
           punto(caj.caja, 'La luminaria está sujeta a su caja', 'Con los meses el cable se estira, la aislación se corta en el borde y la lámpara cae sobre la cama.', 'Los conductores no pueden sostener la luminaria (RIC N°10, 5.1.2.11). El centro de luz termina en una caja de derivación, salvo las luminarias embutidas (RIC N°10, 5.1.2.12).'),
         ];
       },
@@ -327,9 +327,9 @@ const V4 = {
         const manda = on.on && !off.on;
         return [
           punto(!on.corto && !off.corto, 'El circuito está libre de cortos', '¡Chispazo! La fase quedó unida directo con el neutro o con la tierra. El automático corta apenas lo subes.', 'La aislación se mide entre fase, neutro y protección (RIC N°19, 7.3.1), antes de la puesta en servicio (RIC N°19, sección 8). Este corto ya se nota con un probador de continuidad.'),
-          punto(on.corto || off.corto || on.on, 'La luz prende', 'Subes el interruptor y no pasa nada: falta un tramo del camino entre la fase, la luminaria y el neutro.', 'Criterio: sigue el camino con el dedo. Tiene que ir del tablero al interruptor, a la luminaria y volver por el neutro.'),
-          punto(!on.on || manda, 'El interruptor la apaga', 'La luz queda prendida siempre: el interruptor no está en el camino.', 'Cada centro de luz de la vivienda tiene su propio interruptor (RIC N°10, 5.2.2 a).'),
-          punto(!manda || !off.conFase, 'El interruptor corta la fase', 'La luz se apaga, pero el portalámparas queda con 220 V. Quien cambie la ampolleta recibe la descarga.', 'Criterio: el interruptor corta la fase, nunca el neutro. Se comprueba con el ensayo de polaridad (RIC N°19, 7.8.1).'),
+          punto(on.corto || off.corto ? null : on.on, 'La luz prende', 'Subes el interruptor y no pasa nada: falta un tramo del camino entre la fase, la luminaria y el neutro.', 'Criterio: sigue el camino con el dedo. Tiene que ir del tablero al interruptor, a la luminaria y volver por el neutro.'),
+          punto(on.on ? manda : null, 'El interruptor la apaga', 'La luz queda prendida siempre: el interruptor no está en el camino.', 'Cada centro de luz de la vivienda tiene su propio interruptor (RIC N°10, 5.2.2 a).'),
+          punto(manda ? !off.conFase : null, 'El interruptor corta la fase', 'La luz se apaga, pero el portalámparas queda con 220 V. Quien cambie la ampolleta recibe la descarga.', 'Criterio: el interruptor corta la fase, nunca el neutro. Se comprueba con el ensayo de polaridad (RIC N°19, 7.8.1).'),
           PE_LUZ(red.juntos('lPE', 'PE')),
           coloresLuz(r),
         ];
@@ -397,9 +397,9 @@ const V5 = {
         const red = redes(r, [['aL', 'a1'], ['bL', 'b1']]);
         return [
           punto(!corto, 'Las cuatro posiciones están libres de cortos', '¡Chispazo! En una de las cuatro posiciones la fase queda unida con el neutro o con la tierra.', 'Criterio: con dos interruptores hay cuatro posiciones. Se prueban las cuatro sin tensión, midiendo continuidad, antes de energizar.'),
-          punto(corto || algunaOn, 'La luz prende', 'No prende en ninguna de las cuatro posiciones: el camino está cortado.', 'Criterio: sigue el camino desde la fase. Entra por un L, pasa por un viajero, sale por el otro L y llega a la luminaria.'),
-          punto(!algunaOn || cambia, 'Cualquiera de los dos prende y apaga', 'Funciona solo si el otro interruptor está en cierta posición. Alguien queda a oscuras a mitad de la escalera.', 'Criterio: en una combinación, mover cualquiera de los dos interruptores siempre cambia la luz.'),
-          punto(!algunaOn || est.every((e) => e.on || !e.conFase), 'La luminaria queda sin tensión al apagarla', 'La luz se apaga, pero el portalámparas sigue con 220 V porque cortaste el neutro.', 'Criterio: los interruptores cortan la fase, nunca el neutro. Se comprueba con el ensayo de polaridad (RIC N°19, 7.8.1).'),
+          punto(corto ? null : algunaOn, 'La luz prende', 'No prende en ninguna de las cuatro posiciones: el camino está cortado.', 'Criterio: sigue el camino desde la fase. Entra por un L, pasa por un viajero, sale por el otro L y llega a la luminaria.'),
+          punto(algunaOn ? cambia : null, 'Cualquiera de los dos prende y apaga', 'Funciona solo si el otro interruptor está en cierta posición. Alguien queda a oscuras a mitad de la escalera.', 'Criterio: en una combinación, mover cualquiera de los dos interruptores siempre cambia la luz.'),
+          punto(algunaOn ? est.every((e) => e.on || !e.conFase) : null, 'La luminaria queda sin tensión al apagarla', 'La luz se apaga, pero el portalámparas sigue con 220 V porque cortaste el neutro.', 'Criterio: los interruptores cortan la fase, nunca el neutro. Se comprueba con el ensayo de polaridad (RIC N°19, 7.8.1).'),
           PE_LUZ(red.juntos('lPE', 'PE')),
           coloresLuz(r),
         ];

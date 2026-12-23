@@ -110,7 +110,7 @@ export const CLAVES = {
   redes: 'comunicaciones industriales protocolo profinet profibus modbus rs485 ethernet iot iiot scada red de plc',
   'redes-ip': 'subred mascara ip registro modbus rtu trama crc',
   plc: 'automata siemens s7 logo allen bradley ladder entradas salidas pnp npn',
-  practica: 'practicar aprender entrenar juego simulador niveles ejercicios capacitacion curso',
+  practica: 'practicar aprender entrenar juego simulador niveles ejercicios capacitacion curso generacion hidroelectrica turbina sincronismo pid',
   verificacion: 'informe de verificacion pruebas medicion certificado',
   iviv: 'informe visual fotos gps te4',
   declarar: 'te1 te2 te3 te4 declaracion sec tramite e-declarador',

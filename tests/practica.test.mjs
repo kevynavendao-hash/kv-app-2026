@@ -13,6 +13,8 @@ import * as I1 from '../practica-instrumentacion-1.js';
 import * as I2 from '../practica-instrumentacion-2.js';
 import * as MI1 from '../practica-mineria-1.js';
 import * as MI2 from '../practica-mineria-2.js';
+import * as G1 from '../practica-generacion-1.js';
+import * as G2 from '../practica-generacion-2.js';
 import { ZONAS } from '../zonas.js';
 import { ESQUEMAS } from '../esquemas.js';
 import { CLAVES as CLAVES_RESPALDO } from '../respaldo.js';
@@ -27,14 +29,14 @@ const c = (a, b, k) => ({ a, b, k });
 const mal = (id, r) => etapa(id).revisar(r).filter((p) => !p.ok && !p.aviso).map((p) => p.titulo);
 const avisos = (id, r) => etapa(id).revisar(r).filter((p) => !p.ok && p.aviso).map((p) => p.titulo);
 
-const CITA = /RIC N°\d\d, (?:tabla )?\d/;
+const CITA = /(?:RIC N°\d\d|RGR N°\d\d\/\d{4}), (?:tabla )?\d/;
 const ETIQUETA = /^(?:Criterio|Analogía|En la app): /;
 const CAMPOS = { montar: ['huecos'], ubicar: ['piezas', 'lugares'], cablear: ['bornes', 'hilos'], ajustar: ['controles', 'inicial'], ordenar: ['tarjetas'], medir: ['puntos', 'ops', 'leer'], maniobrar: ['mandos', 'estado'] };
 
-test('Hay tres rutas de 10 niveles y cada nivel está completo', () => {
-  assert.deepEqual(RUTAS.map((r) => [r.id, r.niveles.length]), [['vivienda', 10], ['instrumentacion', 10], ['mineria', 10]]);
-  assert.equal(new Set(niveles.map((n) => n.id)).size, 30);
-  assert.equal(new Set(niveles.map((n) => n.titulo)).size, 30);
+test('Hay cuatro rutas de 10 niveles y cada nivel está completo', () => {
+  assert.deepEqual(RUTAS.map((r) => [r.id, r.niveles.length]), [['vivienda', 10], ['instrumentacion', 10], ['mineria', 10], ['generacion', 10]]);
+  assert.equal(new Set(niveles.map((n) => n.id)).size, 40);
+  assert.equal(new Set(niveles.map((n) => n.titulo)).size, 40);
   for (const n of niveles) {
     for (const k of ['titulo', 'sub', 'pieza', 'orden']) assert.ok(n[k], `${n.id}: falta ${k}`);
     assert.ok(n.datos.length >= 2 && n.datos.every((d) => d.length === 2), n.id);
@@ -89,6 +91,8 @@ const PASAN = {
   'i7.1': [1, 1], 'i7.2': [26, 16], 'i8.1': [1, 1], 'i8.2': [1, 1], 'i9.1': [61, 61], 'i10.1': [1, 1], 'i10.2': [1, 1],
   'm1.1': [1, 1], 'm1.2': [2, 1], 'm2.1': [1, 1], 'm2.2': [2, 2], 'm2.3': [24, 24], 'm3.1': [22, 20], 'm3.2': [30, 26], 'm4.1': [1, 1], 'm4.2': [40, 10], 'm5.1': [9, 9], 'm5.2': [1, 1],
   'm6.1': [4, 4], 'm6.2': [3, 3], 'm7.1': [24, 24], 'm7.2': [2, 1], 'm8.1': [30, 16], 'm8.2': [2, 2], 'm9.1': [1, 1], 'm9.2': [1, 1], 'm10.1': [125, 125], 'm10.2': [4, 4],
+  'g1.1': [144, 1], 'g1.2': [85, 30], 'g2.1': [22, 22], 'g2.2': [168, 3], 'g3.1': [1, 1], 'g3.2': [2, 2], 'g4.1': [4, 2], 'g4.2': [27, 27], 'g5.1': [1, 1], 'g5.2': [8, 4],
+  'g6.1': [1, 1], 'g6.2': [9, 4], 'g7.1': [6, 1], 'g7.2': [14, 3], 'g8.1': [1, 1], 'g8.2': [1, 1], 'g9.1': [26, 26], 'g9.2': [84, 42], 'g10.1': [34, 34], 'g10.2': [1, 1],
 };
 
 test('La solución de cada etapa pasa sin avisos y la pantalla vacía no pasa', () => {
@@ -108,7 +112,7 @@ test('Cada respuesta equivocada dice qué pasa y qué regla lo evita', () => {
     let pasan = 0; let limpias = 0; const textos = new Set();
     for (const r of respuestas(et)) {
       const ps = et.revisar(r); total++;
-      if (M.aprueba(ps)) { pasan++; if (ps.every((p) => p.ok)) limpias++; }
+      if (M.aprueba(ps)) { pasan++; if (ps.every((p) => p.ok)) limpias++; assert.ok(!ps.some((p) => p.omite), `${id}: pasa sin revisar todo con ${JSON.stringify(r)}`); }
       for (const p of ps) { textos.add(p.titulo); if (!p.ok) { assert.ok(p.pasa, `${id}: «${p.titulo}» no dice qué pasa con ${JSON.stringify(r)}`); textos.add(p.pasa); } if (p.regla) textos.add(p.regla); }
       for (const p of ps) assert.ok(CITA.test(p.regla) || ETIQUETA.test(p.regla), `${id}: «${p.titulo}» sin cita ni etiqueta: ${p.regla}`);
     }
@@ -129,6 +133,16 @@ test('Las alternativas que también cumplen pasan, con aviso si se pueden mejora
   // El neutro de la bajada va en blanco, como la tierra de servicio, y los enchufes se pueden alimentar en estrella
   pasa('v2.2', [c('bn', 'el', 'N'), c('bt', 'el', 'PE'), c('bn', 'bt', 'N')]);
   pasa('v6.2', ['a', 'b'].flatMap((t) => [c('F', `${t}L`, 'F'), c('N', `${t}N`, 'N'), c('PE', `${t}T`, 'PE')]));
+});
+
+test('Lo que no se alcanzó a revisar no aparece como bueno', () => {
+  const buenos = (id, r) => etapa(id).revisar(r).filter((p) => p.ok && !p.omite).map((p) => p.titulo);
+  // Con la acción al revés la frecuencia se escapa: no se puede decir que quedó quieta ni que volvió a tiempo
+  assert.deepEqual(buenos('g9.1', { acc: 'dir', kp: 2.5, ti: 4 }), []);
+  assert.deepEqual(buenos('g9.1', { acc: 'inv', kp: 8, ti: 1 }), ['El regulador corrige hacia el lado correcto']);
+  assert.deepEqual(buenos('v4.1', { alt: '1.1', cab: '1', caj: 'caja' }), ['El interruptor queda a la altura correcta', 'La luminaria está sujeta a su caja']);
+  // Sin tierra en los marcos no se puede decir que la tierra sigue al sacar un panel
+  assert.ok(!buenos('g4.2', etapa('g4.2').solucion.filter((x) => x.k !== 'PE')).includes('Si sacas un panel, los otros siguen a tierra'));
 });
 
 test('Los cableados peligrosos o confusos no pasan inadvertidos', () => {
@@ -232,6 +246,56 @@ test('Al bloquear la correa importa el orden, y el candado no deja mover el secc
   assert.deepEqual(mal('m6.1', ['q1', 'q2', 's1', 'ca', 'pm', 'cp']), ['La bomba de drenaje sigue funcionando']);
 });
 
+test('El respaldo del hospital sale de las mismas cuentas de la app', () => {
+  const cerca = (x, y, d = 0.02) => assert.ok(Math.abs(x - y) <= d, `${x} ≠ ${y}`);
+  // 60 kVA · 0,8 · 0,27 = 12,96 L/h a plena carga, y con los 24 kW del hospital la mitad
+  const e = G1.grupo1({ kva: 60, litros: 60 }); cerca(e.plena, 12.96); cerca(e.hPlena, 60 / 12.96); cerca(e.hReal, 60 / (24 * 0.27));
+  assert.ok(e.dU <= 0.2 && G1.grupo1({ kva: 50, litros: 60 }).dU > 0.2, 'la bomba decide el tamaño del grupo');
+  // Transferencia: con cualquiera de los dos cerrado, el otro no entra. Un enclavamiento a medias no vale
+  const sol = etapa('g2.1').solucion; const sin = (a, b) => sol.filter((x) => !M.mismoCable(x, a, b));
+  const { normal, sinRed, vuelve, prueba, pegado } = G1.casos2(sol);
+  assert.deepEqual([normal, sinRed, vuelve, prueba, pegado].map((x) => [x.kr, x.kg]), [[true, false], [false, true], [false, true], [true, false], [true, false]]);
+  assert.deepEqual(mal('g2.1', [...sin('cr', 'g21'), c('cr', 'ra1', 'C')]), ['La red y el grupo nunca entran juntos']);
+  assert.ok(mal('g2.1', [...sin('cg', 'r21'), c('cg', 'ga1', 'C')]).includes('Si KR se queda pegado, KG no entra'));
+  assert.ok(mal('g2.1', [...sol, c('cr', 'cg', 'C')]).length, 'puente entre las dos fuentes de control');
+  // RIC N°08, 8.14: parte bajo 0,6 Vn por 0,5 s y vuelve sobre 0,85 Vn. Una sola partida en toda la tormenta
+  assert.deepEqual(etapa('g2.2').solucion, { baja: 60, espera: 0.5, alta: 85 }); assert.equal(G1.repite2(etapa('g2.2').solucion).partidas.length, 1);
+  assert.ok(G1.repite2({ baja: 90, espera: 0, alta: 70 }).partidas.length > 1); assert.equal(G1.repite2({ baja: 50, espera: 2, alta: 85 }).partidas.length, 0);
+  // Banco de la UPS: en reposo parece sano y con carga un bloque se hunde y arrastra al banco bajo el 85 % de 48 V
+  const suma = (xs) => xs.reduce((a, b) => a + b, 0); assert.ok(suma(G1.BANCO3.rep) > 50 && suma(G1.BANCO3.car) < G1.MINIMO3); cerca(G1.MINIMO3, 40.8);
+});
+
+test('Los paneles y el banco de la escuela salen de las mismas cuentas de la app', () => {
+  const cerca = (x, y, d = 0.02) => assert.ok(Math.abs(x - y) <= d, `${x} ≠ ${y}`);
+  // Voc a −10 °C: 49,6 · (1 + 0,28 % · 35) = 54,5 V por panel. Con 10 y 11 paneles cabe en 600 V y con 12 no
+  cerca(G1.serie4({ n: 10, cable: 'f6' }).Voc, 10 * 49.6 * (1 + 0.0028 * 35), 0.1);
+  assert.ok(G1.serie4({ n: 11, cable: 'f6' }).Voc < G1.INV4.Vmax && G1.serie4({ n: 12, cable: 'f6' }).Voc > G1.INV4.Vmax);
+  // Corriente continua: el conductor lleva 1,25 veces la de cortocircuito, con la ganancia por la nieve
+  assert.ok(G1.serie4({ n: 10, cable: 'f4' }).Iz >= G1.serie4({ n: 10, cable: 'f4' }).Imin);
+  const noche = (x) => G2.noche6({ ...etapa('g6.2').solucion, ...x });
+  assert.equal(noche({}).muere, null); assert.ok(noche({}).fin >= etapa('g6.2').solucion.min); assert.ok(noche({ res: 70 }).muere && noche({ car: 'todo' }).muere);
+});
+
+test('La central de pasada responde como debe', () => {
+  const cerca = (x, y, d = 0.02) => assert.ok(Math.abs(x - y) <= d, `${x} ≠ ${y}`);
+  // Golpe de ariete (Michaud): 2 · L · V / (g · t), más los 60 m de caída
+  for (const t of [1, 3, 6]) cerca(G2.cierre7({ t, vol: 'con', tub: '10' }).p, 60 + (2 * 350 * 2) / (9.81 * t), 0.2);
+  assert.ok(G2.cierre7({ t: 1, vol: 'con', tub: '10' }).p > 100 && G2.cierre7({ t: 6, vol: 'sin', tub: '10' }).n > G2.CAIDA7.nMax);
+  // Purga: con la raíz cerrada el barro no sale, y sin poner la mantención la lectura cuenta como voto
+  assert.equal(G2.purga8(['man', 'rai', 'pur']).barro, true); assert.equal(G2.purga8(['man', 'pur']).barro, false); assert.equal(G2.purga8(['pur']).voto, true);
+  assert.deepEqual(mal('g8.2', ['man', 'pur', 'pur', 'com']), ['El voto de C volvió a contar']);
+  assert.deepEqual(mal('g8.2', ['man', 'pur', 'pur', 'man']), ['Se comparó antes de devolverlo']);
+  // Regulador: con la acción al revés la turbina se embala, con mucha ganancia oscila y con la solución vuelve sola
+  const sol = G2.regula9(etapa('g9.1').solucion); assert.ok(sol.tarda <= 15 && sol.cruces <= 1);
+  assert.ok(G2.regula9({ acc: 'dir', kp: 2.5, ti: 4 }).pico > 60); assert.ok(G2.regula9({ acc: 'inv', kp: 6, ti: 1 }).cruces > 4);
+  // Sincronismo: el interruptor demora 0,1 s, así que con 0,2 Hz de diferencia la aguja avanza 7 grados
+  cerca(G2.sincro9({ v: 380, f: 50.2, a: '-15' }).fi, -15 + 360 * 0.2 * 0.1, 0.01); assert.equal(G2.sincro9({ v: 380, f: 50, a: '0' }).ok, false);
+  // Dos de tres: con cada combinación de fallas, el solenoide queda con energía solo si hay menos de dos
+  for (const m of [[], ['a'], ['b'], ['c'], ['a', 'b'], ['a', 'c'], ['b', 'c'], ['a', 'b', 'c']]) assert.equal(G2.voto10(etapa('g10.1').solucion, m).kt, m.length < 2, m.join());
+  const serie = [c('a14', 'b21', 'P'), c('b24', 'c21', 'P'), c('c24', 't1', 'P')]; assert.deepEqual(mal('g10.1', serie), ['Un transmisor malo no la detiene']);
+  assert.deepEqual(mal('g10.1', ['a', 'b', 'c'].map((k) => c(`${k}14`, 't1', 'P'))), ['Si dos piden parar, se detiene']);
+});
+
 // ---------- Dibujos ----------
 test('Todos los dibujos salen completos, vacíos, resueltos y con fallas', () => {
   const revisa = (id, d) => {
@@ -268,6 +332,10 @@ test('La escena suma una pieza con cada nivel y tiene la marca de los diez', () 
     assert.equal(new Set(vistas).size, 11, `${ruta.id}: un nivel no cambia la escena`);
     for (const v of vistas) assert.doesNotMatch(v, /NaN|undefined|null/);
   }
+  // En el valle, la pieza recién ganada cae en su lugar
+  const ids = rutaPorId('generacion').niveles.map((n) => n.id);
+  ids.forEach((id, i) => assert.equal(escena('valle', ids.slice(0, i + 1), 10, id).cuerpo.split('class="pr-nueva"').length, 2, id));
+  assert.doesNotMatch(escena('valle', ids, 10).cuerpo, /pr-nueva/);
 });
 
 // ---------- Avance ----------
@@ -332,10 +400,10 @@ function responde(p, et, r) {
   if (et.tipo === 'ajustar') for (const x of et.controles) { if (x.t === 'lista') p.toca(`c-${x.id}-${r[x.id]}`); else p.mueve(x.id, r[x.id]); }
   if (et.tipo === 'ordenar') for (const id of r) p.toca(`tarjeta-${id}`);
   if (et.tipo === 'maniobrar') for (const id of r) p.toca(`z-mover-${id}`);
-  if (et.tipo === 'medir') { if (r.modo) p.toca(`modo-${r.modo}`); const [a, b] = Object.keys(et.puntos); p.toca(`z-punto-${a}`); p.toca(`z-punto-${b}`); p.toca(`dx-${r.dx}`); }
+  if (et.tipo === 'medir') { if (r.modo) p.toca(`modo-${r.modo}`); const [a, b] = Object.keys(et.puntos); p.toca(`z-punto-${a}`); if (!et.uno) p.toca(`z-punto-${b}`); p.toca(`dx-${r.dx}`); }
 }
 
-test('Los 30 niveles se resuelven desde la pantalla, de principio a fin', () => {
+test('Los 40 niveles se resuelven desde la pantalla, de principio a fin', () => {
   guardado.clear();
   for (const ruta of RUTAS) {
     for (const [i, n] of ruta.niveles.entries()) {
@@ -352,7 +420,7 @@ test('Los 30 niveles se resuelven desde la pantalla, de principio a fin', () => 
     const hub = pantalla(ruta.id).app.innerHTML; assert.match(hub, /10 de 10 niveles/); assert.match(hub, /30 de 30 estrellas/); assert.match(hub, /Terminaste la ruta/);
   }
   const { niveles: hechos, ruta } = JSON.parse(guardado.get(M.CLAVE_AVANCE));
-  assert.equal(Object.keys(hechos).length, 30); assert.ok(Object.values(hechos).every((x) => x.e === 3)); assert.equal(ruta, 'mineria');
+  assert.equal(Object.keys(hechos).length, 40); assert.ok(Object.values(hechos).every((x) => x.e === 3)); assert.equal(ruta, 'generacion');
 });
 
 test('La pantalla cuenta los tropiezos, da pistas y muestra cómo va después de dos fallas', () => {
@@ -369,6 +437,18 @@ test('La pantalla cuenta los tropiezos, da pistas y muestra cómo va después de
   const cerrado = pantalla('v5').app.innerHTML; assert.match(cerrado, /se abre cuando terminas el anterior/); assert.match(cerrado, /#\/practica\/v2/);
   // Un nivel que no existe lleva al índice
   assert.match(pantalla('v99').app.innerHTML, /Los 10 niveles/);
+});
+
+test('Los instrumentos ya puestos se leen tocando cada uno, y al fallar el dibujo se marca en rojo', () => {
+  guardado.clear(); guardado.set(M.CLAVE_AVANCE, JSON.stringify({ niveles: {}, todos: true, ruta: 'generacion' }));
+  const p = pantalla('g8'); assert.match(p.lee(), /Toca un instrumento del dibujo para leerlo/);
+  p.toca('marcha'); assert.match(p.lee(), /Todavía no lees ningún instrumento/);
+  p.toca('z-punto-tc'); assert.match(p.lee(), /LT-201C: <b>48 %<\/b>/); p.toca('z-punto-reg'); assert.match(p.lee(), /Regla: <b>1,24 m de 2, que es 62 %<\/b>/);
+  p.toca('dx-ab'); assert.doesNotMatch(p.lee(), /pr-fig falla/); p.toca('marcha'); assert.match(p.lee(), /class="pr-fig falla"/); assert.match(p.lee(), /No se cumple: encontraste el equipo y la causa/);
+  p.toca('ir'); assert.doesNotMatch(p.lee(), /pr-fig falla/); p.toca('dx-toma'); p.toca('marcha'); assert.match(p.lee(), />Funciona</); assert.doesNotMatch(p.lee(), /pr-fig falla/);
+  // Lo que no se alcanzó a revisar tampoco sale en la lista de lo que está bien
+  const q = pantalla('g9'); responde(q, etapa('g9.1'), { acc: 'dir', kp: 2.5, ti: 4 }); q.toca('marcha');
+  assert.match(q.lee(), /1 cosa por corregir/); assert.doesNotMatch(q.lee(), /pr-det/);
 });
 
 // ---------- En la app ----------
@@ -394,7 +474,7 @@ test('El modo práctica está en el inicio, el manual, el respaldo y el modo sin
   assert.ok(CLAVES_RESPALDO[M.CLAVE_AVANCE]);
   assert.equal(seccionAyuda('practica'), 'practica'); assert.equal(seccionAyuda('practica/v1'), 'practica');
   const html = MANUAL.find((s) => s.id === 'practica').html;
-  for (const t of ['Vivienda', 'Instrumentación', 'Minería', 'Pista', 'Muéstrame cómo va', 'Abrir todos los niveles', 'Criterio']) assert.ok(html.includes(t), t);
+  for (const t of ['Vivienda', 'Instrumentación', 'Minería', 'Generación', 'Pista', 'Muéstrame cómo va', 'Abrir todos los niveles', 'Criterio']) assert.ok(html.includes(t), t);
 });
 
 test('Los cables de la práctica llevan los mismos colores que los esquemas', () => {

@@ -260,7 +260,7 @@ const M8 = {
         return [
           punto(k.pct <= 3, 'La caída en el cable queda dentro del 3 %', `La caída es de ${num(k.pct)} % y a la bomba le llegan ${num(k.Vfinal, 0)} V. Parte con menos fuerza y trabaja más caliente.`, 'La caída de tensión en un alimentador no pasa del 3 % de la tensión nominal, y la total hasta el punto más desfavorable no pasa del 5 % (RIC N°03, 5.1.3).'),
           punto(r.d >= BOMBA8.lejos, 'El transformador queda fuera del alcance de las rocas', `Quedó a ${num(r.d, 0)} m del frente. En la primera tronadura una roca lo golpea y el túnel se queda sin drenaje.`, 'Criterio: esta distancia la fija el plan de tronadura de la faena. El RIC no la da.'),
-          punto(!chico, 'El cable es el más liviano que sirve', `Cumple, pero con ${SECC8[Math.max(0, i - 1)]} mm² también alcanzaba. Uno más grueso cuesta más y se arrastra peor.`, 'Criterio: se elige la menor sección que cumple con la caída y con la corriente.', { aviso: true }),
+          punto(k.pct > 3 ? null : !chico, 'El cable es el más liviano que sirve', `Cumple, pero con ${SECC8[Math.max(0, i - 1)]} mm² también alcanzaba. Uno más grueso cuesta más y se arrastra peor.`, 'Criterio: se elige la menor sección que cumple con la caída y con la corriente.', { aviso: true }),
         ];
       },
     },

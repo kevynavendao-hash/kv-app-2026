@@ -10,8 +10,8 @@ export const GRIS = '#5b6775';
 const CUERPO = '#eef2f6';
 const BORDE = '#475569';
 
-// Conductores. Fase, neutro y protección llevan los colores del RIC N°04, 5.32. Los demás no tienen color en el
-// pliego: se eligieron solo para distinguirlos en el dibujo.
+// Conductores. Fase, neutro y protección llevan los colores del RIC N°04, 5.32, y el positivo y el negativo de los
+// paneles, los de la RGR N°02/2024, 11.25. Los demás no tienen color en la norma: se eligieron solo para distinguirlos.
 export const HILOS = {
   F: { c: '#1f5fbf', n: 'Fase' },
   F1: { c: '#1f5fbf', n: 'Fase 1' },
@@ -23,6 +23,8 @@ export const HILOS = {
   R2: { c: '#d97706', n: 'Retorno 2' },
   V: { c: '#8d5524', n: 'Viajeros' },
   P: { c: '#c62828', n: '+24 V CC' },
+  DP: { c: '#c62828', n: 'Positivo' },
+  DN: { c: '#1b1b1b', n: 'Negativo' },
   M: { c: '#1b1b1b', n: '0 V' },
   S: { c: '#d97706', n: 'Señal' },
   SM: { c: '#64748b', n: 'Señal −' },
