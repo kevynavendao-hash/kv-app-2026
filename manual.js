@@ -54,8 +54,14 @@ export const MANUAL = [
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.69.0)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.70.0)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
+    <h3>Versión 1.70.0: modo práctica</h3>
+    ${lista([
+      `<b>${ver('practica', 'Modo práctica')}</b> en 📚 Norma › Aprender: dos rutas de 10 niveles, vivienda e instrumentación, para montar, cablear, ajustar y medir sobre un dibujo, sin riesgo.`,
+      '<b>Cada error muestra qué pasa</b> y qué regla lo evita, con el pliego y el punto del RIC cuando existe. Lo que el RIC no fija lleva la etiqueta <b>Criterio</b>, como casi toda la ruta de instrumentación.',
+      `<b>Estrellas, pistas y avance guardado:</b> la casa y la planta de agua se completan nivel a nivel. El avance también entra en el ${ver('respaldo', 'respaldo')}.`,
+    ])}
     <h3>Versión 1.69.0: esquemas de conexión</h3>
     ${lista([
       `<b>18 ${ver('esquemas', 'Esquemas de conexión')}</b> en Terreno, borne por borne: interruptores 9/12, 9/15 y 9/24, sensor de movimiento, fotocelda, enchufes, transmisores de 2, 3 y 4 hilos al PLC, generador con transferencia manual y automática, cargador de auto eléctrico y cámaras con PoE.`,
