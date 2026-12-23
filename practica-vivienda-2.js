@@ -79,7 +79,7 @@ const V6 = {
           punto(r.liv >= enchufesMin(liv), 'El living tiene los enchufes que necesita', `El muro mide 18 m y pusiste ${r.liv}. La tele termina con un alargador debajo de la alfombra.`, 'Va un enchufe doble o triple por cada 8 m de perímetro o fracción (RIC N°10, 5.2.2 b). En 18 m hay dos tramos de 8 m y una fracción: son 3.'),
           punto(r.dor >= enchufesMin(dor), 'El dormitorio tiene los enchufes que necesita', `El muro mide 12,4 m y pusiste ${r.dor}.`, 'Un tramo de 8 m y una fracción de 4,4 m: son 2 enchufes dobles o triples (RIC N°10, 5.2.2 b).'),
           punto(r.coc >= enchufesMin(coc), 'La cocina tiene los enchufes que necesita', `Con ${r.coc} no alcanza para el refrigerador, el hervidor y el microondas.`, 'En la cocina van a lo menos tres enchufes dobles o triples del tipo 10/16 A (RIC N°10, 5.2.2 c).'),
-          punto(n <= CENTROS16, 'El circuito de 16 A no queda pasado', `Sumaste ${n} enchufes en un circuito donde caben ${CENTROS16}.`, 'Cada enchufe cuenta como 250 W (RIC N°10, 5.1.4.6) y la suma llega hasta el 90 % de la capacidad del circuito (RIC N°10, 5.1.4.4).'),
+          punto(n <= CENTROS16, 'El circuito de 16 A trabaja dentro de su capacidad', `Sumaste ${n} enchufes en un circuito donde caben ${CENTROS16}.`, 'Cada enchufe cuenta como 250 W (RIC N°10, 5.1.4.6) y la suma llega hasta el 90 % de la capacidad del circuito (RIC N°10, 5.1.4.4).'),
         ];
       },
     },
@@ -93,10 +93,10 @@ const V6 = {
         const conT = los.every((e) => e.carcasa === 'PE'); const viva = los.some((e) => e.carcasa === 'F'); const alNeutro = red.juntos('N', 'PE') || los.some((e) => e.carcasa === 'N');
         const mal = [...malColor(r, red, 'F', ['F']), ...malColor(r, red, 'N', ['N']), ...malColor(r, red, 'PE', ['PE'])];
         return [
-          punto(!corto, 'No hay cortocircuito', '¡Chispazo! La fase quedó unida con el neutro o con la tierra y el automático corta apenas lo subes.', 'La aislación se mide entre fase, neutro y protección (RIC N°19, 7.3.1), antes de la puesta en servicio (RIC N°19, sección 8). Este corto ya se nota con un probador de continuidad.'),
+          punto(!corto, 'El circuito está libre de cortos', '¡Chispazo! La fase quedó unida con el neutro o con la tierra y el automático corta apenas lo subes.', 'La aislación se mide entre fase, neutro y protección (RIC N°19, 7.3.1), antes de la puesta en servicio (RIC N°19, sección 8). Este corto ya se nota con un probador de continuidad.'),
           punto(corto || los.every((e) => e.energia), 'Los dos enchufes tienen energía', los.some((e) => e.porTierra) ? 'Usaste la tierra como neutro. Funciona un segundo: apenas conectas algo, la corriente vuelve por la tierra y el diferencial corta.' : 'Enchufas el cargador y no pasa nada: a uno de los enchufes le falta la fase o el neutro.', 'Criterio: cada enchufe necesita fase, neutro y protección, aunque pases de uno a otro. Las uniones pueden ir en la caja del enchufe si tiene 3 entradas o menos y queda espacio (RIC N°10, 5.1.2.3).'),
           punto(corto || conT || (!viva && alNeutro), 'Los dos enchufes tienen tierra', viva ? 'Conectaste la fase al borne de tierra. La carcasa del refrigerador queda con 220 V apenas lo enchufan.' : 'El refrigerador tiene una falla y su carcasa queda con 220 V. Sin tierra nada corta hasta que alguien lo toca.', 'Las partes metálicas de los equipos se conectan a la tierra de protección (RIC N°06, 7.2).'),
-          punto(corto || !alNeutro, 'La tierra no se junta con el neutro', 'La carcasa quedó unida al neutro. Si el neutro se corta aguas arriba, la carcasa queda con 220 V. Y el diferencial corta sin motivo aparente.', 'Neutro y protección se unen solo antes del diferencial (RIC N°05, 6.4.3).'),
+          punto(corto || !alNeutro, 'La tierra y el neutro van separados', 'La carcasa quedó unida al neutro. Si el neutro se corta aguas arriba, la carcasa queda con 220 V. Y el diferencial corta sin motivo aparente.', 'Neutro y protección se unen solo antes del diferencial (RIC N°05, 6.4.3).'),
           punto(!mal.length, 'Cada conductor lleva su color', 'El próximo que abra la caja va a creer que un cable con tensión es neutro o tierra.', 'Fase 1 azul, neutro blanco y protección verde o verde con amarillo (RIC N°04, 5.32). El verde es solo para protección (RIC N°04, 5.33).'),
           punto(!los.some((e) => e.invertido), 'Fase y neutro quedan al mismo lado en los dos', 'Funciona igual, pero el probador avisa que están cambiados.', 'Criterio: el RIC no fija a qué lado va la fase en el enchufe. Mantén el mismo lado en toda la casa, para que medir sea simple.', { aviso: true }),
         ];
@@ -269,8 +269,8 @@ const V8 = {
         return [
           punto(!pasados.length, 'Ningún circuito pasa de 16 A', pasados.length ? `${enLista(pasados.map((c) => `${c.n} pide ${num(amperes8(r, c.id))} A`))}. El automático corta con el hervidor a medio calentar.` : '', 'La capacidad del circuito cubre la potencia que se le pide más un 10 % (RIC N°10, 5.1.4.1). Si la cocina y el lavadero superan 16 A, se instalan más circuitos (RIC N°10, 5.2.2 f).'),
           punto(!conHorno.length && r.hor !== 'c2', 'El horno tiene su propio circuito', 'Prendes el horno junto con otro aparato y se apagan los dos.', 'Si hay horno o cocina eléctrica, lleva un circuito adicional independiente, de 16 A como mínimo (RIC N°10, 5.2.1 e).'),
-          punto(!fuera.length, 'La cocina y el lavadero no usan el circuito de los enchufes', `${enLista(fuera.map((a, i) => (i ? a.n.toLowerCase() : a.n)))} ${fuera.length > 1 ? 'quedaron' : 'quedó'} en el circuito del living y los dormitorios.`, 'Los enchufes de cocina y lavadero van en al menos un circuito exclusivo de 16 A o más (RIC N°10, 5.2.1 d).'),
-          punto(!tvMal, 'El televisor y el computador no usan los circuitos de la cocina', 'Cada vez que corta el hervidor se apaga el computador.', 'El circuito de cocina y lavadero es exclusivo para sus enchufes (RIC N°10, 5.2.1 d).'),
+          punto(!fuera.length, 'La cocina y el lavadero tienen su propio circuito', `${enLista(fuera.map((a, i) => (i ? a.n.toLowerCase() : a.n)))} ${fuera.length > 1 ? 'quedaron' : 'quedó'} en el circuito del living y los dormitorios.`, 'Los enchufes de cocina y lavadero van en al menos un circuito exclusivo de 16 A o más (RIC N°10, 5.2.1 d).'),
+          punto(!tvMal, 'El televisor y el computador van en otro circuito que la cocina', 'Cada vez que corta el hervidor se apaga el computador.', 'El circuito de cocina y lavadero es exclusivo para sus enchufes (RIC N°10, 5.2.1 d).'),
         ];
       },
     },
@@ -286,7 +286,7 @@ const V8 = {
           punto(aut.In >= 16, 'El circuito tiene la capacidad mínima', 'La lavadora calentando agua pide 9,1 A, y con el 10 % adicional son 10 A. No queda nada para la plancha: corta apenas la enchufas.', 'El circuito de cocina o lavadero es de 16 A como mínimo (RIC N°10, 5.2.1 d).'),
           punto(aut.In <= cab.Iz, 'El automático protege al cable', `El automático deja pasar ${aut.In} A y el cable de ${cab.n} aguanta ${cab.Iz} A. Se recalienta dentro del muro y nada corta.`, 'La corriente del automático es adecuada para lo que aguantan los conductores (RIC N°10, 5.1.3.4). Los valores son para aislación de 70 °C, embutidos y a 30 °C (RIC N°04, tabla 4.4).'),
           punto(cab.S >= 2.5, 'El conductor tiene la sección mínima', 'En un circuito de enchufes 1,5 mm² queda corto.', 'En circuitos de enchufes el mínimo es 2,5 mm² (RIC N°04, 5.4).'),
-          punto(cab.S <= 2.5 || aut.In > 18, 'No gastas cobre de más', 'Cumple, pero 4 mm² cuesta más y entra apretado en la caja del enchufe.', 'Criterio: para 16 A y pocos metros alcanza con 2,5 mm². La sección sube si la caída de tensión lo pide.', { aviso: true }),
+          punto(cab.S <= 2.5 || aut.In > 18, 'El cable tiene la sección justa', 'Cumple, pero 4 mm² cuesta más y entra apretado en la caja del enchufe.', 'Criterio: para 16 A y pocos metros alcanza con 2,5 mm². La sección sube si la caída de tensión lo pide.', { aviso: true }),
         ];
       },
     },
@@ -359,10 +359,10 @@ const V9 = {
       revisar(r) {
         const S = Number(r.sec); const t = caidaTotal9(S); const mA = Number(r.dif);
         return [
-          punto(t <= 5, `La caída total (${num(t)} %) no pasa de 5 %`, `Llegan ${num(220 * (1 - t / 100), 0)} V. La cortadora pierde fuerza en el pasto alto y el motor se calienta.`, 'La caída hasta el punto más desfavorable no pasa de 5 %, contando el alimentador (RIC N°03, 5.1.3).'),
+          punto(t <= 5, `La caída total (${num(t)} %) queda dentro del 5 %`, `Llegan ${num(220 * (1 - t / 100), 0)} V. La cortadora pierde fuerza en el pasto alto y el motor se calienta.`, 'La caída hasta el punto más desfavorable no pasa de 5 %, contando el alimentador (RIC N°03, 5.1.3).'),
           punto(r.enc === '55', 'El enchufe aguanta la lluvia', r.enc === '20' ? 'Con la primera lluvia entra agua a la caja y el diferencial no vuelve a subir.' : 'IP44 alcanza bajo un alero, pero este poste recibe la lluvia directa.', 'A la intemperie el mínimo es IP54, y bajo alero IP44 (RIC N°10, 5.2.4). Si le llega el sol, además lleva protección UV (RIC N°10, 5.2.5).'),
-          punto(mA <= 10, 'Un cable cortado no alcanza a hacer daño', `La cortadora muerde su propio cordón sobre el pasto mojado. Un diferencial de ${mA} mA no es el que corresponde a un aparato portátil en un lugar mojado.`, 'La intemperie se considera local mojado (RIC N°11, 5.6.2). Los circuitos que alimentan aparatos portátiles ahí llevan diferencial de 10 mA o menos, o usan tensión extra baja (RIC N°11, 5.6.1).'),
-          punto(S <= 4 || t > 5, 'No gastas cobre de más', 'Cumple, pero 6 mm² cuesta más y pide un ducto enterrado de 50 mm.', 'Criterio: con 4 mm² la caída ya queda bajo el 5 %.', { aviso: true }),
+          punto(mA <= 10, 'El diferencial sirve para un aparato portátil en el pasto mojado', `La cortadora muerde su propio cordón sobre el pasto mojado. Un diferencial de ${mA} mA no es el que corresponde a un aparato portátil en un lugar mojado.`, 'La intemperie se considera local mojado (RIC N°11, 5.6.2). Los circuitos que alimentan aparatos portátiles ahí llevan diferencial de 10 mA o menos, o usan tensión extra baja (RIC N°11, 5.6.1).'),
+          punto(S <= 4 || t > 5, 'El cable tiene la sección justa', 'Cumple, pero 6 mm² cuesta más y pide un ducto enterrado de 50 mm.', 'Criterio: con 4 mm² la caída ya queda bajo el 5 %.', { aviso: true }),
         ];
       },
     },

@@ -123,9 +123,9 @@ test('Las alternativas que también cumplen pasan, con aviso si se pueden mejora
   pasa('v1.1', { aut: '25', duc: '32', cab: '6' });
   pasa('v2.1', { n: '3', s: 4 });
   pasa('v3.1', { gen: '2p25', dif: 'b30', ilu: '10', enc: '16' });
-  pasa('v4.1', { alt: '1.1', cab: '2.5', caj: 'caja' }, ['No gastas cobre de más']);
+  pasa('v4.1', { alt: '1.1', cab: '2.5', caj: 'caja' }, ['El cable tiene la sección justa']);
   pasa('v7.1', { enc: 'F', int: 'E', ext: 'G' });
-  pasa('i4.1', { fte: '24', sec: '1.5', hart: '250', tub: 'sola' }, ['No agregaste resistencia de más']);
+  pasa('i4.1', { fte: '24', sec: '1.5', hart: '250', tub: 'sola' }, ['El lazo lleva solo la resistencia que necesita']);
   // El neutro de la bajada va en blanco, como la tierra de servicio, y los enchufes se pueden alimentar en estrella
   pasa('v2.2', [c('bn', 'el', 'N'), c('bt', 'el', 'PE'), c('bn', 'bt', 'N')]);
   pasa('v6.2', ['a', 'b'].flatMap((t) => [c('F', `${t}L`, 'F'), c('N', `${t}N`, 'N'), c('PE', `${t}T`, 'PE')]));
@@ -228,7 +228,7 @@ test('Al bloquear la correa importa el orden, y el candado no deja mover el secc
   assert.deepEqual(v(['q1', 's1', 'ca', 's1']), { q1: false, s1: false, ca: true, cp: false, pm: false, q2: true });
   assert.deepEqual(mal('m6.1', ['s1', 'q1', 'ca', 'pm', 'cp']), ['El seccionador se movió sin corriente']);
   assert.deepEqual(mal('m6.1', ['q1', 's1', 'pm', 'ca', 'cp']), ['Se comprobó que la correa no parte']);
-  assert.deepEqual(mal('m6.1', ['cp', 'q1', 's1', 'ca', 'pm']), ['La banda no se mueve por el contrapeso']);
+  assert.deepEqual(mal('m6.1', ['cp', 'q1', 's1', 'ca', 'pm']), ['El contrapeso está trabado']);
   assert.deepEqual(mal('m6.1', ['q1', 'q2', 's1', 'ca', 'pm', 'cp']), ['La bomba de drenaje sigue funcionando']);
 });
 

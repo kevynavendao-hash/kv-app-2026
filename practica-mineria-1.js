@@ -20,7 +20,19 @@ export function distancias1(r) {
   const [se, pv] = [r.se, r.pv].map((id) => LUG1.find((l) => l.id === id));
   return { linea: pv && metros(pv, [Math.min(pv.x, POSTE[0]), POSTE[1]]), se: se && pv && metros(pv, [se.x, se.y]), portal: se && metros(se, PORTAL), lugSE: se, lugPV: pv };
 }
-const cota = (a, b, t, { c = '#7a2e06', k = 0.5 } = {}) => linea(a[0], a[1], b[0], b[1], { c, g: 1.8, d: '6 4' }) + D.etiqueta(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k + 4, t, { f: c, s: 11 });
+// Líneas de distancia con su rótulo, corrido sobre la línea para que no tape a otro rótulo ni a un punto. Cajas: [centro x, centro y, ancho, alto]
+const seTocan = (p, q) => Math.abs(p[0] - q[0]) < (p[2] + q[2]) / 2 && Math.abs(p[1] - q[1]) < (p[3] + q[3]) / 2;
+function cotas(lista, ocupado) {
+  const cajas = [...ocupado]; let lineas = ''; let rotulos = '';
+  for (const { a, b, t, c = '#7a2e06' } of lista) {
+    const [dx, dy] = [b[0] - a[0], b[1] - a[1]]; const largo = Math.hypot(dx, dy) || 1;
+    const en = (k, lado) => [a[0] + dx * k - (dy / largo) * lado, a[1] + dy * k + 2 + (dx / largo) * lado, t.length * 6.4 + 14, 20];
+    const sitios = [0, 14, -14, 24, -24].flatMap((lado) => [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74].map((k) => en(k, lado)));
+    const caja = sitios.find((q) => q[1] > 12 && !cajas.some((o) => seTocan(q, o))) || sitios[0];
+    cajas.push(caja); lineas += linea(a[0], a[1], b[0], b[1], { c, g: 1.8, d: '6 4' }); rotulos += D.etiqueta(caja[0], caja[1] + 2, t, { f: c, s: 11 });
+  }
+  return { lineas, rotulos };
+}
 function dibPlano(r, { viva = false, hecho = false } = {}) {
   const d = distancias1(r); let s = `<rect width="400" height="284" fill="#eadfc8"/>`;
   s += [[330, 0, 8], [346, 0, 26], [364, 0, 48]].map(([x, , g]) => `<path d="M${x} 0 C${x - 26} 60 ${x + 16} 96 ${x - 6} 150 S${x - 24} 232 ${x + 8} 284 H400 V0 Z" fill="${ROCA}" opacity="${0.35 + g / 160}"/>`).join('');
@@ -33,12 +45,17 @@ function dibPlano(r, { viva = false, hecho = false } = {}) {
   s += linea(0, 38, 170, 38, { c: '#1b1b1b', g: 1.6 }) + linea(0, 42, 170, 42, { c: '#1b1b1b', g: 1.6 }) + [22, 96, 170].map((x) => circ(x, 40, 5, { f: '#7d6147', b: '#3b2c1c', g: 1.6 })).join('') + texto(28, 28, 'Red aérea', { s: 12, b: true });
   s += `<path d="M338 164 V146 a14 14 0 0 1 28 0 V164 Z" fill="#1c2430" stroke="#fff" stroke-width="2"/>` + texto(352, 180, 'Portal', { s: 12, a: 'middle', b: true, c: '#fff' });
   if (d.lugSE && viva) s += circ(d.lugSE.x, d.lugSE.y, 100, { f: 'none', b: D.MAL, g: 1.4, d: '4 4' }) + texto(d.lugSE.x - 96, d.lugSE.y - 6, '100 m', { s: 11.5, b: true, c: D.MAL });
+  const pv = d.lugPV && [d.lugPV.x, d.lugPV.y]; const se = d.lugSE && [d.lugSE.x, d.lugSE.y];
+  const medidas = cotas([
+    ...(pv ? [{ a: pv, b: [Math.min(pv[0], POSTE[0]), POSTE[1]], t: `${num(d.linea, 0)} m` }] : []),
+    ...(d.se && d.lugSE !== d.lugPV ? [{ a: pv, b: se, t: `${num(d.se, 0)} m` }] : []),
+    ...(se ? [{ a: se, b: PORTAL, t: `${num(d.portal, 0)} m`, c: '#12324f' }] : []),
+  ], [...LUG1.map((l) => (l === d.lugSE || l === d.lugPV ? [l.x, l.y, 36, 32] : [l.x, l.y, 24, 24])), [352, 158, 40, 52]]);
+  s += medidas.lineas;
   for (const l of LUG1) if (l !== d.lugSE && l !== d.lugPV) s += D.marca(l.x, l.y, l.id);
-  if (d.lugPV) s += cota([d.lugPV.x, d.lugPV.y], [Math.min(d.lugPV.x, POSTE[0]), POSTE[1]], `${num(d.linea, 0)} m`, { k: 0.34 });
-  if (d.se && d.lugSE !== d.lugPV) s += cota([d.lugPV.x, d.lugPV.y], [d.lugSE.x, d.lugSE.y], `${num(d.se, 0)} m`);
-  if (d.lugSE) s += cota([d.lugSE.x, d.lugSE.y], PORTAL, `${num(d.portal, 0)} m`, { c: '#12324f' }) + rect(d.lugSE.x - 17, d.lugSE.y - 13, 34, 26, { f: '#dbe4ee', b: '#12324f', g: 2.4, r: 4 }) + trazo(`M${d.lugSE.x + 3} ${d.lugSE.y - 9} l-8 10 h9 l-6 8`, { c: '#d9480f', g: 2.6 });
+  if (d.lugSE) s += rect(d.lugSE.x - 17, d.lugSE.y - 13, 34, 26, { f: '#dbe4ee', b: '#12324f', g: 2.4, r: 4 }) + trazo(`M${d.lugSE.x + 3} ${d.lugSE.y - 9} l-8 10 h9 l-6 8`, { c: '#d9480f', g: 2.6 });
   if (d.lugPV) s += trazo(`M${d.lugPV.x - 15} ${d.lugPV.y + 13} v-17 l15 -10 l15 10 v17 Z`, { f: '#c62828', c: '#6b1414', g: 2.2 }) + texto(d.lugPV.x, d.lugPV.y + 9, 'EX', { s: 12, a: 'middle', b: true, c: '#fff' });
-  s += linea(312, 268, 362, 268, { g: 2.4 }) + linea(312, 263, 312, 273, { g: 2.4 }) + linea(362, 263, 362, 273, { g: 2.4 }) + texto(337, 260, '50 m', { s: 11.5, a: 'middle', b: true });
+  s += medidas.rotulos + linea(312, 268, 362, 268, { g: 2.4 }) + linea(312, 263, 312, 273, { g: 2.4 }) + linea(362, 263, 362, 273, { g: 2.4 }) + texto(337, 260, '50 m', { s: 11.5, a: 'middle', b: true });
   if (hecho && d.lugSE && d.lugPV) s += visto(d.lugSE.x + 22, d.lugSE.y - 16) + visto(d.lugPV.x + 22, d.lugPV.y - 16);
   return { h: 284, cuerpo: s, alt: `Plano a escala de la faena, con la red aérea, el camino de camiones y el portal del túnel. Subestación ${d.lugSE ? `en ${d.lugSE.n.slice(3).toLowerCase()}, a ${num(d.portal, 0)} m del portal` : 'sin ubicar'}. Polvorín ${d.lugPV ? `en ${d.lugPV.n.slice(3).toLowerCase()}, a ${num(d.linea, 0)} m de la red aérea` : 'sin ubicar'}.` };
 }
@@ -88,7 +105,7 @@ const M1 = {
         const [tra, des, cie, bas] = H1.map((h) => elegida(h, r));
         return [
           punto(tra.kVA >= 200, 'El transformador tiene el margen que pide la norma', 'Trabaja al límite. Cuando el jumbo parte se calienta, y la tensión se cae justo al empezar a perforar.', 'El transformador que alimenta un equipo móvil de más de 300 V ca tiene al menos el 125 % de la potencia de ese equipo (RIC N°11, 13.7.4.3). Aquí son 160 × 1,25 = 200 kVA.'),
-          punto(tra.kVA <= 200, 'El transformador no queda grande', 'Cumple, pero pesa más, cuesta más y sube la corriente de cortocircuito que tienen que cortar las protecciones.', 'Criterio: con 200 kVA ya se cumple. Uno más grande se justifica si van a entrar más equipos.', { aviso: true }),
+          punto(tra.kVA <= 200, 'El transformador tiene el tamaño justo', 'Cumple, pero pesa más, cuesta más y sube la corriente de cortocircuito que tienen que cortar las protecciones.', 'Criterio: con 200 kVA ya se cumple. Uno más grande se justifica si van a entrar más equipos.', { aviso: true }),
           punto(des.id === 'sec', 'Se puede comprobar que las tres fases están abiertas', des.id === 'con' ? 'La luz verde dice «detenido», pero una fase quedó pegada en el contactor. El eléctrico toma el cable y está energizado.' : 'La palanca bajó, pero una fase quedó soldada por dentro. Desde afuera no se nota.', 'Sobre 380 V la desconexión es de apertura visible, u otra que indique que los contactos están abiertos, lo más cerca posible del suministro. Un automático de caja moldeada se permite solo con medidas que aseguren que todas las fases quedan abiertas (RIC N°11, 13.5.13).'),
           punto(cie.m >= 2, 'El cierre mide 2 m o más', cie.id === 'cin' ? 'La cinta se corta la primera noche con viento, y cualquiera llega hasta los bornes.' : 'Alguien pasa el brazo por arriba para recoger un casco que cayó adentro.', 'El transformador y los demás componentes van dentro de una cubierta totalmente cerrada, o de una malla o barrera equivalente de 2 m de alto como mínimo (RIC N°11, 13.7.4.2).'),
           punto(bas.id === 'pat', 'La subestación se puede trasladar', bas.id === 'rad' ? 'El frente avanza y la subestación se queda anclada al radier. Hay que hacer otra.' : 'Al levantarla sin orejas se tuerce la estructura y se rompe un aislador.', 'La estructura es apta para moverse por terreno irregular o trae medios de izaje para subirla a un transporte (RIC N°11, 13.7.4.1).'),
@@ -196,7 +213,7 @@ const M2 = {
           punto(emp.id !== 'cin', 'El empalme aguanta el arrastre y la humedad', 'El primer tirón abre los hilos torcidos y el agua del suelo entra por la cinta.', 'Un empalme permanente en un cable de arrastre es mecánicamente fuerte, conduce bien y queda aislado y sellado contra la humedad (RIC N°11, 13.5.16).'),
           punto(emp.id === 'vul', 'El empalme se probó antes de usarlo', 'Se ve perfecto por fuera. Nadie sabe si la tierra quedó unida o si le entró agua al sellarlo.', 'La continuidad y la aislación del empalme las prueban profesionales competentes antes de ponerlo en servicio (RIC N°11, 13.5.16).'),
           punto(aco.id === 'min', 'El acoplador aguanta el tirón', 'El jumbo retrocede, el cable se tensa y los enchufes se separan con 1.000 V.', 'Sobre 300 V el acoplador lleva una sujeción mecánica más resistente a la tracción que el cable, alivio de esfuerzos y protección contra la humedad (RIC N°11, 13.5.17).'),
-          punto(ent.id === 'con', 'No entra agua a la caja del jumbo', 'La silicona se suelta con la vibración. El agua del frente termina en la caja de conexiones.', 'Los conectores de entrada del cable impiden el paso de agua y polvo a las cajas de empalme y de interruptores (RIC N°11, 13.7.2).'),
+          punto(ent.id === 'con', 'La entrada del cable queda sellada', 'La silicona se suelta con la vibración. El agua del frente termina en la caja de conexiones.', 'Los conectores de entrada del cable impiden el paso de agua y polvo a las cajas de empalme y de interruptores (RIC N°11, 13.7.2).'),
         ];
       },
     },
@@ -217,7 +234,7 @@ const M2 = {
         const mal = [...['s1', 's2', 's3'].flatMap((b, i) => malColor(cs, red, b, [`F${i + 1}`])), ...cs.filter((x) => [x.a, x.b].includes('st') && [x.a, x.b].includes('jt') && x.k !== 'PE'), ...cs.filter((x) => x.k === 'PE' && ![x.a, x.b].some((b) => ['st', 'jt'].includes(b))), ...cs.filter((x) => x.k[0] === 'F' && !red.juntos(x.a, `s${x.k[1]}`))];
         const VIG = 'En un sistema IT se vigila en forma permanente la continuidad del circuito de tierra, con un circuito a prueba de fallas. La protección desconecta en 1,5 s como máximo o activa una alarma (RIC N°11, 13.6.1). El conductor de chequeo del SHD-GC sirve para eso.';
         return [
-          punto(!e.corto, 'Ninguna fase quedó en corto', 'Una fase quedó unida a otra o a la tierra. El interruptor de la subestación salta con un estallido.', 'La aislación se mide entre las fases, y entre cada fase y la protección (RIC N°19, 7.3.1). Así un corto aparece antes de energizar.'),
+          punto(!e.corto, 'Las fases están libres de cortos', 'Una fase quedó unida a otra o a la tierra. El interruptor de la subestación salta con un estallido.', 'La aislación se mide entre las fases, y entre cada fase y la protección (RIC N°19, 7.3.1). Así un corto aparece antes de energizar.'),
           punto(e.corto || e.llegan, 'Las tres fases llegan al jumbo', 'Falta una fase. El motor de la bomba hidráulica zumba y no parte.', 'Criterio: un motor trifásico necesita sus tres fases para partir.'),
           punto(e.corto || !e.llegan || e.orden, 'Las fases llegan en su orden', 'Dos fases quedaron cruzadas: la bomba hidráulica gira al revés.', 'En los circuitos trifásicos se verifica con un instrumento que se respeta el orden de las fases (RIC N°19, 7.9.1). Dos fases cambiadas invierten el giro.'),
           punto(e.directa, 'El chasis del jumbo está a tierra', e.tierra ? 'La tierra llega al chasis solo a través del chequeo. Si ese cable se suelta, el chasis queda sin tierra y el relé no lo nota.' : 'El chasis quedó sin tierra. Una falla de aislación lo deja energizado y el operador baja apoyándose en él.', 'En el esquema IT las masas se conectan a tierra (RIC N°05, 8.7.8.4), y el cable portátil lleva para eso su conductor de tierra (RIC N°11, 13.5.9).'),
@@ -291,11 +308,11 @@ const M3 = {
         const e = estado3(cs); const red = redes(cs); const delMonitor = (x) => [x.a, x.b].some((b) => ['m1', 'm2'].includes(b));
         const mal = [...cs.filter((c) => [c.a, c.b].includes('x0') && c.k !== 'N'), ...cs.filter((c) => [c.a, c.b].includes('bt') && c.k === 'C'), ...cs.filter((x) => delMonitor(x) && x.k === 'PE' && !red.juntos(x.a, 'bt'))];
         return [
-          punto(!e.fase, 'Ninguna fase quedó unida al neutro o a la tierra', 'Conectaste X1, que es una fase. Al energizar hay un cortocircuito en el transformador.', 'En el esquema IT ningún conductor activo se conecta directamente a tierra (RIC N°05, 8.7.8.3).'),
-          punto(!e.directo, 'El neutro no va directo a tierra', `Una fase toca el chasis y pasan ${num(FALLA_DIRECTA, 0)} A. El arco revienta el cable y el chasis queda con tensión hasta que corta la protección.`, 'Cuando se usa un sistema IT, la alimentación va a tierra a través de una impedancia limitadora (RIC N°11, 13.6.1).'),
+          punto(!e.fase, 'Las fases quedaron separadas del neutro y de la tierra', 'Conectaste X1, que es una fase. Al energizar hay un cortocircuito en el transformador.', 'En el esquema IT ningún conductor activo se conecta directamente a tierra (RIC N°05, 8.7.8.3).'),
+          punto(!e.directo, 'El neutro quedó sin unión directa a tierra', `Una fase toca el chasis y pasan ${num(FALLA_DIRECTA, 0)} A. El arco revienta el cable y el chasis queda con tensión hasta que corta la protección.`, 'Cuando se usa un sistema IT, la alimentación va a tierra a través de una impedancia limitadora (RIC N°11, 13.6.1).'),
           punto(e.directo || e.porR, 'La resistencia quedó entre el neutro y la tierra', 'El neutro quedó en el aire. La primera falla no se nota, y la segunda, en otra fase, es un cortocircuito a través de la roca.', 'La impedancia limitadora se conecta al neutro, tan cerca de la fuente como sea posible (RIC N°11, 13.6.2). Si el cable entre el neutro y la puesta a tierra pasa de 2 m, se protege contra daños (RIC N°11, 13.7.4.4).'),
           punto(e.monitor, 'El monitor vigila la resistencia', 'La resistencia se quema y nadie se entera. La red sigue funcionando sin protección contra fallas a tierra.', 'La impedancia se monitorea de manera que la fuente se desenergice si se abre (RIC N°11, 13.6.2).'),
-          ...(e.porR ? [punto(estado3(cs.filter((x) => !delMonitor(x))).porR, 'La corriente de falla no pasa por los cables del monitor', 'Funciona, pero la falla pasa por un cable delgado del monitor. Si se suelta, el neutro queda en el aire.', 'Criterio: el neutro, la resistencia y la tierra van unidos entre ellos. El monitor solo mira la resistencia desde sus extremos.', { aviso: true })] : []),
+          ...(e.porR ? [punto(estado3(cs.filter((x) => !delMonitor(x))).porR, 'Los cables del monitor quedan fuera del camino de la falla', 'Funciona, pero la falla pasa por un cable delgado del monitor. Si se suelta, el neutro queda en el aire.', 'Criterio: el neutro, la resistencia y la tierra van unidos entre ellos. El monitor solo mira la resistencia desde sus extremos.', { aviso: true })] : []),
           punto(!mal.length, 'Cada conductor lleva su color', 'El neutro o la tierra quedaron con el color de otro conductor.', 'El neutro y la tierra de servicio van en blanco, y la protección en verde o verde/amarillo (RIC N°04, 5.32). Para el monitor el RIC no fija color.'),
         ];
       },
@@ -308,10 +325,10 @@ const M3 = {
       revisar(r) {
         const V = chasis3(r.rn);
         return [
-          punto(V <= 24, 'El chasis no pasa de 24 V durante la falla', `El chasis queda a ${num(V, 0)} V y el operador está parado en el agua con la mano apoyada.`, 'En el esquema IT la resistencia de tierra por la corriente de falla no pasa de la tensión de contacto límite (RIC N°05, 8.7.8.5), que en lugares húmedos o mojados es de 24 V ca (RIC N°05, 5.8).'),
+          punto(V <= 24, 'El chasis queda en 24 V o menos durante la falla', `El chasis queda a ${num(V, 0)} V y el operador está parado en el agua con la mano apoyada.`, 'En el esquema IT la resistencia de tierra por la corriente de falla no pasa de la tensión de contacto límite (RIC N°05, 8.7.8.5), que en lugares húmedos o mojados es de 24 V ca (RIC N°05, 5.8).'),
           punto(r.t <= 1.5, 'La falla se corta en 1,5 s o menos', `La falla sigue ${num(r.t)} s. El arco alcanza a perforar la cubierta del cable.`, 'La protección desconecta en 1,5 segundos como máximo, o activa una alarma (RIC N°11, 13.6.1).'),
           punto(r.dif === '30', 'El diferencial tiene la sensibilidad exigida', `Una fuga de ${r.dif === '300' ? '200 mA' : '2 A'} calienta el empalme durante días y la protección no la ve.`, 'En el esquema IT los protectores diferenciales son de 30 mA como máximo (RIC N°05, 8.7.8.6 b). La sección de faenas mineras no fija otro valor.'),
-          punto(r.t >= 0.3, 'No corta por los golpes de la partida', 'Cumple, pero con tan poco tiempo también corta con la corriente que se va a tierra un instante cuando parte el jumbo.', 'Criterio: un retardo corto evita cortes sin falla. El RIC fija solo el máximo.', { aviso: true }),
+          punto(r.t >= 0.3, 'El retardo aguanta los golpes de la partida', 'Cumple, pero con tan poco tiempo también corta con la corriente que se va a tierra un instante cuando parte el jumbo.', 'Criterio: un retardo corto evita cortes sin falla. El RIC fija solo el máximo.', { aviso: true }),
         ];
       },
     },
@@ -468,7 +485,7 @@ const M5 = {
           punto(r.rt >= In5, 'El térmico deja trabajar al motor', `Está en ${num(r.rt, 0)} A y el motor a plena carga pide ${In5} A. Corta en la mitad del turno.`, 'Criterio: el térmico no va por debajo de la corriente de placa si el motor trabaja a plena carga.'),
           punto(r.asi === '1', 'El motor para si le falta una fase', 'Se quema un fusible y el motor sigue con dos fases. Zumba, se calienta y se quema en minutos.', 'La protección de asimetría es obligatoria en los motores de 5 HP o más (RIC N°07, 5.6.2.8).'),
           punto(r.dif === '30', 'El motor tiene el diferencial que corresponde', r.dif === '0' ? 'La aislación del motor falla y la estructura de la correa queda con tensión.' : 'Una fuga de 200 mA por la estructura de la correa no lo hace cortar.', 'Todo motor lleva un protector diferencial (RIC N°07, 5.6.2.9). La sensibilidad no pasa de 30 mA en ninguno de los esquemas de tierra (RIC N°05, 8.7.6.3, 8.7.7.4 y 8.7.8.6).'),
-          punto(r.arr === 'orden', 'La correa no parte sola', 'Se corta la luz, alguien sube a la banda a destrabar una roca y la luz vuelve.', 'Si un arranque espontáneo al volver la tensión puede provocar accidentes, un dispositivo corta la alimentación automáticamente (RIC N°07, 5.6.3.14).'),
+          punto(r.arr === 'orden', 'La correa espera que alguien dé la marcha', 'Se corta la luz, alguien sube a la banda a destrabar una roca y la luz vuelve.', 'Si un arranque espontáneo al volver la tensión puede provocar accidentes, un dispositivo corta la alimentación automáticamente (RIC N°07, 5.6.3.14).'),
         ];
       },
     },
@@ -477,7 +494,7 @@ const M5 = {
       puntos: P5, leer: leer5, dibujo: dibContactor, solucion: { dx: 'polo' },
       ops: [{ id: 'red', n: 'Falta una fase en la red' }, { id: 'polo', n: 'Un polo del contactor no hace contacto' }, { id: 'mot', n: 'El motor tiene una bobina cortada' }, { id: 'ter', n: 'El térmico está muy bajo' }],
       pistas: ['Primero mira si llegan las tres fases: L1 con L2, L2 con L3 y L1 con L3.', 'Con el contactor cerrado, entre la entrada y la salida del mismo polo tiene que haber casi 0 V.'],
-      revisar: (r) => [punto(r.dx === 'polo', 'Encontraste por qué el motor no gira', { red: 'Las tres fases llegan completas: hay 380 V entre cada par de entradas. Llamas a la distribuidora y la falla sigue en el tablero.', mot: 'Bajas el motor y lo mandas a rebobinar. Vuelve bueno, y sigue zumbando.', ter: 'Subes el térmico. Ahora el motor zumba más rato y se quema.' }[r.dx], 'Criterio: con el contactor cerrado, un polo sano marca casi 0 V entre su entrada y su salida. Una lectura alta señala el contacto malo. El RIC no trata este diagnóstico: lo que exige es la protección de asimetría que alcanzó a parar el motor (RIC N°07, 5.6.2.8).')],
+      revisar: (r) => [punto(r.dx === 'polo', 'El diagnóstico explica por qué el motor no gira', { red: 'Las tres fases llegan completas: hay 380 V entre cada par de entradas. Llamas a la distribuidora y la falla sigue en el tablero.', mot: 'Bajas el motor y lo mandas a rebobinar. Vuelve bueno, y sigue zumbando.', ter: 'Subes el térmico. Ahora el motor zumba más rato y se quema.' }[r.dx], 'Criterio: con el contactor cerrado, un polo sano marca casi 0 V entre su entrada y su salida. Una lectura alta señala el contacto malo. El RIC no trata este diagnóstico: lo que exige es la protección de asimetría que alcanzó a parar el motor (RIC N°07, 5.6.2.8).')],
     },
   ],
   aprendiste: ['Térmico: hasta 1,25 veces la corriente nominal si el factor de servicio es 1,15 o más, y hasta 1,15 veces en los demás casos (RIC N°07, 5.6.1.2).', 'Asimetría obligatoria desde 5 HP (RIC N°07, 5.6.2.8) y diferencial en todo motor (RIC N°07, 5.6.2.9).', 'Desde 3 A, el motor lleva termomagnético y guardamotor exclusivos (RIC N°07, 5.4.11).', 'La potencia del motor se corrige por la altura sobre el nivel del mar (RIC N°07, 5.4.7). En una mina de cordillera cambia el tamaño del motor.', 'Criterio: para encontrar un polo malo se mide la caída entre la entrada y la salida de cada polo, con carga.'],

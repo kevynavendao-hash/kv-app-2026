@@ -160,9 +160,9 @@ function mina(si, avance) {
   const t = Math.min(1, avance); const mez = (a, b) => mezcla(a, b, t);
   const cielo = `pr-cielo-mina-${Math.round(t * 100)}`; const produce = si('m10'); const luz = si('m7');
   let s = `<defs>${degradado(cielo, [[0, mez('#101a33', '#5aa6dc')], [0.6, mez('#2c3a62', '#c4e3f3')], [1, mez('#75608a', '#ffe0ae')]])}</defs><rect width="400" height="220" fill="url(#${cielo})"/>${t < 0.7 ? estrellas(1 - t) : ''}`;
-  s += t < 0.7 ? circ(344, 38, 10, { f: '#fdf3cf', b: 'none', g: 0 }) + circ(349, 35, 9, { f: mez('#1a2543', '#5aa6dc'), b: 'none', g: 0 }) : resplandor(344, 44, 32, { c: '#ffe7a3', o: 0.9 }) + circ(344, 44, 12, { f: '#ffd35c', b: 'none', g: 0 });
+  s += t < 0.7 ? forma('M343.3 28 A10 10 0 1 0 352.5 43.3 A9 9 0 0 1 343.3 28 Z', '#fdf3cf') : resplandor(344, 44, 32, { c: '#ffe7a3', o: 0.9 }) + circ(344, 44, 12, { f: '#ffd35c', b: 'none', g: 0 });
   // Cordillera y el cerro, cortado para ver el túnel
-  s += forma('M150 214 L196 128 L228 158 L268 104 L306 150 L340 122 L400 164 V216 H150 Z', mez('#38466c', '#8fa3bf')) + [[196, 128, 10], [268, 104, 15], [340, 122, 11]].map(([x, y, q]) => forma(`M${x} ${y} l${q} ${n(q * 1.25)} l${n(-q * 0.5)} ${n(-q * 0.2)} l${n(-q * 0.45)} ${n(q * 0.35)} l${n(-q * 0.5)} ${n(-q * 0.4)} l${n(-q * 0.5)} ${n(q * 0.3)} Z`, mez('#a3b2cf', '#ffffff'))).join('');
+  s += forma('M150 214 L196 128 L228 158 L268 104 L306 150 L340 122 L400 164 V216 H150 Z', mez('#38466c', '#8fa3bf')) + [[268, 104, 15], [340, 122, 11]].map(([x, y, q]) => forma(`M${x} ${y} l${q} ${n(q * 1.25)} l${n(-q * 0.5)} ${n(-q * 0.2)} l${n(-q * 0.45)} ${n(q * 0.35)} l${n(-q * 0.5)} ${n(-q * 0.4)} l${n(-q * 0.5)} ${n(q * 0.3)} Z`, mez('#a3b2cf', '#ffffff'))).join('');
   s += forma('M0 300 V96 L30 78 L52 92 H132 L150 70 L176 104 L196 128 L214 166 V214 H400 V300 Z', mez('#5b4d42', '#a48a6d')) + forma('M0 96 L30 78 L52 92 H132 L150 70 L176 104 L196 128 L214 166', 'none', ` stroke="${mez('#7c6a5a', '#c5a985')}" stroke-width="2.4"`);
   s += `<rect x="212" y="213" width="188" height="6" fill="${mez('#7c6a5a', '#cbb084')}"/>`;
   for (const [x, y] of [[90, 262], [140, 284], [186, 256], [250, 272], [330, 288], [384, 262], [24, 122], [120, 128], [172, 146], [286, 250]]) s += forma(`M${x} ${y} l6 -4 l6 4 l-4 5 l-6 0 Z`, mez('#6d5c4e', '#b79c7c'));
