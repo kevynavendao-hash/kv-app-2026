@@ -10,6 +10,9 @@ const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const fmt = (x, d = 2) => (x == null || !Number.isFinite(Number(x)) ? '–' : Number(x).toLocaleString('es-CL', { maximumFractionDigits: d }));
 const ETQ = { ana: 'Analogía', cri: 'Criterio', app: 'En la app' };
 export const etiqueta = (k) => `<span class="zs-tag ${k}">${ETQ[k]}</span>`;
+// «Criterio: …» se muestra con su etiqueta de color, también dentro de una nota
+const CLASE = Object.fromEntries(Object.entries(ETQ).map(([k, t]) => [t, k]));
+export const marcar = (t) => esc(t).replace(/(^|\. )(Analogía|Criterio|En la app): /g, (_, antes, k) => `${antes}${etiqueta(CLASE[k])} `);
 const marco = (w, h, cuerpo, alt, extra = '') => `<div class="zs-svg dg${extra ? ` ${extra}` : ''}"><svg viewBox="0 0 ${Math.round(w)} ${Math.round(h)}" role="img" aria-label="${esc(alt)}" xmlns="http://www.w3.org/2000/svg">${cuerpo}</svg></div>`;
 const t = (x, y, txt, o = '') => `<text x="${r1(x)}" y="${r1(y)}" ${o}>${esc(txt)}</text>`;
 const r1 = (x) => Math.round(x * 10) / 10;

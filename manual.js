@@ -16,7 +16,7 @@ export const GRUPOS_MANUAL = [
   { titulo: 'Para empezar', ids: ['primeros-pasos', 'novedades', 'ajustes', 'respaldo', 'suscripcion'] },
   { titulo: 'Paso a paso', ids: ['flujo-obra', 'pdf'] },
   { titulo: 'Proyectar', ids: ['paso-a-paso', 'instalacion', 'plano', 'instalacion-fv', 'arbol-tableros', 'memoria'] },
-  { titulo: 'Calcular y consultar', ids: ['calculadoras', 'selectividad', 'sev', 'paso-contacto', 'grupo-electrogeno', 'iluminacion-emergencia', 'v2g', 'it-medico', 'calidad', 'ric14', 'circuitos', 'historial', 'motores', 'automatizacion', 'normativa'] },
+  { titulo: 'Calcular y consultar', ids: ['calculadoras', 'selectividad', 'sev', 'paso-contacto', 'grupo-electrogeno', 'iluminacion-emergencia', 'v2g', 'it-medico', 'calidad', 'ric14', 'circuitos', 'practica', 'historial', 'motores', 'automatizacion', 'normativa'] },
   { titulo: 'En terreno y ante la SEC', ids: ['terreno', 'esquemas', 'zonas', 'seguridad', 'informes', 'iviv', 'tramites'] },
   { titulo: 'Mi negocio', ids: ['negocio', 'cotizaciones', 'bodega', 'compras', 'cobros', 'clientes', 'partidas'] },
   { titulo: 'Ayuda', ids: ['problemas'] },
@@ -807,6 +807,30 @@ export const MANUAL = [
     <h3>Termografía</h3>
     <p>Con la diferencia de temperatura que mediste, la app te dice qué tan grave es la falla y qué hacer.</p>
     ${tip(`Los informes con PDF están en ${ver('informes', 'Informes de verificación')} e ${ver('iviv', 'Informe visual IVIV')}.`)}`,
+  },
+  {
+    id: 'practica', icon: '🔧', titulo: 'Modo práctica', rutas: ['practica'],
+    html: `<p>Instalaciones dibujadas donde montas, cableas, ajustas y mides sin riesgo. Si algo queda mal, la app muestra qué pasa y qué regla lo evita.</p>
+    <h3>Las dos rutas</h3>
+    ${lista([
+      '<b>Vivienda:</b> empalme y alimentador, puesta a tierra, tablero, interruptores 9/12 y 9/24, enchufes, baño, cocina, patio y pruebas de entrega. La casa se completa con cada nivel.',
+      '<b>Instrumentación:</b> una planta de agua potable rural. Símbolos ISA, transmisor de 2 hilos, rango de 4 a 20 mA, lazo con HART, Pt100, caudal, detectores, válvulas, sintonía de un controlador y puesta en marcha.',
+    ])}
+    <h3>Cómo se hace un nivel</h3>
+    ${pasos([
+      'Pestaña 📚 Norma › Aprender › <b>Modo práctica</b>. Elige la ruta y toca el nivel que sigue.',
+      'Lee el encargo y sus datos. Cada nivel tiene de una a tres etapas.',
+      'Trabaja sobre el dibujo: elige la pieza de cada recuadro, une dos bornes tocándolos o arrastrando de uno a otro, mueve los ajustes o pon los pasos en orden.',
+      'Toca el botón de abajo para probar lo que hiciste. Lo que queda mal sale con su consecuencia y su regla, y con <b>Corregir</b> sigues desde donde estabas.',
+      'Si no sale, toca <b>Pista</b>. Después de dos intentos aparece <b>Muéstrame cómo va</b>, que deja puesta la respuesta para que la mires y la pruebes.',
+    ])}
+    <h3>Estrellas y avance</h3>
+    <p>Un nivel da 3 estrellas si sale a la primera y sin pistas, 2 con uno o dos tropiezos y 1 con más. Cada intento fallido y cada pista cuentan como un tropiezo, y <b>Muéstrame cómo va</b> cuenta como tres. Queda guardada tu mejor marca de cada nivel, que también entra en el ${ver('respaldo', 'respaldo')}.</p>
+    <p>Los niveles se abren en orden. Si prefieres elegir, marca <b>Abrir todos los niveles, sin seguir el orden</b>. <b>Borrar mi avance en esta ruta</b> parte de cero solo en esa ruta.</p>
+    <h3>De dónde salen las reglas</h3>
+    <p>Las reglas del RIC llevan su pliego y su punto, revisados contra el PDF. Lo que el RIC no fija lleva la etiqueta <b>Criterio</b>. El RIC no trata los transmisores, el lazo de 4 a 20 mA ni la sintonía: por eso en Instrumentación casi todo es criterio, y cada caso lo dice.</p>
+    ${tip('Son casos simplificados para aprender. No reemplazan un curso ni la supervisión de un instalador autorizado. En una instalación real manda el texto vigente del RIC y el manual del equipo.')}
+    ${ir('practica', 'Abrir el modo práctica')}`,
   },
   {
     id: 'esquemas', icon: '🔌', titulo: 'Esquemas de conexión', rutas: ['esquemas'],

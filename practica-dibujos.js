@@ -1,0 +1,131 @@
+// Piezas de dibujo del modo práctica. Usa las básicas de esquemas-svg.js y agrega aparatos más grandes, con bornes
+// separados para poder tocarlos con el dedo. Funciones puras que devuelven texto SVG.
+import { texto, rect, circ, linea, trazo, camino, HILOS, TINTA, GRIS } from './esquemas-svg.js';
+
+const n = (x) => Math.round(x * 10) / 10;
+const BORDE = '#475569';
+
+export const NOCHE = '#16243a';
+export const AGUA = '#4aa8d8';
+export const LUZ = '#ffd35c';
+export const BIEN = '#1f8a4c';
+export const MAL = '#c62828';
+
+// ---------- Fondos ----------
+export const fondoPared = (h, { piso = 0, tono = '#f8f2e6' } = {}) => `<rect width="400" height="${n(h)}" fill="${tono}"/>${piso ? `<rect y="${n(piso)}" width="400" height="${n(h - piso)}" fill="#e4d3b6"/>${linea(0, piso, 400, piso, { c: '#b89b6c', g: 2 })}` : ''}`;
+export function fondoTecnico(h) {
+  let s = `<rect width="400" height="${n(h)}" fill="#eef4f8"/>`;
+  for (let x = 20; x < 400; x += 20) s += linea(x, 0, x, h, { c: '#dfe9f0', g: 0.7 });
+  for (let y = 20; y < h; y += 20) s += linea(0, y, 400, y, { c: '#dfe9f0', g: 0.7 });
+  return s;
+}
+export const sombra = (x, y, w, h, r = 8) => `<rect x="${n(x + 2)}" y="${n(y + 3)}" width="${n(w)}" height="${n(h)}" rx="${r}" fill="#0f172a" opacity="0.13"/>`;
+export const cuerpo = (x, y, w, h, op = {}) => sombra(x, y, w, h, op.r ?? 8) + rect(x, y, w, h, { r: 8, ...op });
+export const etiqueta = (x, y, txt, { f = TINTA, c = '#fff', s = 11.5, a = 'middle' } = {}) => {
+  const w = String(txt).length * s * 0.58 + 12; const x0 = a === 'middle' ? x - w / 2 : a === 'end' ? x - w : x;
+  return `<rect x="${n(x0)}" y="${n(y - s)}" width="${n(w)}" height="${n(s + 7)}" rx="${n((s + 7) / 2)}" fill="${f}"/>${texto(x0 + w / 2, y + 1.6, txt, { s, a: 'middle', b: true, c })}`;
+};
+// Letra o número de un punto del dibujo
+export const marca = (x, y, t, { f = '#12324f', r = 11 } = {}) => circ(x, y, r, { f, b: '#fff', g: 1.8 }) + texto(x, y + 4.4, t, { s: 12.5, a: 'middle', b: true, c: '#fff' });
+export const resplandor = (cx, cy, r, { c = LUZ, o = 0.55 } = {}) => [1, 0.72, 0.46].map((k, i) => `<circle cx="${n(cx)}" cy="${n(cy)}" r="${n(r * k)}" fill="${c}" opacity="${n(o * (0.35 + i * 0.3) * 10) / 10}"/>`).join('');
+export const chispa = (x, y, k = 1) => `<path d="M0 -16 L4 -5 L15 -9 L7 1 L16 9 L4 7 L1 18 L-4 7 L-15 11 L-8 1 L-16 -7 L-4 -5 Z" fill="#ffd23f" stroke="#e8590c" stroke-width="1.6" stroke-linejoin="round" transform="translate(${n(x)} ${n(y)}) scale(${k})"/>`;
+
+// ---------- Cables ----------
+// Hacia dónde sale el cable de cada borne
+const SALE = { arriba: [0, -1], abajo: [0, 1], izq: [-1, 0], der: [1, 0] };
+export function curva(a, b, extra = 0) {
+  const d = Math.hypot(b.x - a.x, b.y - a.y); const k = Math.min(96, Math.max(24, d * 0.42)) + extra;
+  const [ax, ay] = SALE[a.d || 'abajo']; const [bx, by] = SALE[b.d || 'abajo'];
+  return `M${n(a.x)} ${n(a.y)} C${n(a.x + ax * k)} ${n(a.y + ay * k)} ${n(b.x + bx * k)} ${n(b.y + by * k)} ${n(b.x)} ${n(b.y)}`;
+}
+export function cable(a, b, k, { sel = false, vivo = false, extra = 0, w = 4.6 } = {}) {
+  const h = HILOS[k]; const p = curva(a, b, extra);
+  const t = (c, g, mas = '') => `<path d="${p}" fill="none" stroke="${c}" stroke-width="${g}" stroke-linecap="round"${mas}/>`;
+  return (sel ? t('#ff9f1c', w + 7) : t('#ffffff', w + 3, ' opacity="0.85"'))
+    + t(h.borde || '#0b1520', w + 1.6, h.borde ? '' : ' opacity="0.35"') + t(h.c, w)
+    + (h.franja ? t(h.franja, w - 1.8, ' stroke-dasharray="6 8"') : '')
+    + (vivo ? t('#fff7c2', 1.8, ' stroke-dasharray="3 13" class="pr-corre"') : '');
+}
+// dd: en un borne, otra salida del cable según el borne al que va
+const saliendo = (b, otro) => (b.dd?.[otro] ? { ...b, d: b.dd[otro] } : b);
+// Todos los cables de una respuesta, con su índice para poder tocarlos
+export const cables = (bornes, lista, { sel = -1, vivos = [] } = {}) => lista.map((c, i) => {
+  const a = saliendo(bornes[c.a], c.b); const b = saliendo(bornes[c.b], c.a); const extra = (i % 3) * 5;
+  // La franja ancha e invisible es para acertarle con el dedo
+  return `<g data-cable="${i}">${cable(a, b, c.k, { sel: i === sel, vivo: vivos.includes(i), extra })}<path d="${curva(a, b, extra)}" fill="none" stroke="#000" stroke-opacity="0" stroke-width="20"/></g>`;
+}).join('');
+// Borne de tornillo. Lo toca la pantalla, así que va grande.
+export const borneG = (x, y, t = '', { lado = 'arriba', f = '#fff', r = 9, s = 13 } = {}) => {
+  const p = { arriba: [x, y - r - 4, 'middle'], abajo: [x, y + r + s, 'middle'], izq: [x - r - 5, y + s * 0.35, 'end'], der: [x + r + 5, y + s * 0.35, 'start'] }[lado];
+  return circ(x, y, r, { f, g: 2 }) + linea(x - r * 0.5, y + r * 0.5, x + r * 0.5, y - r * 0.5, { c: BORDE, g: 2 }) + (t ? texto(p[0], p[1], t, { a: p[2], s, b: true }) : '');
+};
+export const bornesG = (bs, { sel = '', usados = null } = {}) => Object.entries(bs).map(([id, b]) => (id === sel ? circ(b.x, b.y, 16, { f: '#ffe8c2', b: '#ff9f1c', g: 3 }) : '')
+  + borneG(b.x, b.y, b.n, { lado: b.l || 'arriba', f: usados && !usados.has(id) ? '#fff' : '#f1f5f9' })).join('');
+
+// ---------- Aparatos de una casa ----------
+// Automático o diferencial de riel. polos de 24 de ancho. txt: líneas del rótulo
+export function din(x, y, { polos = 1, txt = [], on = true, dif = false, h = 78, tono = '#fff', w = polos * 24 } = {}) {
+  let s = cuerpo(x, y, w, h, { f: tono, r: 4 });
+  s += rect(x + 3, y + h * 0.42, w - 6, h * 0.3, { f: '#dbe4ee', b: '#94a3b8', g: 0.8, r: 3 });
+  const px = dif ? x + 14 : x + w / 2;
+  s += `<rect x="${n(px - 6)}" y="${n(on ? y + h * 0.37 : y + h * 0.55)}" width="12" height="${n(h * 0.24)}" rx="2.5" fill="${on ? '#1f2933' : MAL}"/>`;
+  if (dif) s += `<rect x="${n(x + w - 22)}" y="${n(y + h * 0.48)}" width="15" height="15" rx="3" fill="#f2b705" stroke="#8a6500"/>${texto(x + w - 14.5, y + h * 0.48 + 11.4, 'T', { s: 11, a: 'middle', b: true })}`;
+  txt.forEach((t, i) => { s += texto(x + w / 2, y + 14 + i * 13, t, { s: 11.5, a: 'middle', b: i === 0 }); });
+  s += texto(x + w / 2, y + h - 6, on ? 'I' : 'O', { s: 10.5, a: 'middle', b: true, c: on ? BIEN : MAL });
+  return s;
+}
+export const riel = (x, y, w) => `${rect(x, y, w, 12, { f: '#c3ccd6', b: '#8e9aa8', g: 1, r: 2 })}${linea(x + 4, y + 6, x + w - 4, y + 6, { c: '#eef2f6', g: 1.4 })}`;
+
+// Ampolleta con su portalámparas. on: encendida
+export function foco(cx, y, { on = false, r = 24, alto = 14 } = {}) {
+  const cy = y + alto + r + 8;
+  return `${on ? resplandor(cx, cy, r * 2.5) : ''}${linea(cx, y, cx, y + alto, { c: '#64748b', g: 3 })}${rect(cx - 11, y + alto - 2, 22, 14, { f: '#94a3b8', b: '#475569', r: 3 })}${circ(cx, cy, r, { f: on ? '#ffe680' : '#eef2f6', b: on ? '#d99a00' : '#7b8794', g: 2.2 })}${
+    trazo(`M${n(cx - 8)} ${n(cy + 3)} l5 -9 l4 9 l4 -9 l4 9`, { c: on ? '#d97706' : '#94a3b8', g: 2 })}`;
+}
+// Interruptor visto de frente, con la tecla hacia arriba o hacia abajo
+export const tecla = (x, y, { w = 46, h = 62, arriba = false } = {}) => `${cuerpo(x, y, w, h, { f: '#fff', r: 7 })}${rect(x + 8, y + 9, w - 16, h - 18, { f: '#f1f5f9', b: '#cbd5e1', g: 1.2, r: 4 })}${
+  rect(x + 8, arriba ? y + 9 : y + h / 2, w - 16, h / 2 - 9, { f: '#dbe4ee', b: '#94a3b8', g: 1, r: 4 })}`;
+// Enchufe chileno de tres alvéolos en línea; el del centro es la protección
+export const toma = (cx, cy, { r = 25, ancho = 66, alto = 62 } = {}) => `${cuerpo(cx - ancho / 2, cy - alto / 2, ancho, alto, { f: '#fff', r: 10 })}${circ(cx, cy, r, { f: '#f1f5f9', b: '#94a3b8' })}${[-13, 0, 13].map((d) => circ(cx + d, cy, 4, { f: TINTA, g: 0.5 })).join('')}`;
+
+// ---------- Instrumentos ----------
+// Pantalla con cifras claras sobre fondo oscuro
+export const pantalla = (x, y, w, h, txt, { u = '', c = '#9ff2b8', s = 22, f = '#0d1f17' } = {}) => `${rect(x, y, w, h, { f, b: '#0b1520', g: 1.6, r: 6 })}${texto(x + w - 8, y + h / 2 + s * 0.36, `${txt}${u ? ` ${u}` : ''}`, { s, a: 'end', b: true, c })}`;
+export function multimetro(x, y, { lectura = '—', modo = 'V', u = '', w = 118, h = 150 } = {}) {
+  return `${cuerpo(x, y, w, h, { f: '#f2b705', b: '#8a6500', g: 2, r: 14 })}${pantalla(x + 10, y + 12, w - 20, 40, lectura, { u, s: String(lectura).length > 7 ? 15 : 19 })}${
+    circ(x + w / 2, y + 88, 25, { f: '#263445', b: '#101a26', g: 2 })}${linea(x + w / 2, y + 88, x + w / 2 + 12, y + 72, { c: '#fff', g: 3 })}${texto(x + w / 2, y + 129, modo, { s: 13, a: 'middle', b: true })}`;
+}
+// Puntas de prueba en los puntos elegidos
+export const puntas = (a, b) => (a ? marca(a.x, a.y, '+', { f: MAL, r: 10 }) : '') + (b ? marca(b.x, b.y, '−', { f: '#1b1b1b', r: 10 }) : '');
+
+// Estanque con agua. nivel de 0 a 1 (más de 1 rebalsa)
+export function estanque(x, y, w, h, nivel, { nombre = '', c = AGUA } = {}) {
+  const v = Math.min(1, Math.max(0, nivel)); const hy = (h - 6) * v; const top = y + h - 3 - hy;
+  return `${sombra(x, y, w, h, 6)}${rect(x, y, w, h, { f: '#f8fafc', r: 6, g: 2.4 })}${v > 0.004 ? `<rect x="${n(x + 3)}" y="${n(top)}" width="${n(w - 6)}" height="${n(hy)}" rx="3" fill="${c}" opacity="0.85"/><path d="M${n(x + 3)} ${n(top + 2)} q${n((w - 6) / 8)} -5 ${n((w - 6) / 4)} 0 t${n((w - 6) / 4)} 0 t${n((w - 6) / 4)} 0 t${n((w - 6) / 4)} 0" fill="none" stroke="#fff" stroke-width="1.6" opacity="0.8"/>` : ''}${
+    nivel > 1 ? `<path d="M${n(x - 2)} ${n(y + 2)} q-9 14 -5 ${n(h * 0.5)} M${n(x + w + 2)} ${n(y + 2)} q9 14 5 ${n(h * 0.5)}" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round"/>` : ''}${nombre ? texto(x + w / 2, y - 7, nombre, { a: 'middle', b: true }) : ''}`;
+}
+// Tubería de proceso con agua
+export const canieria = (pts, { w = 14, c = '#9fb4c4', agua = false } = {}) => { const p = camino(pts, 10); return `<path d="${p}" fill="none" stroke="#5f7486" stroke-width="${w + 3}" stroke-linejoin="round"/><path d="${p}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/>${agua ? `<path d="${p}" fill="none" stroke="${AGUA}" stroke-width="${n(w * 0.5)}" stroke-linejoin="round" stroke-dasharray="10 9" class="pr-corre"/>` : ''}`; };
+export const bomba = (cx, cy, { r = 20, on = false, c = '#3b82a6' } = {}) => `${circ(cx, cy, r, { f: c, b: '#1f4457', g: 2.4 })}<path d="M${n(cx - r * 0.42)} ${n(cy - r * 0.55)} L${n(cx + r * 0.68)} ${n(cy)} L${n(cx - r * 0.42)} ${n(cy + r * 0.55)} Z" fill="#fff"/>${on ? circ(cx, cy, r + 5, { f: 'none', b: BIEN, g: 2.4, d: '5 5' }) : ''}`;
+// Válvula de control con su actuador
+export const valvula = (cx, cy, { abierta = true, r = 14, c = '#e07a1f' } = {}) => `<path d="M${n(cx - r)} ${n(cy - r * 0.7)} L${n(cx + r)} ${n(cy + r * 0.7)} L${n(cx + r)} ${n(cy - r * 0.7)} L${n(cx - r)} ${n(cy + r * 0.7)} Z" fill="${abierta ? '#fff' : '#334155'}" stroke="${BORDE}" stroke-width="2" stroke-linejoin="round"/>${linea(cx, cy, cx, cy - r * 1.5, { c: BORDE, g: 2.4 })}<path d="M${n(cx - r)} ${n(cy - r * 1.5)} a${r} ${n(r * 0.8)} 0 0 1 ${2 * r} 0 Z" fill="${c}" stroke="${BORDE}" stroke-width="2"/>`;
+// Globo de un instrumento en un plano (ISA 5.1). panel: con la raya de los que van en el tablero o sala de control
+export const globo = (cx, cy, tag, { panel = false, r = 21, f = '#fff', b = TINTA } = {}) => {
+  const [a, c] = String(tag).split('-');
+  return `${circ(cx, cy, r, { f, b, g: 2 })}${panel ? linea(cx - r, cy, cx + r, cy, { c: b, g: 1.6 }) : ''}${texto(cx, cy - 3.5, a, { s: 12, a: 'middle', b: true, c: b })}${texto(cx, cy + 12.5, c || '', { s: 11.5, a: 'middle', c: b })}`;
+};
+
+// ---------- Curvas en el tiempo ----------
+// series: [{ pts: [[x, y], …], c, g, d }]. Devuelve el gráfico con sus ejes.
+export function grafico({ x, y, w, h, x0, x1, y0, y1, series, ejeX = '', ejeY = '', marcasY = [], marcasX = [], bandas = [] }) {
+  const X = (v) => x + ((v - x0) / (x1 - x0)) * w; const Y = (v) => y + h - ((Math.min(y1, Math.max(y0, v)) - y0) / (y1 - y0)) * h;
+  let s = rect(x, y, w, h, { f: '#0f1b2a', b: '#0b1520', r: 6 });
+  for (const [a, b, c] of bandas) s += `<rect x="${n(x)}" y="${n(Y(b))}" width="${n(w)}" height="${n(Math.max(1, Y(a) - Y(b)))}" fill="${c}" opacity="0.22"/>`;
+  for (const [v, t] of marcasY) s += linea(x, Y(v), x + w, Y(v), { c: '#2b3d52', g: 1 }) + texto(x - 5, Y(v) + 4, t, { s: 11, a: 'end', c: GRIS });
+  for (const [v, t] of marcasX) s += linea(X(v), y, X(v), y + h, { c: '#223246', g: 1 }) + texto(X(v), y + h + 14, t, { s: 11, a: 'middle', c: GRIS });
+  for (const q of series) if (q.pts.length) s += `<path d="${q.pts.map(([a, b], i) => `${i ? 'L' : 'M'}${n(X(a))} ${n(Y(b))}`).join(' ')}" fill="none" stroke="${q.c}" stroke-width="${q.g || 2.4}" stroke-linejoin="round"${q.d ? ` stroke-dasharray="${q.d}"` : ''}/>`;
+  if (ejeY) s += texto(x + 2, y - 6, ejeY, { s: 11.5, c: GRIS });
+  if (ejeX) s += texto(x + w, y + h + 28, ejeX, { s: 11.5, a: 'end', c: GRIS });
+  return s;
+}
+export { texto, rect, circ, linea, trazo, camino, HILOS, TINTA, GRIS };
