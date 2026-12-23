@@ -1,6 +1,6 @@
-// Escenas del modo práctica: la casa y la planta de agua que crecen con cada nivel terminado. Lo que falta se ve como en
+// Escenas del modo práctica: la casa, la planta de agua y la mina, que crecen con cada nivel terminado. Lo que falta se ve como en
 // un plano, en línea punteada. Funciones puras que devuelven texto SVG. Son ilustraciones: las medidas están en los niveles.
-import { rect, circ, linea, trazo, texto, resplandor, LUZ, AGUA, BIEN } from './practica-dibujos.js';
+import { rect, circ, linea, trazo, texto, resplandor, jumbo, minero, LUZ, AGUA, BIEN } from './practica-dibujos.js';
 
 const n = (x) => Math.round(x * 10) / 10;
 const PLANO = '#9cc9f2';
@@ -154,6 +154,54 @@ function planta(si, avance) {
   return s;
 }
 
+// ============================== La mina ==============================
+const espejo = (x, y, k, s) => `<g transform="translate(${x} ${y}) scale(${-k} ${k})">${s}</g>`;
+function mina(si, avance) {
+  const t = Math.min(1, avance); const mez = (a, b) => mezcla(a, b, t);
+  const cielo = `pr-cielo-mina-${Math.round(t * 100)}`; const produce = si('m10'); const luz = si('m7');
+  let s = `<defs>${degradado(cielo, [[0, mez('#101a33', '#5aa6dc')], [0.6, mez('#2c3a62', '#c4e3f3')], [1, mez('#75608a', '#ffe0ae')]])}</defs><rect width="400" height="220" fill="url(#${cielo})"/>${t < 0.7 ? estrellas(1 - t) : ''}`;
+  s += t < 0.7 ? forma('M343.3 28 A10 10 0 1 0 352.5 43.3 A9 9 0 0 1 343.3 28 Z', '#fdf3cf') : resplandor(344, 44, 32, { c: '#ffe7a3', o: 0.9 }) + circ(344, 44, 12, { f: '#ffd35c', b: 'none', g: 0 });
+  // Cordillera y el cerro, cortado para ver el túnel
+  s += forma('M150 214 L196 128 L228 158 L268 104 L306 150 L340 122 L400 164 V216 H150 Z', mez('#38466c', '#8fa3bf')) + [[268, 104, 15], [340, 122, 11]].map(([x, y, q]) => forma(`M${x} ${y} l${q} ${n(q * 1.25)} l${n(-q * 0.5)} ${n(-q * 0.2)} l${n(-q * 0.45)} ${n(q * 0.35)} l${n(-q * 0.5)} ${n(-q * 0.4)} l${n(-q * 0.5)} ${n(q * 0.3)} Z`, mez('#a3b2cf', '#ffffff'))).join('');
+  s += forma('M0 300 V96 L30 78 L52 92 H132 L150 70 L176 104 L196 128 L214 166 V214 H400 V300 Z', mez('#5b4d42', '#a48a6d')) + forma('M0 96 L30 78 L52 92 H132 L150 70 L176 104 L196 128 L214 166', 'none', ` stroke="${mez('#7c6a5a', '#c5a985')}" stroke-width="2.4"`);
+  s += `<rect x="212" y="213" width="188" height="6" fill="${mez('#7c6a5a', '#cbb084')}"/>`;
+  for (const [x, y] of [[90, 262], [140, 284], [186, 256], [250, 272], [330, 288], [384, 262], [24, 122], [120, 128], [172, 146], [286, 250]]) s += forma(`M${x} ${y} l6 -4 l6 4 l-4 5 l-6 0 Z`, mez('#6d5c4e', '#b79c7c'));
+  // Túnel con su pozo de drenaje
+  s += forma('M8 214 V184 Q8 168 28 166 H214 V214 H58 V246 H22 V214 Z', luz ? '#5d4d3f' : '#1d1a1a') + trazo('M8 214 V184 Q8 168 28 166 H214', { c: '#2a231d', g: 2 });
+  if (luz) s += [40, 92, 144, 188].map((x) => `<path d="M${x} 170 L${x - 20} 213 H${x + 20} Z" fill="${LUZ}" opacity="0.28"/>`).join('');
+  s += luz
+    ? linea(20, 168.5, 214, 168.5, { c: '#e2e8f0', g: 1.6 }) + [40, 92, 144, 188].map((x) => resplandor(x, 173, 11, { o: 0.9 }) + rect(x - 6, 170, 12, 4, { f: '#fff3b8', b: '#d99a00', g: 1, r: 2 })).join('') + rect(199, 184, 13, 7, { f: BIEN, b: '#fff', g: 1, r: 1.4 }) + trazo('M202 187.5 H209 M207 185.6 L209 187.5 L207 189.4', { c: '#fff', g: 1.2 })
+    : falta('M20 168.5 H212') + [40, 92, 144, 188].map((x) => cuadroFalta(x - 6, 170, 12, 4, 2)).join('') + cuadroFalta(199, 184, 13, 7, 1.4);
+  // 8. Bomba de drenaje y su tubería
+  const seco = si('m8'); s += `<rect x="22" y="${seco ? 239 : 220}" width="36" height="${seco ? 7 : 26}" fill="${AGUA}" opacity="0.85"/>`;
+  s += seco ? trazo('M46 230 V204 H20 V178 H222 V210', { c: '#5f7486', g: 5 }) + trazo('M46 230 V204 H20 V178 H222 V210', { c: AGUA, g: 2.6 }) + circ(46, 234, 8.4, { f: '#2f7fb8', b: '#163b58', g: 1.6 }) + forma('M42.6 229 L51 234 L42.6 239 Z', '#fff') : falta('M46 226 V204 H20 V178 H222 V210') + circ(46, 234, 8.4, { f: 'none', b: PLANO, g: 1.4, d: '3 3' });
+  // 1. Red aérea y subestación
+  s += rect(392, 118, 5, 97, { f: '#7d6147', b: '#54402d', g: 1, r: 1 }) + rect(383, 126, 17, 4, { f: '#7d6147', b: '#54402d', g: 1, r: 1 });
+  const se = si('m1');
+  s += se
+    ? trazo('M386 130 C382 160 368 160 364 176', { c: '#0f172a', g: 1.6 }) + rect(344, 176, 30, 34, { f: '#dbe4ee', b: '#475569', g: 1.6, r: 2 }) + trazo('M361 181 l-7 11 h9 l-6 11', { c: '#d9480f', g: 2.4 }) + rect(339, 209, 40, 5, { f: '#475569', b: 'none', g: 0, r: 1.5 }) + [336, 350, 364, 378].map((x) => linea(x, 214, x, 192, { c: '#94a3b8', g: 1.6 })).join('') + [195, 201, 207].map((y) => linea(336, y, 378, y, { c: '#94a3b8', g: 0.9 })).join('')
+    : falta('M386 130 C382 160 368 160 364 176') + cuadroFalta(344, 176, 30, 38, 2) + falta('M336 214 V192 H378 V214');
+  // 3. Resistencia del neutro y su tierra
+  s += si('m3') ? rect(381, 188, 10, 22, { f: '#fff6db', b: '#8a6500', g: 1.3, r: 1.5 }) + trazo('M386 191 v3 l-2.6 2 l5.2 3 l-5.2 3 l2.6 2 v4', { c: '#7a5200', g: 1.3 }) + trazo('M386 210 V228 M378 228 H394 M381 232 H391 M384 236 H388', { c: '#58c46a', g: 2.2 }) : cuadroFalta(381, 188, 10, 22, 1.5) + falta('M386 210 V228 M378 228 H394');
+  // 2. Jumbo en el frente, con su cable de arrastre
+  s += si('m2') ? trazo('M100 210 C146 220 190 211 232 217 S318 222 350 213', { c: '#e07a1f', g: 2.4 }) + espejo(104, 214, 0.46, jumbo(0, 0, { on: true })) : falta('M100 210 C146 220 190 211 232 217 S318 222 350 213') + falta('M104 208 H62 V192 H78 V182 H92 V192 H104 Z M62 196 L40 188 H18');
+  // 4. Correa, y el mineral que cae
+  const banda = 'M122 203 H204 L258 170';
+  s += si('m4') ? [[140, 206], [172, 206], [200, 206], [228, 192]].map(([x, y]) => trazo(`M${x} ${y} V214`, { c: '#7b8794', g: 2.4 })).join('') + trazo(banda, { c: '#0b1520', g: 7 }) + trazo(banda, { c: '#334155', g: 3.6 }) + (produce ? trazo(banda, { c: '#ffd23f', g: 2, dash: '6 6' }).replace('/>', ' class="pr-corre"/>') : '') + [[122, 203], [258, 170]].map(([x, y]) => circ(x, y, 5, { f: '#94a3b8', b: '#334155', g: 1.4 })).join('') + linea(126, 197, 202, 197, { c: '#ff5a4d', g: 1.4 }) : falta(`${banda} M258 178 L206 211 H122`);
+  s += linea(248, 180, 248, 214, { c: si('m4') ? '#7b8794' : '#46566c', g: 3 });
+  // 5. Motor de la correa. 6. Seccionador con candado
+  s += si('m5') ? rect(262, 160, 19, 13, { f: '#2f7fb8', b: '#163b58', g: 1.4, r: 2 }) + [266, 270, 274].map((x) => linea(x, 162, x, 171, { c: '#9cc9e6', g: 1.1 })).join('') : cuadroFalta(262, 160, 19, 13, 2);
+  s += si('m6') ? rect(240, 184, 15, 20, { f: '#fdfefe', b: '#475569', g: 1.4, r: 2 }) + linea(243.5, 190, 251.5, 190, { c: '#d6453d', g: 3 }) + trazo('M245.4 197 v-1.6 a2.2 2.2 0 0 1 4.4 0 v1.6', { c: '#64748b', g: 1.2 }) + rect(244, 196.6, 7.2, 5.4, { f: '#d6453d', b: '#7d1f14', g: 0.8, r: 1 }) : cuadroFalta(240, 184, 15, 20, 2);
+  // 9. Estanque de bencina en la explanada del cerro
+  s += si('m9') ? rect(66, 72, 48, 20, { f: '#fdfefe', b: '#475569', g: 1.6, r: 9 }) + rect(70, 82, 40, 7, { f: '#f2c14e', b: 'none', g: 0, r: 3 }) + rect(88, 58, 4, 15, { f: '#cbd5e1', b: '#475569', g: 1, r: 1 }) + circ(90, 58, 13, { f: '#ff9f43', b: '#c2570c', g: 1, d: '3 3' }).replace('/>', ' fill-opacity="0.4"/>') + trazo('M120 92 V76', { c: '#475569', g: 2 }) + forma('M112 78 L120 64 L128 78 Z', '#ffd23f', ' stroke="#1f2933" stroke-width="1.4" stroke-linejoin="round"') + texto(120, 76.4, 'EX', { s: 7, a: 'middle', b: true }) : cuadroFalta(66, 72, 48, 20, 9) + falta('M90 72 V58') + falta('M112 78 L120 64 L128 78 Z');
+  // 10. La mina en producción
+  s += produce
+    ? forma('M262 214 q8 -26 24 -29 q16 3 24 29 Z', '#b0713a', ' stroke="#6b4422" stroke-width="1.4"') + [[270, 180], [276, 186], [283, 178]].map(([x, y]) => circ(x, y, 1.8, { f: '#b0713a', b: 'none', g: 0 })).join('')
+      + forma('M302 203 L306 190 H332 L329 203 Z', '#f2a900', ' stroke="#7a5200" stroke-width="1.4"') + forma('M308 190 q11 -10 22 0 Z', '#b0713a') + rect(329, 194, 9, 12, { f: '#f2a900', b: '#7a5200', g: 1.2, r: 1.4 }) + rect(332, 196, 5, 4.6, { f: '#dff1f8', b: 'none', g: 0, r: 0.8 }) + [309, 332].map((x) => circ(x, 208.4, 5.6, { f: '#263445', b: '#0b1520', g: 1.2 }) + circ(x, 208.4, 2, { f: '#cbd5e1', b: 'none', g: 0 })).join('') + minero(226, 214, { k: 0.42 }) + minero(156, 214, { k: 0.42, c: '#2f7fb8' })
+    : falta('M262 214 q8 -26 24 -29 q16 3 24 29') + falta('M302 203 L306 190 H332 L329 203 Z M329 194 h9 v12') + circ(309, 208.4, 5.6, { f: 'none', b: PLANO, g: 1.2, d: '3 3' }) + circ(332, 208.4, 5.6, { f: 'none', b: PLANO, g: 1.2, d: '3 3' });
+  return s;
+}
+
 // marcas: dónde va el número de cada nivel. focos: dónde queda lo que agrega y el radio del círculo que lo señala al terminar
 export const ESCENAS = {
   casa: {
@@ -165,6 +213,11 @@ export const ESCENAS = {
     h: 300, dibujo: planta, alt: 'Planta de agua potable rural al pie de la cordillera, con pozo, bomba, filtro, estanque elevado, caseta y pueblo',
     marcas: { i1: [244, 204], i2: [224, 112], i3: [278, 204], i4: [314, 108], i5: [64, 164], i6: [112, 160], i7: [28, 272], i8: [122, 126], i9: [232, 230], i10: [352, 178] },
     focos: { i1: [244, 180.5, 21], i2: [205, 122, 15], i3: [277.5, 180.5, 21], i4: [347, 101, 27], i5: [65, 195, 24], i6: [109, 194, 32], i7: [35, 240, 16], i8: [147, 151, 18], i9: [208, 193, 27], i10: [357, 194, 36] },
+  },
+  mina: {
+    h: 300, dibujo: mina, alt: 'Mina de cobre al amanecer, con el cerro cortado para ver el túnel, su pozo de drenaje y el patio con la subestación',
+    marcas: { m1: [358, 162], m2: [88, 234], m3: [384, 254], m4: [160, 234], m5: [272, 144], m6: [238, 236], m7: [118, 152], m8: [40, 262], m9: [76, 50], m10: [308, 238] },
+    focos: { m1: [359, 194, 30], m2: [62, 196, 46], m3: [376, 208, 24], m4: [190, 192, 60], m5: [271, 166, 17], m6: [247, 194, 18], m7: [118, 174, 40], m8: [40, 232, 26], m9: [96, 76, 34], m10: [302, 194, 42] },
   },
 };
 // hechos: niveles terminados de la ruta; total: cuántos tiene

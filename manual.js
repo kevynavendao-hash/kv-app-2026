@@ -54,8 +54,15 @@ export const MANUAL = [
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.70.0)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.71.0)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
+    <h3>Versión 1.71.0: práctica de minería e instrumentos según ISA</h3>
+    ${lista([
+      `<b>Ruta de minería</b> en el ${ver('practica', 'Modo práctica')}: 10 niveles en una mina chica de cobre, desde la subestación móvil hasta el primer día de producción. Las reglas salen de la sección 13 del RIC N°11 y de los pliegos que la completan.`,
+      `<b>Señal de 4 a 20 mA, corregida</b> en ${ver('automatizacion', 'Automatización')}: en S7-200, LOGO! y Arduino los 4 mA ya son el 20 % de las cuentas, y antes la tabla partía en 0. Si escalaste un equipo con esos valores, revísalo.`,
+      '<b>Símbolos y letras de instrumentos</b> según ANSI/ISA-5.1-2024. El círculo dentro de un cuadrado es una función del PLC o del DCS. El rombo dentro de un cuadrado es el sistema de seguridad (SIS), y en planos antiguos era el PLC.',
+      '<b>Diagrama de lazo:</b> qué tiene que llevar, según ISA-5.4-1991, y una etapa nueva en la ruta de instrumentación para completarlo.',
+    ])}
     <h3>Versión 1.70.0: modo práctica</h3>
     ${lista([
       `<b>${ver('practica', 'Modo práctica')}</b> en 📚 Norma › Aprender: dos rutas de 10 niveles, vivienda e instrumentación, para montar, cablear, ajustar y medir sobre un dibujo, sin riesgo.`,
@@ -784,7 +791,7 @@ export const MANUAL = [
       '<b>Señales 4-20 mA y 0-10 V:</b> escala entre señal, valor del proceso y cuentas del PLC, con tabla de calibración.',
       '<b>PT100 y termocuplas:</b> temperatura desde la resistencia o los mV, con tolerancia por clase y compensación de unión fría.',
       '<b>Conexión de transmisores de temperatura:</b> elige el modelo y el sensor, y conecta por el número de borne del dibujo. La numeración cambia con la marca: si la tuya no está en la lista, usa el esquema de su etiqueta.',
-      '<b>ISA 5.1:</b> escribe un tag (por ejemplo TIC-101) y la app te dice qué significa.',
+      '<b>ISA 5.1:</b> escribe un tag (por ejemplo TIC-101) y la app te dice qué significa. También trae los símbolos del P&ID y qué lleva un diagrama de lazo.',
       '<b>Sistemas PLC:</b> partes, direcciones por marca, sensores PNP/NPN, transmisores de 2, 3 y 4 hilos y diagramas ladder.',
     ])}`,
   },
@@ -817,16 +824,17 @@ export const MANUAL = [
   {
     id: 'practica', icon: '🔧', titulo: 'Modo práctica', rutas: ['practica'],
     html: `<p>Instalaciones dibujadas donde montas, cableas, ajustas y mides sin riesgo. Si algo queda mal, la app muestra qué pasa y qué regla lo evita.</p>
-    <h3>Las dos rutas</h3>
+    <h3>Las tres rutas</h3>
     ${lista([
       '<b>Vivienda:</b> empalme y alimentador, puesta a tierra, tablero, interruptores 9/12 y 9/24, enchufes, baño, cocina, patio y pruebas de entrega. La casa se completa con cada nivel.',
-      '<b>Instrumentación:</b> una planta de agua potable rural. Símbolos ISA, transmisor de 2 hilos, rango de 4 a 20 mA, lazo con HART, Pt100, caudal, detectores, válvulas, sintonía de un controlador y puesta en marcha.',
+      '<b>Instrumentación:</b> una planta de agua potable rural. Símbolos ISA, transmisor de 2 hilos y su hoja del lazo, rango de 4 a 20 mA, lazo con HART, Pt100, caudal, detectores, válvulas, sintonía de un controlador y puesta en marcha.',
+      '<b>Minería:</b> una mina chica de cobre. Subestación móvil, cable de arrastre, neutro con resistencia, correa transportadora, protecciones de su motor, bloqueo con candado, luz del túnel, bomba de drenaje, zonas con vapores inflamables y puesta en marcha.',
     ])}
     <h3>Cómo se hace un nivel</h3>
     ${pasos([
       'Pestaña 📚 Norma › Aprender › <b>Modo práctica</b>. Elige la ruta y toca el nivel que sigue.',
       'Lee el encargo y sus datos. Cada nivel tiene de una a tres etapas.',
-      'Trabaja sobre el dibujo: elige la pieza de cada recuadro, une dos bornes tocándolos o arrastrando de uno a otro, mueve los ajustes o pon los pasos en orden.',
+      'Trabaja sobre el dibujo: elige la pieza de cada recuadro, une dos bornes tocándolos o arrastrando de uno a otro, mueve los ajustes, haz las maniobras o pon los pasos en orden.',
       'Toca el botón de abajo para probar lo que hiciste. Lo que queda mal sale con su consecuencia y su regla, y con <b>Corregir</b> sigues desde donde estabas.',
       'Si no sale, toca <b>Pista</b>. Después de dos intentos aparece <b>Muéstrame cómo va</b>, que deja puesta la respuesta para que la mires y la pruebes.',
     ])}
@@ -835,6 +843,7 @@ export const MANUAL = [
     <p>Los niveles se abren en orden. Si prefieres elegir, marca <b>Abrir todos los niveles, sin seguir el orden</b>. <b>Borrar mi avance en esta ruta</b> parte de cero solo en esa ruta.</p>
     <h3>De dónde salen las reglas</h3>
     <p>Las reglas del RIC llevan su pliego y su punto, revisados contra el PDF. Lo que el RIC no fija lleva la etiqueta <b>Criterio</b>. El RIC no trata los transmisores, el lazo de 4 a 20 mA ni la sintonía: por eso en Instrumentación casi todo es criterio, y cada caso lo dice.</p>
+    <p>En Minería las reglas salen de la sección 13 del RIC N°11 y de los pliegos que la completan. Una faena minera cumple además el Reglamento de Seguridad Minera, que esta ruta no revisa.</p>
     ${tip('Son casos simplificados para aprender. No reemplazan un curso ni la supervisión de un instalador autorizado. En una instalación real manda el texto vigente del RIC y el manual del equipo.')}
     ${ir('practica', 'Abrir el modo práctica')}`,
   },

@@ -109,9 +109,9 @@ export function calcsAutomatizacion({ fmt, ok }) {
       calc(v) {
         const r = AU.escalar({ senal: v.senal, desde: v.desde, x: v.x, lo: v.lo, hi: v.hi, cuentas: v.cuentas });
         if (!r) return null;
-        const s = AU.SENALES[v.senal]; const u = v.unidad || '';
+        const s = AU.SENALES[v.senal]; const u = v.unidad || ''; const c = AU.rangoCuentas(v.senal, v.cuentas);
         const badge = { ok: 'ok', aviso: 'warn', falla: 'bad' }[r.diagnostico.nivel];
-        const tabla = [0, 25, 50, 75, 100].map((p) => { const sig = s.min + (p / 100) * (s.max - s.min); return `<tr><td>${p} %</td><td>${fmt(sig, 2)} ${s.u}</td><td>${fmt(v.lo + (p / 100) * (v.hi - v.lo), 2)} ${esc(u)}</td><td>${fmt(AU.CUENTAS[v.cuentas].min + (p / 100) * (AU.CUENTAS[v.cuentas].max - AU.CUENTAS[v.cuentas].min), 0)}</td></tr>`; }).join('');
+        const tabla = [0, 25, 50, 75, 100].map((p) => { const sig = s.min + (p / 100) * (s.max - s.min); return `<tr><td>${p} %</td><td>${fmt(sig, 2)} ${s.u}</td><td>${fmt(v.lo + (p / 100) * (v.hi - v.lo), 2)} ${esc(u)}</td><td>${fmt(c.min + (p / 100) * (c.max - c.min), 0)}</td></tr>`; }).join('');
         return `<div class="big">${fmt(r.valor, 2)} ${esc(u)}</div>
           <table class="kv"><tr><td>Señal</td><td>${fmt(r.senal, 3)} ${r.u}</td></tr>
           <tr><td>Porcentaje del rango</td><td>${fmt(r.pct, 1)} %</td></tr>
@@ -121,6 +121,7 @@ export function calcsAutomatizacion({ fmt, ok }) {
           <p class="formula">valor = mín + (señal − ${s.min}) · (máx − mín) / ${s.max - s.min}<br>pendiente = ${fmt(r.pendiente, 4)} ${esc(u)} por ${s.u}</p>
           <h4>Tabla de calibración (para comprobar en 5 puntos)</h4>
           <table class="grid"><tr><th>Rango</th><th>Señal</th><th>Proceso</th><th>Cuentas</th></tr>${tabla}</table>
+          ${AU.CUENTAS[v.cuentas].desdeCero && s.min > 0 ? `<p class="note">Este equipo mide desde 0 ${s.u}: con ${s.min} ${s.u} ya entrega ${fmt(c.min, 0)} cuentas. Al escalar, el mínimo va en ese valor y no en 0.${v.cuentas === 'arduino' && s.u === 'mA' ? ' La cuenta supone una resistencia de 250 Ω y la referencia de 5 V.' : ''}</p>` : ''}
           ${v.senal === '4-20' ? `<p class="note">El "cero vivo" de 4 mA permite distinguir un valor cero de un cable cortado (0 mA). Para medir la corriente sin abrir el lazo se usa una pinza de mA o el borne de prueba del transmisor. Con una resistencia de 250 Ω en serie, 4-20 mA se convierte en 1-5 V.</p>` : ''}`;
       },
     },
@@ -297,29 +298,36 @@ export function refsAutomatizacion({ ref }) {
         <label class="field"><span>Escribe un tag para traducirlo</span><input id="isa-tag" value="TIC-101" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
         <div id="isa-res"></div>
         <h4>Cómo se lee un tag</h4>
-        <p>La <b>primera letra</b> es la variable que se mide o controla. Puede seguirle una letra que la modifica (D diferencial, F relación, Q totalizada). Las <b>letras siguientes</b> dicen qué hace el instrumento, en orden: indicar, registrar, controlar, transmitir, alarmar. El <b>número</b> es el lazo: todos los instrumentos del mismo lazo llevan el mismo número (TT-101 mide, TIC-101 controla, TV-101 es la válvula).</p>
+        <p>La <b>primera letra</b> es la variable que se mide o controla. Puede seguirle una letra que la modifica (D diferencial, F relación, Q totalizada, y S en las protecciones que actúan solas: PSV, TSV). Las <b>letras siguientes</b> dicen qué hace el instrumento, en orden: indicar, registrar, controlar, transmitir, alarmar. El <b>número</b> es el lazo: todos los instrumentos del mismo lazo llevan el mismo número (TT-101 mide, TIC-101 controla, TV-101 es la válvula).</p>
         <table class="grid"><tr><th>Letra</th><th>Primera letra (variable)</th><th>Siguiente (función)</th></tr>
-        ${AU.ISA_LETRAS.map(([l, a, b]) => `<tr><td><b>${l}</b></td><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
+        ${AU.ISA_LETRAS.map(([l, a, ...b]) => `<tr><td><b>${l}</b></td><td>${a}</td><td>${b.filter(Boolean).join(' · ') || '—'}</td></tr>`).join('')}</table>
+        <p>El nombre sale de lo que hace el instrumento, no de cómo está construido. Una celda de presión diferencial es FT sobre una placa de orificio, LT en un estanque y PDT en un filtro. Un manómetro es PG y un termómetro, TG.</p>
         <h4>Símbolos en el P&ID</h4>
         <table class="grid simb-tabla"><tr><th>Símbolo</th><th>Significa</th></tr>
-        <tr><td>${IS.campo}<small>Círculo sin línea</small></td><td>Instrumento en terreno (montado en el proceso)</td></tr>
-        <tr><td>${IS.panel}<small>Círculo con línea horizontal</small></td><td>En sala de control, accesible al operador</td></tr>
-        <tr><td>${IS.oculto}<small>Círculo con línea punteada</small></td><td>En sala de control, no accesible (detrás del panel)</td></tr>
-        <tr><td>${IS.dcs}<small>Círculo dentro de un cuadrado</small></td><td>Función en un sistema de control distribuido (DCS) o pantalla</td></tr>
-        <tr><td>${IS.computador}<small>Hexágono</small></td><td>Función de computador</td></tr>
-        <tr><td>${IS.plc}<small>Rombo dentro de un cuadrado</small></td><td>Función de PLC</td></tr>
+        <tr><td>${IS.campo}<small>Círculo sin línea</small></td><td>Instrumento en terreno, fuera de un tablero</td></tr>
+        <tr><td>${IS.panel}<small>Círculo con línea horizontal</small></td><td>En el tablero principal o la sala de control, a la vista del operador</td></tr>
+        <tr><td>${IS.local}<small>Círculo con dos líneas</small></td><td>En un tablero local o secundario, a la vista</td></tr>
+        <tr><td>${IS.oculto}<small>Círculo con línea punteada</small></td><td>Detrás del tablero principal, fuera de la vista del operador</td></tr>
+        <tr><td>${IS.dcs}<small>Círculo dentro de un cuadrado</small></td><td>Función de un sistema con pantalla compartida: PLC, DCS o computador que controla el proceso</td></tr>
+        <tr><td>${IS.sis}<small>Rombo dentro de un cuadrado</small></td><td>Sistema instrumentado de seguridad (SIS), u otro sistema que defina el proyecto. En planos antiguos significaba PLC</td></tr>
+        <tr><td>${IS.computador}<small>Hexágono</small></td><td>Control de nivel superior o software, aparte del sistema que opera la planta</td></tr>
         <tr><td>${IS.valvula}<small>Dos triángulos con un actuador encima</small></td><td>Válvula de control (aquí con actuador de diafragma neumático)</td></tr>
+        <tr><td>${IS.falla}<small>FO, FC o FL junto a la válvula</small></td><td>Qué hace si se queda sin aire o sin energía: FO se abre, FC se cierra y FL se queda donde estaba</td></tr>
         <tr><td>${IS.electrica}<small>Línea punteada</small></td><td>Señal eléctrica (4-20 mA, digital)</td></tr>
         <tr><td>${IS.neumatica}<small>Línea con dos rayas cruzadas</small></td><td>Señal neumática (aire de instrumentos, 3 a 15 psi)</td></tr>
-        <tr><td>${IS.capilar}<small>Línea con cruces (X)</small></td><td>Tubo capilar (por ejemplo, de un termómetro de bulbo)</td></tr>
-        <tr><td>${IS.software}<small>Línea con círculos</small></td><td>Enlace de software o bus de datos</td></tr>
+        <tr><td>${IS.capilar}<small>Línea con cruces (X)</small></td><td>Tubo capilar lleno, de un termómetro de bulbo o de un sello de presión</td></tr>
+        <tr><td>${IS.interno}<small>Línea con círculos vacíos</small></td><td>Enlace de datos dentro de un mismo PLC o DCS</td></tr>
+        <tr><td>${IS.software}<small>Línea con círculos llenos</small></td><td>Enlace de datos entre sistemas distintos, como un PLC y un DCS</td></tr>
         <tr><td>${IS.proceso}<small>Línea continua gruesa</small></td><td>Cañería de proceso</td></tr></table>
-        <p class="note">La norma ISA S5.1 fija la simbología para que cualquier técnico lea el plano igual. Revisa siempre la hoja de simbología del propio proyecto: algunas plantas usan letras "a elección del usuario" con un significado propio.</p>
+        <p class="note">Letras y símbolos según ANSI/ISA-5.1-2024 (tablas 1, 2, 10 y 14). Los pliegos RIC no la mencionan: la industria la usa de forma voluntaria. Revisa siempre la hoja de simbología del propio proyecto, porque los planos antiguos y las letras "a elección del usuario" pueden tener otro significado.</p>
+        <h4>Qué lleva un diagrama de lazo</h4>
+        <p>Es la hoja que se lleva a terreno para cablear, probar y buscar fallas de un lazo. Lo mínimo, según ISA-5.4-1991 (5.2):</p>
+        <ul><li>El tag del lazo y el de cada instrumento, iguales a los del P&ID.</li><li>En el título, con palabras, qué hace el lazo.</li><li>Los otros lazos con que se relaciona: enclavamientos, cascadas y paradas.</li><li>Cada conexión de punta a punta, con el número o el color de sus cables, y sus cajas, bornes y tierras.</li><li>Dónde está cada aparato: terreno, tablero o gabinete.</li><li>De dónde sale la energía: tensión y circuito, o presión del aire.</li><li>La parte del proceso que se mide y la que se controla.</li><li>La posición de falla o la acción de válvulas, solenoides y controladores.</li></ul>
         <h4>Sensores y transmisores habituales</h4>
         <table class="grid"><tr><th>Variable</th><th>Sensores</th><th>Para tener en cuenta</th></tr>
         <tr><td>Temperatura</td><td>PT100, termocupla, termistor, termostato</td><td>PT100 hasta ~600 °C y más exacta; termocupla para alta temperatura. Bornes en <a href="#/transmisor-temp">Conexión de transmisores</a></td></tr>
         <tr><td>Presión</td><td>Piezorresistivo, capacitivo, presostato</td><td>Manométrica (relativa) o absoluta; protege con sifón el vapor</td></tr>
-        <tr><td>Nivel</td><td>Ultrasónico, radar, hidrostático, flotador, boya, conductivo</td><td>Espuma y vapor afectan al ultrasónico; el radar no</td></tr>
+        <tr><td>Nivel</td><td>Ultrasónico, radar, hidrostático, flotador, boya, conductivo</td><td>Vapor y espuma afectan al ultrasónico. Al radar no lo afecta el vapor, pero sí una espuma densa</td></tr>
         <tr><td>Caudal</td><td>Electromagnético, vórtex, ultrasónico, placa orificio, turbina</td><td>El electromagnético solo mide líquidos conductores; respeta tramos rectos</td></tr>
         <tr><td>Presencia</td><td>Inductivo (metal), capacitivo (cualquier material), fotoeléctrico, magnético (reed)</td><td>Ver conexión PNP/NPN en Sistemas PLC</td></tr></table>
         </section>`,

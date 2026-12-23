@@ -8,22 +8,27 @@ export const SENALES = {
   '0-10': { nombre: '0 a 10 V', min: 0, max: 10, u: 'V' },
   '1-5': { nombre: '1 a 5 V', min: 1, max: 5, u: 'V' },
 };
-// Cuentas del convertidor que corresponden al rango nominal de la señal
+// Cuentas del convertidor que corresponden al rango nominal de la señal. desdeCero: la entrada mide desde 0 mA o 0 V, así
+// que una señal con cero vivo (4 a 20 mA o 1 a 5 V) parte en el 20 % de las cuentas y no en 0
 export const CUENTAS = {
   s7: { nombre: 'Siemens S7-1200/1500 (0 a 27.648)', min: 0, max: 27648 },
-  s7200: { nombre: 'Siemens S7-200 / LOGO! (0 a 32.000 · LOGO! 0 a 1.000)', min: 0, max: 32000 },
+  s7200: { nombre: 'Siemens S7-200 (0 a 32.000)', min: 0, max: 32000, desdeCero: true },
+  logo: { nombre: 'Siemens LOGO! (0 a 1.000)', min: 0, max: 1000, desdeCero: true },
   b12: { nombre: '12 bits (0 a 4.095)', min: 0, max: 4095 },
   b15: { nombre: '15 bits (0 a 32.767)', min: 0, max: 32767 },
   b16: { nombre: '16 bits (0 a 65.535)', min: 0, max: 65535 },
-  arduino: { nombre: 'Arduino 10 bits (0 a 1.023)', min: 0, max: 1023 },
+  arduino: { nombre: 'Arduino 10 bits (0 a 1.023)', min: 0, max: 1023, desdeCero: true },
 };
+// Cuentas que da el convertidor en el mínimo y en el máximo de la señal
+export const rangoCuentas = (senal, cuentas) => { const s = SENALES[senal]; const c = CUENTAS[cuentas]; return { min: c.desdeCero ? (c.max * s.min) / s.max : c.min, max: c.max }; };
 
 const lin = (x, x0, x1, y0, y1) => y0 + ((x - x0) * (y1 - y0)) / (x1 - x0);
 
 // desde: 'senal' (mA o V medido), 'valor' (unidad de ingeniería) o 'cuentas'
 export function escalar({ senal = '4-20', desde = 'senal', x, lo, hi, cuentas = 's7' }) {
-  const s = SENALES[senal]; const c = CUENTAS[cuentas];
-  if (!s || !c || x == null || lo == null || hi == null || hi === lo) return null;
+  const s = SENALES[senal];
+  if (!s || !CUENTAS[cuentas] || x == null || lo == null || hi == null || hi === lo) return null;
+  const c = rangoCuentas(senal, cuentas);
   let sig;
   if (desde === 'senal') sig = x;
   else if (desde === 'valor') sig = lin(x, lo, hi, s.min, s.max);
@@ -201,41 +206,48 @@ export function tramaRTU({ baudios = 9600, bytes = 8 }) {
 }
 
 // ---------- ISA 5.1: identificación de instrumentos ----------
-// [letra, como primera letra (variable medida), como letra siguiente (función)]
+// Según ANSI/ISA-5.1-2024, tabla 1 y sus notas (4.1.5).
+// [letra, como primera letra (variable medida), como letra siguiente (función), después de la función (estado o límite)]
 export const ISA_LETRAS = [
   ['A', 'Análisis (pH, O₂, gases…)', 'Alarma'], ['B', 'Llama o quemador', 'A elección del usuario'],
-  ['C', 'A elección del usuario (a menudo conductividad)', 'Controlador'], ['D', 'A elección del usuario (a menudo densidad)', '—'],
-  ['E', 'Tensión eléctrica', 'Elemento primario (sensor)'], ['F', 'Caudal', '—'],
-  ['G', 'A elección del usuario', 'Visor o mirilla'], ['H', 'Manual (mando a mano)', 'Alto'],
+  ['C', 'A elección del usuario (a menudo conductividad)', 'Controlador', 'Cerrada'], ['D', 'A elección del usuario (a menudo densidad)', '', 'Desviación'],
+  ['E', 'Tensión eléctrica', 'Elemento primario (sensor)'], ['F', 'Caudal', ''],
+  ['G', 'A elección del usuario', 'Indicador local (manómetro, termómetro, visor o mirilla)'], ['H', 'Manual (mando a mano)', '', 'Alto'],
   ['I', 'Corriente eléctrica', 'Indicador'], ['J', 'Potencia', 'Exploración (scan)'],
-  ['K', 'Tiempo', 'Estación de control'], ['L', 'Nivel', 'Luz piloto · Bajo'],
-  ['M', 'A elección del usuario (a menudo humedad)', 'Medio o intermedio'], ['N', 'A elección del usuario', 'A elección del usuario'],
-  ['O', 'A elección del usuario', 'Orificio o restricción'], ['P', 'Presión', 'Punto de conexión de prueba'],
-  ['Q', 'Cantidad', '—'], ['R', 'Radiación', 'Registrador'],
-  ['S', 'Velocidad o frecuencia', 'Interruptor (switch)'], ['T', 'Temperatura', 'Transmisor'],
+  ['K', 'Tiempo', 'Estación de control'], ['L', 'Nivel', 'Luz piloto', 'Bajo'],
+  ['M', 'A elección del usuario (a menudo humedad)', '', 'Medio o intermedio'], ['N', 'A elección del usuario', 'A elección del usuario'],
+  ['O', 'A elección del usuario', 'Orificio o restricción', 'Abierta'], ['P', 'Presión', 'Punto de conexión de prueba'],
+  ['Q', 'Cantidad', 'Totalizador'], ['R', 'Radiación', 'Registrador', 'En marcha'],
+  ['S', 'Velocidad o frecuencia', 'Interruptor (switch)', 'Detenido'], ['T', 'Temperatura', 'Transmisor'],
   ['U', 'Multivariable', 'Multifunción'], ['V', 'Vibración', 'Válvula o compuerta'],
-  ['W', 'Peso o fuerza', 'Vaina o pozo'], ['X', 'Sin clasificar', 'Sin clasificar'],
+  ['W', 'Peso o fuerza', 'Vaina o pozo'], ['X', 'Todo o nada, o sin clasificar', 'Accesorio o sin clasificar'],
   ['Y', 'Evento o estado', 'Relé, convertidor o cómputo'], ['Z', 'Posición o dimensión', 'Actuador o elemento final'],
 ];
 // Letras que modifican a la primera: van justo después de ella
-export const ISA_MODIF = { D: 'diferencial', F: 'relación (fracción)', Q: 'totalizada', K: 'tasa de cambio', J: 'exploración' };
+export const ISA_MODIF = { D: 'diferencial', F: 'relación (fracción)', Q: 'totalizada', K: 'tasa de cambio' };
 const SIG = Object.fromEntries(ISA_LETRAS.map(([l, , f]) => [l, f]));
 const VAR = Object.fromEntries(ISA_LETRAS.map(([l, v]) => [l, v]));
+const FIN = Object.fromEntries(ISA_LETRAS.filter((x) => x[3]).map(([l, , , f]) => [l, f]));
+// Protección de emergencia que actúa sola: la S va con caudal, presión o temperatura, y solo antes de V o E (nota 12)
+const SEGURIDAD = { V: 'Válvula de seguridad o alivio', PE: 'Disco de ruptura', TE: 'Eslabón fusible' };
 
 export function decodificarTag(txt) {
   const m = String(txt || '').toUpperCase().replace(/\s+/g, '').match(/^([A-Z]{1,6})[-_]?(\d+[A-Z]?)?$/);
   if (!m) return null;
-  const letras = m[1].split('');
+  const letras = m[1].split(''); const lazo = m[2] || null; const resto = letras.slice(1).join('');
   const variable = VAR[letras[0]];
+  if (/^[FPT]SV$/.test(m[1])) return { variable, modif: [], funciones: [SEGURIDAD.V], lazo };
+  if (/^[PT]SE$/.test(m[1])) return { variable, modif: [], funciones: [SEGURIDAD[`${letras[0]}E`]], lazo };
   let i = 1; const modif = [];
-  // D, F, Q, K como segunda letra modifican la variable (PDT, FQI). S solo en válvulas de seguridad (PSV).
-  while (i < letras.length && ISA_MODIF[letras[i]] && !(letras[i] === 'J' && i > 1)) { modif.push(ISA_MODIF[letras[i]]); i++; }
-  if (letras[0] === 'P' && letras.slice(1).join('') === 'SV') return { variable: 'Presión', modif: [], funciones: ['Válvula de seguridad o alivio'], lazo: m[2] || null };
+  // X, Y o Z con más letras detrás: el eje, en vibración y posición. En las demás variables, Z es de un SIS (nota 28)
+  if (resto.length > 1 && /^[VZ][XYZ]/.test(m[1])) { modif.push(`eje ${letras[1]}`); i++; } else if (resto.length > 1 && letras[1] === 'Z') { modif.push('sistema instrumentado de seguridad'); i++; }
+  // D, F, Q y K como segunda letra modifican la variable (PDT, FQI)
+  while (i < letras.length && ISA_MODIF[letras[i]]) { modif.push(ISA_MODIF[letras[i]]); i++; }
   const funciones = letras.slice(i).map((l, j, arr) => {
-    if (l === 'H') return 'Alto';
-    // L sola es luz piloto (XL, YL); después de otra función es bajo (LSL, TAL)
-    if (l === 'L') return j === 0 && arr.length === 1 ? 'Luz piloto' : 'Bajo';
-    return SIG[l];
+    // Después de un interruptor o una alarma, y cuando la letra no tiene otra función, es un estado o un límite: LSL, ZSC, TAH
+    const tras = arr.slice(0, j).some((x) => x === 'S' || x === 'A' || x === 'L');
+    if (tras && letras[0] === 'Z' && 'HL'.includes(l)) return l === 'H' ? 'Abierta (alto)' : 'Cerrada (bajo)'; // nota 25
+    return FIN[l] && (tras || !SIG[l] || (l === 'L' && j > 0)) ? FIN[l] : SIG[l];
   });
-  return { variable, modif, funciones, lazo: m[2] || null };
+  return { variable, modif, funciones, lazo };
 }

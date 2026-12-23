@@ -164,7 +164,7 @@ Sección propia en el inicio:
 - **Señal 4-20 mA y 0-10 V:** escalamiento entre señal, valor del proceso y cuentas del PLC (Siemens, 12/15/16 bits, Arduino), tabla de calibración en 5 puntos y diagnóstico NAMUR NE 43. **Lazo de 4-20 mA:** carga máxima de la fuente y caída en el cable.
 - **PT100 y termocuplas:** Callendar-Van Dusen (IEC 60751) con tolerancia por clase y error a 2 hilos; termocuplas K, J y T con la tabla NIST y compensación de unión fría.
 - **Conexión de transmisores de temperatura:** bornes de cinco transmisores de cabezal a 2 hilos (Novus, Endress+Hauser, WIKA y PR electronics) para termocupla, mV y PT100 de 2, 3 y 4 hilos, con dibujo del lazo completo, datos de cada hoja, comprobaciones, fallas, colores de cables y los puntos del RIC que sí se aplican. Cada borne sale de la hoja de datos citada en `transmisor.js`; pruebas en `tests/transmisor.test.mjs`.
-- **Instrumentos ISA 5.1 y P&ID:** traductor de tags (TIC-101, PDT, LSHH…), tabla de letras, símbolos y sensores habituales.
+- **Instrumentos ISA 5.1 y P&ID:** traductor de tags (TIC-101, PDT, LSHH…), tabla de letras y símbolos según ISA-5.1-2024, contenido de un diagrama de lazo (ISA-5.4-1991) y sensores habituales.
 - **Sistemas PLC:** partes, direcciones por marca, sensores PNP/NPN, salidas relé o transistor, lógica en ladder y diagramas ladder en SVG (autorretención, inversión de giro, TON y CTU), y seguridad.
 - **Cilindros neumáticos e hidráulicos** (fuerza, aire libre por ciclo, diámetro mínimo, velocidad y potencia de la bomba) y guía de **neumática e hidráulica** (válvulas, accionamientos, FRL, electroneumática y fallas).
 - **Direcciones IP y Modbus** (subred, misma red, desplazamiento de registros, tiempo de trama RTU) y guía de **comunicaciones industriales** (RS-485, Modbus, Ethernet, IIoT con MQTT y seguridad de la red).
@@ -230,14 +230,14 @@ Datos en `esquemas.js`, dibujos en `esquemas-dibujos.js` con las piezas de `esqu
 
 ## Modo práctica
 
-Pantalla `#/practica` (Norma › Aprender): dos rutas de 10 niveles, vivienda e instrumentación, donde se monta, se cablea, se ajusta y se mide sobre un dibujo. Al probar, cada punto mal resuelto muestra su consecuencia y su regla: el pliego y punto del RIC, o la etiqueta Criterio o Analogía. En instrumentación el RIC casi no tiene puntos que citar, y cada caso lo dice.
+Pantalla `#/practica` (Norma › Aprender): tres rutas de 10 niveles, vivienda, instrumentación y minería, donde se monta, se cablea, se ajusta y se mide sobre un dibujo. Al probar, cada punto mal resuelto muestra su consecuencia y su regla: el pliego y punto del RIC, o la etiqueta Criterio o Analogía. En instrumentación el RIC casi no tiene puntos que citar, y cada caso lo dice. En minería manda la sección 13 del RIC N°11.
 
 - **Un nivel** es un objeto con `titulo`, `sub`, `pieza` (lo que aparece en la escena al terminarlo), `orden`, `datos`, `etapas`, `aprendiste` y `enlaces` a otras pantallas.
-- **Una etapa** tiene un `tipo`: `montar` (la pieza de cada recuadro), `ubicar` (el lugar de cada pieza), `cablear` (borne con borne), `ajustar` (deslizadores y listas), `ordenar` (pasos en orden), `medir` (instrumento y diagnóstico) o `maniobrar` (secuencia de válvulas). Su función `revisar(respuesta)` devuelve los puntos revisados, cada uno con título, consecuencia y regla. Los que llevan `aviso` se muestran, pero no impiden pasar.
+- **Una etapa** tiene un `tipo`: `montar` (la pieza de cada recuadro), `ubicar` (el lugar de cada pieza), `cablear` (borne con borne), `ajustar` (deslizadores y listas), `ordenar` (pasos en orden), `medir` (instrumento y diagnóstico) o `maniobrar` (secuencia de maniobras: válvulas, interruptores, candados). En `maniobrar`, `voz` pone las palabras de cada mando e `impide(respuesta, id)` devuelve por qué un movimiento no se puede hacer. Su función `revisar(respuesta)` devuelve los puntos revisados, cada uno con título, consecuencia y regla. Los que llevan `aviso` se muestran, pero no impiden pasar.
 - **Avance:** 3 estrellas sin tropiezos, 2 con uno o dos y 1 con más. Se guarda en `localStorage` (`ric-practica-v1`) y entra en el respaldo.
 - **Para sumar una ruta** se agregan sus niveles en `practica-<ruta>.js`, su escena en `practica-escenas.js` y una entrada en `RUTAS`. El índice, los candados, las estrellas y el paso de un nivel a otro salen de esa lista. Los archivos nuevos van también en `sw.js`.
 
-Rutas en `practica.js`, revisión y cálculos en `practica-motor.js`, niveles en `practica-vivienda-1.js`, `practica-vivienda-2.js`, `practica-instrumentacion-1.js` y `practica-instrumentacion-2.js`, dibujos en `practica-dibujos.js` y `practica-escenas.js`, pantalla en `practica-ui.js`, pruebas en `tests/practica.test.mjs`.
+Rutas en `practica.js`, revisión y cálculos en `practica-motor.js`, niveles en `practica-vivienda-1.js`, `practica-vivienda-2.js`, `practica-instrumentacion-1.js`, `practica-instrumentacion-2.js`, `practica-mineria-1.js` y `practica-mineria-2.js`, dibujos en `practica-dibujos.js` y `practica-escenas.js`, pantalla en `practica-ui.js`, pruebas en `tests/practica.test.mjs`.
 
 ## Zonas de seguridad e instalaciones especiales (RIC N°11)
 

@@ -66,15 +66,15 @@ const I6 = {
       revisar(r) {
         const m = manifold6(r);
         return [
-          punto(!m.paso, 'Los dos lados nunca se juntaron con el filtro en servicio', 'Abriste la igualadora con H y L abiertas. El agua sin filtrar se fue por el manifold hacia el pueblo.', 'Criterio: la igualadora no se abre mientras las dos válvulas de bloqueo estén abiertas. El RIC no trata esta maniobra: es procedimiento de instrumentación.'),
+          punto(!m.paso, 'Los dos lados quedaron separados mientras el filtro trabajaba', 'Abriste la igualadora con H y L abiertas. El agua sin filtrar se fue por el manifold hacia el pueblo.', 'Criterio: la igualadora no se abre mientras las dos válvulas de bloqueo estén abiertas. El RIC no trata esta maniobra: es procedimiento de instrumentación.'),
           punto(!m.v.H && !m.v.L, 'El transmisor quedó aislado del proceso', `${!m.v.H ? 'La válvula baja' : !m.v.L ? 'La válvula alta' : 'Ninguna de las dos válvulas'} ${m.v.H && m.v.L ? 'está cerrada' : 'quedó abierta'}. Al soltar el transmisor el agua sale a presión.`, 'Criterio: antes de desmontar se cierran las dos válvulas de bloqueo y se comprueba que no quede presión.'),
           punto(m.v.E, 'Los dos lados quedaron a la misma presión', 'La igualadora quedó cerrada: hay presión atrapada en un lado de la celda.', 'Criterio: la igualadora queda abierta para que el transmisor marque cero antes de soltarlo.'),
-          punto(!m.atrapado || m.paso, 'No quedó agua encerrada a presión', 'Cerraste los dos lados antes de igualar. Por un momento quedó presión atrapada en la celda.', 'Criterio: es mejor cerrar un lado, igualar y recién entonces cerrar el otro.', { aviso: true }),
+          punto(!m.atrapado || m.paso, 'Los dos lados se igualaron antes de cerrar el segundo', 'Cerraste los dos lados antes de igualar. Por un momento quedó presión atrapada en la celda.', 'Criterio: es mejor cerrar un lado, igualar y recién entonces cerrar el otro.', { aviso: true }),
         ];
       },
     },
   ],
-  aprendiste: ['El caudalímetro electromagnético va donde el tubo esté siempre lleno, lejos de la aspiración, del punto más alto y de los codos.', 'Manifold de 3 válvulas: cerrar un lado, abrir la igualadora, cerrar el otro.', 'La igualadora abierta con las dos válvulas abiertas junta los dos lados del proceso.', 'El RIC no trata el montaje de caudalímetros ni manifolds: mandan los manuales.'],
+  aprendiste: ['El caudalímetro electromagnético va donde el tubo esté siempre lleno, lejos de la aspiración, del punto más alto y de los codos.', 'Manifold de 3 válvulas: cerrar un lado, abrir la igualadora, cerrar el otro.', 'La igualadora abierta con las dos válvulas abiertas junta los dos lados del proceso.', 'Criterio: ISA-5.1-2024, 1.5.2. En un filtro la celda se llama PDT. La misma celda sobre una placa de orificio sería FT, y en un estanque, LT.', 'El RIC no trata el montaje de caudalímetros ni manifolds: mandan los manuales.'],
   enlaces: [['isa', 'Letras de los instrumentos (ISA 5.1)'], ['tuberias', 'Diámetros de tuberías']],
 };
 
@@ -152,9 +152,9 @@ const I7 = {
       revisar(r) {
         const con = estadoPNP(r, true); const sin = estadoPNP(r, false); const NORMA = 'Criterio: los colores salen de la norma de sensores de proximidad (IEC 60947-5-2). Marrón al +, azul al − y negro es la salida. El RIC no trata esta conexión.';
         const ps = [
-          punto(!con.corto, 'No hay cortocircuito', '¡Chispazo! Uniste +24 V con 0 V.', 'Criterio: antes de energizar, mide que no haya continuidad entre +24 V y 0 V.'),
+          punto(!con.corto, 'El circuito está libre de cortos', '¡Chispazo! Uniste +24 V con 0 V.', 'Criterio: antes de energizar, mide que no haya continuidad entre +24 V y 0 V.'),
           punto(con.corto || con.alim, 'El sensor tiene energía', con.invertido ? 'Marrón y azul quedaron al revés. El sensor no enciende.' : 'Al sensor le falta el marrón al +24 V o el azul al 0 V. Su luz no prende nunca.', NORMA),
-          punto(con.corto || !con.salidaCorto, 'La salida no está en corto', 'El negro quedó unido al 0 V. Apenas detecta metal, la salida pone 24 V contra el cero y se quema.', NORMA),
+          punto(con.corto || !con.salidaCorto, 'La salida está libre de cortos', 'El negro quedó unido al 0 V. Apenas detecta metal, la salida pone 24 V contra el cero y se quema.', NORMA),
           punto(con.corto || !con.alim || con.salida || con.salidaCorto, 'La salida llega a la entrada', con.directa ? 'La entrada I0 quedó unida al +24 V: está prendida siempre, haya metal o no.' : 'La luz del sensor prende, pero la entrada I0 no se entera.', NORMA),
           punto(con.corto || con.comun, 'El común cierra el circuito', con.comunArriba ? 'El común quedó en +24 V y el sensor también entrega +24 V. No hay diferencia de tensión y la entrada no cambia nunca.' : 'El común de la entrada quedó suelto: la corriente no tiene por dónde volver.', 'Criterio: con salida PNP el común de las entradas va al 0 V. Con NPN va al +24 V.'),
           punto(con.corto || !con.alim || !con.comun || !con.salida || con.salidaCorto || (con.entrada && !sin.entrada), 'La entrada cambia con la válvula', 'La entrada quedó prendida siempre: le llegan los +24 V sin pasar por el sensor.', 'Criterio: la señal tiene que pasar por el sensor. Prueba siempre los dos estados.'),
@@ -219,7 +219,7 @@ const I8 = {
       revisar(r) {
         const v = sinAire(r);
         return [
-          punto(!v.lv, 'El estanque no rebalsa', `${r.lv === 'FL' ? 'La válvula se quedó abierta como estaba' : 'La válvula se abrió entera'} y la bomba sigue andando. El estanque rebalsa y el agua socava la base.`, 'Criterio: la posición de falla se elige por el daño que evita. Aquí un rebalse daña más que 6 horas sin llenar. El RIC no la define.'),
+          punto(!v.lv, 'El agua queda dentro del estanque', `${r.lv === 'FL' ? 'La válvula se quedó abierta como estaba' : 'La válvula se abrió entera'} y la bomba sigue andando. El estanque rebalsa y el agua socava la base.`, 'Criterio: la posición de falla se elige por el daño que evita. Aquí un rebalse daña más que 6 horas sin llenar. El RIC no la define.'),
           punto(v.lv || v.fv, 'La bomba tiene por dónde mover agua', 'La bomba quedó empujando contra una tubería cerrada. El agua se calienta adentro y se daña el sello.', 'Criterio: una bomba centrífuga necesita un paso mínimo de agua. Su valor sale del manual.'),
           punto(r.fv === 'FO' || !v.lv, 'La recirculación abre sola', 'Hoy no pasó nada, pero la recirculación quedó cerrada: el día que se cierre LV-101 la bomba no tiene salida.', 'Criterio: la recirculación falla abierta para cuidar la bomba, aunque ese día no haga falta.'),
           punto(!v.xv, 'El cloro se corta', v.lv ? 'La válvula del cloro quedó abierta y sin control. La dosis ya no sigue al caudal.' : 'El cloro sigue cayendo sin agua que lo diluya. La primera casa recibe una dosis peligrosa.', 'Criterio: la dosificación de un químico falla cerrada, para que no se acumule donde no pasa agua.'),
@@ -236,7 +236,7 @@ const I8 = {
       ],
     },
   ],
-  aprendiste: ['FC cierra y FO abre cuando se pierde el aire o la señal. Se elige por el daño que evita.', 'Acción directa: la salida sube con la medida. Inversa: baja cuando la medida sube.', 'La acción depende de dónde está la válvula y de su posición de falla: si cambias la válvula de FC a FO, la acción se invierte.', 'El RIC no trata válvulas de control ni controladores: es criterio de instrumentación.'],
+  aprendiste: ['Criterio: ISA-5.1-2024, tabla 14. Sin aire o sin energía, FO se abre, FC se cierra y FL se queda donde estaba. Se elige por el daño que evita.', 'Criterio: ISA-5.4-1991, 7.5. Acción directa (DIR): la salida sube con la medida. Inversa (REV): baja cuando la medida sube. Se anota en la hoja del lazo.', 'Criterio: ISA-5.1-2024, tabla 1. XV es una válvula de todo o nada. LV y FV regulan el nivel y el caudal.', 'La acción depende de dónde está la válvula y de su posición de falla: si cambias la válvula de FC a FO, la acción se invierte.', 'El RIC no trata válvulas de control ni controladores: es criterio de instrumentación.'],
   enlaces: [['neumatica', 'Neumática e hidráulica'], ['isa', 'Letras de los instrumentos (ISA 5.1)']],
 };
 
@@ -272,8 +272,8 @@ const I9 = {
         const { cambio, golpe } = respuesta9(r); const SIN = 'Criterio: el RIC no trata la sintonía de controladores. Se cambia un parámetro a la vez y se mira la tendencia.';
         const lento = `${SIN} Sube la ganancia o acorta el tiempo integral.`; const oscila = cambio.cruces > 2 || !Number.isFinite(cambio.asienta) && cambio.sobrepaso > 15;
         return [
-          punto(!oscila, 'La presión no queda oscilando', 'La bomba acelera y frena sin parar. Las llaves escupen, las uniones filtran y el variador se recalienta.', oscila ? `${SIN} Baja la ganancia o sube el tiempo integral.` : SIN),
-          punto(cambio.sobrepaso <= 15, 'La presión no se pasa de largo', `Al pedir 3 bar la presión se pasa un ${num(cambio.sobrepaso, 0)} %. Las cañerías viejas no aguantan esos golpes.`, SIN),
+          punto(!oscila, 'La presión se estabiliza', 'La bomba acelera y frena sin parar. Las llaves escupen, las uniones filtran y el variador se recalienta.', oscila ? `${SIN} Baja la ganancia o sube el tiempo integral.` : SIN),
+          punto(cambio.sobrepaso <= 15, 'La presión llega sin pasarse de largo', `Al pedir 3 bar la presión se pasa un ${num(cambio.sobrepaso, 0)} %. Las cañerías viejas no aguantan esos golpes.`, SIN),
           punto(oscila || cambio.asienta <= 25, 'Llega al valor pedido a tiempo', Number.isFinite(cambio.asienta) ? `Demora ${num(cambio.asienta, 0)} s en llegar a 3 bar.` : 'Pasa un minuto y todavía no llega a 3 bar.', oscila || cambio.asienta <= 25 ? SIN : lento),
           punto(oscila || golpe.asienta <= 25, 'Se repone cuando abren las llaves', 'El pueblo abre las llaves y la presión queda baja por largo rato. En los segundos pisos no sale agua.', oscila || golpe.asienta <= 25 ? SIN : lento),
         ];

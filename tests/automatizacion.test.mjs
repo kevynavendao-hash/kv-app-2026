@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as AU from '../automatizacion.js';
@@ -9,6 +10,16 @@ test('4-20 mA: 12 mA en un transmisor de 0 a 10 bar', () => {
   near(r.valor, 5); near(r.pct, 50); assert.equal(r.cuentas, 13824); assert.equal(r.diagnostico.nivel, 'ok');
   near(AU.escalar({ senal: '4-20', desde: 'valor', x: 2.5, lo: 0, hi: 10 }).senal, 8);
   near(AU.escalar({ senal: '0-10', desde: 'cuentas', x: 27648, lo: -20, hi: 80 }).valor, 80);
+});
+
+test('En los equipos que miden desde 0, los 4 mA ya son el 20 % de las cuentas', () => {
+  const c = (cuentas, x, senal = '4-20') => AU.escalar({ senal, x, lo: 0, hi: 10, cuentas }).cuentas;
+  // S7-200 (EM 231): 4 mA son 6.400 y 20 mA son 32.000. LOGO! (AM2): de 200 a 1.000. Arduino con 250 Ω y 5 V: de 205 a 1.023
+  assert.deepEqual([4, 12, 20].map((x) => c('s7200', x)), [6400, 19200, 32000]);
+  assert.deepEqual([4, 12, 20].map((x) => c('logo', x)), [200, 600, 1000]);
+  assert.deepEqual([c('arduino', 4), c('arduino', 1, '1-5'), c('arduino', 20)], [205, 205, 1023]);
+  assert.deepEqual([c('s7200', 0, '0-20'), c('logo', 5, '0-10'), c('s7', 4)], [0, 500, 0]);
+  near(AU.escalar({ senal: '4-20', desde: 'cuentas', x: 6400, lo: 0, hi: 10, cuentas: 's7200' }).valor, 0);
 });
 
 test('4-20 mA: diagnóstico NAMUR NE 43', () => {
@@ -70,6 +81,21 @@ test('ISA 5.1: tags habituales', () => {
   assert.deepEqual(AU.decodificarTag('LSHH').funciones, ['Interruptor (switch)', 'Alto', 'Alto']);
   assert.deepEqual(AU.decodificarTag('LSL-1').funciones, ['Interruptor (switch)', 'Bajo']);
   assert.equal(AU.decodificarTag('12-AB'), null);
+  // Protecciones que actúan solas (nota 12), sistema instrumentado de seguridad (nota 28) y ejes de una vibración
+  for (const t of ['FSV', 'PSV', 'TSV']) assert.deepEqual(AU.decodificarTag(t).funciones, ['Válvula de seguridad o alivio'], t);
+  assert.deepEqual(['PSE-1', 'TSE-1', 'PSL-1'].map((t) => AU.decodificarTag(t).funciones[0]), ['Disco de ruptura', 'Eslabón fusible', 'Interruptor (switch)']);
+  assert.deepEqual(['PZT-10', 'VZT-10', 'ZT-10'].map((t) => AU.decodificarTag(t).modif), [['sistema instrumentado de seguridad'], ['eje Z'], []]);
+  // Después de un interruptor o una alarma, la letra es un estado o un límite
+  assert.deepEqual(['ZSC-109', 'ZSO-109', 'ZSH-109', 'PDAD-7', 'YL-3'].map((t) => AU.decodificarTag(t).funciones.at(-1)), ['Cerrada', 'Abierta', 'Abierta (alto)', 'Desviación', 'Luz piloto']);
+  assert.deepEqual(AU.decodificarTag('TJR-3').funciones, ['Exploración (scan)', 'Registrador']);
+});
+
+test('ISA 5.1-2024: cada letra tiene significado y la ficha explica los símbolos de la tabla 2', () => {
+  assert.equal(AU.ISA_LETRAS.map(([l]) => l).join(''), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ');
+  for (const [l, a, ...b] of AU.ISA_LETRAS) assert.ok(a && (b.some(Boolean) || l === 'F'), l);
+  const ficha = fs.readFileSync(new URL('../automatizacion-ui.js', import.meta.url), 'utf8');
+  assert.match(ficha, /IS\.sis\}<small>Rombo dentro de un cuadrado<\/small><\/td><td>Sistema instrumentado de seguridad/);
+  assert.match(ficha, /pantalla compartida: PLC, DCS/); assert.match(ficha, /ISA-5\.1-2024/); assert.match(ficha, /ISA-5\.4-1991/);
 });
 
 test('ladder: cada ejemplo dibuja un SVG con sus bobinas', () => {

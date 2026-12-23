@@ -11,6 +11,8 @@ import * as V1 from '../practica-vivienda-1.js';
 import * as V2 from '../practica-vivienda-2.js';
 import * as I1 from '../practica-instrumentacion-1.js';
 import * as I2 from '../practica-instrumentacion-2.js';
+import * as MI1 from '../practica-mineria-1.js';
+import * as MI2 from '../practica-mineria-2.js';
 import { ZONAS } from '../zonas.js';
 import { ESQUEMAS } from '../esquemas.js';
 import { CLAVES as CLAVES_RESPALDO } from '../respaldo.js';
@@ -29,10 +31,10 @@ const CITA = /RIC N°\d\d, (?:tabla )?\d/;
 const ETIQUETA = /^(?:Criterio|Analogía|En la app): /;
 const CAMPOS = { montar: ['huecos'], ubicar: ['piezas', 'lugares'], cablear: ['bornes', 'hilos'], ajustar: ['controles', 'inicial'], ordenar: ['tarjetas'], medir: ['puntos', 'ops', 'leer'], maniobrar: ['mandos', 'estado'] };
 
-test('Hay dos rutas de 10 niveles y cada nivel está completo', () => {
-  assert.deepEqual(RUTAS.map((r) => [r.id, r.niveles.length]), [['vivienda', 10], ['instrumentacion', 10]]);
-  assert.equal(new Set(niveles.map((n) => n.id)).size, 20);
-  assert.equal(new Set(niveles.map((n) => n.titulo)).size, 20);
+test('Hay tres rutas de 10 niveles y cada nivel está completo', () => {
+  assert.deepEqual(RUTAS.map((r) => [r.id, r.niveles.length]), [['vivienda', 10], ['instrumentacion', 10], ['mineria', 10]]);
+  assert.equal(new Set(niveles.map((n) => n.id)).size, 30);
+  assert.equal(new Set(niveles.map((n) => n.titulo)).size, 30);
   for (const n of niveles) {
     for (const k of ['titulo', 'sub', 'pieza', 'orden']) assert.ok(n[k], `${n.id}: falta ${k}`);
     assert.ok(n.datos.length >= 2 && n.datos.every((d) => d.length === 2), n.id);
@@ -44,7 +46,7 @@ test('Hay dos rutas de 10 niveles y cada nivel está completo', () => {
     assert.ok(et.pistas.length >= 2, `${id}: pocas pistas`);
   }
   assert.equal(new Set(etapas.map(([, et]) => et.tipo)).size, 7, 'hay un tipo de etapa sin usar');
-  assert.equal(nivelPorId('v11'), null); assert.equal(rutaPorId('mineria'), null);
+  assert.equal(nivelPorId('v11'), null); assert.equal(rutaPorId('taller'), null);
 });
 
 test('Lo que deja cada nivel cita pliego y punto, lleva etiqueta o dice que el RIC no lo trata', () => {
@@ -58,7 +60,8 @@ test('Lo que deja cada nivel cita pliego y punto, lleva etiqueta o dice que el R
 // ---------- Respuestas ----------
 const producto = (xs) => xs.reduce((a, b) => a.flatMap((x) => b.map((y) => [...x, y])), [[]]);
 const perms = (a) => (a.length < 2 ? [a] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map((r) => [x, ...r])));
-// Todas las respuestas posibles de una etapa. En los cableados, la solución con un cambio: un cable menos, uno movido, uno
+// Todas las respuestas posibles de una etapa. En las maniobras, las secuencias de hasta cinco pasos, sin los movimientos que
+// la propia etapa impide. En los cableados, la solución con un cambio: un cable menos, uno movido, uno
 // de otro color o uno de más.
 function respuestas(et) {
   const obj = (xs, valores) => producto(xs.map(valores)).map((v) => Object.fromEntries(xs.map((x, i) => [x.id, v[i]])));
@@ -67,7 +70,7 @@ function respuestas(et) {
   if (et.tipo === 'ajustar') return obj(et.controles, (x) => (x.t === 'lista' ? x.ops.map(([v]) => v) : Array.from({ length: Math.round((x.max - x.min) / x.paso) + 1 }, (_, i) => Math.round((x.min + i * x.paso) * 10) / 10)));
   if (et.tipo === 'ordenar') return perms(et.tarjetas.map((t) => t.id));
   if (et.tipo === 'medir') return et.ops.flatMap((o) => (et.modos || [[]]).map(([modo]) => ({ dx: o.id, ...(modo ? { modo } : {}) })));
-  if (et.tipo === 'maniobrar') { let xs = [[]]; return [1, 2, 3, 4, 5].flatMap(() => { xs = xs.flatMap((x) => et.mandos.map((m) => [...x, m.id])); return xs; }); }
+  if (et.tipo === 'maniobrar') { let xs = [[]]; return [1, 2, 3, 4, 5].flatMap(() => { xs = xs.flatMap((x) => et.mandos.filter((m) => !et.impide?.(x, m.id)).map((m) => [...x, m.id])); return xs; }); }
   const s = et.solucion; const bs = Object.keys(et.bornes); const out = [s];
   s.forEach((x, i) => {
     const resto = s.filter((_, j) => j !== i); out.push(resto);
@@ -82,8 +85,10 @@ function respuestas(et) {
 const PASAN = {
   'v1.1': [2, 2], 'v1.2': [1, 1], 'v2.1': [6, 6], 'v2.2': [11, 11], 'v3.1': [4, 2], 'v3.2': [14, 8], 'v4.1': [2, 1], 'v4.2': [14, 14], 'v5.1': [1, 1], 'v5.2': [25, 25],
   'v6.1': [108, 108], 'v6.2': [28, 28], 'v7.1': [8, 4], 'v7.2': [1, 1], 'v8.1': [18, 18], 'v8.2': [2, 1], 'v9.1': [2, 1], 'v9.2': [1, 1], 'v10.1': [1, 1], 'v10.2': [1, 1], 'v10.3': [1, 1],
-  'i1.1': [1, 1], 'i1.2': [1, 1], 'i2.1': [39, 16], 'i3.1': [1, 1], 'i3.2': [1, 1], 'i4.1': [5, 3], 'i5.1': [1, 1], 'i5.2': [10, 10], 'i6.1': [1, 1], 'i6.2': [36, 12],
+  'i1.1': [1, 1], 'i1.2': [1, 1], 'i2.1': [39, 16], 'i2.2': [1, 1], 'i3.1': [1, 1], 'i3.2': [1, 1], 'i4.1': [5, 3], 'i5.1': [1, 1], 'i5.2': [10, 10], 'i6.1': [1, 1], 'i6.2': [36, 12],
   'i7.1': [1, 1], 'i7.2': [26, 16], 'i8.1': [1, 1], 'i8.2': [1, 1], 'i9.1': [61, 61], 'i10.1': [1, 1], 'i10.2': [1, 1],
+  'm1.1': [1, 1], 'm1.2': [2, 1], 'm2.1': [1, 1], 'm2.2': [2, 2], 'm2.3': [24, 24], 'm3.1': [22, 20], 'm3.2': [30, 26], 'm4.1': [1, 1], 'm4.2': [40, 10], 'm5.1': [9, 9], 'm5.2': [1, 1],
+  'm6.1': [4, 4], 'm6.2': [3, 3], 'm7.1': [24, 24], 'm7.2': [2, 1], 'm8.1': [30, 16], 'm8.2': [2, 2], 'm9.1': [1, 1], 'm9.2': [1, 1], 'm10.1': [125, 125], 'm10.2': [4, 4],
 };
 
 test('La solución de cada etapa pasa sin avisos y la pantalla vacía no pasa', () => {
@@ -118,9 +123,9 @@ test('Las alternativas que también cumplen pasan, con aviso si se pueden mejora
   pasa('v1.1', { aut: '25', duc: '32', cab: '6' });
   pasa('v2.1', { n: '3', s: 4 });
   pasa('v3.1', { gen: '2p25', dif: 'b30', ilu: '10', enc: '16' });
-  pasa('v4.1', { alt: '1.1', cab: '2.5', caj: 'caja' }, ['No gastas cobre de más']);
+  pasa('v4.1', { alt: '1.1', cab: '2.5', caj: 'caja' }, ['El cable tiene la sección justa']);
   pasa('v7.1', { enc: 'F', int: 'E', ext: 'G' });
-  pasa('i4.1', { fte: '24', sec: '1.5', hart: '250', tub: 'sola' }, ['No agregaste resistencia de más']);
+  pasa('i4.1', { fte: '24', sec: '1.5', hart: '250', tub: 'sola' }, ['El lazo lleva solo la resistencia que necesita']);
   // El neutro de la bajada va en blanco, como la tierra de servicio, y los enchufes se pueden alimentar en estrella
   pasa('v2.2', [c('bn', 'el', 'N'), c('bt', 'el', 'PE'), c('bn', 'bt', 'N')]);
   pasa('v6.2', ['a', 'b'].flatMap((t) => [c('F', `${t}L`, 'F'), c('N', `${t}N`, 'N'), c('PE', `${t}T`, 'PE')]));
@@ -175,6 +180,56 @@ test('La falla segura del pozo y el controlador responden como deben', () => {
   const mide = (r) => I2.respuesta9(r).cambio;
   assert.ok(mide(etapa('i9.1').solucion).sobrepaso <= 15 && mide(etapa('i9.1').solucion).asienta <= 25);
   assert.ok(mide({ kp: 80, ti: 2 }).cruces > 4 && mide({ kp: 80, ti: 2 }).asienta === Infinity);
+});
+
+test('Los datos de la mina salen de su plano y de las cuentas de la app', () => {
+  const cerca = (x, y, d = 0.02) => assert.ok(Math.abs(x - y) <= d, `${x} ≠ ${y}`);
+  // Plano a escala, una unidad por metro: la explanada del portal y la quebrada del sur son la única combinación que cumple
+  const d = MI1.distancias1({ se: 'B', pv: 'E' });
+  assert.ok(d.portal <= 90 && d.linea >= 60 && d.se >= 100); cerca(d.portal, Math.hypot(352 - 296, 150 - 108));
+  // Motor de la correa: 30 000 / (√3 · 380 · 0,87 · 0,92) = 57 A, y el térmico hasta 1,15 veces. Bomba: 22 000 / (√3 · 380 · 0,86 · 0,92) = 42,2 A
+  assert.deepEqual([MI1.In5, MI1.maxTermico5], [57, 65]); cerca(MI2.In8, 22000 / (Math.sqrt(3) * 380 * 0.86 * 0.92));
+  // Caída trifásica a 250 m: con 25 mm² se pasa del 3 % y con 35 mm² no
+  assert.ok(MI2.caida8(250, '25').pct > 3 && MI2.caida8(250, '35').pct < 3);
+  // Neutro con resistencia: 577 V entre la suma de la resistencia y la tierra del chasis no pasan de los amperes que muestra cada opción
+  for (const [rn, I] of Object.entries(MI1.RN3)) assert.ok(Math.abs(577.4 / (Number(rn) + MI1.RED3.Rtierra) - I) / I < 0.08, `${rn} Ω`);
+  assert.ok(MI1.chasis3('115') <= 24 && MI1.chasis3('58') <= 24 && MI1.chasis3('23') > 24);
+  // RIC N°11, 13.6.3: 50 Ω por cada volt entre fase y tierra
+  assert.equal(MI2.umbral7(220), 11); assert.equal(MI2.umbral7(1000 / Math.sqrt(3)).toFixed(1), '28.9');
+  // Al 62 % el instrumento marca la resistencia de verdad. Más cerca de la subestación marca menos y cerca de la estaca C, más
+  for (const n of [1, 4, 8]) cerca(MI2.lee10({ n, c: 30, p: 61.8 }), MI2.real10(n), 0.03 * MI2.real10(n));
+  assert.ok(MI2.lee10({ n: 3, c: 10, p: 40 }) < 4.8 && MI2.real10(3) > 4.8, 'una medida mal tomada puede esconder una tierra mala');
+});
+
+test('Los aparatos de la mina responden como deben', () => {
+  const sol = (id) => etapa(id).solucion; const con = (id, x) => [...sol(id), x];
+  // Relé de chequeo de tierra: nota que se cortó la tierra solo si la señal vuelve por el chasis
+  assert.equal(MI1.estado2(sol('m2.3')).energizado, true); assert.equal(MI1.estado2(sol('m2.3'), { corte: true }).energizado, false);
+  const enLaPuerta = sol('m2.3').map((x) => (x.a === 'jc' && x.b === 'jt' ? c('sc', 'st', 'C') : x));
+  assert.equal(MI1.estado2(enLaPuerta, { corte: true }).energizado, true); assert.deepEqual(mal('m2.3', enLaPuerta), ['Si la tierra se corta, el relé se da cuenta']);
+  assert.deepEqual(mal('m2.3', con('m2.3', c('st', 'jc', 'C'))), ['Si la tierra se corta, el relé se da cuenta']);
+  // La tierra que llega al chasis solo por el chequeo no vale, ni un cable de chequeo con color de fase
+  assert.deepEqual(mal('m2.3', sol('m2.3').map((x) => (x.a === 'st' ? c('st', 'jc', 'PE') : x))), ['El chasis del jumbo está a tierra']);
+  assert.deepEqual(mal('m2.3', sol('m2.3').map((x) => (x.a === 'sc' ? { ...x, k: 'F1' } : x))), ['Cada conductor lleva su color']);
+  // Neutro con resistencia: 5 A de falla, fuente apagada si se corta, y falla grande si el neutro va directo
+  assert.equal(MI1.estado3(sol('m3.1'), { falla: true }).I, 5); assert.equal(MI1.estado3(sol('m3.1'), { falla: true, corte: true }).apaga, true);
+  assert.ok(MI1.estado3([c('x0', 'bt', 'N')], { falla: true }).I > 1000); assert.equal(MI1.estado3([], { falla: true }).I, 0);
+  // Cadena de la correa: se detiene con el cordón o con el desvío, y espera la marcha para volver a partir
+  let m = { anda: true }; const toca = (v) => { m = MI1.mueve4(m, v, sol('m4.2')); return m.anda; };
+  assert.deepEqual(['cordon', 'cordon', 'marcha', 'desvio', 'marcha', 'desvio', 'marcha'].map(toca), [false, false, true, false, false, false, true]);
+  // Polo 2 quemado: llegan las tres fases, y la lectura alta está entre L2 y T2
+  assert.deepEqual([['L1', 'L2'], ['L2', 'L3'], ['L1', 'L3'], ['L1', 'T1'], ['L3', 'T3']].map(([a, b]) => MI1.leer5(a, b)), ['380 V', '380 V', '380 V', '0,1 V', '0,1 V']);
+  assert.equal(MI1.leer5('L2', 'T2'), '329 V');
+});
+
+test('Al bloquear la correa importa el orden, y el candado no deja mover el seccionador', () => {
+  const et = etapa('m6.1'); const v = (r) => MI2.aislar6(r).v;
+  assert.match(et.impide(['q1', 's1', 'ca'], 's1'), /candado no deja/); assert.equal(et.impide(['q1', 's1'], 's1'), ''); assert.equal(et.impide(['q1', 's1', 'ca'], 'q1'), '');
+  assert.deepEqual(v(['q1', 's1', 'ca', 's1']), { q1: false, s1: false, ca: true, cp: false, pm: false, q2: true });
+  assert.deepEqual(mal('m6.1', ['s1', 'q1', 'ca', 'pm', 'cp']), ['El seccionador se movió sin corriente']);
+  assert.deepEqual(mal('m6.1', ['q1', 's1', 'pm', 'ca', 'cp']), ['Se comprobó que la correa no parte']);
+  assert.deepEqual(mal('m6.1', ['cp', 'q1', 's1', 'ca', 'pm']), ['El contrapeso está trabado']);
+  assert.deepEqual(mal('m6.1', ['q1', 'q2', 's1', 'ca', 'pm', 'cp']), ['La bomba de drenaje sigue funcionando']);
 });
 
 // ---------- Dibujos ----------
@@ -280,7 +335,7 @@ function responde(p, et, r) {
   if (et.tipo === 'medir') { if (r.modo) p.toca(`modo-${r.modo}`); const [a, b] = Object.keys(et.puntos); p.toca(`z-punto-${a}`); p.toca(`z-punto-${b}`); p.toca(`dx-${r.dx}`); }
 }
 
-test('Los 20 niveles se resuelven desde la pantalla, de principio a fin', () => {
+test('Los 30 niveles se resuelven desde la pantalla, de principio a fin', () => {
   guardado.clear();
   for (const ruta of RUTAS) {
     for (const [i, n] of ruta.niveles.entries()) {
@@ -297,7 +352,7 @@ test('Los 20 niveles se resuelven desde la pantalla, de principio a fin', () => 
     const hub = pantalla(ruta.id).app.innerHTML; assert.match(hub, /10 de 10 niveles/); assert.match(hub, /30 de 30 estrellas/); assert.match(hub, /Terminaste la ruta/);
   }
   const { niveles: hechos, ruta } = JSON.parse(guardado.get(M.CLAVE_AVANCE));
-  assert.equal(Object.keys(hechos).length, 20); assert.ok(Object.values(hechos).every((x) => x.e === 3)); assert.equal(ruta, 'instrumentacion');
+  assert.equal(Object.keys(hechos).length, 30); assert.ok(Object.values(hechos).every((x) => x.e === 3)); assert.equal(ruta, 'mineria');
 });
 
 test('La pantalla cuenta los tropiezos, da pistas y muestra cómo va después de dos fallas', () => {
@@ -339,7 +394,7 @@ test('El modo práctica está en el inicio, el manual, el respaldo y el modo sin
   assert.ok(CLAVES_RESPALDO[M.CLAVE_AVANCE]);
   assert.equal(seccionAyuda('practica'), 'practica'); assert.equal(seccionAyuda('practica/v1'), 'practica');
   const html = MANUAL.find((s) => s.id === 'practica').html;
-  for (const t of ['Vivienda', 'Instrumentación', 'Pista', 'Muéstrame cómo va', 'Abrir todos los niveles', 'Criterio']) assert.ok(html.includes(t), t);
+  for (const t of ['Vivienda', 'Instrumentación', 'Minería', 'Pista', 'Muéstrame cómo va', 'Abrir todos los niveles', 'Criterio']) assert.ok(html.includes(t), t);
 });
 
 test('Los cables de la práctica llevan los mismos colores que los esquemas', () => {

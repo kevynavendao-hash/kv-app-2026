@@ -97,6 +97,7 @@ export const CLAVES = {
   transformador: 'transformador trafo kva relacion',
   'sensor-temp': 'sensor de temperatura rtd termopar ohm milivolt',
   'transmisor-temp': 'conectar sensor cabezal bornes bornera pt100 rtd 2 hilos 3 hilos 4 hilos termocupla termopar milivolt 4-20 ma novus txblock endress hauser itemp tmt71 tmt180 wika t32 pr electronics 5333',
+  isa: 'simbolos letras tag p&id diagrama de instrumentacion hoja de lazo globo sis',
   comandos: 'esquema de mando contactor partida directa inversion de giro fuerza y control',
   instalacion: 'nueva instalacion casa vivienda local comercial proyecto circuitos tablero enchufes alumbrado',
   'instalacion-fv': 'instalacion solar fotovoltaica net billing on grid off grid',

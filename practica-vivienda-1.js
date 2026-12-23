@@ -70,10 +70,10 @@ const V1 = {
         const [aut, duc, cab] = H1.map((h) => elegida(h, r)); const Iz = iz(cab.S); const dv = caidaAlim(cab.S);
         return [
           punto(aut.In >= 25, 'El empalme alcanza para la casa', `Con ${aut.n} el automático del medidor corta apenas prenden el hervidor y la estufa: la casa pide ${num(I_DEM)} A. Quedan a oscuras.`, 'La protección del empalme de una vivienda es de 25 A como mínimo (RIC N°10, 5.2.1).'),
-          punto(aut.kW <= CASA.kW, 'El empalme no pide de más', `Pediste ${aut.kW} kW para una casa que tiene ${CASA.kW} kW instalados.`, 'La capacidad del empalme puede ser igual o menor que la potencia total instalada, pero nunca mayor, salvo el mínimo de las viviendas (RIC N°01, 5.3).'),
+          punto(aut.kW <= CASA.kW, 'El empalme pide lo instalado o menos', `Pediste ${aut.kW} kW para una casa que tiene ${CASA.kW} kW instalados.`, 'La capacidad del empalme puede ser igual o menor que la potencia total instalada, pero nunca mayor, salvo el mínimo de las viviendas (RIC N°01, 5.3).'),
           punto(Iz >= aut.In, 'El automático protege al cable', `El cable aguanta ${num(Iz, 0)} A y el automático deja pasar ${aut.In} A. Con la casa cargada el cable se recalienta dentro del ducto y nada corta.`, 'La protección del alimentador no puede pasar la capacidad de sus conductores (RIC N°03, 5.2.2), que sale de la tabla 4.4 del RIC N°04.'),
           punto(cab.S >= 4, 'El alimentador tiene la sección mínima', `${cab.n} es muy delgado para un alimentador.`, 'El alimentador de una vivienda es de 4 mm² o más (RIC N°10, 5.2.1).'),
-          punto(dv <= 3, `La caída de tensión (${num(dv)} %) no pasa de 3 %`, 'Las luces bajan cuando parte el refrigerador.', 'En el alimentador la caída no pasa de 3 % (RIC N°03, 5.1.3).'),
+          punto(dv <= 3, `La caída de tensión (${num(dv)} %) queda dentro del 3 %`, 'Las luces bajan cuando parte el refrigerador.', 'En el alimentador la caída no pasa de 3 % (RIC N°03, 5.1.3).'),
           punto(duc.mm >= 32, 'El ducto sirve para una ampliación', `Con ${duc.n} no se puede cambiar el alimentador por uno más grueso: habría que picar el muro para poner otro ducto.`, 'El ducto entre el medidor y el primer tablero es de 32 mm o más y permite aumentar la sección en 100 % (RIC N°01, 7.15).'),
         ];
       },
@@ -221,7 +221,7 @@ const V3 = {
           punto(dif.In >= gen.In, 'El diferencial aguanta la corriente que le llega', `Por el diferencial de ${dif.In} A pueden pasar ${gen.In} A y se quema por dentro. El día de la fuga no va a cortar.`, 'La corriente nominal del diferencial es igual o mayor que la del automático de aguas arriba, o que la suma de los de aguas abajo (RIC N°10, 5.1.3.6).'),
           punto(ilu.In <= 14, 'El automático de iluminación protege su cable', `El cable de 1,5 mm² aguanta 14 A y el automático es de ${ilu.In} A: se recalienta dentro del muro y nada corta.`, 'La corriente del automático es adecuada para lo que aguantan los conductores (RIC N°10, 5.1.3.4). Con aislación de 70 °C, embutidos y a 30 °C, los de 1,5 mm² aguantan 14 A (RIC N°04, tabla 4.4).'),
           punto(enc.In <= 18, 'El automático de enchufes protege su cable', `El cable de 2,5 mm² aguanta 18 A y el automático es de ${enc.In} A: el cable se calienta primero.`, 'La corriente del automático es adecuada para lo que aguantan los conductores (RIC N°10, 5.1.3.4). Con aislación de 70 °C, embutidos y a 30 °C, los de 2,5 mm² aguantan 18 A (RIC N°04, tabla 4.4).'),
-          punto(enc.In >= 16, 'El circuito de enchufes no queda chico', 'Con 10 A corta cada vez que usan la estufa y la aspiradora.', 'Criterio: con 10 A caben solo 7 enchufes de 250 W y con 16 A caben 12, contando el 90 % del circuito (RIC N°10, 5.1.4.4 y 5.1.4.6).', { aviso: true }),
+          punto(enc.In >= 16, 'El circuito de enchufes alcanza para lo que se usa', 'Con 10 A corta cada vez que usan la estufa y la aspiradora.', 'Criterio: con 10 A caben solo 7 enchufes de 250 W y con 16 A caben 12, contando el 90 % del circuito (RIC N°10, 5.1.4.4 y 5.1.4.6).', { aviso: true }),
         ];
       },
     },
@@ -235,7 +235,7 @@ const V3 = {
         const por = ['d1', 'd2'].map((d) => CIRC3.filter((c) => r[c.id] === d)); const max = Math.max(...por.map((x) => x.length)); const conLavadora = por.find((x) => x.some((c) => c.id === 'c3'));
         return [
           punto(max <= 3, 'Cada diferencial tiene 3 circuitos o menos', 'Pusiste los cuatro circuitos en el mismo diferencial.', 'De un diferencial no se derivan más de 3 circuitos (RIC N°10, 5.1.3.7).'),
-          punto(max < 4, 'Una fuga no apaga toda la casa', 'La lavadora tuvo una fuga y se apagó todo: la luz, el refrigerador y el internet.', 'Si un diferencial agrupa más de un circuito, no puede operar sobre el 100 % de la instalación (RIC N°10, 5.1.3.7).'),
+          punto(max < 4, 'Una fuga apaga solo una parte de la casa', 'La lavadora tuvo una fuga y se apagó todo: la luz, el refrigerador y el internet.', 'Si un diferencial agrupa más de un circuito, no puede operar sobre el 100 % de la instalación (RIC N°10, 5.1.3.7).'),
           punto(!conLavadora.some((c) => c.id === 'c1'), 'La luz sigue prendida si falla la lavadora', 'La casa queda a oscuras justo cuando alguien va a revisar el tablero.', 'Criterio: conviene que la iluminación no comparta el diferencial con la cocina y el lavadero, que es donde aparecen más fugas. El RIC no lo exige.', { aviso: true }),
         ];
       },
@@ -311,8 +311,8 @@ const V4 = {
         return [
           punto(alt.m >= 0.8 && alt.m <= 1.4, 'El interruptor queda a la altura correcta', alt.m < 0.8 ? 'Hay que agacharse a oscuras para prender la luz.' : 'Una niña o una persona en silla de ruedas no lo alcanza.', 'El interruptor va entre 0,80 m y 1,40 m, medidos desde su punto más bajo hasta el piso terminado, y desde donde se vea su efecto (RIC N°10, 5.1.2.4).'),
           punto(cab.S >= 1.5, 'El conductor tiene la sección mínima', 'El conductor de 1 mm² trabaja al límite con 10 A y se corta fácil al apretarlo en el borne.', 'En los circuitos de iluminación el mínimo es 1,5 mm² (RIC N°04, 5.4).'),
-          punto(cab.S <= 1.5, 'No gastas cobre de más', 'Cumple, pero 2,5 mm² es más caro y más difícil de meter en la caja del interruptor.', 'Criterio: para un circuito de 10 A con pocas luces LED alcanza con 1,5 mm².', { aviso: true }),
-          punto(caj.caja, 'La luminaria no cuelga de los cables', 'Con los meses el cable se estira, la aislación se corta en el borde y la lámpara cae sobre la cama.', 'Los conductores no pueden sostener la luminaria (RIC N°10, 5.1.2.11). El centro de luz termina en una caja de derivación, salvo las luminarias embutidas (RIC N°10, 5.1.2.12).'),
+          punto(cab.S <= 1.5, 'El cable tiene la sección justa', 'Cumple, pero 2,5 mm² es más caro y más difícil de meter en la caja del interruptor.', 'Criterio: para un circuito de 10 A con pocas luces LED alcanza con 1,5 mm².', { aviso: true }),
+          punto(caj.caja, 'La luminaria está sujeta a su caja', 'Con los meses el cable se estira, la aislación se corta en el borde y la lámpara cae sobre la cama.', 'Los conductores no pueden sostener la luminaria (RIC N°10, 5.1.2.11). El centro de luz termina en una caja de derivación, salvo las luminarias embutidas (RIC N°10, 5.1.2.12).'),
         ];
       },
     },
@@ -326,7 +326,7 @@ const V4 = {
         const on = estadoLuz(r, true); const off = estadoLuz(r, false); const red = redes(r);
         const manda = on.on && !off.on;
         return [
-          punto(!on.corto && !off.corto, 'No hay cortocircuito', '¡Chispazo! La fase quedó unida directo con el neutro o con la tierra. El automático corta apenas lo subes.', 'Criterio: antes de energizar, mide continuidad entre fase, neutro y protección. No debe haber.'),
+          punto(!on.corto && !off.corto, 'El circuito está libre de cortos', '¡Chispazo! La fase quedó unida directo con el neutro o con la tierra. El automático corta apenas lo subes.', 'La aislación se mide entre fase, neutro y protección (RIC N°19, 7.3.1), antes de la puesta en servicio (RIC N°19, sección 8). Este corto ya se nota con un probador de continuidad.'),
           punto(on.corto || off.corto || on.on, 'La luz prende', 'Subes el interruptor y no pasa nada: falta un tramo del camino entre la fase, la luminaria y el neutro.', 'Criterio: sigue el camino con el dedo. Tiene que ir del tablero al interruptor, a la luminaria y volver por el neutro.'),
           punto(!on.on || manda, 'El interruptor la apaga', 'La luz queda prendida siempre: el interruptor no está en el camino.', 'Cada centro de luz de la vivienda tiene su propio interruptor (RIC N°10, 5.2.2 a).'),
           punto(!manda || !off.conFase, 'El interruptor corta la fase', 'La luz se apaga, pero el portalámparas queda con 220 V. Quien cambie la ampolleta recibe la descarga.', 'Criterio: el interruptor corta la fase, nunca el neutro. Se comprueba con el ensayo de polaridad (RIC N°19, 7.8.1).'),
@@ -396,7 +396,7 @@ const V5 = {
         const cambia = est[0].on !== est[1].on && est[0].on !== est[2].on && est[1].on !== est[3].on && est[2].on !== est[3].on;
         const red = redes(r, [['aL', 'a1'], ['bL', 'b1']]);
         return [
-          punto(!corto, 'No hay cortocircuito en ninguna posición', '¡Chispazo! En una de las cuatro posiciones la fase queda unida con el neutro o con la tierra.', 'Criterio: con dos interruptores hay cuatro posiciones. Se prueban las cuatro sin tensión, midiendo continuidad, antes de energizar.'),
+          punto(!corto, 'Las cuatro posiciones están libres de cortos', '¡Chispazo! En una de las cuatro posiciones la fase queda unida con el neutro o con la tierra.', 'Criterio: con dos interruptores hay cuatro posiciones. Se prueban las cuatro sin tensión, midiendo continuidad, antes de energizar.'),
           punto(corto || algunaOn, 'La luz prende', 'No prende en ninguna de las cuatro posiciones: el camino está cortado.', 'Criterio: sigue el camino desde la fase. Entra por un L, pasa por un viajero, sale por el otro L y llega a la luminaria.'),
           punto(!algunaOn || cambia, 'Cualquiera de los dos prende y apaga', 'Funciona solo si el otro interruptor está en cierta posición. Alguien queda a oscuras a mitad de la escalera.', 'Criterio: en una combinación, mover cualquiera de los dos interruptores siempre cambia la luz.'),
           punto(!algunaOn || est.every((e) => e.on || !e.conFase), 'La luminaria queda sin tensión al apagarla', 'La luz se apaga, pero el portalámparas sigue con 220 V porque cortaste el neutro.', 'Criterio: los interruptores cortan la fase, nunca el neutro. Se comprueba con el ensayo de polaridad (RIC N°19, 7.8.1).'),
