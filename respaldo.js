@@ -13,6 +13,7 @@ export const CLAVES = {
   'ric-compras-v1': 'Facturas de compra: proveedores, montos y detalle (sin las fotos)',
   'ric-permisos-v1': 'Permisos de trabajo energizado y registros de bloqueo, con sus firmas',
   'ric-inicio-v1': 'Favoritos y pantallas usadas hace poco',
+  'ric-practica-v1': 'Modo práctica: niveles terminados y estrellas',
 };
 export const FORMATO = 'calculadoras-ric-respaldo';
 const PREVIO = 'ric-respaldo-previo'; // copia de los datos que había antes de restaurar, para deshacer

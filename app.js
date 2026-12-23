@@ -35,6 +35,7 @@ import { rutaFallasCasa } from './fallas-casa-ui.js';
 import { rutaZonas } from './zonas-ui.js';
 import { rutaEsquemas, esquemaPlegado } from './esquemas-ui.js';
 import { ESQUEMAS } from './esquemas.js';
+import { rutaPractica } from './practica-ui.js';
 import { ZONAS } from './zonas.js';
 import { calcsTerreno, refsTerreno, subCalendario } from './calcs-terreno.js';
 import { calcsProtecciones } from './calcs-protecciones.js';
@@ -1618,6 +1619,7 @@ const PANTALLAS = [
   { id: 'comandos', icon: '🎛️', titulo: 'Esquemas de comandos', sub: '15 circuitos de fuerza y mando con simulador, lógica y fallas' },
   { id: 'fallas-casa', icon: '🩺', titulo: 'Fallas domiciliarias', sub: 'Síntoma, causas, cómo medir y solución' },
   { id: 'esquemas', icon: '🔌', titulo: 'Esquemas de conexión', sub: 'Interruptores, enchufes, instrumentos, PLC, generador, cargador y cámaras, borne por borne' },
+  { id: 'practica', icon: '🔧', titulo: 'Modo práctica', sub: 'Monta, cablea y mide en 20 niveles de vivienda e instrumentación' },
   { id: 'zonas', icon: '🚿', titulo: 'Zonas de seguridad', sub: 'Baños, piscinas, gas, explosivos, ascensores y más, con lo que se permite en cada zona' },
   { id: 'verificacion', icon: '📋', titulo: 'Informes de verificación', sub: 'Pruebas inicial, tierra, FV, electromovilidad y catástrofe, con PDF' },
   { id: 'sev', icon: '🪨', titulo: 'Sondeo eléctrico vertical (SEV)', sub: 'Capas del terreno, curvas patrón y ρ para la malla' },
@@ -1668,6 +1670,7 @@ const SECCIONES_INICIO = [
   ] },
   { id: 'tramites', titulo: '📜 Trámites SEC', ids: ['declarar', 'ev-te6', 'conexion-nb', 'alumbrado', 'catastrofe'] },
   { id: 'aprender', titulo: '🎓 Aprender', grupos: [
+    { titulo: 'Practicar', ids: ['practica'] },
     { titulo: 'Circuitos CC y CA', ids: ['leyes', 'ficha-cc', 'ficha-ca', 'serie-paralelo', 'codigo-colores', 'rlc', 'estrella-triangulo', 'kirchhoff', 'joule', 'faraday'] },
   ] },
   { id: 'negocio', titulo: '💼 Mi negocio', ids: ['cotizaciones', 'partidas', 'clientes', 'cobros', 'compras', 'bodega'] },
@@ -2153,6 +2156,7 @@ function route() {
   else if (id.startsWith('comandos')) { $('#back').hidden = false; rutaComandos(app, id.split('/')[1], { setTitle }); }
   else if (id === 'zonas' || id.startsWith('zonas/')) { $('#back').hidden = false; rutaZonas(app, id.split('/')[1], { setTitle }); }
   else if (id === 'esquemas' || id.startsWith('esquemas/')) { $('#back').hidden = false; rutaEsquemas(app, id.split('/')[1], { setTitle }); }
+  else if (id === 'practica' || id.startsWith('practica/')) { $('#back').hidden = false; rutaPractica(app, id.split('/')[1], { setTitle }); }
   else if (id === 'fallas-casa' || id.startsWith('fallas-casa/')) { $('#back').hidden = false; rutaFallasCasa(app, id.split('/')[1], { setTitle, state, save }); }
   else if (id === 'iviv' || id.startsWith('iviv/')) { $('#back').hidden = false; rutaIVIV(app, id.split('/')[1], { setTitle }, params); }
   else if (id === 'alumbrado') { $('#back').hidden = false; vistaAlumbrado(app, setTitle); }
@@ -2199,6 +2203,7 @@ function atras() {
   if (/^#\/iviv\/./.test(h)) return '#/iviv';
   if (/^#\/fallas-casa\/./.test(h)) return '#/fallas-casa';
   if (/^#\/zonas\/./.test(h)) return '#/zonas';
+  if (/^#\/practica\/./.test(h)) return '#/practica';
   if (/^#\/esquemas\/./.test(h)) {
     // Un esquema se abre también desde calculadoras, guías de medición y otros esquemas: vuelve a la pantalla que lo abrió
     const antes = pila[pila.length - 2]?.ruta;

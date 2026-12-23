@@ -3,14 +3,11 @@
 // medición y la página de PLC muestran los mismos dibujos.
 import * as E from './esquemas.js';
 import { hoja } from './esquemas-svg.js';
-import { etiqueta } from './diagramas.js';
+import { etiqueta, marcar } from './diagramas.js';
 import { GUIAS_MEDICION } from './guias-medicion.js';
 import { exportarSvgPng } from './exportar-svg.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-// «Criterio: …» se muestra con su etiqueta de color, también dentro de una nota
-const CLASE = { Analogía: 'ana', Criterio: 'cri', 'En la app': 'app' };
-const marcar = (t) => esc(t).replace(/(^|\. )(Analogía|Criterio|En la app): /g, (_, antes, k) => `${antes}${etiqueta(CLASE[k])} `);
 const lista = (ts) => `<ul>${ts.map((t) => `<li>${marcar(t)}</li>`).join('')}</ul>`;
 // Las notas del pliego empiezan con su tema («Uniones: …»): va en negrita
 const listaNorma = (ts) => lista(ts).replace(/<li>([^:.(<]{2,46}): /g, '<li><b>$1:</b> ');
