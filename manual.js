@@ -54,11 +54,11 @@ export const MANUAL = [
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.72.1)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.71.1)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
-    <h3>Versión 1.72.1: textos completos en Preguntas RIC</h3>
+    <h3>Versión 1.71.1: textos completos en Preguntas RIC</h3>
     ${lista([
-      `<b>${ver('normativa', 'Preguntas RIC')}, corregida:</b> faltaban líneas en puntos de los pliegos, las RGR y la ITG RIC N°9.1 que citan otro pliego. El 7.1.6 del RIC N°04, sobre canalizaciones de comunicación junto a las eléctricas, se leía al revés. Ahora salen completos. Si copiaste un texto de ahí, vuelve a revisarlo.`,
+      `<b>${ver('normativa', 'Preguntas RIC')}, corregida:</b> faltaban líneas en puntos de los pliegos RIC y RPTD, las RGR y la ITG RIC N°9.1 que citan otro pliego. El 7.1.6 del RIC N°04, sobre canalizaciones de comunicación junto a las eléctricas, se leía al revés. Ahora salen completos. Si copiaste un texto de ahí, vuelve a revisarlo.`,
     ])}
     <h3>Versión 1.71.0: práctica de minería e instrumentos según ISA</h3>
     ${lista([

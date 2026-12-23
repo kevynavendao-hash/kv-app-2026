@@ -5,7 +5,7 @@ chunks = []
 pat = re.compile(r'^\s{0,24}(\d{1,2}(?:\.\d{1,2}){0,4})\.?\s{1,}(\S.*)$')
 # Lo que se salta: el índice de contenidos (con puntos suspensivos) y el pie de cada página. El nombre del pliego en el
 # pie va solo en su línea; dentro de un punto, «Pliego Técnico Normativo RIC N°05» es texto de la norma y se conserva.
-skip = re.compile(r'\.{5,}|^\s*SEC - División de Ingeniería de Electricidad|P\s?á\s?g\s?i\s?n\s?a\s*\d+\s*\|\s*\d|^\s*PLIEGO TÉCNICO NORMATIVO\b')
+skip = re.compile(r'\.{5,}|^\s*SEC - División de Ingeniería de Electricidad|^\s*SUPERINTENDENCIA DE ELECTRICIDAD Y COMBUSTIBLES – U.*\d\s*$|P\s?á\s?g\s?i\s?n\s?a\s*\d+\s*\|\s*\d|^\s*PLIEGO TÉCNICO NORMATIVO\b')
 pie = re.compile(r'^\s*Pliego Técnico Normativo RIC N°\s?(\d+)(?: – \d{4})?\s*$')
 # Una línea que empieza con número y minúscula suele ser una cita cortada («7.1. de este pliego»), salvo que siga la numeración
 cita = re.compile(r'(de|del|y|al|a|e|o|será|serán|precedente)\b')
@@ -45,7 +45,7 @@ for f in sorted(glob.glob(os.path.join(src, '*.txt'))):
         if m and code == f'RIC N°{int(m.group(1)):02d}' and any(skip.search(l) for l in lineas[max(i - 1, 0):i] + lineas[i + 1:i + 2]):
             continue
         m = pat.match(line)
-        if m and not re.match(r'^\d+([.,]\d+)?\s+(mm|m|A|V|kW|W|%|°C|ºC)\b', line.strip()):
+        if m and not re.match(r'^\d+([.,]\d+)?\s+(mm|m|A|V|kW|W|kVA|MVA|MW|%|°C|ºC)\b', line.strip()):
             num = m.group(1)
             rest = m.group(2)
             # evitar filas de tablas numéricas

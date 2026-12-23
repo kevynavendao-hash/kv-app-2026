@@ -41,3 +41,11 @@ test('la ITG RIC N°9.1 (FV aisladas) también conserva las citas a los pliegos'
   assert.ok(!extra.some((c) => c.p === 'ITG RIC N°9.1' && /COMBUSTIBLES – Unidad de/.test(c.x)), 'pie de página dentro de un punto');
   assert.ok(itg('18.3.18').includes('protección cumplen con el Pliego Técnico Normativo RIC N°06'));
 });
+
+test('los pliegos RPTD conservan sus citas y sus cifras, y no quedan pies de página', () => {
+  const extra = JSON.parse(fs.readFileSync(new URL('../normas-extra.json', import.meta.url), 'utf8')).chunks;
+  const rptd = (p, n) => extra.filter((c) => c.p === p && c.n === n).map((c) => c.x).join(' ');
+  assert.ok(rptd('RPTD N°05', '8.2').includes('niveles de aislamiento, señalado en el punto 5.6 del Pliego Técnico Normativo – RPTD N° 07'));
+  assert.ok(rptd('RPTD N°08', '5.1').includes('capacidad mayor de 10 MVA, deberán estar a no menos de 6 m'));
+  assert.deepEqual([...chunks, ...extra].filter((c) => /COMBUSTIBLES – U/i.test(c.x)).map((c) => `${c.p} ${c.n}`), []);
+});

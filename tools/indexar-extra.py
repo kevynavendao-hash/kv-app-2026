@@ -43,7 +43,7 @@ def por_numeros(f, code, desde=0, titulo_al_final=False):
                 cur = {'n': ma.group(2), 't': [ma.group(1).capitalize() + ':']}
                 continue
         m = pat.match(line)
-        if m and not re.match(r'^\d+([.,]\d+)?\s+(mm|m|A|V|kV|kW|W|%|°C|ºC)\b', line.strip()):
+        if m and not re.match(r'^\d+([.,]\d+)?\s+(mm|m|A|V|kV|kW|W|kVA|MVA|MW|%|°C|ºC)\b', line.strip()):
             num, rest = m.group(1), m.group(2)
             if re.fullmatch(r'[\d\s,.\-–/a-zA-Z]{0,20}', rest) and not re.search(r'[A-Za-zÁÉÍÓÚÑáéíóúñ]{4,}', rest):
                 cur['t'].append(line); continue
