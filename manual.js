@@ -54,8 +54,14 @@ export const MANUAL = [
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.67.0)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.68.0)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
+    <h3>Versión 1.68.0: conexión de transmisores de temperatura</h3>
+    ${lista([
+      `<b>Bornes según la marca</b> en ${ver('automatizacion', 'Automatización')}: elige el transmisor y el sensor (termocupla, mV o PT100 de 2, 3 y 4 hilos) y la app dibuja la conexión completa, con la fuente y la entrada del PLC. Trae cinco modelos de Novus, Endress+Hauser, WIKA y PR electronics, contrastados con sus hojas de datos.`,
+      '<b>En terreno:</b> los pasos para conectarlo, qué significa cada falla del lazo y los colores de los cables de PT100 y termocupla.',
+      '<b>RIC:</b> el reglamento no trata esta conexión. La ficha lo dice y reúne los puntos de la instalación que sí se aplican.',
+    ])}
     <h3>Versión 1.67.0: los casos que faltaban del RIC</h3>
     <p>La auditoría de la 1.66.0 dejó una lista de instalaciones que la app no trataba. Ahora están, con cada cita contrastada con el texto de los pliegos.</p>
     ${lista([
@@ -765,6 +771,7 @@ export const MANUAL = [
     ${lista([
       '<b>Señales 4-20 mA y 0-10 V:</b> escala entre señal, valor del proceso y cuentas del PLC, con tabla de calibración.',
       '<b>PT100 y termocuplas:</b> temperatura desde la resistencia o los mV, con tolerancia por clase y compensación de unión fría.',
+      '<b>Conexión de transmisores de temperatura:</b> elige el modelo y el sensor, y conecta por el número de borne del dibujo. La numeración cambia con la marca: si la tuya no está en la lista, usa el esquema de su etiqueta.',
       '<b>ISA 5.1:</b> escribe un tag (por ejemplo TIC-101) y la app te dice qué significa.',
       '<b>Sistemas PLC:</b> partes, direcciones por marca, sensores PNP/NPN y diagramas ladder.',
     ])}`,

@@ -35,6 +35,7 @@ const SINONIMOS = {
   bano: ['zona'], piscina: ['zona'], motor: ['motores'], partidor: ['partida'], contactor: ['comando', 'mando'],
   falla: ['fallas'], averia: ['falla'], reparacion: ['falla'], megger: ['aislamiento'], aislacion: ['aislamiento'],
   unilineal: ['memoria', 'tablero'], diagrama: ['unilineal', 'esquema'], plano: ['memoria'], respaldar: ['respaldo'], backup: ['respaldo'],
+  termopar: ['termocupla'], termocupla: ['termopar'], rtd: ['pt100'], conexionado: ['conexion'],
   mono: ['monofasico'], tri: ['trifasico'], monofasica: ['monofasico'], trifasica: ['trifasico'],
 };
 
@@ -94,6 +95,8 @@ export const CLAVES = {
   'motor-eficiencia': 'eficiencia motor ie2 ie3 perdidas',
   'motor-checklist': 'mantencion motor checklist',
   transformador: 'transformador trafo kva relacion',
+  'sensor-temp': 'sensor de temperatura rtd termopar ohm milivolt',
+  'transmisor-temp': 'conectar sensor cabezal bornes bornera pt100 rtd 2 hilos 3 hilos 4 hilos termocupla termopar milivolt 4-20 ma novus txblock endress hauser itemp tmt71 tmt180 wika t32 pr electronics 5333',
   comandos: 'esquema de mando contactor partida directa inversion de giro fuerza y control',
   instalacion: 'nueva instalacion casa vivienda local comercial proyecto circuitos tablero enchufes alumbrado',
   'instalacion-fv': 'instalacion solar fotovoltaica net billing on grid off grid',

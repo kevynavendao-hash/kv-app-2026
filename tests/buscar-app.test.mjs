@@ -54,6 +54,10 @@ test('lleva a la calculadora aunque falten tildes o haya errores de tipeo', () =
   assert.ok(rutas('baño').slice(0, 3).includes('#/zonas'));
   assert.ok(rutas('presupuesto').slice(0, 3).includes('#/cotizaciones'));
   assert.ok(rutas('ducto').slice(0, 2).includes('#/ducto'));
+  for (const q of ['transmisor', 'transmisor de temperatura', 'conectar pt100', 'pt100 3 hilos', 'conexión termocupla', 'novus', 'tmt71'])
+    assert.equal(primero(q), '#/transmisor-temp', q);
+  assert.equal(primero('pt100'), '#/sensor-temp');
+  assert.ok(rutas('termopar').slice(0, 2).includes('#/sensor-temp'));
 });
 
 test('las fichas de Zonas de seguridad se encuentran por su nombre y por las palabras de terreno', () => {

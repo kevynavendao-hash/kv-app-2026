@@ -163,6 +163,7 @@ Sección propia en el inicio:
 
 - **Señal 4-20 mA y 0-10 V:** escalamiento entre señal, valor del proceso y cuentas del PLC (Siemens, 12/15/16 bits, Arduino), tabla de calibración en 5 puntos y diagnóstico NAMUR NE 43. **Lazo de 4-20 mA:** carga máxima de la fuente y caída en el cable.
 - **PT100 y termocuplas:** Callendar-Van Dusen (IEC 60751) con tolerancia por clase y error a 2 hilos; termocuplas K, J y T con la tabla NIST y compensación de unión fría.
+- **Conexión de transmisores de temperatura:** bornes de cinco transmisores de cabezal a 2 hilos (Novus, Endress+Hauser, WIKA y PR electronics) para termocupla, mV y PT100 de 2, 3 y 4 hilos, con dibujo del lazo completo, datos de cada hoja, comprobaciones, fallas, colores de cables y los puntos del RIC que sí se aplican. Cada borne sale de la hoja de datos citada en `transmisor.js`; pruebas en `tests/transmisor.test.mjs`.
 - **Instrumentos ISA 5.1 y P&ID:** traductor de tags (TIC-101, PDT, LSHH…), tabla de letras, símbolos y sensores habituales.
 - **Sistemas PLC:** partes, direcciones por marca, sensores PNP/NPN, salidas relé o transistor, lógica en ladder y diagramas ladder en SVG (autorretención, inversión de giro, TON y CTU), y seguridad.
 - **Cilindros neumáticos e hidráulicos** (fuerza, aire libre por ciclo, diámetro mínimo, velocidad y potencia de la bomba) y guía de **neumática e hidráulica** (válvulas, accionamientos, FRL, electroneumática y fallas).
