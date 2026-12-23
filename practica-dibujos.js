@@ -48,6 +48,8 @@ export const viaja = (d, c = '#ff7a1a', g = 6) => corre(d, c, g, '0 16');
 // Lo que se ve recién a los t segundos, cuando ya pasó lo anterior. Al probar, la página baja hasta el dibujo: por eso los
 // movimientos que pasan una sola vez parten 0,4 s después (aquí y en styles.css)
 export const luego = (t, s) => `<g class="pr-luego" style="animation-delay:${n(t + 0.4)}s">${s}</g>`;
+// Al revés: se ve hasta los t segundos y se borra
+export const hasta = (t, s) => `<g class="pr-luego" style="animation-delay:${n(t + 0.4)}s;animation-direction:reverse">${s}</g>`;
 // Algo que llega a su lugar desde x, y en seg segundos. cae: parte lento y termina rápido
 export const llega = (x, y, s, { seg = 1.8, cae = false } = {}) => `<g class="pr-mueve" style="--x:${n(x)}px;--y:${n(y)}px;animation-duration:${seg}s${cae ? ';animation-timing-function:cubic-bezier(.6,0,1,.7)' : ''}">${s}</g>`;
 // Luz de aviso, que late
@@ -63,22 +65,25 @@ export function curva(a, b, extra = 0) {
 }
 // Color de la corriente que se ve pasar: oscuro en el neutro, que es blanco, y rojo en la protección, que solo lleva la de una falla
 const PASA = { N: '#d97706', PE: '#e02410' };
-// vivo: 1 si la corriente va de a hasta b, −1 si va al revés
-export function cable(a, b, k, { sel = false, vivo = 0, extra = 0, w = 4.6 } = {}) {
+// vivo: 1 si la corriente va de a hasta b, −1 si va al revés. senal: lo mismo para la señal de un instrumento o de un relé
+export function cable(a, b, k, { sel = false, vivo = 0, senal = 0, extra = 0, w = 4.6 } = {}) {
   const h = HILOS[k]; const p = curva(a, b, extra);
   const t = (c, g, mas = '') => `<path d="${p}" fill="none" stroke="${c}" stroke-width="${g}" stroke-linecap="round"${mas}/>`;
   return (sel ? t('#ff9f1c', w + 7) : t('#ffffff', w + 3, ' opacity="0.85"'))
     + t(h.borde || '#0b1520', w + 1.6, h.borde ? '' : ' opacity="0.35"') + t(h.c, w)
     + (h.franja ? t(h.franja, w - 1.8, ' stroke-dasharray="6 8"') : '')
-    + (vivo ? corre(vivo > 0 ? p : curva(b, a, extra), PASA[k] || '#fff7c2', 2, '4 12') : '');
+    + (vivo ? corre(vivo > 0 ? p : curva(b, a, extra), PASA[k] || '#fff7c2', 2, '4 12') : '')
+    + (senal ? viaja(senal > 0 ? p : curva(b, a, extra)) : '');
 }
 // dd: en un borne, otra salida del cable según el borne al que va
 const saliendo = (b, otro) => (b.dd?.[otro] ? { ...b, d: b.dd[otro] } : b);
-// Todos los cables de una respuesta, con su índice para poder tocarlos. vivos: los que llevan corriente, como los entrega corrientes()
-export const cables = (bornes, lista, { sel = -1, vivos = [] } = {}) => lista.map((c, i) => {
+// Todos los cables de una respuesta, con su índice para poder tocarlos. vivos: los que llevan corriente, como los entrega
+// corrientes(). senales: los que llevan una señal
+export const cables = (bornes, lista, { sel = -1, vivos = [], senales = [] } = {}) => lista.map((c, i) => {
+  const va = (q) => (q.includes(i) ? 1 : q.includes(~i) ? -1 : 0);
   const a = saliendo(bornes[c.a], c.b); const b = saliendo(bornes[c.b], c.a); const extra = (i % 3) * 5;
   // La franja ancha e invisible es para acertarle con el dedo
-  return `<g data-cable="${i}">${cable(a, b, c.k, { sel: i === sel, vivo: vivos.includes(i) ? 1 : vivos.includes(~i) ? -1 : 0, extra })}<path d="${curva(a, b, extra)}" fill="none" stroke="#000" stroke-opacity="0" stroke-width="20"/></g>`;
+  return `<g data-cable="${i}">${cable(a, b, c.k, { sel: i === sel, vivo: va(vivos), senal: va(senales), extra })}<path d="${curva(a, b, extra)}" fill="none" stroke="#000" stroke-opacity="0" stroke-width="20"/></g>`;
 }).join('');
 // Borne de tornillo. Lo toca la pantalla, así que va grande.
 export const borneG = (x, y, t = '', { lado = 'arriba', f = '#fff', r = 9, s = 13 } = {}) => {
@@ -138,18 +143,21 @@ export function multimetro(x, y, { lectura = '—', modo = 'V', u = '', w = 118,
 // Puntas de prueba en los puntos elegidos
 export const puntas = (a, b) => (a ? marca(a.x, a.y, '+', { f: MAL, r: 10 }) : '') + (b ? marca(b.x, b.y, '−', { f: '#1b1b1b', r: 10 }) : '');
 
-// Estanque con agua. nivel de 0 a 1 (más de 1 rebalsa). sigue: niveles por los que pasa el agua, en seg segundos, hasta quedar en nivel
+// Agua en un espacio de w por h. nivel de 0 a 1. sigue: niveles por los que pasa, en seg segundos, hasta quedar en nivel
+export function agua(x, y, w, h, nivel, { c = AGUA, sigue = null, seg = 3 } = {}) {
+  const lim = (k) => Math.min(1, Math.max(0, k)); const v = lim(nivel); const ola = n(w / 4);
+  const llena = (x0, y0, alto) => `<rect x="${n(x0)}" y="${n(y0)}" width="${n(w)}" height="${n(alto)}" rx="3" fill="${c}" opacity="0.85"/><path d="M${n(x0)} ${n(y0 + 2)} q${n(ola / 2)} -5 ${ola} 0 t${ola} 0 t${ola} 0 t${ola} 0" fill="none" stroke="#fff" stroke-width="1.6" opacity="0.8"/>`;
+  if (!sigue) return v > 0.004 ? llena(x, y + h * (1 - v), h * v) : '';
+  // Sube y baja dentro de un recorte del porte del espacio. La curva de la animación son los mismos niveles
+  const paso = sigue.map((k) => Math.round((1 - v + lim(k)) * 1000) / 1000);
+  return `<svg x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}"><g class="pr-sube" style="--h:${n(h)}px;animation-duration:${seg}s;animation-timing-function:linear(${paso.join(',')})">${llena(0, h * (1 - v), h * 2)}</g></svg>`;
+}
+// Estanque con agua. Si el nivel pasa de 1, rebalsa
 export function estanque(x, y, w, h, nivel, { nombre = '', c = AGUA, sigue = null, seg = 3 } = {}) {
-  const lim = (k) => Math.min(1, Math.max(0, k)); const v = lim(nivel); const H = h - 6; const ola = n((w - 6) / 4);
-  const agua = (x0, y0, alto) => `<rect x="${n(x0)}" y="${n(y0)}" width="${n(w - 6)}" height="${n(alto)}" rx="3" fill="${c}" opacity="0.85"/><path d="M${n(x0)} ${n(y0 + 2)} q${n(ola / 2)} -5 ${ola} 0 t${ola} 0 t${ola} 0 t${ola} 0" fill="none" stroke="#fff" stroke-width="1.6" opacity="0.8"/>`;
-  // El agua sube y baja dentro de un recorte del porte del estanque. La curva de la animación son los mismos niveles
-  const paso = sigue?.map((k) => Math.round((1 - v + lim(k)) * 1000) / 1000);
   const llena = sigue ? (seg * Math.max(0, sigue.findIndex((k) => k >= 1))) / (sigue.length - 1) : 0;
   const cae = [-1, 1].map((l) => `M${n(l < 0 ? x - 2 : x + w + 2)} ${n(y + 2)} q${9 * l} 14 ${5 * l} ${n(h * 0.5)}`).join(' ');
   const rebalse = nivel > 1 ? trazo(cae, { c, g: 5 }) + corre(cae, '#e8f6fd', 2, '5 11') : '';
-  return `${sombra(x, y, w, h, 6)}${rect(x, y, w, h, { f: '#f8fafc', r: 6, g: 2.4 })}${
-    paso ? `<svg x="${n(x + 3)}" y="${n(y + 3)}" width="${n(w - 6)}" height="${n(H)}"><g class="pr-sube" style="--h:${n(H)}px;animation-duration:${seg}s;animation-timing-function:linear(${paso.join(',')})">${agua(0, H * (1 - v), H * 2)}</g></svg>` : v > 0.004 ? agua(x + 3, y + 3 + H * (1 - v), H * v) : ''}${
-    paso && rebalse ? luego(llena, rebalse) : rebalse}${nombre ? texto(x + w / 2, y - 7, nombre, { a: 'middle', b: true }) : ''}`;
+  return `${sombra(x, y, w, h, 6)}${rect(x, y, w, h, { f: '#f8fafc', r: 6, g: 2.4 })}${agua(x + 3, y + 3, w - 6, h - 6, nivel, { c, sigue, seg })}${sigue && rebalse ? luego(llena, rebalse) : rebalse}${nombre ? texto(x + w / 2, y - 7, nombre, { a: 'middle', b: true }) : ''}`;
 }
 // Niveles de un estanque que pasa de a a b, rápido al principio y lento al final
 export const hacia = (a, b) => Array.from({ length: 13 }, (_, i) => (i === 12 ? b : b + (a - b) * Math.exp(-i / 3)));

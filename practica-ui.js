@@ -103,7 +103,7 @@ const TIPOS = {
   cablear: {
     sobre(et, p) {
       const usados = new Set(p.r.flatMap((c) => [c.a, c.b]));
-      return D.cables(et.bornes, p.r, { sel: p.u.cable ?? -1, vivos: p.viva && et.vivos ? et.vivos(p.r, p.mandos) : [] }) + D.bornesG(et.bornes, { sel: p.u.a, usados })
+      return D.cables(et.bornes, p.r, { sel: p.u.cable ?? -1, vivos: p.viva ? et.vivos?.(p.r, p.mandos) : [], senales: p.viva ? et.senales?.(p.r, p.mandos) : [] }) + D.bornesG(et.bornes, { sel: p.u.a, usados })
         + Object.entries(et.bornes).map(([id, b]) => zona('borne', id, nombreB(et.bornes, id), circZ(b.x, b.y, 20), 'borne')).join('');
     },
     bandeja(et, p) {
