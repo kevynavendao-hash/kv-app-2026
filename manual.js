@@ -54,8 +54,15 @@ export const MANUAL = [
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.70.0)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.71.0)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
+    <h3>Versión 1.71.0: práctica de minería e instrumentos según ISA</h3>
+    ${lista([
+      `<b>Ruta de minería</b> en el ${ver('practica', 'Modo práctica')}: 10 niveles en una mina chica de cobre, desde la subestación móvil hasta el primer día de producción. Las reglas salen de la sección 13 del RIC N°11 y de los pliegos que la completan.`,
+      `<b>Señal de 4 a 20 mA, corregida</b> en ${ver('automatizacion', 'Automatización')}: en S7-200, LOGO! y Arduino los 4 mA ya son el 20 % de las cuentas, y antes la tabla partía en 0. Si escalaste un equipo con esos valores, revísalo.`,
+      '<b>Símbolos y letras de instrumentos</b> según ANSI/ISA-5.1-2024. El círculo dentro de un cuadrado es una función del PLC o del DCS. El rombo dentro de un cuadrado es el sistema de seguridad (SIS), y en planos antiguos era el PLC.',
+      '<b>Diagrama de lazo:</b> qué tiene que llevar, según ISA-5.4-1991, y una etapa nueva en la ruta de instrumentación para completarlo.',
+    ])}
     <h3>Versión 1.70.0: modo práctica</h3>
     ${lista([
       `<b>${ver('practica', 'Modo práctica')}</b> en 📚 Norma › Aprender: dos rutas de 10 niveles, vivienda e instrumentación, para montar, cablear, ajustar y medir sobre un dibujo, sin riesgo.`,
