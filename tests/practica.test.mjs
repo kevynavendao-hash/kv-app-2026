@@ -112,7 +112,7 @@ test('Cada respuesta equivocada dice qué pasa y qué regla lo evita', () => {
     let pasan = 0; let limpias = 0; const textos = new Set();
     for (const r of respuestas(et)) {
       const ps = et.revisar(r); total++;
-      if (M.aprueba(ps)) { pasan++; if (ps.every((p) => p.ok)) limpias++; }
+      if (M.aprueba(ps)) { pasan++; if (ps.every((p) => p.ok)) limpias++; assert.ok(!ps.some((p) => p.omite), `${id}: pasa sin revisar todo con ${JSON.stringify(r)}`); }
       for (const p of ps) { textos.add(p.titulo); if (!p.ok) { assert.ok(p.pasa, `${id}: «${p.titulo}» no dice qué pasa con ${JSON.stringify(r)}`); textos.add(p.pasa); } if (p.regla) textos.add(p.regla); }
       for (const p of ps) assert.ok(CITA.test(p.regla) || ETIQUETA.test(p.regla), `${id}: «${p.titulo}» sin cita ni etiqueta: ${p.regla}`);
     }
@@ -133,6 +133,16 @@ test('Las alternativas que también cumplen pasan, con aviso si se pueden mejora
   // El neutro de la bajada va en blanco, como la tierra de servicio, y los enchufes se pueden alimentar en estrella
   pasa('v2.2', [c('bn', 'el', 'N'), c('bt', 'el', 'PE'), c('bn', 'bt', 'N')]);
   pasa('v6.2', ['a', 'b'].flatMap((t) => [c('F', `${t}L`, 'F'), c('N', `${t}N`, 'N'), c('PE', `${t}T`, 'PE')]));
+});
+
+test('Lo que no se alcanzó a revisar no aparece como bueno', () => {
+  const buenos = (id, r) => etapa(id).revisar(r).filter((p) => p.ok && !p.omite).map((p) => p.titulo);
+  // Con la acción al revés la frecuencia se escapa: no se puede decir que quedó quieta ni que volvió a tiempo
+  assert.deepEqual(buenos('g9.1', { acc: 'dir', kp: 2.5, ti: 4 }), []);
+  assert.deepEqual(buenos('g9.1', { acc: 'inv', kp: 8, ti: 1 }), ['El regulador corrige hacia el lado correcto']);
+  assert.deepEqual(buenos('v4.1', { alt: '1.1', cab: '1', caj: 'caja' }), ['El interruptor queda a la altura correcta', 'La luminaria está sujeta a su caja']);
+  // Sin tierra en los marcos no se puede decir que la tierra sigue al sacar un panel
+  assert.ok(!buenos('g4.2', etapa('g4.2').solucion.filter((x) => x.k !== 'PE')).includes('Si sacas un panel, los otros siguen a tierra'));
 });
 
 test('Los cableados peligrosos o confusos no pasan inadvertidos', () => {
@@ -436,6 +446,9 @@ test('Los instrumentos ya puestos se leen tocando cada uno, y al fallar el dibuj
   p.toca('z-punto-tc'); assert.match(p.lee(), /LT-201C: <b>48 %<\/b>/); p.toca('z-punto-reg'); assert.match(p.lee(), /Regla: <b>1,24 m de 2, que es 62 %<\/b>/);
   p.toca('dx-ab'); assert.doesNotMatch(p.lee(), /pr-fig falla/); p.toca('marcha'); assert.match(p.lee(), /class="pr-fig falla"/); assert.match(p.lee(), /No se cumple: encontraste el equipo y la causa/);
   p.toca('ir'); assert.doesNotMatch(p.lee(), /pr-fig falla/); p.toca('dx-toma'); p.toca('marcha'); assert.match(p.lee(), />Funciona</); assert.doesNotMatch(p.lee(), /pr-fig falla/);
+  // Lo que no se alcanzó a revisar tampoco sale en la lista de lo que está bien
+  const q = pantalla('g9'); responde(q, etapa('g9.1'), { acc: 'dir', kp: 2.5, ti: 4 }); q.toca('marcha');
+  assert.match(q.lee(), /1 cosa por corregir/); assert.doesNotMatch(q.lee(), /pr-det/);
 });
 
 // ---------- En la app ----------

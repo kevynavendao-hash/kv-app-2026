@@ -266,7 +266,7 @@ const I4 = {
         const Im = imax4(r); const R = R4(r);
         return [
           punto(Im >= 20, 'El lazo llega a 20 mA', Im <= 0 ? 'Con 12 V de fuente no sobra nada para el cable ni para el PLC. El transmisor no enciende.' : `El lazo se pega en ${num(Im)} mA. Desde ahí el nivel sube y la pantalla no se mueve: el estanque rebalsa.`, 'Criterio: la corriente máxima es la tensión de la fuente menos la mínima del transmisor, dividida por toda la resistencia del lazo. Esa mínima sale del manual del transmisor.'),
-          punto(Im < 20 || Im >= IALARMA, 'La alarma de falla alcanza a llegar', `El sensor falla y el transmisor quiere subir a ${num(IALARMA)} mA, pero el lazo no pasa de ${num(Im)} mA. El PLC cree que el estanque está lleno y nadie va a revisar.`, 'Criterio: NAMUR NE 43. Sobre 21 mA es falla y hasta 20,5 mA es medida. El lazo tiene que dejar pasar las dos.'),
+          punto(Im < 20 ? null : Im >= IALARMA, 'La alarma de falla alcanza a llegar', `El sensor falla y el transmisor quiere subir a ${num(IALARMA)} mA, pero el lazo no pasa de ${num(Im)} mA. El PLC cree que el estanque está lleno y nadie va a revisar.`, 'Criterio: NAMUR NE 43. Sobre 21 mA es falla y hasta 20,5 mA es medida. El lazo tiene que dejar pasar las dos.'),
           punto(r.tub === 'sola', 'La señal va en su propia tubería', 'Cada vez que parte la bomba, el nivel del cerro salta. Y si se daña la aislación, los 380 V entran al lazo.', 'En una misma tubería van solo los conductores de un mismo circuito (RIC N°04, 5.27).'),
           punto(R.hart === 0, 'El lazo lleva solo la resistencia que necesita', 'Funciona, pero los 250 Ω del PLC ya bastan para comunicarse por HART. La resistencia extra solo gasta tensión.', 'Criterio: HART trabaja con una carga de 230 a 600 Ω en el lazo.', { aviso: true }),
         ];
@@ -333,7 +333,7 @@ const I5 = {
         return [
           punto(L.falla !== 'abierto', 'El transmisor ve los tres hilos', 'Falta un hilo. El transmisor ve el circuito abierto y manda corriente de falla.', 'Criterio: sigue el esquema impreso en el transmisor. Cada marca numera sus bornes a su manera.'),
           punto(L.falla !== 'bajo', 'El par quedó en los bornes 1 y 2', 'El transmisor mide 110 Ω donde espera solo cable, los descuenta y le queda casi nada. Marca falla por temperatura imposible.', 'Criterio: los dos hilos del mismo lado del sensor van en el par de compensación. El RIC no trata esta conexión.'),
-          punto(!!L.falla || Math.abs(dT) < 1, `El transmisor marca los ${num(T5)} °C de la bomba`, puente ? `Puenteaste 1 y 2 en el aparato y el cable dejó de descontarse. Marca ${num(L.T)} °C con la bomba a ${T5} °C.` : `Marca ${num(L.T)} °C con la bomba a ${T5} °C.`, 'Criterio: con 3 hilos el transmisor resta la resistencia del cable. Con 2 hilos y un puente, cada 0,39 Ω de cable suman un grado.'),
+          punto(L.falla ? null : Math.abs(dT) < 1, `El transmisor marca los ${num(T5)} °C de la bomba`, puente ? `Puenteaste 1 y 2 en el aparato y el cable dejó de descontarse. Marca ${num(L.T)} °C con la bomba a ${T5} °C.` : `Marca ${num(L.T)} °C con la bomba a ${T5} °C.`, 'Criterio: con 3 hilos el transmisor resta la resistencia del cable. Con 2 hilos y un puente, cada 0,39 Ω de cable suman un grado.'),
         ];
       },
     },

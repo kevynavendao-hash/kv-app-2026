@@ -659,7 +659,8 @@ html .pchip.on{background:var(--pri);border-color:var(--pri);color:var(--pri-ink
 .result .esq-fig{margin:8px -9px}.esq-pasos ol,.esq-pasos p:not(.note){font-size:14px}.esq-pasos ol{padding-left:20px}
 .esq-det{margin:0 0 10px;font-size:14px}.esq-det summary{font-weight:600}.esq-det h4{margin:10px 0 4px;font-size:14px}
 /* Modo práctica */
-.pr-rutas{margin-bottom:12px}
+.pr-rutas{display:grid;grid-template-columns:repeat(2,1fr);margin-bottom:12px}
+@media (min-width:560px){.pr-rutas{grid-template-columns:repeat(4,1fr)}}
 .pr-fig{border:1px solid var(--line);border-radius:12px;background:#fff;margin:8px -8px;overflow:hidden;scroll-margin-top:calc(66px + env(safe-area-inset-top))}
 .pr-fig svg{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 .pr-fig.falla{position:relative;border-color:#d92d20}

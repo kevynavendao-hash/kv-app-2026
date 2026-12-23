@@ -178,9 +178,10 @@ const TIPOS = {
       const { a, b } = p.u; const corto = (id) => et.puntos[id].c || et.puntos[id].n; const modo = p.r.modo ?? et.modo;
       const guia = et.uno ? (a ? `${esc(corto(a))}: <b>${esc(et.leer(a, '', modo))}</b>` : 'Toca un instrumento del dibujo para leerlo.')
         : a && b ? `Entre ${esc(corto(a))} y ${esc(corto(b))}: <b>${esc(et.leer(a, b, modo))}</b>` : a ? `Una punta está en ${esc(corto(a))}. Toca el otro punto.` : 'Toca dos puntos del dibujo para medir entre ellos.';
+      const lista = (p.r.pares || []).filter((x) => !et.uno || x.a !== a); // la lectura de recién ya está en la guía
       return `${et.modos ? `<div class="pr-ctl"><span>${esc(et.modoN)}</span>${grupo(et.modoN, et.modos.map(([v, t]) => boton('modo', v, esc(t), { cl: '', on: v === modo })).join(''), 'seg')}</div>` : ''}
         <p class="pr-guia" role="status">${guia}</p>
-        ${p.r.pares?.length ? `<ul class="pr-lect">${p.r.pares.map((x) => `<li>${esc(corto(x.a))}${x.b ? ` con ${esc(corto(x.b))}` : ''}${et.modos ? `, a ${esc(et.modos.find(([v]) => v === x.modo)[1])}` : ''}: <b>${esc(et.leer(x.a, x.b, x.modo))}</b></li>`).join('')}</ul>` : ''}
+        ${lista.length ? `<ul class="pr-lect">${lista.map((x) => `<li>${esc(corto(x.a))}${x.b ? ` con ${esc(corto(x.b))}` : ''}${et.modos ? `, a ${esc(et.modos.find(([v]) => v === x.modo)[1])}` : ''}: <b>${esc(et.leer(x.a, x.b, x.modo))}</b></li>`).join('')}</ul>` : ''}
         ${p.r.pares?.length ? `<p class="pr-guia">¿Qué encontraste?</p>${grupo('Diagnóstico', et.ops.map((o) => boton('dx', o.id, `<b>${esc(o.n)}</b>`, { on: p.r.dx === o.id })).join(''), 'pr-ops')}` : ''}`;
     },
     toques: {
@@ -330,7 +331,7 @@ function vistaNivel(app, { ruta, nivel, i, siguiente }, setTitle) {
   }
 
   function resultado(et, paso) {
-    const malos = p.puntos.filter((x) => !x.ok && !x.aviso); const ojo = p.puntos.filter((x) => !x.ok && x.aviso); const bien = p.puntos.filter((x) => x.ok);
+    const malos = p.puntos.filter((x) => !x.ok && !x.aviso); const ojo = p.puntos.filter((x) => !x.ok && x.aviso); const bien = p.puntos.filter((x) => x.ok && !x.omite);
     const uno = (x, signo, voz) => `<p class="pr-t"><span class="pr-ic" aria-hidden="true">${signo}</span><b>${x.ok ? esc(x.titulo) : `${voz}: ${esc(M.minus(x.titulo))}`}</b></p>${x.ok ? '' : `<p>${esc(x.pasa)}</p>`}`;
     // Los puntos que comparten regla van en la misma tarjeta, con la regla una sola vez
     const lista = (xs, cl, signo, voz) => {

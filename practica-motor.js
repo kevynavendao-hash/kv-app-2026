@@ -32,7 +32,8 @@ export function estadoNivel(avance, niveles, i) {
 // ---------- Revisión de una etapa ----------
 // Un punto revisado. titulo: qué se revisó (dicho en positivo). pasa: lo que ocurre si está mal. regla: por qué, con su
 // pliego y punto o con la etiqueta «Analogía:», «Criterio:» o «En la app:». aviso: se muestra, pero no impide seguir.
-export const punto = (ok, titulo, pasa, regla, { aviso = false } = {}) => ({ ok: !!ok, titulo, pasa, regla, aviso });
+// ok en null: todavía no se puede revisar, porque falló algo de lo que depende. No se muestra ni se cuenta como bueno.
+export const punto = (ok, titulo, pasa, regla, { aviso = false } = {}) => ({ ok: ok === null || !!ok, omite: ok === null, titulo, pasa, regla, aviso });
 export const aprueba = (puntos) => puntos.length > 0 && puntos.every((p) => p.ok || p.aviso);
 
 // Opción elegida en un hueco de una etapa de montaje

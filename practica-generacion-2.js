@@ -96,9 +96,9 @@ const G6 = {
       revisar(r) {
         const b = r.bat; const adentro = b !== 'cas';
         return [
-          punto(!['ent', 'esc', 'sala'].includes(b), 'El banco está en un lugar permitido', { ent: 'El entretecho se llena de humo y nadie lo ve hasta que cae el cielo.', esc: 'El humo sube por la escalera, que es por donde baja la gente.', sala: 'El humo sale en la misma sala donde duermen 40 personas.' }[b], 'No se instala en entretechos ni debajo de las escaleras (RGR N°06/2024, 8.2.1). Adentro tampoco va en dormitorios, salas de clases, baños o cocinas (RGR N°06/2024, 8.5.1).'),
+          punto(b === 'cas' ? true : b === 'pas' ? null : false, 'El banco está en un lugar permitido', { ent: 'El entretecho se llena de humo y nadie lo ve hasta que cae el cielo.', esc: 'El humo sube por la escalera, que es por donde baja la gente.', sala: 'El humo sale en la misma sala donde duermen 40 personas.', ofi: 'El humo llena la pieza donde duerme el cuidador, que era quien tenía que avisar.' }[b], 'No se instala en entretechos ni debajo de las escaleras (RGR N°06/2024, 8.2.1). Adentro tampoco va en dormitorios, salas de clases, baños o cocinas (RGR N°06/2024, 8.5.1).'),
           punto(!adentro, 'El tamaño del banco sirve para ese lugar', 'Son 30 kWh adentro de un edificio lleno de gente. Una falla así no se apaga con un extintor.', 'Al interior de viviendas o locales de reunión de personas la capacidad no supera los 20 kWh, y el fabricante tiene que permitirlo (RGR N°06/2024, 8.5.2). En una caseta exclusiva no hay límite de capacidad (RGR N°06/2024, 8.8.2).'),
-          punto(b !== 'pas', 'La salida queda libre', 'El banco se quema justo al lado de la puerta por donde todos tienen que salir.', 'No se instala a menos de 600 mm de una salida (RGR N°06/2024, 8.2.1). En un pasillo que lleva a una salida quedan libres 1 m de ancho o más (RGR N°06/2024, 8.5.7).'),
+          punto(b === 'pas' ? false : b === 'esc' ? null : true, 'La salida queda libre', 'El banco se quema justo al lado de la puerta por donde todos tienen que salir.', 'No se instala a menos de 600 mm de una salida (RGR N°06/2024, 8.2.1). En un pasillo que lleva a una salida quedan libres 1 m de ancho o más (RGR N°06/2024, 8.5.7).'),
           punto(r.ext === b, 'El extintor está donde está el banco', 'El cuidador llega al banco con las manos vacías y tiene que volver a buscar el extintor.', 'Sobre 20 kWh de litio, el recinto del banco tiene un extintor que no reaccione con la química de la batería (RGR N°06/2024, 7.10.6).'),
           punto(r.ala === 'ofi', 'Alguien se entera de la alarma', r.ala === 'cas' ? 'La alarma suena en la caseta, a 3 m de una escuela con las ventanas cerradas. Nadie la escucha.' : 'La alarma suena donde no hay nadie que sepa qué hacer con el banco.', 'La alarma va donde una persona autorizada se entere de que se activó. También puede avisar por mensaje (RGR N°06/2024, 7.10.7).'),
         ];
@@ -113,10 +113,10 @@ const G6 = {
         const q = noche6(r); const falta = r.mod === 'isla' && q.muere;
         return [
           punto(r.mod !== 'sig', 'La calle queda sin tensión', 'El banco sigue alimentando la línea del valle. La cuadrilla que la repara recibe la descarga, y en minutos el banco queda vacío.', 'El inversor lleva anti-isla siempre activada y se desconecta cuando se corta la red (RGR N°06/2024, 11.10.1).'),
-          punto(r.mod !== 'par', 'El albergue sigue con luz', 'El inversor se apaga junto con la red. El banco está cargado y las 40 personas quedan a oscuras.', 'Al cortarse la red se permite pasar a isla interna con un interruptor de transferencia automática, del inversor o externo, o con el puerto de cargas críticas (RGR N°06/2024, 11.10.1).'),
+          punto(r.mod === 'par' ? false : r.mod === 'isla' || null, 'El albergue sigue con luz', 'El inversor se apaga junto con la red. El banco está cargado y las 40 personas quedan a oscuras.', 'Al cortarse la red se permite pasar a isla interna con un interruptor de transferencia automática, del inversor o externo, o con el puerto de cargas críticas (RGR N°06/2024, 11.10.1).'),
           punto(r.min >= 10, 'Las celdas no se vacían de más', `Dejaste que baje a ${r.min} %. Una celda de litio vacía se daña y después no recibe carga.`, 'Si el fabricante no dice otra cosa, el litio se descarga un 90 % como máximo, así que queda 10 % (RGR N°06/2024, 4.1 del anexo D).'),
-          punto(!falta, 'La carga alcanza hasta la mañana', `${r.car === 'todo' ? 'Con toda la escuela conectada el banco se vacía rápido.' : `El corte llegó con ${num(r.res, 0)} % en el banco.`} A las ${hora(q.muere || 0)} se apagó todo, con nieve afuera.`, 'En el inversor se programan los niveles de carga que lo hacen pasar de un modo a otro, según para qué se puso el banco (RGR N°06/2024, 11.10.5). Criterio: en un corte se alimenta solo lo que no puede faltar.'),
-          punto(r.res < 100 || r.mod !== 'isla', 'El banco también sirve los días normales', 'Guardas todo para el corte y el banco no se usa nunca más.', 'Criterio: con la reserva justa, el resto de la carga ahorra energía cada tarde.', { aviso: true }),
+          punto(r.mod === 'isla' ? !falta : null, 'La carga alcanza hasta la mañana', `${r.car === 'todo' ? 'Con toda la escuela conectada el banco se vacía rápido.' : `El corte llegó con ${num(r.res, 0)} % en el banco.`} A las ${hora(q.muere || 0)} se apagó todo, con nieve afuera.`, 'En el inversor se programan los niveles de carga que lo hacen pasar de un modo a otro, según para qué se puso el banco (RGR N°06/2024, 11.10.5). Criterio: en un corte se alimenta solo lo que no puede faltar.'),
+          punto(r.mod === 'isla' ? r.res < 100 : null, 'El banco también sirve los días normales', 'Guardas todo para el corte y el banco no se usa nunca más.', 'Criterio: con la reserva justa, el resto de la carga ahorra energía cada tarde.', { aviso: true }),
         ];
       },
     },
@@ -200,8 +200,8 @@ const G7 = {
           punto(!v.gua, 'La turbina se detiene sola', 'Sin red que la frene y con toda el agua encima, la turbina llega casi al doble de su velocidad. El alternador se desarma.', 'La velocidad de rotación obliga a un disparo inmediato (RGR N°04/2020, 11.6), y el alternador se contrasta con el embalamiento de la turbina (RGR N°04/2020, 8.3.1). Criterio: la válvula de guardia falla cerrada, con un contrapeso que no necesita energía.'),
           punto(v.des, 'El agua de la cámara tiene salida', v.toma ? 'El río sigue entrando y la cámara no tiene por dónde soltar el agua. Rebalsa toda la noche y se lleva el camino.' : 'El agua que venía por el canal llega a una cámara cerrada. Rebalsa y se lleva el camino.', 'La instalación no presenta riesgos para operadores ni usuarios (RGR N°04/2020, 5.2). Criterio: la descarga falla abierta, y el agua vuelve al río.'),
           punto(v.ref, 'Los cojinetes siguen con agua', 'La turbina gira varios minutos antes de quedar quieta, con los cojinetes sin refrigeración. Se funden.', 'La circulación del agua de refrigeración está entre lo que obliga a un disparo inmediato (RGR N°04/2020, 11.6). Criterio: su válvula falla abierta.'),
-          punto(!v.toma || !v.des, 'La toma se cierra sola', 'El río siguió entrando al canal y salió por la descarga. Basta una rama atravesada para que rebalse.', 'Criterio: la toma falla cerrada, así el canal queda sin agua hasta que alguien suba a revisar.', { aviso: true }),
-          punto(r.ref !== 'FL', 'El agua de los cojinetes abre siempre', 'Quedó abierta porque ya estaba abierta. Si el corte llega justo al partir, queda cerrada.', 'Criterio: una válvula que se queda igual depende de cómo la encontró el corte. FO no depende de la suerte.', { aviso: true }),
+          punto(!v.toma || (v.des ? false : null), 'La toma se cierra sola', 'El río siguió entrando al canal y salió por la descarga. Basta una rama atravesada para que rebalse.', 'Criterio: la toma falla cerrada, así el canal queda sin agua hasta que alguien suba a revisar.', { aviso: true }),
+          punto(r.ref === 'FO' || (r.ref === 'FL' ? false : null), 'El agua de los cojinetes abre siempre', 'Quedó abierta porque ya estaba abierta. Si el corte llega justo al partir, queda cerrada.', 'Criterio: una válvula que se queda igual depende de cómo la encontró el corte. FO no depende de la suerte.', { aviso: true }),
         ];
       },
     },
@@ -215,8 +215,8 @@ const G7 = {
         return [
           punto(e.p <= e.lim, 'La tubería aguanta el cierre', `Cerraste en ${num(r.t)} s. El agua que venía bajando choca contra la válvula y la presión sube a ${num(e.p, 0)} m. La tubería aguanta ${e.lim}.`, 'En la puesta en marcha se prueban desconexiones a 1/4, 1/2, 3/4 y carga máxima, y se mide la sobrepresión (RGR N°04/2020, 22.10). Criterio: mientras más rápido el cierre, mayor el golpe de ariete. La instrucción no fija un tiempo.'),
           punto(e.n <= CAIDA7.nMax, 'El alternador aguanta la velocidad', `Mientras la válvula se cierra, la turbina recibe agua y nada la frena. Llega al ${num(e.n, 0)} % de su velocidad.`, 'El diseño del alternador se contrasta con el embalamiento de la turbina (RGR N°04/2020, 8.3.1). En los ensayos se ajusta hasta obtener las sobrevelocidades y sobrepresiones especificadas (RGR N°04/2020, 22.11).'),
-          punto(!bien || (e.lim - e.p >= 5 && CAIDA7.nMax - e.n >= 5), 'Queda margen para los dos lados', `Llegaste a ${num(e.p, 0)} m de ${e.lim} y a ${num(e.n, 0)} % de 150. Un poco de desgaste en la válvula y te pasas.`, 'Criterio: deja margen, porque el tiempo de cierre cambia con los años.', { aviso: true }),
-          punto(r.tub === '10' || !bien, 'La tubería que ya está puesta sirve', 'Funciona, pero cambiaste 350 metros de tubería.', 'Criterio: un volante en el eje cuesta mucho menos que una tubería de otra clase.', { aviso: true }),
+          punto(bien ? e.lim - e.p >= 5 && CAIDA7.nMax - e.n >= 5 : null, 'Queda margen para los dos lados', `Llegaste a ${num(e.p, 0)} m de ${e.lim} y a ${num(e.n, 0)} % de 150. Un poco de desgaste en la válvula y te pasas.`, 'Criterio: deja margen, porque el tiempo de cierre cambia con los años.', { aviso: true }),
+          punto(bien ? r.tub === '10' : null, 'La tubería que ya está puesta sirve', 'Funciona, pero cambiaste 350 metros de tubería.', 'Criterio: un volante en el eje cuesta mucho menos que una tubería de otra clase.', { aviso: true }),
         ];
       },
     },
@@ -315,11 +315,11 @@ const G8 = {
       revisar(r) {
         const e = purga8(r); const { v } = e;
         return [
-          punto(!e.voto, 'La purga no cuenta como un voto', 'Abriste la purga, C marcó 0 % y pidió parar la central. Bastaba que A o B parpadeara para quedar todos sin luz.', 'Criterio: en una lógica de dos de tres, el canal que se interviene se pone antes en mantención, para que su lectura falsa no cuente.'),
+          punto(e.voto ? false : r.includes('pur') || null, 'La purga no cuenta como un voto', 'Abriste la purga, C marcó 0 % y pidió parar la central. Bastaba que A o B parpadeara para quedar todos sin luz.', 'Criterio: en una lógica de dos de tres, el canal que se interviene se pone antes en mantención, para que su lectura falsa no cuente.'),
           punto(!e.barro, 'El barro salió de la toma', r.includes('pur') ? 'Abriste la purga con la raíz cerrada. Salió el agua del tubo y el barro quedó pegado en la toma.' : 'El barro sigue en la toma y C sigue clavado en 48 %.', 'Criterio: se purga con la raíz abierta, para que la presión de la cámara empuje el barro hacia afuera.'),
           punto(v.rai && !v.pur, 'La toma quedó en servicio', v.pur ? 'Dejaste abierta la purga. C marca 0 % y el agua corre por el piso.' : 'Dejaste cerrada la raíz. C quedó quieto otra vez, ahora sin barro.', 'Criterio: al terminar, la raíz queda abierta y la purga cerrada. Una válvula de raíz olvidada se ve igual que una toma tapada.'),
-          punto(v.com && !e.aCiegas, 'Se comparó antes de devolverlo', 'Nadie miró si C coincide con A y B antes de confiar en él.', COMPARA8),
-          punto(!v.man, 'El voto de C volvió a contar', 'C quedó en mantención. La protección trabaja con dos transmisores y nadie se va a acordar.', 'Los dueños de la central cuentan con procedimientos de operación y mantención (RGR N°04/2020, 22.13). Criterio: el paso que cierra el trabajo es sacar la mantención.'),
+          punto(v.com && !e.aCiegas && e.igual, 'Se comparó antes de devolverlo', v.com && !e.igual ? `Comparaste y C no calza: marca ${num(e.c, 0)} % y los otros dos 62 y 63 %. Todavía no está listo.` : 'Nadie miró si C coincide con A y B antes de confiar en él.', COMPARA8),
+          punto(v.man ? false : r.includes('man') || null, 'El voto de C volvió a contar', 'C quedó en mantención. La protección trabaja con dos transmisores y nadie se va a acordar.', 'Los dueños de la central cuentan con procedimientos de operación y mantención (RGR N°04/2020, 22.13). Criterio: el paso que cierra el trabajo es sacar la mantención.'),
         ];
       },
     },
@@ -401,8 +401,8 @@ const G9 = {
         const q = regula9(r); const inv = r.acc === 'inv'; const oscila = q.cruces > 3;
         return [
           punto(inv, 'El regulador corrige hacia el lado correcto', q.pico > 57 ? `La velocidad subió y el regulador abrió más agua, que la hizo subir más. Llegó a ${num(q.pico, 0)} Hz y la turbina se embaló.` : 'La velocidad cambió y el regulador empujó hacia el mismo lado. La frecuencia se escapó y no volvió.', 'La velocidad de rotación obliga a un disparo inmediato (RGR N°04/2020, 11.6). Criterio: si la velocidad sube, el agua tiene que bajar. Eso es acción inversa.'),
-          punto(!inv || !oscila, 'La frecuencia se queda quieta', 'La válvula abre y cierra sin descanso y la frecuencia sube y baja con ella. Las luces laten y la tubería recibe golpes.', `${REG9} Criterio: si oscila, baja la ganancia o alarga el tiempo integral.`),
-          punto(!inv || oscila || q.tarda <= 15, 'Vuelve a 50 hertz a tiempo', Number.isFinite(q.tarda) ? `Demoró ${num(q.tarda, 0)} s en volver. Con cada cambio de carga la frecuencia queda corrida mucho rato.` : 'Pasó un minuto y la frecuencia todavía no vuelve a 50.', `${REG9} Criterio: si es lento, sube la ganancia o acorta el tiempo integral.`),
+          punto(inv ? !oscila : null, 'La frecuencia se queda quieta', 'La válvula abre y cierra sin descanso y la frecuencia sube y baja con ella. Las luces laten y la tubería recibe golpes.', `${REG9} Criterio: si oscila, baja la ganancia o alarga el tiempo integral.`),
+          punto(inv && !oscila ? q.tarda <= 15 : null, 'Vuelve a 50 hertz a tiempo', Number.isFinite(q.tarda) ? `Demoró ${num(q.tarda, 0)} s en volver. Con cada cambio de carga la frecuencia queda corrida mucho rato.` : 'Pasó un minuto y la frecuencia todavía no vuelve a 50.', `${REG9} Criterio: si es lento, sube la ganancia o acorta el tiempo integral.`),
         ];
       },
     },
@@ -417,8 +417,8 @@ const G9 = {
           punto(Math.abs(e.dv) <= 10, 'Las dos tensiones son parecidas', `El generador tiene ${num(r.v, 0)} V y la red 380. Al cerrar corre una corriente enorme entre los dos, y no es potencia útil.`, SINC9),
           punto(Math.abs(e.df) <= 0.5, 'Las dos frecuencias son parecidas', `El generador va en ${num(r.f)} Hz. La aguja da casi una vuelta por segundo y el interruptor cierra donde caiga.`, SINC9),
           punto(e.df !== 0, 'La aguja pasa por las 12', 'Con las dos frecuencias iguales la aguja se quedó quieta a un lado y nunca llegó arriba.', 'Criterio: deja una diferencia chica, de 0,1 a 0,3 Hz, para que la aguja pase despacio.'),
-          punto(!e.df || Math.abs(e.fi) <= 10, 'Cerró con las dos en fase', `El interruptor cerró a ${num(Math.abs(e.fi), 0)}° ${e.fi < 0 ? 'antes' : 'después'} de las 12. La red agarró al alternador de golpe y el eje recibió el tirón.`, SINC9),
-          punto(e.df >= 0, 'El generador entró un poco más rápido', 'Entró más lento que la red. Por un momento la red lo empujó a él, como si fuera un motor.', 'Criterio: con la aguja girando hacia «rápido», el generador toma carga apenas entra.', { aviso: true }),
+          punto(e.df ? Math.abs(e.fi) <= 10 : null, 'Cerró con las dos en fase', `El interruptor cerró a ${num(Math.abs(e.fi), 0)}° ${e.fi < 0 ? 'antes' : 'después'} de las 12. La red agarró al alternador de golpe y el eje recibió el tirón.`, SINC9),
+          punto(e.df < 0 ? false : !e.df || e.df > 0.5 ? null : true, 'El generador entró un poco más rápido', 'Entró más lento que la red. Por un momento la red lo empujó a él, como si fuera un motor.', 'Criterio: con la aguja girando hacia «rápido», el generador toma carga apenas entra.', { aviso: true }),
         ];
       },
     },
@@ -508,8 +508,8 @@ const G10 = {
         const uno = ['a', 'b', 'c'].filter((k) => !voto10(cs, [k]).kt); const dos = CASOS10.slice(4).filter((x) => voto10(cs, x).kt); const anda = voto10(cs).kt;
         return [
           punto(anda, 'Con las tres presiones normales, la turbina anda', 'Los tres marcan 42 bar y a KT no le llegan los 24 V. La válvula de guardia se cierra y la turbina no parte.', 'Criterio: KT trabaja con energía mientras todo está bien. Si se corta un cable, la turbina se detiene en vez de quedar sin protección.'),
-          punto(!anda || !uno.length, 'Un transmisor malo no la detiene', `Falla solo ${letras10(uno.slice(0, 1))} y la turbina se para. Por un sensor de presión el valle se queda sin la central.`, DOS10),
-          punto(!dos.length, 'Si dos piden parar, se detiene', `${letras10(dos[0] || [])} marcan 18 bar y la turbina sigue girando, sin aceite para mover la válvula del agua.`, 'La presión del aceite de regulación obliga a un disparo inmediato (RGR N°04/2020, 11.6).'),
+          punto(anda ? !uno.length : null, 'Un transmisor malo no la detiene', `Falla solo ${letras10(uno.slice(0, 1))} y la turbina se para. Por un sensor de presión el valle se queda sin la central.`, DOS10),
+          punto(anda ? !dos.length : null, 'Si dos piden parar, se detiene', `${letras10(dos[0] || [])} marcan 18 bar y la turbina sigue girando, sin aceite para mover la válvula del agua.`, 'La presión del aceite de regulación obliga a un disparo inmediato (RGR N°04/2020, 11.6).'),
         ];
       },
     },
