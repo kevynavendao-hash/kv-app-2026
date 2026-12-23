@@ -52,8 +52,8 @@ export const luego = (t, s) => `<g class="pr-luego" style="animation-delay:${n(t
 export const hasta = (t, s) => `<g class="pr-luego" style="animation-delay:${n(t + 0.4)}s;animation-direction:reverse">${s}</g>`;
 // Algo que llega a su lugar desde x, y en seg segundos. cae: parte lento y termina rápido
 export const llega = (x, y, s, { seg = 1.8, cae = false } = {}) => `<g class="pr-mueve" style="--x:${n(x)}px;--y:${n(y)}px;animation-duration:${seg}s${cae ? ';animation-timing-function:cubic-bezier(.6,0,1,.7)' : ''}">${s}</g>`;
-// Luz de aviso, que late
-export const late = (s) => `<g class="pr-late">${s}</g>`;
+// Luz de aviso, que late. Si trae letras late apenas, para que se alcancen a leer
+export const late = (s) => `<g class="${s.includes('<text') ? 'pr-avisa' : 'pr-late'}">${s}</g>`;
 
 // ---------- Cables ----------
 // Hacia dónde sale el cable de cada borne

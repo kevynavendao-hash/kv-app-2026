@@ -353,7 +353,15 @@ test('Las líneas que se mueven calzan al repetirse, y se quedan quietas si el t
   for (const [id, et] of etapas) for (const r of [M.respuestaInicial(et), et.solucion]) for (const op of [{}, { viva: true, mandos: et.mandos0 || {} }, { viva: true, hecho: true, mandos: {} }]) revisa(id, conCables(et, r, op));
   for (const ruta of RUTAS) for (let i = 0; i <= 10; i++) revisa(ruta.id, escena(ruta.escena, ruta.niveles.slice(0, i).map((n) => n.id), 10).cuerpo);
   const quietas = css.match(/@media \(prefers-reduced-motion:reduce\)\{(\.pr-[^{]+)\{animation:none\}/)[1].split(',');
-  for (const [, k] of css.matchAll(/(\.pr-[\w.:-]+)\{[^}]*animation:pr-/g)) assert.ok(quietas.includes(k), `${k} se sigue moviendo`);
+  const mueven = [...css.matchAll(/^([^{}@\n]*\.pr-[^{}\n]*)\{[^}]*animation:pr-/gm)].flatMap(([, ks]) => ks.split(','));
+  assert.ok(mueven.length >= 10); for (const k of mueven) assert.ok(quietas.includes(k), `${k} se sigue moviendo`);
+});
+
+test('Un aviso con letras late sin dejar de leerse, y al fallar nada tapa el dibujo', () => {
+  const css = leer('styles.css');
+  assert.match(D.late(D.etiqueta(100, 100, 'Se recalienta')), /^<g class="pr-avisa">/); assert.match(D.late(D.chispa(100, 100, 1)), /^<g class="pr-late">/);
+  assert.ok(Number(css.match(/@keyframes pr-avisa\{from\{opacity:([\d.]+)\}/)[1]) >= 0.6);
+  assert.match(css, /\.pr-fig\.falla \.pr-z:not\(:hover\) \.pr-f\{stroke-opacity:0\}/);
 });
 
 test('Lo que se toca queda dentro del dibujo y se puede apretar con el dedo', () => {

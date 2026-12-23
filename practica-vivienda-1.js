@@ -55,9 +55,9 @@ function dibEmpalme(r, { viva = false, hecho = false, puntos = false, luz = '' }
   s += texto(puntos ? 170 : 286, 251, `${CASA.largoAlim} m de ducto a la vista`, { s: 11.5, a: 'middle', c: TINTA });
   if (puntos) {
     s += D.marca(124, 98, 'A') + D.marca(262, 224, 'B') + D.marca(372, 84, 'C');
-    const p = { med: [124, 98], duc: [262, 224], tab: [372, 84] }[luz];
-    if (p) s += D.resplandor(p[0], p[1] - 26, 17) + circ(p[0], p[1] - 26, 7, { f: D.LUZ, b: '#b97700' });
-    if (p && viva && !hecho) s += D.late(circ(p[0], p[1] - 26, 13, { f: 'none', b: D.MAL, g: 3.4 })) + D.etiqueta(326, 251, 'Sin diferencial', { f: D.MAL });
+    const p = { med: [144, 76], duc: [262, 198], tab: [372, 58] }[luz];
+    if (p) s += D.resplandor(...p, 17) + circ(...p, 7, { f: D.LUZ, b: '#b97700' });
+    if (p && viva && !hecho) s += D.late(circ(...p, 13, { f: 'none', b: D.MAL, g: 3.4 })) + D.etiqueta(326, 251, 'Sin diferencial', { f: D.MAL });
   }
   return { h: 262, cuerpo: s, alt: `Frente de la casa con el empalme, el ducto y el tablero. Automático: ${aut ? aut.n : 'sin elegir'}. Ducto: ${duc ? duc.n : 'sin elegir'}. Conductores: ${cab ? cab.n : 'sin elegir'}.` };
 }
@@ -142,7 +142,7 @@ function dibTNS(r, { viva = false, hecho = false } = {}) {
   // El neutro vuelve por el diferencial. Si parte de la corriente se devuelve por otro lado, corta
   if (viva) s += ['M280 92 H254', 'M180 92 H138', 'M64 84 V16'].map((d) => corre(d, '#e07a00', 2.2, '5 3')).join('') + (['bn', 'bt', 'el'].some((x) => hayCable(r, 'dn', x)) ? D.late(D.etiqueta(217, 145, 'Corta', { f: D.MAL })) : '');
   s += barra(54, 83, 84, false) + barra(184, 155, 84, true) + barra(280, 83, 84, false);
-  s += texto(42, 118, 'Neutro', { s: 12, b: true }) + texto(276, 168, 'Tierra (PE)', { s: 12, b: true }) + texto(322, 118, ['Neutro de los', 'circuitos'], { s: 12, a: 'middle', b: true });
+  s += texto(42, 118, 'Neutro', { s: 12, b: true }) + texto(240, 188, 'Tierra (PE)', { s: 12, b: true }) + texto(322, 60, ['Neutro de los', 'circuitos'], { s: 12, a: 'middle', b: true });
   // Camarilla y electrodo
   s += rect(124, 236, 48, 36, { f: '#cbd5e1', b: '#475569', r: 4 }) + rect(144.5, 264, 7, 36, { f: '#d08a4c', b: '#8d5524', g: 1.2, r: 2 }) + texto(184, 260, 'Electrodo, en su camarilla', { s: 12, b: true, c: '#fff' });
   return { h: 300, cuerpo: s, alt: `Tablero principal con la barra de neutro, la de tierra, el diferencial y el electrodo. Cables puestos: ${r.length}.${hecho ? ' Todo conectado.' : ''}` };

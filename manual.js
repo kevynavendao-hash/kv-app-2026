@@ -863,10 +863,11 @@ export const MANUAL = [
   },
   {
     id: 'practica', icon: '🔧', titulo: 'Modo práctica', rutas: ['practica'],
-    html: `<p>Instalaciones dibujadas donde montas, cableas, ajustas y mides sin riesgo. Si algo queda mal, la app muestra qué pasa y qué regla lo evita.</p>
+    html: `<p>Instalaciones dibujadas donde montas, cableas, ajustas y mides sin riesgo. Si algo queda mal, el dibujo muestra qué pasa y la app te dice qué regla lo evita.</p>
     <h3>Las cuatro rutas</h3>
+    <p>Cada ruta tiene su escena. Lo que falta se ve en línea punteada, y cada nivel terminado pone su pieza.</p>
     ${lista([
-      '<b>Vivienda:</b> empalme y alimentador, puesta a tierra, tablero, interruptores 9/12 y 9/24, enchufes, baño, cocina, patio y pruebas de entrega. La casa se completa con cada nivel.',
+      '<b>Vivienda:</b> empalme y alimentador, puesta a tierra, tablero, interruptores 9/12 y 9/24, enchufes, baño, cocina, patio y pruebas de entrega.',
       '<b>Instrumentación:</b> una planta de agua potable rural. Símbolos ISA, transmisor de 2 hilos y su hoja del lazo, rango de 4 a 20 mA, lazo con HART, Pt100, caudal, detectores, válvulas, sintonía de un controlador y puesta en marcha.',
       '<b>Minería:</b> una mina chica de cobre. Subestación móvil, cable de arrastre, neutro con resistencia, correa transportadora, protecciones de su motor, bloqueo con candado, luz del túnel, bomba de drenaje, zonas con vapores inflamables y puesta en marcha.',
       '<b>Generación:</b> un valle nevado. Grupo electrógeno, transferencia y UPS del hospital, paneles, inversor y baterías de la escuela, y una central chica de agua con su toma, sus transmisores de nivel, su regulador de velocidad, el sincronismo y un disparo de dos de tres.',
@@ -876,7 +877,7 @@ export const MANUAL = [
       'Pestaña 📚 Norma › Aprender › <b>Modo práctica</b>. Elige la ruta y toca el nivel que sigue.',
       'Lee el encargo y sus datos. Cada nivel tiene de una a tres etapas.',
       'Trabaja sobre el dibujo: elige la pieza de cada recuadro, une dos bornes tocándolos o arrastrando de uno a otro, mueve los ajustes, haz las maniobras o pon los pasos en orden.',
-      'Toca el botón de abajo para probar lo que hiciste. Lo que queda mal sale con su consecuencia y su regla, y con <b>Corregir</b> sigues desde donde estabas.',
+      'Toca el botón de abajo para probar lo que hiciste y mira el dibujo: la corriente y las señales se mueven por donde pasan, y si algo quedó mal se nota. Abajo sale cada consecuencia con su regla, y con <b>Corregir</b> sigues desde donde estabas.',
       'Si no sale, toca <b>Pista</b>. Después de dos intentos aparece <b>Muéstrame cómo va</b>, que deja puesta la respuesta para que la mires y la pruebes.',
     ])}
     <h3>Estrellas y avance</h3>

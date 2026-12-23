@@ -667,7 +667,7 @@ html .pchip.on{background:var(--pri);border-color:var(--pri);color:var(--pri-ink
 .pr-fig.falla::after{content:"";position:absolute;inset:0;border-radius:11px;pointer-events:none;box-shadow:inset 0 0 0 3px #d92d20,inset 0 0 32px 2px #d92d2099}
 .pr-fig.suena::after{animation:pr-alarma .7s ease-in-out 5 alternate}
 @keyframes pr-alarma{from{opacity:.12}}
-.pr-fig.escena{background:#101a33;border-color:transparent;margin:0 -8px 10px}
+.pr-fig.escena{background:none;border-color:transparent;margin:0 -8px 10px}
 .pr-m{cursor:pointer}.pr-m.cerrado{opacity:.62;cursor:default}
 .pr-m:focus,.pr-z:focus{outline:0}.pr-m:focus-visible,.pr-z:focus-visible{outline:3px solid #ffb020;outline-offset:2px}
 .pr-pulso{transform-box:fill-box;transform-origin:center;animation:pr-pulso 1.8s ease-out infinite}
@@ -680,8 +680,10 @@ html .pchip.on{background:var(--pri);border-color:var(--pri);color:var(--pri-ink
 @keyframes pr-nueva{from{transform:translateY(-80px);opacity:0}}
 .pr-luego{animation:pr-luego .35s both}
 @keyframes pr-luego{from{opacity:0}}
-.pr-late{animation:pr-late .7s ease-in-out infinite alternate}
+.pr-late,.pr-avisa{animation:pr-late .7s ease-in-out infinite alternate}
 @keyframes pr-late{from{opacity:.2}}
+.pr-avisa{animation-name:pr-avisa}
+@keyframes pr-avisa{from{opacity:.68}}
 .pr-sube{animation:pr-sube 3s .4s linear both}
 @keyframes pr-sube{from{transform:translateY(var(--h))}}
 .pr-mueve{animation:pr-mueve 1.8s .4s ease-out both}
@@ -713,6 +715,8 @@ html .pchip.on{background:var(--pri);border-color:var(--pri);color:var(--pri-ink
 .pr-z:not(.puesta):not(.lugar):not(.borne) .pr-f{fill-opacity:.07}.pr-z.puesta .pr-f,.pr-z.lugar .pr-f{stroke-opacity:.45}
 .pr-z.sel .pr-f{stroke:#d9480f;stroke-opacity:1;stroke-width:3;stroke-dasharray:none}
 .pr-z.borne .pr-f{stroke-opacity:0}
+/* Al fallar se mira el dibujo: los bordes de lo que se toca no tapan lo que pasó ni señalan una pieza como culpable */
+.pr-fig.falla .pr-z:not(:hover) .pr-f{stroke-opacity:0}
 [data-cable]{cursor:pointer}.aprobada [data-cable],.aprobada .pr-z{cursor:default;pointer-events:none}
 @media (hover:hover){.pr-z:hover .pr-f{stroke:#d9480f;stroke-opacity:1}}
 /* Bandeja */
@@ -749,7 +753,7 @@ html .pr-rango input[type=range]{flex:1;min-width:0;height:42px;padding:0;border
 .pr-res li p{margin:6px 0 0}.pr-res .pr-t{display:flex;gap:8px;margin:0;line-height:1.3}.pr-res li p+.pr-t{margin-top:9px}.pr-res .pr-logro{margin:0 0 10px;font-size:15px}.pr-res .pr-r{color:var(--mute);font-size:13.5px}
 .pr-ic{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;font-size:12px;font-weight:800;color:var(--on-st,#fff);background:var(--ok)}.mal .pr-ic{background:var(--bad)}.ojo .pr-ic{background:var(--c-yellow,#d9a400);color:#111}.ok .pr-ic{background:var(--ok)}
 @media (min-width:600px){.pr-etapa .pr-fig{max-width:560px;margin-inline:auto}}
-@media (prefers-reduced-motion:reduce){.pr-pulso,.pr-corre,.pr-gira,.pr-nueva,.pr-luego,.pr-late,.pr-sube,.pr-mueve,.pr-traza,.pr-fig.suena::after{animation:none}.pr-barra i{transition:none}}
+@media (prefers-reduced-motion:reduce){.pr-pulso,.pr-corre,.pr-gira,.pr-nueva,.pr-luego,.pr-late,.pr-avisa,.pr-sube,.pr-mueve,.pr-traza,.pr-fig.suena::after{animation:none}.pr-barra i{transition:none}}
 
 /* Redes industriales */
 .tiles .tile.rd-tile{padding:0 0 10px;overflow:hidden;gap:0}
