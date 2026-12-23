@@ -108,20 +108,26 @@ export function dibujoEnchufes() {
 }
 
 export function dibujoFotoceldaContactor() {
-  const l = leyenda(462, ['F', 'R', 'N', 'PE', ['S', 'Orden a la bobina']]);
-  return { h: l.fin, alt: 'Fotocelda que manda un contactor: el cable rojo de la fotocelda alimenta la bobina en A1 y el contacto del contactor lleva la fase a todas las luminarias', cuerpo:
-    hilo('F', [[190, 94], [190, 130], [32, 130]]) + hilo('NEGRA', [[32, 130], [32, 300]]) + hilo('F', [[190, 130], [286, 130], [286, 172]])
-    + hilo('N', [[340, 94], [340, 286], [73, 286], [73, 300]]) + hilo('N', [[216, 260], [216, 286]])
-    + hilo('S', [[114, 150], [216, 150], [216, 172]]) + hilo('ROJA', [[114, 300], [114, 150]])
-    + hilo('N', [[208, 286], [208, 344]]) + hilo('N', [[330, 286], [330, 344]])
-    + hilo('PE', [[366, 94], [366, 326], [234, 326], [234, 344]]) + hilo('PE', [[356, 326], [356, 344]])
-    + hilo('R', [[286, 260], [286, 306], [182, 306], [182, 344]]) + hilo('R', [[286, 306], [304, 306], [304, 344]])
-    + nodo(190, 130) + nodo(32, 130) + nodo(216, 286) + nodo(114, 150) + nodo(208, 286) + nodo(330, 286) + nodo(286, 306) + nodo(356, 326)
-    + tablero(12, 12, 376, { sal: salidas(190, 340, 366) })
+  const l = leyenda(466, ['F', 'R', 'N', 'PE', ['S', 'Orden a la bobina']]);
+  const riel = { h: 36 }; const sale = { lado: 'arriba' };
+  return { h: l.fin, alt: 'Fotocelda que manda un contactor: un circuito de mando con automático de 10 A como máximo alimenta la fotocelda y la bobina, y el contacto del contactor lleva la fase del circuito de luces a todas las luminarias', cuerpo:
+    // Circuito de mando
+    hilo('F', [[32, 94], [32, 130]]) + hilo('NEGRA', [[32, 130], [32, 304]]) + hilo('N', [[73, 94], [73, 304]]) + hilo('N', [[73, 278], [216, 278], [216, 260]])
+    + hilo('S', [[114, 150], [216, 150], [216, 172]]) + hilo('ROJA', [[114, 304], [114, 150]])
+    // Circuito de luces
+    + hilo('F', [[286, 94], [286, 172]]) + hilo('N', [[340, 94], [340, 294], [208, 294], [208, 348]]) + hilo('N', [[326, 294], [330, 294], [330, 348]])
+    + hilo('PE', [[366, 94], [366, 330], [234, 330], [234, 348]]) + hilo('PE', [[356, 330], [356, 348]])
+    + hilo('R', [[286, 260], [286, 312], [182, 312], [182, 348]]) + hilo('R', [[286, 312], [304, 312], [304, 348]])
+    + nodo(32, 130) + nodo(73, 278) + nodo(114, 150) + nodo(330, 294) + nodo(286, 312) + nodo(356, 330)
+    + rect(12, 12, 376, 82, { f: '#f8fafc', r: 8, g: 1.8 }) + texto(22, 28, 'Tablero', { b: true })
+    + automatico(23, 34, riel) + texto(47, 48, ['Mando:', '10 A máximo'], { s: 11.5 })
+    + diferencial(142, 34, riel) + texto(194, 48, ['Diferencial', '30 mA'], { s: 11.5 })
+    + automatico(277, 34, riel) + texto(301, 48, ['Luces'], { s: 11.5 })
+    + borne(32, 94, 'F', sale) + borne(73, 94, 'N', sale) + borne(286, 94, 'F', sale) + borne(340, 94, 'N', sale) + borne(366, 94, 'PE', sale)
     + contactor(192, 172, 118, 88, { xb: 216, xc: 286, nombre: '' }) + texto(182, 206, 'Contactor', { a: 'end', b: true }) + texto(182, 222, ['bobina', 'de 220 V'], { a: 'end', s: 12 })
-    + cuerpoFotocelda(12, 300) + texto(32, 316, 'negro', { s: 11, a: 'middle', b: true }) + texto(73, 316, 'blanco', { s: 11, a: 'middle', b: true }) + texto(114, 316, 'rojo', { s: 11, a: 'middle', b: true })
-    + texto(73, 394, 'Fotocelda', { a: 'middle', b: true })
-    + lampara(208, 344, 'Luminaria 1') + lampara(330, 344, 'Luminaria 2 y más')
+    + cuerpoFotocelda(12, 304) + texto(32, 320, 'negro', { s: 11, a: 'middle', b: true }) + texto(73, 320, 'blanco', { s: 11, a: 'middle', b: true }) + texto(114, 320, 'rojo', { s: 11, a: 'middle', b: true })
+    + texto(73, 398, 'Fotocelda', { a: 'middle', b: true })
+    + lampara(208, 348, 'Luminaria 1') + lampara(330, 348, 'Luminaria 2 y más')
     + l.svg };
 }
 

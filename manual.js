@@ -827,7 +827,7 @@ export const MANUAL = [
       'Toca <b>🖼 Guardar o compartir imagen</b> para mandar el dibujo o dejarlo en el teléfono.',
     ])}
     <p>Los mismos dibujos están en <b>¿Cómo se mide?</b> de los ${ver('informes', 'informes de verificación')}, en <b>Sistemas PLC</b> y en las calculadoras de grupo electrógeno, cargador de vehículo eléctrico, CCTV, aislamiento y lazo de 4-20 mA. Los circuitos de motores están en <b>Esquemas de comandos</b>.</p>
-    <p>Cada regla del RIC lleva su punto, revisado contra el PDF. Lo que no es texto del RIC lleva la etiqueta <b>Criterio</b> (práctica recomendada) o <b>En la app</b> (cómo leer el dibujo).</p>
+    <p>Cada regla del RIC lleva su punto, revisado contra el PDF. Las que sirven para cualquier circuito, como uniones, cajas, protecciones y conductores, están plegadas en <b>Reglas generales</b>: toca ese título para abrirlas. Lo que no es texto del RIC lleva la etiqueta <b>Criterio</b> (práctica recomendada) o <b>En la app</b> (cómo leer el dibujo).</p>
     ${tip('Los bornes cambian de nombre con la marca. Antes de conectar, compara el dibujo con el esquema impreso en el equipo: el del fabricante manda.')}
     ${ir('esquemas', 'Abrir Esquemas de conexión')}`,
   },

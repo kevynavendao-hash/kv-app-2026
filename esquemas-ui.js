@@ -12,6 +12,16 @@ const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const CLASE = { Analogía: 'ana', Criterio: 'cri', 'En la app': 'app' };
 const marcar = (t) => esc(t).replace(/(^|\. )(Analogía|Criterio|En la app): /g, (_, antes, k) => `${antes}${etiqueta(CLASE[k])} `);
 const lista = (ts) => `<ul>${ts.map((t) => `<li>${marcar(t)}</li>`).join('')}</ul>`;
+// Las notas del pliego empiezan con su tema («Uniones: …»): va en negrita
+const listaNorma = (ts) => lista(ts).replace(/<li>([^:.(<]{2,46}): /g, '<li><b>$1:</b> ');
+const tema = (t) => { const s = t.split(':')[0]; return s[0].toLowerCase() + s.slice(1); };
+function normaHTML(ts) {
+  const generales = ts.filter((t) => E.GENERALES.has(t));
+  if (generales.length < 3) return listaNorma(ts);
+  const temas = generales.map(tema);
+  return `${listaNorma(ts.filter((t) => !E.GENERALES.has(t)))}
+      <details class="esq-det"><summary>Reglas generales: ${esc(`${temas.slice(0, -1).join(', ')} y ${temas.at(-1)}`)}</summary>${listaNorma(generales)}</details>`;
+}
 const conEtiqueta = (t) => /^(Analogía|Criterio|En la app):/.test(t);
 
 const ICONO = [['esquemas/', '🔌'], ['zonas/', '🦺'], ['verificacion', '📋'], ['fallas-casa', '🩺'], ['comandos', '🎛️'], ['transmisor-temp', '🔌']];
@@ -23,6 +33,8 @@ const AVISOS = {
   fuentes: `Aquí hay dos fuentes, la red y el grupo. Si el grupo tiene partida automática, déjalo antes apagado y bloqueado, porque parte solo cuando cortas la red. Después, en las dos fuentes, ${CORTE}.`,
   tension: `Criterio: esta medición se hace con tensión. Conecta el instrumento por el enchufe, sin abrir cajas, y usa uno con la categoría de medición del lugar. Si tienes que tocar un conductor, ${CORTE}.`,
 };
+
+const RECOMENDADO = `<p class="note">${etiqueta('cri')} Los pasos y las pruebas sin punto citado son la forma recomendada de hacerlo. Lo que exige el RIC está más abajo, con su punto.</p>`;
 
 // Los dibujos de una ficha, uno bajo el otro. botones: agrega el de guardar o compartir como imagen
 const dibujosHTML = (e, { botones = false } = {}) => e.dibujos.map(([pie, dibujo], i) => `${pie ? `<h4>${esc(pie)}</h4>` : ''}
@@ -62,19 +74,18 @@ function indice(app, setTitle) {
 }
 
 function ficha(app, e, setTitle) {
-  setTitle(e.titulo);
+  setTitle(e.barra || e.titulo);
   const G = GUIAS_MEDICION[e.guia];
   const norma = e.notas.filter((t) => !conEtiqueta(t)); const otras = e.notas.filter(conEtiqueta);
   const pasos = G
-    ? `<h4>Cómo se mide</h4><p><b>Instrumento:</b> ${G.equipo}</p><ol>${G.pasos.map((p) => `<li>${p}</li>`).join('')}</ol><p class="note"><b>Resultado:</b> ${G.criterio}</p>`
+    ? `<h4>Cómo se mide</h4><p><b>Instrumento:</b> ${G.equipo}</p><ol>${G.pasos.map((p) => `<li>${p}</li>`).join('')}</ol><p class="note"><b>Resultado:</b> ${G.criterio}</p>${RECOMENDADO}`
     : `<h4>Paso a paso</h4><ol>${e.pasos.map((p) => `<li>${esc(p)}</li>`).join('')}</ol>
-      <h4>Prueba antes de entregar</h4>${lista(e.prueba)}
-      <p class="note">${etiqueta('cri')} El orden es el recomendado. Lo que exige el RIC está más abajo, con su punto.</p>`;
+      <h4>Prueba antes de entregar</h4>${lista(e.prueba)}${RECOMENDADO}`;
   app.innerHTML = `<p class="intro">${esc(e.resumen)}</p>
     <p class="note esq-aviso">⚠️ ${marcar(AVISOS[e.aviso || 'corte'])} <a href="#/trabajo-seguro">Checklist de trabajo seguro</a></p>
     <section class="result">${dibujosHTML(e, { botones: true })}<p class="note" id="esq-msg" role="status"></p></section>
-    <section class="result">${pasos}</section>
-    <section class="result"><h4>Lo que pide el RIC</h4>${norma.length ? lista(norma) : ''}
+    <section class="result esq-pasos">${pasos}</section>
+    <section class="result"><h4>Lo que pide el RIC</h4>${e.alcance ? `<p class="note">${marcar(e.alcance)}</p>` : ''}${normaHTML(norma)}
       ${otras.length ? `<h4>Criterios y ayudas</h4>${lista(otras)}` : ''}</section>
     <p>${e.calcs.map(enlace).join('<br>')}</p>
     <p class="note">Sin etiqueta: resumen del texto del RIC con su punto. ${etiqueta('ana')} regla de otra sección aplicada por similitud. ${etiqueta('cri')} interpretación o práctica recomendada. Ante la duda manda el texto vigente del RIC y el manual del equipo.</p>

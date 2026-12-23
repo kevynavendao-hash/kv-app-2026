@@ -65,8 +65,10 @@ test('Cada nota cita pliego y punto, o dice que es analogía, criterio o ayuda d
   const punto = /RIC N°\d\d, (?:tabla |anexo |sección )?\d/;
   const etiqueta = /^(Analogía|Criterio|En la app): /;
   for (const e of E.ESQUEMAS) {
-    for (const t of e.notas) assert.ok(punto.test(t) || etiqueta.test(t), `${e.id}: «${t.slice(0, 70)}»`);
-    for (const t of [...e.notas, ...(e.prueba || []), ...(e.pasos || [])]) {
+    for (const t of e.notas) assert.ok(etiqueta.test(t) || (punto.test(t) && /^[A-ZÁÉÍÓÚÑ][^:.(<]{1,45}: /.test(t)), `${e.id}: «${t.slice(0, 70)}»`);
+    assert.equal(new Set(e.notas).size, e.notas.length, `${e.id}: nota repetida`);
+    if (e.alcance) assert.match(e.alcance, /^Criterio: (?:el RIC no trata|ningún pliego del RIC trata)/, e.id);
+    for (const t of [...e.notas, ...(e.alcance ? [e.alcance] : []), ...(e.prueba || []), ...(e.pasos || [])]) {
       // Ningún punto suelto: siempre con su pliego, así lo revisa citas.test.mjs
       const resto = t.replace(/RIC N°\d\d,(?: ?(?:y|a|o|en TN|en TT|tabla|anexo|nota|sección|,))*(?: ?\d+(?:\.\d+)+(?: [a-f]\b)?(?: ?(?:y|a|o|en TN|en TT|tabla|anexo|nota \d|,))*)+/g, '');
       assert.doesNotMatch(resto, /\d+\.\d+\.\d+/, `${e.id}: punto sin pliego en «${t.slice(0, 70)}»`);
@@ -79,7 +81,7 @@ test('Lo que el RIC exige está en la ficha y no como criterio', () => {
   const norma = (id) => una(id).notas.filter((t) => !/^Criterio/.test(t)).join(' ');
   // Tierra del generador: obligatoria, y en ferias 20 Ω, neutralización y corte del neutro
   for (const id of ['transferencia-manual', 'transferencia-auto']) {
-    assert.match(norma(id), /puesta a tierra del grupo es obligatoria/);
+    assert.match(norma(id), /Puesta a tierra del grupo: es obligatoria/);
     assert.match(norma(id), /jamás estén presentes a la vez/);
     assert.match(norma(id), /corta la fase y el neutro a la vez/);
   }
@@ -88,12 +90,21 @@ test('Lo que el RIC exige está en la ficha y no como criterio', () => {
   // Cargador: diferencial con las dos opciones completas y automático omnipolar
   assert.match(norma('cargador-modo3'), /tipo B, o tipo A de hasta 30 mA más un equipo que desconecte ante una fuga de corriente continua mayor a 6 mA/);
   assert.match(norma('cargador-modo3'), /omnipolar/);
+  // Clase del diferencial completa, con las cargas no lineales que nombra el RIC
+  for (const id of ['interruptor-simple', 'fotocelda-contactor', 'enchufes', 'medir-diferencial', 'transferencia-manual', 'transferencia-auto', 'cctv-poe']) {
+    assert.match(norma(id), /A si la corriente de fuga puede no ser senoidal.* y de clase B si la carga puede no tener paso por cero \(RIC N°05, 7\.8\.3\)/, id);
+    assert.match(norma(id), /iluminación LED y los sistemas informáticos son cargas no lineales \(RIC N°03, 6\.4\.3\)/, id);
+  }
+  // El mando de la fotocelda con contactor va en su propio circuito de 10 A
+  assert.match(norma('fotocelda-contactor'), /circuito independiente, con protección de 10 A como máximo \(RIC N°02, 6\.2\.15\)/);
+  assert.match(una('fotocelda-contactor').pasos[0], /automático de 10 A como máximo/);
+  assert.match(hoja(D.dibujoFotoceldaContactor()), /10 A máximo/);
+  for (const n of ['17.3.1', '17.3.2', '17.4.5.8']) assert.ok(norma('transferencia-manual').includes(n), n);
   // Intemperie: 10 mA para aparatos móviles o portátiles
-  assert.match(norma('enchufes'), /10 mA o menos si alimenta aparatos móviles o portátiles/);
+  assert.match(norma('enchufes'), /10 mA o menos si el circuito alimenta aparatos móviles o portátiles, salvo que uses tensión extra baja/);
   assert.match(norma('sensor-movimiento'), /el interruptor en paralelo no es opcional/);
   // El RIC no trata los transmisores ni las cámaras: se dice
-  for (const id of ['transmisor-2h', 'transmisor-3h', 'transmisor-4h']) assert.ok(una(id).notas.some((t) => /^Criterio: el RIC no trata/.test(t)), id);
-  assert.ok(una('cctv-poe').notas.some((t) => /^Criterio: ningún pliego del RIC trata las cámaras/.test(t)));
+  assert.deepEqual(E.ESQUEMAS.filter((e) => e.alcance).map((e) => e.id), ['transmisor-2h', 'transmisor-3h', 'transmisor-4h', 'cctv-poe']);
 });
 
 test('Los enchufes por circuito que dice la ficha salen de la misma cuenta que la calculadora', () => {
@@ -157,7 +168,9 @@ test('La ficha muestra el aviso de seguridad que corresponde, los pasos y las et
   assert.equal(pantalla('no-existe').titulo, 'Esquemas de conexión');
   for (const e of E.ESQUEMAS) {
     const { html, titulo } = pantalla(e.id);
-    assert.equal(titulo, e.titulo);
+    assert.equal(titulo, e.barra || e.titulo);
+    assert.match(html, /sin punto citado son la forma recomendada/, e.id);
+    if (e.alcance) assert.ok(html.indexOf('no trata') > 0 || html.indexOf('ningún pliego') > 0, e.id);
     assert.doesNotMatch(html, /undefined|NaN|\[object/, e.id);
     assert.match(html, /RIC N°17, 6\.3\.1 y 6\.3\.2/, e.id);
     assert.equal(html.split('data-esq-img').length - 1, e.dibujos.length, e.id);
