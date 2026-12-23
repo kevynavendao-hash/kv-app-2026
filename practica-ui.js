@@ -8,7 +8,10 @@ import { ESCENAS, escena } from './practica-escenas.js';
 import { marcar } from './diagramas.js';
 import { svgIcono } from './iconos.js';
 
-const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// El número no se separa de su unidad ni «RIC» de «N°» al cambiar de línea
+const juntar = (t) => t.replace(/(\d) (?=(?:%|°C|[Mk]?Ω|mm²|m²|mm|cm|m|mA|A|V|kW|W|kPa|bar|s)(?![\wáéíóúñ²]))/g, '$1\u00a0').replace(/RIC N°/g, 'RIC\u00a0N°');
+const esc = (t) => juntar(String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])));
+const conEtiqueta = (t) => juntar(marcar(t));
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
 // ---------- Avance ----------
@@ -317,7 +320,7 @@ function vistaNivel(app, { ruta, nivel, i, siguiente }, setTitle) {
     // Los puntos que comparten regla van en la misma tarjeta, con la regla una sola vez
     const lista = (xs, cl, signo, voz) => {
       const porRegla = new Map(); for (const x of xs) porRegla.set(x.regla, [...(porRegla.get(x.regla) || []), x]);
-      return xs.length ? `<ul>${[...porRegla].map(([regla, los]) => `<li class="${cl}">${los.map((x) => uno(x, signo, voz)).join('')}${regla ? `<p class="pr-r">${marcar(regla)}</p>` : ''}</li>`).join('')}</ul>` : '';
+      return xs.length ? `<ul>${[...porRegla].map(([regla, los]) => `<li class="${cl}">${los.map((x) => uno(x, signo, voz)).join('')}${regla ? `<p class="pr-r">${conEtiqueta(regla)}</p>` : ''}</li>`).join('')}</ul>` : '';
     };
     const ultima = p.i === nivel.etapas.length - 1;
     return `<div class="pr-res ${paso ? 'bien' : 'mal'}">
@@ -402,15 +405,15 @@ function vistaNivel(app, { ruta, nivel, i, siguiente }, setTitle) {
   function terminar() {
     const e = M.estrellasPor(p.tropiezos); const antes = avance.niveles[nivel.id]?.e || 0;
     anotar(M.anotarNivel(avance, nivel.id, p.tropiezos)); partidas.delete(nivel.id);
-    const hechos = ruta.niveles.filter((n) => avance.niveles[n.id]).map((n) => n.id); const total = ruta.niveles.length; const [x, y] = ESCENAS[ruta.escena].marcas[nivel.id];
+    const hechos = ruta.niveles.filter((n) => avance.niveles[n.id]).map((n) => n.id); const total = ruta.niveles.length; const [x, y, radio] = ESCENAS[ruta.escena].focos[nivel.id];
     app.innerHTML = `<section class="result pr-fin">
         <p class="pr-sobre">Nivel ${i + 1} de ${total} terminado</p><h3 tabindex="-1" id="pr-fin">${esc(nivel.titulo)}</h3>
         <p class="pr-gran">${estrellas(e)}</p>
         <p class="pr-guia">${p.tropiezos ? `Con ${plural(p.tropiezos, 'tropiezo', 'tropiezos')}.${antes > e ? ` Tu mejor marca sigue siendo de ${plural(antes, 'estrella', 'estrellas')}.` : ''}` : 'A la primera y sin pistas.'}</p>
-        <div class="pr-fig escena">${lienzo(escena(ruta.escena, hechos, total), `<circle class="pr-pulso" cx="${x}" cy="${y}" r="20" fill="none" stroke="#ffb020" stroke-width="3"/>`)}</div>
+        <div class="pr-fig escena">${lienzo(escena(ruta.escena, hechos, total), `<circle class="pr-pulso" cx="${x}" cy="${y}" r="${radio}" fill="none" stroke="#ffb020" stroke-width="3"/>`)}</div>
         <p class="pr-guia">${antes ? `Ya estaba en la escena: <b>${esc(nivel.pieza)}</b>.` : `Nuevo en la escena: <b>${esc(nivel.pieza)}</b>.`} ${hechos.length === total ? 'Con esto terminaste la ruta.' : `Van ${hechos.length} de ${total}.`}</p>
         <div class="actions varias">${siguiente ? `<a class="btn" href="#/practica/${siguiente.id}">Nivel ${i + 2}: ${esc(siguiente.titulo)}</a>` : ''}<a class="btn${siguiente ? ' ghost' : ''}" href="#/practica">Ver la ruta completa</a><button type="button" class="ghost" id="pr-otra">Repetir este nivel</button></div></section>
-      <section class="result"><h4>Lo que practicaste</h4><ul>${nivel.aprendiste.map((t) => `<li>${marcar(t)}</li>`).join('')}</ul>
+      <section class="result"><h4>Lo que practicaste</h4><ul>${nivel.aprendiste.map((t) => `<li>${conEtiqueta(t)}</li>`).join('')}</ul>
         <h4>Para seguir en la app</h4><p>${nivel.enlaces.map(([r, t]) => `<a class="linkbtn" href="#/${r}">${esc(t)} ›</a>`).join('<br>')}</p></section>
       <p class="disclaimer">Práctica de apoyo, con casos simplificados. En una instalación real manda el texto vigente del RIC y el manual del equipo.</p>`;
     $('#pr-otra').addEventListener('click', () => { vistaNivel(app, { ruta, nivel, i, siguiente }, setTitle); window.scrollTo(0, 0); });
@@ -421,7 +424,7 @@ function vistaNivel(app, { ruta, nivel, i, siguiente }, setTitle) {
 
 function vistaCerrado(app, { ruta, nivel, i }, setTitle) {
   const sig = ruta.niveles.findIndex((n) => !avance.niveles[n.id]);
-  app.innerHTML = `<section class="result"><p class="pr-sobre">Nivel ${i + 1}</p><h3>${esc(nivel.titulo)}</h3><p>Este nivel se abre cuando terminas el anterior. Si prefieres, puedes abrirlos todos.</p>
+  app.innerHTML = `<section class="result pr-cer"><p class="pr-sobre">Nivel ${i + 1}</p><h3>${esc(nivel.titulo)}</h3><p>Este nivel se abre cuando terminas el anterior. Si prefieres, puedes abrirlos todos.</p>
     <div class="actions varias"><a class="btn" href="#/practica/${ruta.niveles[sig].id}">Ir al nivel ${sig + 1}</a><button type="button" class="ghost" id="pr-abrir">Abrir todos los niveles</button></div></section>`;
   app.querySelector('#pr-abrir').addEventListener('click', () => { anotar({ ...avance, todos: true }); vistaNivel(app, nivelPorId(nivel.id), setTitle); });
 }

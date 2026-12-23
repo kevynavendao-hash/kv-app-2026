@@ -154,15 +154,17 @@ function planta(si, avance) {
   return s;
 }
 
-// Dónde va el número de cada nivel en la escena
+// marcas: dónde va el número de cada nivel. focos: dónde queda lo que agrega y el radio del círculo que lo señala al terminar
 export const ESCENAS = {
   casa: {
     h: 300, dibujo: casa, alt: 'Corte de una casa de dos pisos al atardecer, con su empalme, su puesta a tierra y su patio',
     marcas: { v1: [50, 144], v2: [34, 262], v3: [99, 176], v4: [104, 110], v5: [186, 126], v6: [152, 184], v7: [274, 110], v8: [276, 182], v9: [354, 190], v10: [188, 72] },
+    focos: { v1: [77, 160, 22], v2: [62, 267, 30], v3: [99.5, 199, 19], v4: [136, 106, 18], v5: [194, 106, 18], v6: [140, 200, 14], v7: [253, 134, 31], v8: [252, 205, 31], v9: [338, 208, 20], v10: [188, 76, 20] },
   },
   planta: {
     h: 300, dibujo: planta, alt: 'Planta de agua potable rural al pie de la cordillera, con pozo, bomba, filtro, estanque elevado, caseta y pueblo',
     marcas: { i1: [244, 204], i2: [224, 112], i3: [278, 204], i4: [314, 108], i5: [64, 164], i6: [112, 160], i7: [28, 272], i8: [122, 126], i9: [232, 230], i10: [352, 178] },
+    focos: { i1: [244, 180.5, 21], i2: [205, 122, 15], i3: [277.5, 180.5, 21], i4: [347, 101, 27], i5: [65, 195, 24], i6: [109, 194, 32], i7: [35, 240, 16], i8: [147, 151, 18], i9: [208, 193, 27], i10: [357, 194, 36] },
   },
 };
 // hechos: niveles terminados de la ruta; total: cuántos tiene

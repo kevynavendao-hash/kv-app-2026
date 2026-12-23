@@ -208,7 +208,7 @@ test('Lo que se toca queda dentro del dibujo y se puede apretar con el dedo', ()
 test('La escena suma una pieza con cada nivel y tiene la marca de los diez', () => {
   for (const ruta of RUTAS) {
     const ids = ruta.niveles.map((n) => n.id);
-    assert.deepEqual(Object.keys(ESCENAS[ruta.escena].marcas).sort(), [...ids].sort());
+    for (const k of ['marcas', 'focos']) assert.deepEqual(Object.keys(ESCENAS[ruta.escena][k]).sort(), [...ids].sort());
     const vistas = ids.map((_, i) => escena(ruta.escena, ids.slice(0, i), 10).cuerpo).concat(escena(ruta.escena, ids, 10).cuerpo);
     assert.equal(new Set(vistas).size, 11, `${ruta.id}: un nivel no cambia la escena`);
     for (const v of vistas) assert.doesNotMatch(v, /NaN|undefined|null/);
@@ -259,7 +259,9 @@ function pantalla(sub) {
   const app = { innerHTML: '', querySelector: (s) => (s === '#pr-etapa' ? etapaEl : nada()) };
   rutaPractica(app, sub, { setTitle: (t) => { app.titulo = t; } });
   return {
-    app, etapaEl,
+    // Lo que se lee en la etapa, con los espacios que no cortan línea como espacios comunes
+    app, lee: () => etapaEl.innerHTML.replace(/\u00a0/g, ' '),
+    crudo: () => etapaEl.innerHTML,
     toca(k) {
       const el = etapaEl.innerHTML.match(new RegExp(`<[^>]*data-k="${k}"[^>]*>`))?.[0]; assert.ok(el, `${sub}: no está «${k}» en la pantalla`);
       const dato = (d) => el.match(new RegExp(`data-${d}="([^"]*)"`))?.[1];
@@ -285,8 +287,8 @@ test('Los 20 niveles se resuelven desde la pantalla, de principio a fin', () => 
       const p = pantalla(n.id); assert.equal(p.app.titulo, `Nivel ${i + 1} de ${ruta.nombre}`);
       for (const et of n.etapas) {
         responde(p, et, et.solucion); p.toca('marcha');
-        assert.match(p.etapaEl.innerHTML, />Funciona</, `${n.id}: ${et.titulo}`); assert.ok(p.etapaEl.innerHTML.includes(et.logro.replace(/"/g, '&quot;')), `${n.id}: falta «${et.logro}»`);
-        assert.doesNotMatch(p.etapaEl.innerHTML, /NaN|undefined|\[object/, n.id);
+        assert.match(p.lee(), />Funciona</, `${n.id}: ${et.titulo}`); assert.ok(p.lee().includes(et.logro.replace(/"/g, '&quot;')), `${n.id}: falta «${et.logro}»`);
+        assert.doesNotMatch(p.lee(), /NaN|undefined|\[object/, n.id);
         for (const m of et.mandos || []) if (et.tipo === 'cablear') p.toca(`mando-${m.id}`);
         p.toca('ir');
       }
@@ -301,10 +303,11 @@ test('Los 20 niveles se resuelven desde la pantalla, de principio a fin', () => 
 test('La pantalla cuenta los tropiezos, da pistas y muestra cómo va después de dos fallas', () => {
   guardado.clear();
   const n = nivelPorId('v1').nivel; const [et] = n.etapas; const p = pantalla('v1');
-  p.toca('marcha'); assert.match(p.etapaEl.innerHTML, /Te falta elegir: automático del empalme/);
-  p.toca('pista'); assert.match(p.etapaEl.innerHTML, /<b>Pista<\/b>/);
+  p.toca('marcha'); assert.match(p.lee(), /Te falta elegir: automático del empalme/);
+  assert.match(p.app.innerHTML, /8\u00a0kW/, 'el número queda junto a su unidad');
+  p.toca('pista'); assert.match(p.lee(), /<b>Pista<\/b>/);
   responde(p, et, { aut: '16', duc: '20', cab: '2.5' });
-  for (let i = 0; i < 2; i++) { assert.doesNotMatch(p.etapaEl.innerHTML, /data-k="solucion"/); p.toca('marcha'); assert.match(p.etapaEl.innerHTML, /No se cumple: el empalme alcanza para la casa/); assert.match(p.etapaEl.innerHTML, /RIC N°10, 5\.2\.1/); p.toca('ir'); }
+  for (let i = 0; i < 2; i++) { assert.doesNotMatch(p.lee(), /data-k="solucion"/); p.toca('marcha'); assert.match(p.lee(), /No se cumple: el empalme alcanza para la casa/); assert.match(p.crudo(), /RIC\u00a0N°10, 5\.2\.1/); p.toca('ir'); }
   p.toca('solucion'); p.toca('marcha'); p.toca('ir'); responde(p, n.etapas[1], n.etapas[1].solucion); p.toca('marcha'); p.toca('ir');
   assert.match(p.app.innerHTML, /Con 6 tropiezos/); assert.deepEqual(JSON.parse(guardado.get(M.CLAVE_AVANCE)).niveles, { v1: { e: 1, v: 1 } });
   // Un nivel cerrado lo dice y ofrece el que sigue

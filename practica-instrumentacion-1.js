@@ -21,7 +21,7 @@ export const LUG1 = [
 ];
 // Plano de la planta. en: tag puesto en cada lugar. nivel: de 0 a 1. orden: pasos marcados
 export function plano({ en = {}, orden = [], nivel = 0.6, agua = false } = {}) {
-  const X = 172; let s = D.fondoTecnico(296) + rect(130, 28, 88, 68, { f: '#fdf6ec', b: '#d8b98a', g: 1.4, r: 8 }) + texto(134, 43, 'Tablero', { s: 10.5, c: GRIS });
+  const X = 172; let s = D.fondoTecnico(296) + rect(130, 28, 88, 68, { f: '#fdf6ec', b: '#d8b98a', g: 1.4, r: 8 }) + texto(131, 23, 'Tablero', { s: 10.5, c: GRIS });
   // Señales, a trazos
   s += trazo(`M374 78 V12 H${X} V51`, { c: SENAL, g: 1.8, dash: '7 5' }) + trazo(`M${X} 93 V116`, { c: SENAL, g: 1.8, dash: '7 5' });
   // Pozo con su bomba, tubería y estanque
@@ -105,7 +105,7 @@ function dibLazo2(r, { viva = false } = {}) {
   s += D.cuerpo(20, 178, 118, 116, { f: '#eef2f6', r: 8 }) + D.pantalla(30, 230, 98, 34, viva ? (e.tipo === 'directa' ? '> 22' : num(e.mA)) : '—', { u: viva ? 'mA' : '', s: 17, c: viva && e.tipo !== 'bien' ? '#ffb4a8' : '#9ff2b8' }) + texto(78, 288, 'Entrada del PLC', { s: 12, a: 'middle', b: true });
   s += rect(168, 266, 74, 12, { f: '#cfe8d2', b: '#2e7d32', g: 1.6, r: 3 }) + texto(205, 294, 'Tierra', { s: 12, a: 'middle', b: true });
   // Cable apantallado
-  s += rect(196, 196, 130, 20, { f: '#d5dbe2', b: '#94a3b8', g: 1.4, r: 10 }) + [0, 1, 2, 3, 4, 5].map((i) => linea(214 + i * 18, 197, 224 + i * 18, 215, { c: '#aab4bf', g: 1.4 })).join('') + texto(204, 232, 'Pantalla del', { s: 11.5, c: GRIS }) + texto(204, 246, 'cable', { s: 11.5, c: GRIS });
+  s += rect(196, 196, 130, 20, { f: '#d5dbe2', b: '#94a3b8', g: 1.4, r: 10 }) + [0, 1, 2, 3, 4, 5].map((i) => linea(214 + i * 18, 197, 224 + i * 18, 215, { c: '#aab4bf', g: 1.4 })).join('') + texto(202, 232, 'Pantalla', { s: 11, c: GRIS }) + texto(202, 245, 'del cable', { s: 11, c: GRIS });
   // Transmisor en el estanque
   s += `<rect x="288" y="232" width="112" height="80" fill="${D.AGUA}" opacity="0.5"/>` + linea(288, 232, 400, 232, { c: '#2f7fb8', g: 2 }) + linea(340, 130, 340, 262, { c: '#64748b', g: 5 }) + rect(330, 256, 20, 28, { f: '#cbd5e1', b: '#475569', g: 1.8, r: 5 });
   s += D.cuerpo(288, 34, 104, 100, { f: '#2f5f86', b: '#163b58', g: 2, r: 22 }) + D.pantalla(306, 46, 68, 28, on ? '50' : '—', { u: on ? '%' : '', s: 15 }) + texto(340, 28, 'LT-101', { s: 12.5, a: 'middle', b: true }) + rect(300, 84, 80, 44, { f: '#e8eef4', b: '#163b58', g: 1.4, r: 8 });
@@ -242,7 +242,7 @@ const HILO5 = 1.4; const RS5 = rtdR(T5);
 // Resistencia entre dos hilos del sensor: A sale solo de un lado, B y C salen juntos del otro
 export const ohm5 = (a, b) => (a === b ? 0 : [a, b].includes('A') ? RS5 + 2 * HILO5 : 2 * HILO5);
 const P5 = { A: { x: 66, y: 206, n: 'A', l: 'abajo', d: 'arriba', de: 'Hilo A' }, B: { x: 116, y: 206, n: 'B', l: 'abajo', d: 'arriba', de: 'Hilo B' }, C: { x: 166, y: 206, n: 'C', l: 'abajo', d: 'arriba', de: 'Hilo C' } };
-const sonda = (x, y) => D.cuerpo(x, y, 156, 74, { f: '#cbd5e1', b: '#475569', g: 2, r: 12 }) + texto(x + 78, y + 28, 'Sonda Pt100', { a: 'middle', b: true }) + texto(x + 78, y + 46, `Bomba detenida, a ${T5} °C`, { a: 'middle', s: 12 });
+const sonda = (x, y, alto = 74) => D.cuerpo(x, y, 156, alto, { f: '#cbd5e1', b: '#475569', g: 2, r: 12 }) + texto(x + 78, y + 28, 'Sonda Pt100', { a: 'middle', b: true }) + texto(x + 78, y + 46, `Bomba detenida, a ${T5} °C`, { a: 'middle', s: 12 });
 function dibOhm(r, { a = '', b = '' } = {}) {
   const R = a && b ? ohm5(a, b) : null;
   let s = D.fondoTecnico(256) + sonda(38, 22);
@@ -266,7 +266,7 @@ export function lectura5(cs) {
 }
 function dibPt(r, { viva = false } = {}) {
   const L = lectura5(r); const ok = viva && !L.falla;
-  let s = D.fondoTecnico(300) + sonda(46, 22) + D.cuerpo(70, 176, 236, 112, { f: '#eef2f6', g: 2, r: 12 });
+  let s = D.fondoTecnico(300) + sonda(46, 22, 64) + D.cuerpo(70, 176, 236, 112, { f: '#eef2f6', g: 2, r: 12 });
   s += D.pantalla(236, 40, 118, 42, ok ? num(L.T) : viva ? 'Falla' : '—', { u: ok ? '°C' : '', s: 19, c: ok && Math.abs(L.T - T5) < 1 ? '#9ff2b8' : '#ffb4a8' });
   s += trazo('M104 215 V232 H164 V215 M134 232 V246 H182 M230 246 H264 V215', { c: TINTA, g: 2 }) + rect(182, 238, 48, 16, { f: '#fff', g: 2, r: 2 }) + texto(206, 233, 'Pt100', { s: 11, a: 'middle', b: true });
   s += texto(188, 278, 'Transmisor de temperatura TT-106', { s: 12.5, a: 'middle', b: true });

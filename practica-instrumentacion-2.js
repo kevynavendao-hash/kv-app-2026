@@ -97,9 +97,9 @@ function dibPozo(r) {
   if (con) s += texto(220, 60, con.nc ? 'NC' : 'NA', { a: 'middle', b: true }) + linea(184, 92, 204, 92, { g: 2.4 }) + linea(236, 92, 256, 92, { g: 2.4 }) + linea(204, 92, con.nc ? 238 : 232, con.nc ? 92 : 76, { g: 3.4, c: con.nc ? D.BIEN : TINTA }) + texto(220, 112, 'con agua', { s: 11.5, a: 'middle', c: GRIS });
   if (log) s += texto(220, 178, 'Entrada en 0', { s: 12, a: 'middle', b: true }) + D.etiqueta(220, 202, log.para === 0 ? 'Bomba detenida' : 'Bomba andando', { f: log.para === 0 ? D.MAL : D.BIEN, s: 11 }) + texto(220, 224, 'sin señal', { s: 11.5, a: 'middle', c: GRIS });
   // Tres casos simulados
-  if (con && log) [['Hay agua', { agua: true, cable: true }, true], ['Falta agua', { agua: false, cable: true }, false], ['Cable cortado', { agua: false, cable: false }, false]].forEach(([t, c, debe], i) => {
-    const e = bomba7({ con: con.id, log: log.id }, c); const y = 36 + i * 76;
-    s += D.cuerpo(292, y - 22, 100, 66, { f: '#fdfefe', g: 1.6, r: 10 }) + texto(342, y - 5, t, { s: 12, a: 'middle', b: true }) + D.bomba(312, y + 22, { r: 12, on: e.anda }) + texto(334, y + 26, e.anda ? 'Anda' : 'Parada', { s: 12, b: true, c: e.anda === debe ? D.BIEN : D.MAL });
+  [['Hay agua', { agua: true, cable: true }, true], ['Falta agua', { agua: false, cable: true }, false], ['Cable cortado', { agua: false, cable: false }, false]].forEach(([t, c, debe], i) => {
+    const e = con && log ? bomba7({ con: con.id, log: log.id }, c) : null; const y = 36 + i * 76;
+    s += D.cuerpo(292, y - 22, 100, 66, { f: '#fdfefe', g: 1.6, r: 10 }) + texto(342, y - 5, t, { s: 12, a: 'middle', b: true }) + D.bomba(312, y + 22, { r: 12, on: !!e?.anda }) + texto(334, y + 26, !e ? 'Elige' : e.anda ? 'Anda' : 'Parada', { s: 12, b: true, c: !e ? GRIS : e.anda === debe ? D.BIEN : D.MAL });
   });
   return { h: 290, cuerpo: s, alt: `Pozo con bomba y boya ${alt ? alt.n.toLowerCase() : 'sin elegir'}. Contacto: ${con ? con.n.toLowerCase() : 'sin elegir'}. Lógica: ${log ? log.n.toLowerCase() : 'sin elegir'}.` };
 }
