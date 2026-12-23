@@ -89,7 +89,8 @@ function ficha(app, r, setTitle) {
 }
 // La lámina de una ficha, o de uno de sus casos
 export function laminaDe(r, c = null) {
-  const fuentes = (c || r).fuentes.slice(0, 3).map(nombreFuente).join('; ');
+  const claves = (c || r).fuentes; // en la lámina caben tres
+  const fuentes = claves.slice(0, 3).map(nombreFuente).join('; ') + (claves.length > 3 ? '. Las demás están en la ficha' : '');
   if (c) return D.lamina({ n: r.n, titulo: c.titulo, sub: c.intro, dibujos: [['', c.dibujo()]], datos: c.tabla.filas.map(([k, ...v]) => [k, v.join(' · ')]), fuentes });
   return D.lamina({ n: r.n, titulo: r.titulo, sub: r.sub, dibujos: r.dibujos.map(([pie, d]) => [pie, d()]), datos: r.datos, fuentes });
 }

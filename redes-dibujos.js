@@ -218,7 +218,7 @@ export function dibujoProfibus() {
   const eq = [['plc', 46, 'Maestro', 'dir. 2', true], ['hmi', 128, 'Panel', 'dir. 1', false], ['es', 208, 'Esclavo', 'dir. 3', false], ['var', 280, 'Esclavo', 'dir. 4', false], ['es', 354, 'Esclavo', 'dir. 5', true]];
   const Y = 182; let s = '';
   eq.slice(1).forEach((q, i) => { s += cable('pb', [[eq[i][1] + 8, Y - 14], [eq[i][1] + 8, Y + 24], [q[1] - 8, Y + 24], [q[1] - 8, Y - 14]], { g: 5 }); });
-  for (const [t, x, nom, dir, on] of eq) s += linea(x, 82, x, Y - 12, { c: '#5b6775', g: 5 }) + aparato(t, x, 66) + nombre(x, 22, nom) + chapa(x, 108, dir, '#4b2a66') + conectorPB(x, Y - 26, on) + nombre(x, Y - 44, on ? 'ON' : 'OFF', { s: 11, c: on ? MAL : GRIS });
+  for (const [t, x, nom, dir, on] of eq) s += linea(x, 82, x, Y - 40, { c: '#5b6775', g: 5 }) + aparato(t, x, 66) + nombre(x, 22, nom) + chapa(x, 108, dir, '#4b2a66') + conectorPB(x, Y - 26, on) + texto(x + 7, Y - 47, on ? 'ON' : 'OFF', { s: 11, b: true, c: on ? MAL : GRIS });
   s += texto(200, 232, 'Terminador en ON solo en los dos extremos del cable', { a: 'middle', s: 12, b: true });
   return hoja(244, 'Red PROFIBUS DP: el PLC maestro, un panel y tres esclavos en cadena, cada uno con su dirección. El terminador está encendido solo en los dos conectores de los extremos', s);
 }
@@ -318,12 +318,15 @@ export function dibujoIOLink() {
   return hoja(224, 'IO-Link: un maestro conectado a la red del PLC y un cable punto a punto, de hasta 20 metros, para cada sensor o actuador', s);
 }
 export function dibujoHART() {
-  let s = trazo('M66 70 H334 M66 126 H334', { c: '#1c62b8', g: 2.6 }) ;
-  let d = 'M112 98'; for (let x = 0; x <= 176; x += 2) { const ff = Math.floor(x / 44) % 2 ? 0.9 : 0.5; d += ` L${112 + x} ${n(98 - x * 0.055 + 8 * Math.sin(x * ff))}`; }
-  s += `<path d="${d}" fill="none" stroke="#c2410c" stroke-width="2"/><path d="M112 98 L288 88.3" stroke="#1c62b8" stroke-width="2" stroke-dasharray="6 4"/>`;
-  s += equipo('tx', 52, 98, 'Transmisor') + aparato('plc', 340, 98, 0.86) + nombre(340, 142, 'Entrada 4-20 mA') + rect(188, 60, 30, 20, { f: '#f3e3c3', b: '#7a5200', g: 1.6, r: 3 }) + texto(203, 52, '250 Ω', { a: 'middle', b: true, s: 12 });
-  s += linea(20, 170, 38, 170, { c: '#1c62b8', g: 2.4, d: '6 4' }) + texto(46, 174, 'la medida, 4-20 mA', { s: 11.5 }) + linea(196, 170, 214, 170, { c: '#c2410c', g: 2.4 }) + texto(222, 174, 'los datos HART, encima', { s: 11.5 });
-  return hoja(186, 'HART: sobre los mismos dos hilos del lazo de 4 a 20 miliampere viaja una señal digital de frecuencia, con al menos 250 ohm en el lazo', s);
+  // Los dos hilos del lazo salen del transmisor y llegan a la entrada, con los 250 Ω en el de arriba
+  let s = cable('#475569', [[70, 60], [84, 60], [84, 30], [340, 30], [340, 56]], { g: 2.6 }) + cable('#475569', [[70, 74], [84, 74], [84, 102], [340, 102], [340, 88]], { g: 2.6 });
+  // Encima de la medida, un 1 es una onda lenta y un 0 una más rápida (1.200 y 2.200 Hz)
+  const y = (x) => 71 - x * 0.045; let d = `M112 ${n(y(0))}`; let fase = 0;
+  for (let x = 1; x <= 176; x++) { fase += Math.floor(x / 44) % 2 ? 0.88 : 0.48; d += ` L${112 + x} ${n(y(x) + 9 * Math.sin(fase))}`; }
+  s += `<path d="${d}" fill="none" stroke="#c2410c" stroke-width="1.8" stroke-linejoin="round"/><path d="M112 ${n(y(0))} L288 ${n(y(176))}" stroke="#1c62b8" stroke-width="2.4" stroke-dasharray="6 4"/>`;
+  s += equipo('tx', 52, 72, 'Transmisor') + aparato('plc', 340, 72, 0.86) + nombre(340, 115, 'Entrada 4-20 mA') + rect(188, 20, 30, 20, { f: '#f3e3c3', b: '#7a5200', g: 1.6, r: 3 }) + texto(203, 14, '250 Ω', { a: 'middle', b: true, s: 12 });
+  s += linea(20, 144, 38, 144, { c: '#1c62b8', g: 2.4, d: '6 4' }) + texto(46, 148, 'la medida, 4-20 mA', { s: 11.5 }) + linea(196, 144, 214, 144, { c: '#c2410c', g: 2.4 }) + texto(222, 148, 'los datos HART, encima', { s: 11.5 });
+  return hoja(160, 'HART: sobre los mismos dos hilos del lazo de 4 a 20 miliampere viaja una señal digital de frecuencia, con al menos 250 ohm en el lazo', s);
 }
 
 // ============================== NUBE Y SEGURIDAD ==============================
@@ -336,11 +339,12 @@ export function dibujoMQTT() {
 }
 export function dibujoZonasRed() {
   const zona = (x, y, w, h, f, bo, t) => rect(x, y, w, h, { f, b: bo, g: 1.4, r: 10 }) + texto(x + 10, y + 18, t, { b: true, s: 12.5 });
+  const rotulo = (x, y, t) => texto(x, y, t, { s: 12, a: 'middle', b: true }); // dentro de una zona de color no lleva borde blanco
   const s = zona(6, 6, 186, 116, '#eef4fb', '#b9d0e8', 'Oficina') + zona(208, 6, 186, 116, '#f6f2fb', '#d3c3e6', 'Internet') + zona(6, 206, 388, 110, '#f1faf4', '#b7dec5', 'Planta (red de control)')
-    + cable('eth', [[62, 66], [62, 146], [186, 146], [186, 160]]) + cable('#7b3fa0', [[340, 70], [340, 146], [214, 146], [214, 160]], { d: '2 8' }) + cable('eth', [[200, 170], [200, 262]]) + cable('eth', [[62, 262], [338, 262]])
+    + cable('eth', [[62, 111], [62, 146], [186, 146], [186, 160]]) + cable('#7b3fa0', [[340, 112], [340, 146], [214, 146], [214, 160]], { d: '2 8' }) + cable('eth', [[200, 170], [200, 262]]) + cable('eth', [[62, 262], [338, 262]])
     + aparato('muro', 200, 164) + nombre(228, 172, 'Cortafuegos', { a: 'start' }) + nombre(228, 186, 'solo pasa lo autorizado', { a: 'start', s: 11, b: false, c: GRIS })
-    + aparato('pc', 62, 60) + nombre(62, 102, 'Equipos') + aparato('srv', 142, 58, 0.9) + nombre(142, 102, 'Correo, ERP') + aparato('nube', 262, 60) + aparato('pc', 340, 60) + nombre(340, 102, 'Soporte') + chapa(276, 146, 'VPN cifrada', '#5b2d80')
-    + aparato('srv', 62, 262, 0.86) + nombre(62, 304, 'SCADA') + aparato('sw', 200, 262, 0.8) + nombre(200, 304, 'Switch') + aparato('plc', 284, 262, 0.8) + nombre(284, 304, 'PLC') + aparato('hmi', 356, 262, 0.8) + nombre(356, 304, 'HMI');
+    + aparato('pc', 62, 60) + rotulo(62, 102, 'Equipos') + aparato('srv', 142, 58, 0.9) + rotulo(142, 102, 'Correo, ERP') + aparato('nube', 262, 60) + aparato('pc', 340, 60) + rotulo(340, 102, 'Soporte') + chapa(276, 146, 'VPN cifrada', '#5b2d80')
+    + aparato('srv', 62, 262, 0.86) + rotulo(62, 304, 'SCADA') + aparato('sw', 200, 262, 0.8) + rotulo(200, 304, 'Switch') + aparato('plc', 284, 262, 0.8) + rotulo(284, 304, 'PLC') + aparato('hmi', 356, 262, 0.8) + rotulo(356, 304, 'HMI');
   return hoja(322, 'Red separada en zonas: la oficina y la planta se unen solo a través de un cortafuegos, y el soporte remoto entra por una VPN cifrada, nunca directo al PLC', s);
 }
 
