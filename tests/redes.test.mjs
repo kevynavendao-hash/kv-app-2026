@@ -67,9 +67,10 @@ test('Lo que el RIC exige está como norma, completo y no como criterio', () => 
   const norma = (r) => r.ric.filter((t) => !/^(Criterio|Analogía|En la app)/.test(t)).join(' ');
   const cables = norma(una('cables'));
   // Canalización de datos y fuerza: los puntos del RIC N°04, con sus excepciones
-  for (const n of ['5.27', '7.1.6 y 7.1.7', '7.10.24', '7.7.8', '7.11.10.3', '7.8.5', '5.33']) assert.ok(cables.includes(`RIC N°04, ${n})`), n);
+  for (const n of ['5.27', '7.1.6 y 7.1.7', '7.10.24', '7.7.8', '7.11.10.3 y 7.12.3', '7.8.5', '5.33']) assert.ok(cables.includes(`RIC N°04, ${n})`), n);
   assert.match(cables, /salvo que el cable de datos tenga un blindaje puesto a tierra\. También se acepta con un separador/);
   assert.match(cables, /interferencias y las tensiones peligrosas/);
+  assert.match(cables, /no se cruzan con el electrodo ni corren paralelos a 5 m o menos[^']*\(RIC N°13, 14\.1\.10\.1 y 14\.1\.10\.4\)/);
   // La medida en milímetros no es del RIC, y se dice
   assert.match(una('cables').ric.join(' '), /Criterio: el RIC pide separar y distanciar, sin dar una medida/);
   // Circuito de los equipos del tablero
@@ -77,11 +78,12 @@ test('Lo que el RIC exige está como norma, completo y no como criterio', () => 
   // Parada de emergencia con sus tres alcances (RIC N°07, 5.4.9)
   const maquina = norma(caso('maquina'));
   assert.match(maquina, /es obligatoria cuando el motor implica un riesgo mecánico/);
-  assert.match(maquina, /bandas transportadoras, cada 20 m como máximo, y en las máquinas con rodillos o elementos cortantes \(RIC N°07, 5\.4\.9\)/);
+  assert.match(maquina, /bandas transportadoras, cada 20 m como máximo, en los juegos mecánicos y en las demás máquinas con rodillos o elementos cortantes \(RIC N°07, 5\.4\.9\)/);
   // Inversores: protocolo con sus dos opciones, tiempos y respuesta a la falla
   const inv = norma(caso('inversores'));
-  for (const n of ['12.3', '16.3.1', '16.3.2', '16.3.4']) assert.ok(inv.includes(`RGR N°02/2024, ${n})`), n);
-  assert.match(inv, /ventana de 1 segundo/); assert.match(inv, /ventana de 5 segundos/); assert.match(inv, /RIC N°09, 6\.7\.2/); assert.match(inv, /RIC N°09, 6\.7\.4 y 6\.7\.5/);
+  for (const n of ['12.3', '16.3.1', '16.3.2 y 16.3.3', '16.3.4', '16.3.5', '16.2, 16.4.1 y 16.4.3']) assert.ok(inv.includes(`RGR N°02/2024, ${n})`), n);
+  assert.match(inv, /Protección de potencia inversa: es obligatoria además del control/);
+  assert.match(inv, /ventana de 1 segundo/); assert.match(inv, /ventana de 5 segundos/); assert.match(inv, /RIC N°09, 6\.7\.2/); assert.match(inv, /o en 2 si la generación pasa de 1\.500 kW, con un ajuste de hasta el 2 % de la potencia nominal \(RIC N°09, 6\.7\.3\)/); assert.match(inv, /RIC N°09, 6\.7\.4 y 6\.7\.5/);
   assert.match(norma(una('modbus-tcp')), /Modbus \(RTU, TCP\/IP o RS485\) o con un sistema basado en la norma IEC 61850/);
   // Donde el RIC no trata el tema, la ficha lo dice
   for (const id of ['topologias', 'ip', 'profinet', 'profibus', 'rs485', 'modbus-tcp', 'campo', 'nube', 'comparar']) assert.match(una(id).ric.join(' '), /Criterio: (?:en lo demás, )?el RIC no (?:trata|fija|exige)/, id);
@@ -145,7 +147,7 @@ test('El verde se usa para PROFINET y el violeta para PROFIBUS, como sus cables'
 });
 
 test('Lo que dicen los dibujos lleva su etiqueta o su punto', () => {
-  assert.match(hoja(D.dibujoCasoMaquina()), />Criterio: parada de emergencia</);
+  assert.match(hoja(D.dibujoCasoMaquina()), />Parada de emergencia<[\s\S]*>Obligatoria \(RIC N°07, 5\.4\.9\)\.<[\s\S]*>Criterio: por cable o por red de</);
   assert.match(hoja(D.dibujoCasoInversores()), /5 segundos[\s\S]*RGR N°02\/2024, 16\.3\.4/);
 });
 

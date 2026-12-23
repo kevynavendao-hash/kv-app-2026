@@ -15,8 +15,8 @@ export const GRUPOS_REDES = [
 
 const SIN_RIC = 'Criterio: el RIC no trata los protocolos de comunicación industrial. Los datos de esta ficha salen de las guías de cada red, que están abajo.';
 const TENDIDO = 'En la app: las reglas del RIC para llevar cables de datos junto a los de fuerza están en la ficha Cables y conectores.';
-const TABLERO = 'Equipos en el tablero: los dispositivos de control, los pilotos y los instrumentos de medida se alimentan desde circuitos independientes, con una protección de 10 A como máximo y de la capacidad de ruptura adecuada (RIC N°02, 6.2.15).';
-const FUNCIONAL = 'Prueba antes de entregar: los mandos, los enclavamientos y los sistemas de monitoreo o control pasan por un ensayo funcional (RIC N°19, 7.11.1).';
+const TABLERO = 'Equipos en el tablero: los dispositivos de control, los pilotos, los instrumentos de medida y otros similares se alimentan desde circuitos independientes, con una protección de 10 A como máximo y de la capacidad de ruptura adecuada (RIC N°02, 6.2.15).';
+const FUNCIONAL = 'Prueba antes de entregar: los equipos, los motores, los mandos, los enclavamientos y los sistemas de monitoreo o control pasan por un ensayo funcional (RIC N°19, 7.11.1).';
 
 export const REDES = [
   // ============================== LO BÁSICO ==============================
@@ -147,10 +147,11 @@ export const REDES = [
       'Misma tubería: solo pueden ir los conductores de un mismo circuito, así que el cable de datos va en su propia tubería (RIC N°04, 5.27).',
       'Mismo ducto, shaft o canal de la construcción: solo pueden compartirlo las canalizaciones eléctricas y las de comunicación o control. Van separadas y distanciadas para evitar interferencias, y las de comunicación cuidan además que no aparezcan tensiones peligrosas (RIC N°04, 7.1.6 y 7.1.7).',
       'Bandeja: el cable de datos va en un compartimento separado de la fuerza, con las medidas necesarias contra las interferencias y las tensiones peligrosas (RIC N°04, 7.10.24).',
-      'Moldura o bandeja con divisiones: cada servicio va por separado en su propia sección (RIC N°04, 7.7.8).',
-      'Escalerilla: no puede ser el soporte común de fuerza y comunicaciones, salvo que el cable de datos tenga un blindaje puesto a tierra. También se acepta con un separador en todo su largo y medidas contra las interferencias y las tensiones peligrosas (RIC N°04, 7.11.10.3).',
+      'Moldura o bandeja con divisiones: puede llevar fuerza y datos, cada uno por separado en su propia sección (RIC N°04, 7.7.8).',
+      'Escalerilla o canastillo: no pueden ser el soporte común de fuerza y comunicaciones, salvo que el cable de datos tenga un blindaje puesto a tierra. También se acepta con un separador en todo su largo y medidas contra las interferencias y las tensiones peligrosas (RIC N°04, 7.11.10.3 y 7.12.3).',
       'Pilar de servicio: el cable de datos baja por un compartimento separado del de alimentación (RIC N°04, 7.8.5).',
-      'Cubierta verde: el RIC reserva el verde y el verde/amarillo para los conductores de protección, y no permite cables multiconductores con cubierta verde para otros usos (RIC N°04, 5.33). Criterio: el pliego no dice si alcanza a los cables de datos, y el cable PROFINET es verde. Si puedes, usa Ethernet industrial de otro color. Si es verde, identifícalo en las dos puntas y en las cajas.',
+      'Cerca de una subestación: para no sacar tensiones peligrosas de su puesta a tierra, los cables de comunicación y de control no se cruzan con el electrodo ni corren paralelos a 5 m o menos. Si no se puede evitar, se aíslan para la mayor elevación de potencial del electrodo, o llevan transformadores de aislación a la entrada y a la salida de esa zona (RIC N°13, 14.1.10.1 y 14.1.10.4).',
+      'Cubierta verde: el RIC reserva el verde y el verde/amarillo para los conductores de protección, y no permite cables multiconductores con cubierta verde para otros usos (RIC N°04, 5.33). Criterio: el pliego no nombra los cables de datos, pero al pie de la letra también los alcanza, y el cable PROFINET es verde. Lo más seguro es usar Ethernet industrial con cubierta de otro color. Si ya hay uno verde, identifícalo en las dos puntas y en las cajas, y consúltalo con la SEC.',
       'Criterio: el RIC pide separar y distanciar, sin dar una medida. La distancia de la calculadora viene de la guía de montaje PROFINET, basada en la norma EN 50174-2.',
       'Analogía: el RIC fija para los cables apantallados un radio de curvatura de 12 veces el diámetro exterior como mínimo (RIC N°04, 6.2.8.3). Si el fabricante del cable de datos pide más, manda el fabricante.',
       'Analogía: en las instalaciones inteligentes, si el cable de señal va en la misma canalización que uno de baja tensión, su aislamiento tiene que ser equivalente (RIC N°11, 22.4.4).',
@@ -260,7 +261,7 @@ export const REDES = [
       ['Errores de CRC', 'Dos equipos con la misma dirección, o ruido', 'Apaga equipos de a uno hasta que desaparezca'],
     ],
     ric: [
-      'Inyección cero con más de un inversor: la comunicación entre ellos es por cable, con RS485, Ethernet o equivalente, y con un largo menor que el recomendado por el protocolo y el fabricante (RIC N°09, 6.7.2).',
+      'Inyección cero con más de un inversor: la comunicación entre ellos es por cable, con RS485, Ethernet o el equivalente del fabricante, y con un largo menor que el recomendado por el protocolo y el fabricante (RIC N°09, 6.7.2).',
       SIN_RIC.replace('el RIC no trata', 'en lo demás, el RIC no trata'), TABLERO, TENDIDO,
     ],
     fuentes: ['modbusSerie', 'serie'], enlaces: [['redes/modbus-tcp', 'Armar un mensaje Modbus'], ['redes/casos', 'Caso: medidores de energía'], ['redes-ip', 'Pasar un registro del manual a la trama']],
@@ -355,7 +356,7 @@ export const REDES = [
       ['Se conecta y se desconecta sin parar', 'Dos equipos con el mismo nombre de cliente', 'Dale un nombre distinto a cada uno'],
     ],
     ric: [
-      'Cargadores públicos de autos eléctricos: deben poder informar su estado, la energía, la potencia y los errores por el protocolo OCPP 1.6 o superior compatible (RIC N°15, 14.3.2).',
+      'Cargadores públicos de autos eléctricos: deben poder comunicar su estado y el de los conectores, su activación, la energía, la potencia y los errores, con fecha y hora, por el protocolo OCPP 1.6 o superior compatible (RIC N°15, 14.3.2).',
       'Criterio: el RIC no trata la seguridad informática ni la conexión a la nube. Lo de esta ficha es práctica recomendada.',
     ],
     fuentes: ['mqtt', 'puertos'], enlaces: [['redes/modbus-tcp', 'Modbus TCP'], ['redes/casos', 'Casos de terreno']],
@@ -381,7 +382,7 @@ export const REDES = [
       { t: 'Unir dos redes distintas', p: ['Una pasarela traduce entre dos protocolos, por ejemplo Modbus RTU a Modbus TCP o PROFIBUS a PROFINET. Agrega un poco de demora y un punto más que puede fallar, así que anótala en el plano y respalda su configuración.'] },
     ],
     fallas: [],
-    ric: ['Criterio: el RIC no exige un protocolo para las redes industriales. Donde sí lo nombra es en los inversores (RIC N°09, 6.7.2 y RGR N°02/2024, 12.3) y en los cargadores públicos de autos eléctricos (RIC N°15, 14.3.2).'],
+    ric: ['Criterio: el RIC no exige un protocolo para las redes industriales. La normativa sí lo nombra en los inversores (RIC N°09, 6.7.2 y RGR N°02/2024, 12.3) y en los cargadores públicos de autos eléctricos (RIC N°15, 14.3.2).'],
     fuentes: ['pnManual', 'pbDiseno', 'modbusSerie', 'asi', 'iolink', 'hart', 'ff', 'odva', 'can'], enlaces: [['redes/campo', 'Redes de sensores y campo'], ['redes/diagnostico', 'Diagnóstico']],
   },
   {
@@ -406,7 +407,7 @@ export const REDES = [
     fallas: [],
     ric: [
       'Trabajo en el tablero: las partes energizadas se dejan en condición de trabajo segura antes de intervenir, con las 5 reglas de oro (RIC N°17, 6.3.1 y 6.3.2).',
-      'Medir aislamiento: se hace con los aparatos desconectados, y antes se desconectan los equipos que puedan dañarse o alterar la medida (RIC N°19, 7.3.2 y 7.3.5). Criterio: trata así a los puertos de red del PLC, a los variadores y a los medidores.',
+      'Medir aislamiento: se hace con los aparatos desconectados. Antes se desconectan los equipos que puedan dañarse o alterar la medida y, si el circuito tiene dispositivos electrónicos, la fase y el neutro van unidos (RIC N°19, 7.3.2, 7.3.4 y 7.3.5). Criterio: desconecta siempre los puertos de red del PLC, los variadores y los medidores.',
       FUNCIONAL,
       'Criterio: avisa a la operación antes de desconectar una red en marcha. Un variador o una válvula pueden detenerse, o quedar en su última posición.',
     ],
@@ -428,7 +429,7 @@ export const REDES = [
         pasos: ['Arma el proyecto con los cuatro equipos y sus nombres.', 'Cablea en línea, de puerto a puerto, lejos del cable entre el variador y el motor.', 'Graba el nombre en cada equipo y carga el PLC.', 'Prueba las entradas de a una y mueve la cinta a baja velocidad, sin producto.', 'Desconecta la red del variador con la cinta andando y confirma que se detiene. Criterio: configura esa reacción en el variador.'],
         errores: ['El variador no parte: su mando quedó en local y no en red.', 'La E/S se pierde al apagar el variador: están en línea.', 'La cinta sigue andando al perder la red: falta configurar la reacción a la pérdida de comunicación.'],
         ric: [
-          'Parada de emergencia: es obligatoria cuando el motor implica un riesgo mecánico y el control no está al alcance del operario. Va cerca y a la vista del operario. También la exige en las bandas transportadoras, cada 20 m como máximo, y en las máquinas con rodillos o elementos cortantes (RIC N°07, 5.4.9).',
+          'Parada de emergencia: es obligatoria cuando el motor implica un riesgo mecánico y el control no está al alcance del operario. Va cerca y a la vista del operario. También es obligatoria en las bandas transportadoras, cada 20 m como máximo, en los juegos mecánicos y en las demás máquinas con rodillos o elementos cortantes (RIC N°07, 5.4.9).',
           'Vuelta de la energía: si la partida espontánea del motor puede provocar un accidente o dañarlo, necesita un corte automático por falta de tensión (RIC N°07, 5.6.3.14).',
           'Criterio: el pliego no dice cómo conectar la parada de emergencia. Hazla por cable a un relé de seguridad, o con PROFIsafe y equipos de seguridad, nunca con una señal común de la red.',
           FUNCIONAL,
@@ -459,14 +460,16 @@ export const REDES = [
         intro: 'Tres inversores en cadena por RS-485. Un controlador lee el medidor del empalme y baja la potencia para no inyectar más de lo autorizado.',
         fuentes: ['rgr02', 'ric09', 'modbusSerie'],
         dibujo: () => D.dibujoCasoInversores(),
-        tabla: { cab: ['Dato', 'Valor'], filas: [['Potencia', '3 × 5 kW, 15 kW en total'], ['Direcciones', '1, 2 y 3, y el medidor en su propio puerto'], ['Comunicación', 'En señales dentro de una ventana de 1 segundo'], ['Si se corta', 'Bajar la inyección en una ventana de 5 segundos']] },
+        tabla: { cab: ['Dato', 'Valor'], filas: [['Potencia', '3 × 5 kW, 15 kW en total'], ['Direcciones', '1, 2 y 3, y el medidor en su propio puerto'], ['Comunicación', 'En señales dentro de una ventana de 1 segundo'], ['Si se corta', 'Bajar la inyección en una ventana de 5 segundos'], ['También lleva', 'Protección de potencia inversa en el empalme']] },
         pasos: ['Programa la dirección de cada inversor y activa el control externo.', 'Cablea en cadena desde el controlador, con terminador en las dos puntas.', 'Instala el medidor en el empalme y confirma el sentido: inyectar y consumir tienen signo distinto.', 'Fija el límite autorizado y prueba con carga baja y buen sol.', 'Desconecta el cable de comunicación y mide que la inyección baje dentro de los 5 segundos. Repite apagando el medidor.'],
         errores: ['Limita al revés: el medidor está invertido.', 'Un inversor sigue a plena potencia: no tiene activado el control externo.', 'Al cortar la red no baja: falta configurar la reacción a la pérdida de comunicación en cada inversor.'],
         ric: [
-          'Limitación de inyección: los inversores y el medidor se comunican en una ventana de 1 segundo (RGR N°02/2024, 16.3.2).',
+          'Limitación de inyección: los inversores y el medidor se comunican en una ventana de 1 segundo, y la inyección baja a lo autorizado en 5 segundos como máximo (RGR N°02/2024, 16.3.2 y 16.3.3).',
           'Pérdida de comunicación: si falla un componente, la señal o la alimentación, la potencia inyectada baja a lo autorizado, o menos, en una ventana de 5 segundos (RGR N°02/2024, 16.3.4).',
-          'Más de un inversor: se comunican por cable con RS485, Ethernet o equivalente, o con un convertidor de RS485 a óptico o inalámbrico que cumpla esos tiempos. El cable debe ser más corto que lo recomendado por el protocolo y el fabricante (RGR N°02/2024, 16.3.1).',
-          'Inyección cero: el sistema debe estar autorizado por la SEC, y con más de un inversor la comunicación es por cable (RIC N°09, 6.7.2). Las señales van en una ventana de 1 segundo, y ante una falla la potencia baja a cero en 5 segundos (RIC N°09, 6.7.4 y 6.7.5).',
+          'Más de un inversor: se comunican por cable con RS485, Ethernet o el equivalente del fabricante, o con un convertidor de RS485 a óptico o inalámbrico que cumpla esos tiempos. El cable debe ser más corto que lo recomendado por el protocolo y el fabricante (RGR N°02/2024, 16.3.1).',
+          'Protección de potencia inversa: es obligatoria además del control. Actúa sobre un contactor, el interruptor de acoplamiento o el reconectador, y va en la caja del empalme o en un tablero adosado a ella, sellado por la distribuidora (RGR N°02/2024, 16.2, 16.4.1 y 16.4.3).',
+          'Datos del sistema: se deben poder extraer, por su comunicación, un datalogger u otro medio (RGR N°02/2024, 16.3.5).',
+          'Inyección cero: el sistema debe estar autorizado por la SEC, y con más de un inversor la comunicación es por cable (RIC N°09, 6.7.2). Actúa en 5 segundos como máximo, o en 2 si la generación pasa de 1.500 kW, con un ajuste de hasta el 2 % de la potencia nominal (RIC N°09, 6.7.3). Las señales van en una ventana de 1 segundo, y ante una falla la potencia baja a cero en 5 segundos (RIC N°09, 6.7.4 y 6.7.5).',
           'Protocolo del inversor: Modbus o IEC 61850 cuando cada uno pasa de 5 kW, o cuando entre todos pasan de 20 kW (RGR N°02/2024, 12.3).',
         ],
       },

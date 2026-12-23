@@ -9,10 +9,11 @@ import { subred } from './automatizacion.js';
 import { hoja } from './esquemas-svg.js';
 import { etiqueta, marcar } from './diagramas.js';
 import { exportarSvgPng } from './exportar-svg.js';
+import { unido } from './filas.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-// Texto de las fichas: **negrita** y las etiquetas «Criterio:», «Analogía:» y «En la app:»
-const rico = (t) => marcar(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+// Texto de las fichas: **negrita**, las etiquetas «Criterio:», «Analogía:» y «En la app:», y cada número con su unidad
+const rico = (t) => unido(marcar(t)).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 const lista = (ts, tag = 'ul') => `<${tag}>${ts.map((t) => `<li>${rico(t)}</li>`).join('')}</${tag}>`;
 const tabla = ({ cab, filas }) => `<table class="grid"><tr>${cab.map((c) => `<th>${esc(c)}</th>`).join('')}</tr>${filas.map((f) => `<tr>${f.map((c) => `<td>${rico(c)}</td>`).join('')}</tr>`).join('')}</table>`;
 const datosClave = (ds) => `<dl class="rd-datos">${ds.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${rico(v)}</dd></div>`).join('')}</dl>`;
@@ -20,6 +21,8 @@ const figura = (d, extra = '') => `<div class="esq-fig"${extra}>${hoja(d)}</div>
 const parte = (p, abierta) => `<details class="rd-parte"${abierta ? ' open' : ''}><summary>${esc(p.t)}</summary>${(p.p || []).slice(0, p.tabla ? 0 : undefined).map((x) => `<p>${rico(x)}</p>`).join('')}${p.ol ? lista(p.ol, 'ol') : ''}${p.ul ? lista(p.ul) : ''}${p.tabla ? tabla(p.tabla) + (p.p || []).map((x) => `<p>${rico(x)}</p>`).join('') : ''}</details>`;
 const fallas = (fs) => `<ul class="rd-fallas">${fs.map(([s, c, q]) => `<li><b>${esc(s)}</b><span><i>Causa:</i> ${esc(c)}.</span><span><i>Qué hacer:</i> ${esc(q)}.</span></li>`).join('')}</ul>`;
 const listaNorma = (ts) => lista(ts).replace(/<li>([^:.(<]{2,60}): /g, '<li><b>$1:</b> ');
+// Las instrucciones RGR de la SEC no son parte del RIC, y el título lo dice
+const tituloNorma = (ts) => `<h4>${ts.some((t) => t.includes('RGR N°')) ? 'Lo que piden el RIC y las RGR' : 'Lo que pide el RIC'}</h4>`;
 const nombreFuente = (k) => T.FUENTES[k].nombre;
 const fuentesHTML = (ks) => `<ul class="rd-fuentes">${[...new Set(ks)].map((k) => { const f = T.FUENTES[k]; return `<li>${f.url ? `<a href="${f.url}" target="_blank" rel="noopener">${esc(f.nombre)}</a>` : esc(f.nombre)}</li>`; }).join('')}</ul>`;
 const opciones = (xs, sel) => xs.map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(sel) ? ' selected' : ''}>${esc(t)}</option>`).join('');
@@ -61,7 +64,7 @@ function ficha(app, r, setTitle) {
   const i = R.REDES.indexOf(r); const vecinas = [R.REDES[i - 1], R.REDES[i + 1]];
   const enPantalla = r.enPantalla ? r.enPantalla.map((k) => r.dibujos[k]) : r.dibujos;
   const casos = (r.casos || []).map((c) => `<section class="result rd-caso" id="caso-${c.id}"><h3>${esc(c.titulo)}</h3><p>${esc(c.intro)}</p>${figura(c.dibujo())}${boton(c.id, 'Guardar o compartir lámina')}
-      ${tabla(c.tabla)}<h4>Paso a paso</h4>${lista(c.pasos, 'ol')}<h4>Errores que se repiten</h4>${lista(c.errores)}<h4>Lo que pide el RIC</h4>${listaNorma(c.ric)}</section>`).join('');
+      ${tabla(c.tabla)}<h4>Paso a paso</h4>${lista(c.pasos, 'ol')}<h4>Errores que se repiten</h4>${lista(c.errores)}${tituloNorma(c.ric)}${listaNorma(c.ric)}</section>`).join('');
   app.innerHTML = `<p class="intro">${esc(r.resumen)}</p>
     ${r.casos ? `<p class="chips rd-ir">${r.casos.map((c) => `<button type="button" class="chip" data-ir="caso-${c.id}">${esc(c.corto[0].toUpperCase() + c.corto.slice(1))}</button>`).join('')}</p>` : ''}
     ${r.herramienta ? `<section class="calc rd-herr" id="rd-herr"></section>` : ''}
@@ -72,7 +75,7 @@ function ficha(app, r, setTitle) {
     ${r.partes.length ? `<section class="result rd-partes">${r.partes.map((p, k) => parte(p, k === 0)).join('')}</section>` : ''}
     ${r.revision ? `<section class="result rd-rev"><h4>Lista de revisión de una red</h4>${T.REVISION.map(([t, xs]) => `<h5>${esc(t)}</h5>${xs.map((x) => `<label class="chk"><input type="checkbox"> ${esc(x)}</label>`).join('')}`).join('')}<p class="note">${etiqueta('app')} las marcas se borran al salir de la ficha.</p></section>` : ''}
     ${r.fallas.length ? `<section class="result"><h4>Fallas típicas</h4>${fallas(r.fallas)}</section>` : ''}
-    ${r.ric.length ? `<section class="result"><h4>Lo que pide el RIC</h4>${listaNorma(r.ric)}</section>` : ''}
+    ${r.ric.length ? `<section class="result">${tituloNorma(r.ric)}${listaNorma(r.ric)}</section>` : ''}
     <p>${r.enlaces.map(([ruta, t]) => `<a class="linkbtn" href="#/${ruta}">${ruta.startsWith('redes/') ? '📡' : '🧮'} ${esc(t)} ›</a>`).join('<br>')}</p>
     <p class="note">Sin etiqueta: resumen del texto del RIC con su punto. ${etiqueta('ana')} regla de otra sección aplicada por similitud. ${etiqueta('cri')} interpretación o práctica recomendada. El manual del equipo y el texto vigente del RIC mandan sobre la ficha.</p>
     <details class="esq-det"><summary>Fuentes de esta ficha</summary>${fuentesHTML([...r.fuentes, ...(r.casos || []).flatMap((c) => c.fuentes)])}</details>
@@ -135,7 +138,7 @@ const HERRAMIENTAS = {
       <div class="g2"><label class="field"><span>Circuitos monofásicos</span>${entrada('rd-mono', '2')}</label><label class="field"><span>Circuitos trifásicos</span>${entrada('rd-tri', '2')}</label></div>
       ${campo('rd-amp', 'Corriente de cada circuito', selector('rd-amp', [[20, 'Hasta 20 A'], [40, 'Hasta 40 A'], [63, 'Hasta 63 A'], [100, 'Hasta 100 A'], [200, 'Hasta 200 A']], 20))}
       <div id="rd-sep" role="status"></div><div class="esq-fig" id="rd-sepfig"></div>
-      <p class="note">${etiqueta('cri')} el RIC pide separar y distanciar adecuadamente, sin dar una medida (RIC N°04, 7.1.7). Esta es la de la guía de montaje PROFINET. En tramos cortos o con cable de fuerza apantallado puede bastar menos, y en un tablero sin espacio se usan canaletas separadas.</p>`;
+      <p class="note">${etiqueta('cri')} el RIC pide separar y distanciar adecuadamente, sin dar una medida (RIC N°04, 7.1.7). Esta es la de la guía de montaje PROFINET. En tramos cortos o con cable de fuerza apantallado puede bastar menos, y en un tablero sin espacio se usan canaletas ranuradas separadas. Si van en la misma bandeja, escalerilla o canastillo, revisa más abajo lo que pide el RIC.</p>`;
     const de = (id) => caja.querySelector(id);
     alCambiar(caja, () => {
       const datos = { pantalla: de('#rd-pan').value, barrera: de('#rd-bar').value, mono: num(de('#rd-mono')) || 0, tri: num(de('#rd-tri')) || 0, A: Number(de('#rd-amp').value) };
