@@ -101,7 +101,7 @@ const V1 = {
 // ============================== 2. Puesta a tierra ==============================
 export const SUELO = { rho: 60, L: 1.5, d: 16 };
 export const rTierra = (k, s) => electrodo({ forma: k > 1 ? 'linea' : 'barra', n: k, s, rho: SUELO.rho, L: SUELO.L, dBarra: SUELO.d, h: 0.6 }).R;
-function dibTierra(r) {
+function dibTierra(r, { viva = false } = {}) {
   const k = Number(r.n); const s = Number(r.s); const R = rTierra(k, s); const esc = 44; const x0 = 200 - ((k - 1) * s * esc) / 2;
   let g = `<rect width="400" height="96" fill="#cfe4f2"/><rect y="96" width="400" height="154" fill="#8a6a45"/><rect y="96" width="400" height="9" fill="#5d8a3a"/>`;
   for (const [x, y] of [[40, 150], [90, 215], [330, 170], [370, 225], [250, 232], [150, 236], [20, 226]]) g += circ(x, y, 3, { f: '#a98a62', b: 'none', g: 0 });
@@ -112,10 +112,17 @@ function dibTierra(r) {
   for (let i = 0; i < k; i++) visibles.push(x0 + i * s * esc);
   // Cada barra ocupa un pedazo de terreno tan ancho como su largo hacia cada lado. Si dos se topan, se estorban
   const zona = SUELO.L * esc; g += visibles.map((x) => `<path d="M${x - zona} 105 A${zona} 104 0 0 0 ${x + zona} 105 Z" fill="${D.LUZ}" opacity="0.17"/>`).join('');
+  // Donde dos zonas se pisan, el terreno trabaja una sola vez
+  const pisan = viva && 2 * zona - s * esc > 1; if (pisan) g += D.late(visibles.slice(1).map((x) => { const m = x - (s * esc) / 2; const y = 105 + 104 * Math.sqrt(1 - ((s * esc) / 2 / zona) ** 2); return `<path d="M${x - zona} 105 A${zona} 104 0 0 0 ${m} ${y.toFixed(1)} A${zona} 104 0 0 0 ${x - s * esc + zona} 105 Z" fill="#ff5a36" opacity="0.5"/>`; }).join(''));
   for (const x of visibles) for (const [y, dx, dy] of [[132, 34, 6], [158, 40, 12], [184, 34, 26]]) for (const l of [-1, 1]) g += corre(`M${x + 5 * l} ${y} q${(dx * l) / 2} ${dy / 4} ${dx * l} ${dy}`, D.LUZ, 1.8);
   if (k > 1) g += linea(visibles[0], 122, visibles.at(-1), 122, { c: '#c67a3c', g: 3.4 });
   for (const x of visibles) g += rect(x - 9, 98, 18, 14, { f: '#cbd5e1', b: '#475569', g: 1.4, r: 2 }) + rect(x - 3.2, 112, 6.4, 78, { f: '#d08a4c', b: '#8d5524', g: 1.2, r: 2 }) + trazo(`M${x - 5} 189 L${x} 199 L${x + 5} 189 Z`, { f: '#d08a4c', c: '#8d5524', g: 1.2 });
   if (k > 1) g += linea(visibles[0], 216, visibles[1], 216, { c: '#fff', g: 1.6 }) + D.etiqueta((visibles[0] + visibles[1]) / 2, 221, `${num(s)} m`, { f: '#fff', c: TINTA });
+  if (viva) { // una lavadora con falla: con mala tierra, su carcasa queda con más tensión
+    g += rect(238, 56, 34, 40, { f: '#fdfefe', b: '#475569', g: 2, r: 4 }) + circ(255, 79, 11, { f: '#bfe0f0', b: '#475569', g: 2 }) + linea(243, 62, 254, 62, { c: '#94a3b8', g: 3 }) + D.minero(216, 96, { c: '#7c5cc4', casco: false }) + trazo('M222 68 L238 70', { c: '#e8b58a', g: 4 });
+    g += R > 20 ? D.late(D.resplandor(216, 70, 24, { c: '#ff5a36', o: 0.9 })) + D.chispa(237, 68, 0.9) + D.etiqueta(218, 22, 'Da la corriente', { f: D.MAL }) : D.visto(272, 54);
+    if (pisan && k > 1) g += D.etiqueta(200, 243, 'Las barras se estorban', { f: D.MAL });
+  }
   g += D.etiqueta(388, 34, `Barra de ${num(SUELO.L)} m`, { f: '#8d5524', a: 'end' }) + D.etiqueta(388, 60, `Suelo: ${SUELO.rho} Ω·m`, { f: '#5b4327', a: 'end' });
   return { h: 250, cuerpo: g, alt: `Corte del terreno con ${k} ${k > 1 ? `barras separadas ${num(s)} m` : 'barra'}. El telurímetro marca ${num(R)} Ω.` };
 }
@@ -286,6 +293,8 @@ function dibPieza(r, { viva = false, hecho = false } = {}) {
   // Colgada de sus cables, con los meses la lámpara termina en la cama
   const cae = viva && caj && !caj.caja; const foco = caj ? D.foco(305, caj.caja ? 28 : 40, { on: hecho, r: 19 }) : '';
   if (caj) s += (caj.caja ? rect(284, 8, 42, 22, { f: '#94a3b8', b: '#475569', r: 3 }) : trazo(cae ? 'M305 14 l-3 9 l5 8' : 'M305 14 V40', { c: '#1f5fbf', g: 3 })) + (cae ? D.llega(0, -92, `<g transform="translate(0 92)">${foco}</g>`, { seg: 0.7, cae: true }) + D.luego(0.7, D.chispa(305, 30, 0.9)) : foco);
+  if (viva && cab && cab.S < 1.5) s += D.luego(0.8, D.chispa(102, yi + 2, 0.8) + D.etiqueta(210, 58, 'Se corta en el borne', { f: D.MAL }));
+  if (viva && alt && (alt.m < 0.8 || alt.m > 1.4)) s += D.minero(206, 232, alt.m > 1.4 ? { k: 1.75, c: '#d9488b', casco: false } : { k: 2.6, c: '#3b82a6', casco: false }) + (alt.m > 1.4 ? trazo('M194 178 L150 146', { c: '#e8b58a', g: 7 }) : '') + D.etiqueta(102, yi + 50, alt.m > 1.4 ? 'No lo alcanza' : 'Muy abajo', { f: D.MAL });
   return { h: 262, cuerpo: s, alt: `Dormitorio con el interruptor a ${alt ? alt.n : 'una altura sin elegir'}, conductor ${cab ? cab.n : 'sin elegir'} y luminaria ${caj ? caj.n.toLowerCase() : 'sin elegir'}.` };
 }
 const B4 = {
@@ -294,11 +303,14 @@ const B4 = {
   lL: { x: 262, y: 122, n: 'L', d: 'abajo', de: 'Borne L de la luminaria' }, lN: { x: 306, y: 122, n: 'N', d: 'abajo', de: 'Borne N de la luminaria' }, lPE: { x: 350, y: 122, n: 'PE', d: 'abajo', de: 'Borne de tierra de la luminaria' },
 };
 // Luminaria con su ampolleta arriba y los bornes abajo, para que los cables no la tapen
+const dice = (x, t) => (t ? D.etiqueta(x, 89, t, { f: D.MAL }) : '');
+// Qué se nota en la luminaria con cada posición de los interruptores. ahora: cómo está en este momento
+const avisoLuz = (r, todas, ahora) => (todas.some((e) => e.corto) ? '' : !todas.some((e) => e.on) ? 'No prende' : todas.every((e) => e.on) ? 'No se apaga' : !ahora.on && ahora.conFase ? 'Apagada, con 220 V' : redes(r).juntos('lPE', 'PE') ? '' : 'Carcasa sin tierra');
 const luminaria = (x, y, on) => D.cuerpo(x, y, 148, 134, { f: on ? '#fff8df' : '#f1f5f9', b: '#94a3b8', r: 10 }) + texto(x + 10, y + 18, 'Luminaria', { s: 12, b: true }) + D.foco(x + 92, y, { on, r: 22, alto: 8 });
 function dibSimple(r, { mandos = {}, viva = false } = {}) {
   const cerrado = !!mandos.s; const e = viva ? estadoLuz(r, cerrado) : {};
   let s = D.fondoPared(336) + D.cuerpo(22, 82, 148, 62, { f: '#f1f5f9', b: '#94a3b8', r: 10 }) + texto(96, 72, 'Caja: viene del tablero', { s: 12, a: 'middle', b: true });
-  s += luminaria(232, 10, e.on);
+  s += luminaria(232, 10, e.on) + (viva ? dice(300, avisoLuz(r, [estadoLuz(r, false), estadoLuz(r, true)], e)) : '');
   // Interruptor por atrás, con su contacto
   s += D.cuerpo(30, 216, 124, 104, { f: '#eef2f6', r: 10 }) + linea(60, 247, 60, 274, { g: 2.4 }) + linea(124, 247, 124, 274, { g: 2.4 }) + linea(60, 274, cerrado ? 122 : 112, cerrado ? 274 : 254, { g: 4, c: cerrado ? D.BIEN : TINTA }) + circ(60, 274, 3.4, { f: TINTA }) + circ(124, 274, 3.4, { f: TINTA }) + texto(92, 308, 'Interruptor 9/12', { s: 12.5, a: 'middle', b: true });
   if (e.corto) s += D.chispa(190, 190, 1.8);
@@ -364,15 +376,20 @@ const V4 = {
 // ============================== 5. Escalera ==============================
 const OPS5 = [{ id: '9/12', n: '9/12', d: 'Simple: prende y apaga desde un punto' }, { id: '9/15', n: '9/15', d: 'Doble: dos luces desde un punto' }, { id: '9/24', n: '9/24', d: 'De combinación: cambia entre dos salidas' }];
 const H5 = [{ id: 'aba', n: 'Interruptor de abajo', caja: [36, 178, 56, 70], ops: OPS5 }, { id: 'arr', n: 'Interruptor de arriba', caja: [312, 34, 56, 70], ops: OPS5 }];
-function dibEscala(r, { hecho = false } = {}) {
-  let s = `<rect width="400" height="270" fill="${hecho ? '#fdf3d6' : '#e9e6e0'}"/><rect y="252" width="400" height="18" fill="#c9a877"/>`;
-  let p = 'M100 252'; for (let i = 0; i < 7; i++) p += ` V${252 - (i + 1) * 20} H${100 + (i + 1) * 28}`;
-  s += trazo(`${p} H400 V270 H100 Z`, { c: '#7a5732', g: 2, f: '#d9b98a' }) + trazo('M88 214 L286 72 H396', { c: '#7a5732', g: 5 });
-  for (let i = 0; i < 7; i++) s += linea(112 + i * 28, 252 - (i + 1) * 20, 112 + i * 28, 252 - (i + 1) * 20 - 36, { c: '#7a5732', g: 2 });
-  // El ducto une los dos puntos con la luz del centro
-  s += trazo('M64 184 V9 H340 V40', { c: '#cbd5e1', g: 8 }) + (hecho ? corre('M64 184 V9 H196', '#e07a00', 2.4) + corre('M340 40 V9 H204', '#e07a00', 2.4) : '');
-  s += D.foco(200, 0, { on: hecho, r: 20, alto: 20 });
-  for (const h of H5) { const o = elegida(h, r); const [x, y] = h.caja; if (o) s += D.tecla(x + 6, y + 6, { w: 44, h: 44 }) + D.etiqueta(x + 28, y + 66, o.n); }
+function dibEscala(r, { viva = false, hecho = false } = {}) {
+  const escena = (on) => {
+    let s = `<rect width="400" height="270" fill="${on ? '#fdf3d6' : '#e9e6e0'}"/><rect y="252" width="400" height="18" fill="#c9a877"/>`;
+    let p = 'M100 252'; for (let i = 0; i < 7; i++) p += ` V${252 - (i + 1) * 20} H${100 + (i + 1) * 28}`;
+    s += trazo(`${p} H400 V270 H100 Z`, { c: '#7a5732', g: 2, f: '#d9b98a' }) + trazo('M88 214 L286 72 H396', { c: '#7a5732', g: 5 });
+    for (let i = 0; i < 7; i++) s += linea(112 + i * 28, 252 - (i + 1) * 20, 112 + i * 28, 252 - (i + 1) * 20 - 36, { c: '#7a5732', g: 2 });
+    // El ducto une los dos puntos con la luz del centro
+    s += trazo('M64 184 V9 H340 V40', { c: '#cbd5e1', g: 8 }) + (on ? corre('M64 184 V9 H196', '#e07a00', 2.4) + corre('M340 40 V9 H204', '#e07a00', 2.4) : '');
+    s += D.foco(200, 0, { on, r: 20, alto: 20 });
+    for (const h of H5) { const o = elegida(h, r); const [x, y] = h.caja; if (o) s += D.tecla(x + 6, y + 6, { w: 44, h: 44 }) + D.etiqueta(x + 28, y + 66, o.n); }
+    return s;
+  };
+  // Con un simple o un doble, alguien la apaga abajo y arriba queda a oscuras
+  const s = viva && !hecho ? escena(true) + D.luego(1.4, `${escena(false)}<rect width="400" height="270" fill="${D.NOCHE}" opacity="0.5"/>${D.minero(386, 112, { c: '#7c5cc4', casco: false })}${trazo('M380 82 L364 66', { c: '#e8b58a', g: 4 })}${D.etiqueta(104, 108, 'Alguien quedó a oscuras', { f: D.MAL, s: 12.5 })}`) : escena(hecho);
   return { h: 270, cuerpo: s, alt: `Escalera con una luz al centro. Interruptor de abajo: ${r.aba || 'sin elegir'}. Interruptor de arriba: ${r.arr || 'sin elegir'}.` };
 }
 const B5 = {
@@ -390,7 +407,7 @@ export function estadoEscala(cs, a, b) {
 function dibCombinacion(r, { mandos = {}, viva = false } = {}) {
   const a = !!mandos.a; const b = !!mandos.b; const e = viva ? estadoEscala(r, a, b) : {};
   let s = D.fondoPared(356) + D.cuerpo(16, 82, 128, 62, { f: '#f1f5f9', b: '#94a3b8', r: 10 }) + texto(80, 72, 'Viene del tablero', { s: 12, a: 'middle', b: true });
-  s += luminaria(238, 10, e.on);
+  s += luminaria(238, 10, e.on) + (viva ? dice(312, avisoLuz(r, COMBOS.map(([x, y]) => estadoEscala(r, x, y)), e)) : '');
   const inter = (x, L, u, d, pos, t) => D.cuerpo(x, 234, 156, 106, { f: '#eef2f6', r: 10 }) + [L, u, d].map((q) => linea(q, 265, q, q === L ? 304 : 278, { g: 2.4 })).join('') + linea(L, 304, (u + d) / 2, 304, { g: 2.4 }) + linea((u + d) / 2, 304, pos ? d : u, 280, { g: 4, c: D.BIEN }) + circ((u + d) / 2, 304, 3.4, { f: TINTA }) + texto(x + 78, 330, t, { s: 12.5, a: 'middle', b: true });
   s += inter(20, 46, 94, 142, a, 'Abajo, 9/24') + inter(226, 348, 252, 300, b, 'Arriba, 9/24');
   if (e.corto) s += D.chispa(200, 190, 1.8);

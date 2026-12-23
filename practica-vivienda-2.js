@@ -1,6 +1,6 @@
 // Modo práctica, ruta Vivienda, niveles 6 a 10: enchufes, baño, cocina, patio y pruebas de entrega. Siguen a los de
 // practica-vivienda-1.js. Las citas del RIC se contrastaron con el texto de los pliegos.
-import { punto, redes, corrientes, malColor, revisaOrden, num, enLista, elegida } from './practica-motor.js';
+import { punto, redes, corrientes, malColor, revisaOrden, ordenMal, num, enLista, elegida } from './practica-motor.js';
 import * as D from './practica-dibujos.js';
 import { caidaTension, centrosMaximos, RHO_CAIDA_CU, X_CAIDA } from './calc.js';
 import { caidaAlim } from './practica-vivienda-1.js';
@@ -17,28 +17,32 @@ export const PIEZAS6 = [
 export const perimetro = (p) => 2 * (p.a + p.b);
 export const enchufesMin = (p) => (p.id === 'coc' ? 3 : Math.ceil(perimetro(p) / 8 - 1e-9));
 const CENTROS16 = centrosMaximos({ In: 16, V: 220, Pcentro: 250 }).n;
-function dibPlanta(r) {
-  const E = 42; const INI = 0.7; let s = D.fondoPared(288, { tono: '#f4efe6' });
+function dibPlanta(r, { viva = false } = {}) {
+  const E = 42; const INI = 0.7; let s = D.fondoPared(288, { tono: '#f4efe6' }); const alfombra = rect(146, 66, 48, 48, { f: '#ead9bd', b: '#b89b6c', r: 24 });
   for (const p of PIEZAS6) {
     const w = p.a * E; const h = p.b * E; const { x, y } = p; const largo = 2 * (w + h); const k = r[p.id]; const P = perimetro(p);
     s += rect(x, y, w, h, { f: '#fff', b: '#94a3b8', g: 6, r: 2 });
     // Muebles, para ubicarse
-    if (p.id === 'liv') s += rect(x + 14, y + h - 46, 92, 30, { f: '#cfdcea', b: '#7f97b0', r: 6 }) + rect(x + 130, y + 44, 48, 48, { f: '#ead9bd', b: '#b89b6c', r: 24 });
+    if (p.id === 'liv') s += rect(x + 14, y + h - 46, 92, 30, { f: '#cfdcea', b: '#7f97b0', r: 6 }) + alfombra;
     if (p.id === 'dor') s += rect(x + 34, y + 54, 66, 60, { f: '#d9e6d5', b: '#86a37c', r: 6 }) + rect(x + 40, y + 60, 54, 15, { f: '#fff', b: '#86a37c', r: 5 });
     if (p.id === 'coc') s += rect(x + 5, y + 5, w - 10, 22, { f: '#e2e8f0', b: '#94a3b8', r: 2 });
     // Muro cubierto por los enchufes: 8 m por cada uno
     const vuelta = `H${x + w} V${y + h} H${x} V${y}`; const cubre = Math.min(1, (k * 8) / P);
     if (p.id !== 'coc') s += `<path d="M${x} ${y} ${vuelta}" fill="none" stroke="#e0584f" stroke-width="4" stroke-dasharray="4 5"/><path d="M${x} ${y} ${vuelta} ${vuelta}" fill="none" stroke="#2f9e5b" stroke-width="5" stroke-dasharray="${(largo * cubre).toFixed(1)} ${3 * largo}" stroke-dashoffset="${-INI * E}"/>`;
     const en = (t) => { let d = ((t + INI / P) % 1) * largo; if (d < w) return [x + d, y]; d -= w; if (d < h) return [x + w, y + d]; d -= h; if (d < w) return [x + w - d, y + h]; d -= w; return [x, y + h - d]; };
+    const falta = viva && k < enchufesMin(p); const cordon = (d) => trazo(d, { c: '#7a2e06', g: 5 }) + trazo(d, { c: '#ff9f1c', g: 3 }) + corre(d, '#fff', 1.6);
+    if (falta && p.id === 'liv') s += cordon('M213 22 C214 58 204 74 170 90 S70 116 26 106') + `<g opacity="0.7">${alfombra}</g>` + D.late(D.resplandor(170, 90, 22, { c: '#ff5a36', o: 0.9 })) + rect(20, 86, 8, 40, { f: '#1f2933', b: '#0b1520', g: 1.4, r: 2 });
+    if (falta && p.id === 'dor') s += cordon('M382 85 C364 88 374 142 340 142 S262 148 265 98') + circ(265, 92, 7, { f: D.LUZ, b: '#8a6500', g: 1.6 });
     for (let i = 0; i < k; i++) {
       const [ex, ey] = p.id === 'coc' ? [x + (w * (i + 0.5)) / k, y + 16] : en(k * 8 <= P ? ((i + 0.5) * 8) / P : (i + 0.5) / k);
       s += rect(ex - 9, ey - 9, 18, 18, { f: '#fff', b: '#12324f', g: 2, r: 4 }) + [-4, 0, 4].map((q) => circ(ex + q, ey, 1.4, { f: TINTA, g: 0.4 })).join('');
     }
+    if (falta) s += (p.id === 'coc' ? D.chispa(x + w / (2 * k), y + 14, 0.9) : '') + D.etiqueta(...{ liv: [x + 105, y + 112, 'Alargador bajo la alfombra'], dor: [x + w / 2, y + 99, 'Alargador'], coc: [x + w / 2, y + 41, 'Enchufe recargado'] }[p.id], { f: D.MAL });
     s += texto(p.tx, p.ty, p.n, { a: 'middle', b: true }) + texto(p.tx, p.ty + 15, p.id === 'coc' ? `${num(p.a)} × ${num(p.b)} m` : `perímetro ${num(P)} m`, { s: 11.5, a: 'middle', c: GRIS });
   }
   const n = r.liv + r.dor; const ok = n <= CENTROS16;
   s += texto(14, 230, 'Circuito de living y dormitorio', { s: 12, b: true }) + rect(14, 238, 190, 16, { f: '#e2e8f0', b: '#94a3b8', g: 1.2, r: 8 }) + `<rect x="14" y="238" width="${Math.min(190, (190 * n) / 14)}" height="16" rx="8" fill="${ok ? '#2f9e5b' : '#c62828'}"/>` + linea(14 + (190 * CENTROS16) / 14, 233, 14 + (190 * CENTROS16) / 14, 259, { g: 2 });
-  s += texto(14, 274, `${n} centros. En 16 A caben ${CENTROS16}`, { s: 12, c: ok ? TINTA : D.MAL, b: !ok });
+  s += texto(14, 274, `${n} centros. En 16 A caben ${CENTROS16}`, { s: 12, c: ok ? TINTA : D.MAL, b: !ok }) + (viva && !ok ? D.late(texto(109, 250, 'El automático corta', { s: 12, a: 'middle', b: true, c: '#fff' })) : '');
   return { h: 288, cuerpo: s, alt: `Plano de la casa. Enchufes en el living: ${r.liv}. En el dormitorio: ${r.dor}. En la cocina: ${r.coc}.` };
 }
 const B6 = {
@@ -423,13 +427,15 @@ export function estadoOro(orden) {
   }
   return e;
 }
-function dibOro(r) {
-  const e = estadoOro(r); const hilo = (d, k) => trazo(d, { c: '#fff', g: 6.4 }) + trazo(d, { c: k, g: 3.6 });
+function dibOro(r, { viva = false } = {}) {
+  const e = estadoOro(r); const malo = viva ? ordenMal(r, REGLAS_ORO)[0]?.[0] : ''; const hilo = (d, k) => trazo(d, { c: '#fff', g: 6.4 }) + trazo(d, { c: k, g: 3.6 });
   let s = D.fondoPared(250, { piso: 206 }) + D.cuerpo(12, 14, 150, 180, { f: '#fdfefe', g: 2.4, r: 12 }) + texto(26, 34, 'Tablero', { b: true, s: 13 }) + D.riel(20, 92, 134);
   s += hilo('M52 142 V166 H286 V126', '#1f5fbf') + hilo('M76 142 V176 H322 V126', '#cbd5e1') + rect(24, 180, 60, 8, { f: '#cfe8d2', b: '#2e7d32', g: 1.4, r: 3 }) + trazo('M84 184 H358 V126', { c: '#2e7d32', g: 4 });
   s += D.din(30, 50, { polos: 2, w: 68, h: 94, txt: ['General', '25 A'], on: !e.abierto });
   // Candado y tarjeta en el general
   if (e.candado) s += trazo(`M106 ${e.abierto ? 110 : 92} v-9 a9 9 0 0 1 18 0 v9`, { c: '#64748b', g: 4 }) + rect(102, e.abierto ? 109 : 91, 26, 20, { f: '#f2b705', b: '#8a6500', g: 1.8, r: 4 }) + rect(96, e.abierto ? 133 : 115, 56, 34, { f: D.MAL, b: '#7d1f14', g: 1.4, r: 4 }) + texto(124, e.abierto ? 147 : 129, ['No', 'operar'], { s: 11.5, a: 'middle', b: true, c: '#fff' });
+  // Midió antes de poner el candado y alguien volvió a subir el general
+  if (malo === 'bl') s += D.luego(1.2, D.din(30, 50, { polos: 2, w: 68, h: 94, txt: ['General', '25 A'], on: true }));
   // Caja 1, con las puntas a la vista
   s += D.cuerpo(262, 72, 122, 62, { f: '#eef2f6', g: 2, r: 10 }) + texto(323, 64, 'Caja 1', { a: 'middle', b: true });
   for (const [x, t] of [[286, 'F'], [322, 'N'], [358, 'PE']]) s += D.borneG(x, 116, t, { r: 8, s: 12.5 });
@@ -438,6 +444,8 @@ function dibOro(r) {
   if (e.tierra) s += [['M286 116 C286 158 322 158 322 116'], ['M322 116 C322 158 358 158 358 116']].map(([d]) => trazo(d, { c: '#2e7d32', g: 5.4 }) + trazo(d, { c: '#ffd23f', g: 2, dash: '5 6' })).join('') + [286, 322, 358].map((x) => circ(x, 116, 5, { f: '#e07a1f', b: '#7a3a06', g: 1.6 })).join('');
   if (e.estalla) s += D.chispa(304, 124, 2);
   if (e.zona) s += [176, 388].map((x) => rect(x - 4, 184, 8, 52, { f: '#e07a1f', b: '#7a3a06', g: 1.4, r: 2 })).join('') + rect(176, 196, 212, 13, { f: '#ffd23f', b: '#1f2933', g: 1.2 }) + `<path d="M182 202.5 H386" stroke="#1f2933" stroke-width="11" stroke-dasharray="11 12"/>` + texto(282, 230, 'Zona de trabajo', { s: 12.5, a: 'middle', b: true });
+  if (malo === 'bl') s += D.luego(1.6, D.late(D.resplandor(286, 116, 21, { c: '#ff4d2e', o: 0.9 })) + D.chispa(286, 112, 1.3));
+  if (malo) s += D.luego(malo === 'bl' ? 1.6 : 0, D.etiqueta(88, 234, { ab: 'Bloqueado con tensión', bl: 'Alguien subió el general', ve: 'A tierra sin medir antes', ti: 'Zona marcada sin tierra' }[malo], { f: D.MAL }));
   return { h: 250, cuerpo: s, alt: `Tablero y caja 1. General ${e.abierto ? 'abierto' : 'conectado'}${e.candado ? ', con candado y tarjeta' : ''}. ${e.lee === null ? 'Sin medir' : `El detector marca ${e.lee} V`}. ${e.tierra ? 'Conductores puestos a tierra' : 'Conductores sin poner a tierra'}.${e.zona ? ' Zona de trabajo delimitada.' : ''}` };
 }
 const TRAMOS = [{ id: 't1', n: 'Tablero a caja 1', y: 34 }, { id: 't2', n: 'Caja 1 a caja 2', y: 104 }, { id: 't3', n: 'Caja 2 a enchufe', y: 174 }];
@@ -449,7 +457,7 @@ export function aislacion10(a, b, V) {
   if (a.startsWith('t2') && par === 'N-PE') return V === '250' ? 0.05 : 0.02;
   return base;
 }
-function dibMegohmetro(r, { a = '', b = '', modo = '500' } = {}) {
+function dibMegohmetro(r, { a = '', b = '', modo = '500', viva = false, hecho = false } = {}) {
   let s = D.fondoPared(268);
   TRAMOS.forEach((t, i) => {
     s += D.cuerpo(150, t.y - 6, 142, 58, { f: '#eef2f6', r: 10 }) + texto(302, t.y + 18, `Tramo ${i + 1}`, { b: true, s: 13 }) + texto(302, t.y + 34, t.n.split(' a ').length > 1 ? [`${t.n.split(' a ')[0]} a`, t.n.split(' a ')[1]] : t.n, { s: 11.5, c: GRIS });
@@ -461,6 +469,10 @@ function dibMegohmetro(r, { a = '', b = '', modo = '500' } = {}) {
     const boca = ida ? 128 : 152; const d = `M134 ${boca} C${q.x - 24} ${boca} ${q.x - 22} ${q.y + 34} ${q.x} ${q.y}`; const vuelve = `M${q.x} ${q.y} C${q.x - 22} ${q.y + 34} ${q.x - 24} ${boca} 134 ${boca}`;
     s += trazo(d, { c, g: 3 }) + (V < 0.5 ? corre(ida ? d : vuelve, D.LUZ, 2) : '');
   });
+  // Lo que apareció al abrir la caja que se marcó
+  const caja = TRAMOS.find((t) => r.dx?.startsWith(t.id));
+  if (hecho) s += trazo('M228 118 l5 4 l-4 4 l6 5', { c: '#94a3b8', g: 4 }) + circ(227, 116, 5, { f: '#cbd5e1', b: '#334155', g: 1.6 }) + D.chispa(238, 132, 0.75) + D.etiqueta(221, 156, 'Aislación rota', { f: D.MAL });
+  else if (viva) s += (caja && r.dx !== 't2np' ? D.etiqueta(221, caja.y + 52, 'Cable nuevo', { f: '#1f5fbf' }) : '') + D.luego(caja ? 0.9 : 0.3, D.etiqueta(72, 222, r.dx === 't2np' ? 'Ensayo mal elegido' : 'Volvió a cortar', { f: D.MAL }));
   s += texto(12, 246, 'General abierto, aparatos desenchufados', { s: 12 }) + texto(12, 261, 'y tramos separados en las cajas.', { s: 12 });
   return { h: 268, cuerpo: s, alt: `Megóhmetro en ${modo} V y tres tramos de un circuito de enchufes, separados en las cajas. Lectura: ${lee === '—' ? 'sin medir' : `${lee} megaohms`}.` };
 }
@@ -474,7 +486,8 @@ const REGLAS_PRUEBAS = [
 ];
 // Dónde se hace cada prueba: un circuito de luz arriba y el de enchufes abajo
 const LUGAR10 = { con: [290, 172], ais: [236, 159], dif: [70, 128], pol: [192, 96], cai: [383, 82], fun: [315, 78] };
-function dibPruebas(r, { hecho = false } = {}) {
+function dibPruebas(r, { viva: probando = false, hecho = false } = {}) {
+  const [m1, m2] = (probando && ordenMal(r, REGLAS_PRUEBAS)[0]) || [];
   const viva = ['dif', 'cai', 'fun'].some((x) => r.includes(x)); // desde el disparo de los diferenciales se trabaja con tensión
   const hilo = (d, k) => trazo(d, { c: '#fff', g: 6 }) + trazo(d, { c: HILOS[k].c, g: 3.4 }); const blanco = (d) => trazo(d, { c: '#94a3b8', g: 5 }) + trazo(d, { c: '#fff', g: 3 });
   let s = D.fondoPared(234, { piso: 210 }) + D.cuerpo(12, 26, 108, 154, { f: '#fdfefe', g: 2.4, r: 12 }) + texto(66, 46, 'Tablero', { a: 'middle', b: true, s: 13 }) + D.riel(18, 96, 96);
@@ -485,7 +498,13 @@ function dibPruebas(r, { hecho = false } = {}) {
   s += rect(192, 92, 50, 50, { f: '#fff', g: 2, r: 8 }) + rect(204, hecho ? 100 : 117, 26, 17, { f: '#cbd5e1', b: '#94a3b8', g: 1.2, r: 3 }) + texto(186, 122, 'Interruptor', { s: 11.5, a: 'end' });
   s += D.foco(292, 72, { on: hecho, r: 16, alto: 4 }) + D.toma(352, 106, { r: 21, ancho: 58, alto: 52 }) + texto(352, 192, 'Último enchufe', { s: 11.5, a: 'middle' });
   s += D.etiqueta(66, 200, viva ? 'Con tensión' : 'Sin tensión', { f: viva ? '#c05a00' : D.BIEN });
-  r.forEach((id, i) => { s += D.marca(...LUGAR10[id], i + 1, { f: '#c05a00', r: 10 }); });
+  // La consecuencia de la primera regla que se saltó
+  if (m1 === 'con') s += rect(320, 166, 15, 12, { f: '#f8f2e6', b: 'none', g: 0, r: 0 }) + trazo('M322 167 v10 M333 167 v10', { c: D.MAL, g: 3 });
+  if (m1 === 'ais') s += D.chispa(262, 160, 1.1);
+  if (m1 === 'dif' || m1 === 'pol') s += D.late(D.resplandor(217, 117, 30, { c: '#ff5a36', o: 0.8 }));
+  if (m1 === 'cai') s += D.pantalla(326, 142, 52, 24, '195', { u: 'V', s: 13, c: '#ffb4a8' });
+  if (m1) s += D.etiqueta(212, 201, { con: 'La protección está cortada', ais: 'Cable dañado, con tensión', dif: '¿El diferencial corta?', pol: 'El interruptor corta el neutro', cai: 'Al fondo llega poca tensión' }[m1], { f: D.MAL });
+  r.forEach((id, i) => { s += (id === m1 || id === m2 ? D.late(circ(...LUGAR10[id], 15, { f: '#ffb4a8', b: 'none', g: 0 })) : '') + D.marca(...LUGAR10[id], i + 1, { f: id === m1 || id === m2 ? D.MAL : '#c05a00', r: 10 }); });
   return { h: 234, cuerpo: s, alt: `Tablero con un circuito de luz y uno de enchufes. Pruebas marcadas: ${r.length}. ${viva ? 'Con tensión' : 'Sin tensión'}.${hecho ? ' La luz está encendida.' : ''}` };
 }
 const V10 = {

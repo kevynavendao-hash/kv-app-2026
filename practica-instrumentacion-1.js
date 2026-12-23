@@ -2,7 +2,7 @@
 // 6 a 10 están en practica-instrumentacion-2.js. La planta es de agua potable rural. El RIC casi no trata estos temas: donde
 // no hay un punto que citar, la regla dice «Criterio:» y de dónde sale (ISA-5.1-2024, ISA-5.4-1991, IEC 60751, NAMUR NE 43
 // o el manual).
-import { punto, aprueba, redes, corrientes, hayCable, colorCC, revisaOrden, num, elegida } from './practica-motor.js';
+import { punto, aprueba, redes, corrientes, hayCable, colorCC, revisaOrden, ordenMal, num, elegida } from './practica-motor.js';
 import * as D from './practica-dibujos.js';
 import { rtdR, rtdT } from './automatizacion.js';
 
@@ -21,8 +21,9 @@ export const LUG1 = [
   { id: 'est', n: 'En el estanque', x: 374, y: 100, r: 24, q: 'en el estanque' }, { id: 'red', n: 'En la salida al pueblo', x: 362, y: 204, r: 24, q: 'en la salida al pueblo' },
 ];
 // Plano de la planta. en: tag puesto en cada lugar. nivel: de 0 a 1. orden: pasos marcados. anda: corre el agua y las señales
-// viajan del transmisor al controlador y de ahí a la válvula. desde: el nivel antes de andar
-export function plano({ en = {}, orden = [], nivel = 0.6, anda = false, desde = nivel } = {}) {
+// viajan del transmisor al controlador y de ahí a la válvula. desde: el nivel antes de andar. mal: lugares o pasos equivocados.
+// falla: lo que pasa por eso
+export function plano({ en = {}, orden = [], nivel = 0.6, anda = false, desde = nivel, mal = [], falla = '' } = {}) {
   const X = 172; let s = D.fondoTecnico(296) + rect(130, 28, 88, 68, { f: '#fdf6ec', b: '#d8b98a', g: 1.4, r: 8 }) + texto(131, 23, 'Tablero', { s: 10.5, c: GRIS });
   // Señales, a trazos
   for (const d of [`M374 78 V12 H${X} V51`, `M${X} 93 V116`]) s += trazo(d, { c: SENAL, g: 1.8, dash: '7 5' }) + (anda ? D.viaja(d) : '');
@@ -37,16 +38,21 @@ export function plano({ en = {}, orden = [], nivel = 0.6, anda = false, desde = 
     const plc = l.id === 'tab';
     if (tag) s += D.globo(l.x, l.y, tag, { panel: plc, compartido: plc }); else s += (plc ? rect(l.x - 21, l.y - 21, 42, 42, { f: '#fff', b: '#0a68e8', g: 2, r: 1 }) : '') + circ(l.x, l.y, 20, { f: '#fff', b: '#0a68e8', g: 2, d: '5 4' }) + (plc ? linea(l.x - 20, l.y, l.x + 20, l.y, { c: '#0a68e8', g: 1.4 }) : '');
   }
-  orden.forEach(([x, y], i) => { s += D.marca(x, y, i + 1, { f: '#c05a00', r: 10 }); });
-  return s;
+  for (const l of LUG1) if (mal.includes(l.id)) s += D.late(circ(l.x, l.y, 25, { f: 'none', b: D.MAL, g: 3.4 }));
+  orden.forEach(([x, y], i) => { s += (mal.includes(i) ? D.late(circ(x, y, 15, { f: '#ffb4a8', b: 'none', g: 0 })) : '') + D.marca(x, y, i + 1, { f: mal.includes(i) ? D.MAL : '#c05a00', r: 10 }); });
+  return s + (falla ? D.etiqueta(222, 226, falla, { f: D.MAL, s: 12 }) : '');
 }
-function dibPlano(r, { hecho = false } = {}) {
+function dibPlano(r, { viva = false, hecho = false } = {}) {
   const en = {}; for (const t of TAGS1) if (r[t.id]) en[r[t.id]] = t.id;
-  return { h: 296, cuerpo: plano({ en, anda: hecho }), alt: `Plano de la planta: pozo con bomba, tubería con medición de caudal, válvula, estanque y salida al pueblo. ${LUG1.map((l) => `${l.n}: ${en[l.id] || 'vacío'}`).join('. ')}.` };
+  // Con un nombre cambiado, el que va a terreno no encuentra el instrumento
+  const mal = viva ? TAGS1.filter((t) => r[t.id] && r[t.id] !== t.va) : []; const busca = mal.length ? D.minero(222, 284) : '';
+  return { h: 296, cuerpo: plano({ en, anda: hecho, mal: mal.map((t) => r[t.id]), falla: mal.length ? `¿Dónde está ${mal[0].n}?` : '' }) + busca, alt: `Plano de la planta: pozo con bomba, tubería con medición de caudal, válvula, estanque y salida al pueblo. ${LUG1.map((l) => `${l.n}: ${en[l.id] || 'vacío'}`).join('. ')}.` };
 }
 export const COMPLETO = Object.fromEntries(TAGS1.map((t) => [t.va, t.id]));
 const PASO1 = { niv: [304, 118], mide: [350, 78], comp: [148, 52], sal: [186, 106], abre: [150, 158], sube: [252, 42] };
 const CARTAS1 = [{ id: 'comp', n: 'LIC-101 compara con el nivel pedido' }, { id: 'abre', n: 'LV-101 abre más' }, { id: 'niv', n: 'El pueblo gasta agua y el nivel baja' }, { id: 'sube', n: 'Entra más agua y el nivel vuelve' }, { id: 'mide', n: 'LT-101 mide y su corriente baja' }, { id: 'sal', n: 'LIC-101 cambia su salida' }];
+// Los dos pasos de la primera regla que se saltó, para marcarlos en el dibujo
+export const pasosMal = (viva, r, reglas) => ((viva && ordenMal(r, reglas)[0]?.slice(0, 2)) || []).map((id) => r.indexOf(id));
 const LAZO = 'Criterio: el RIC no trata los lazos de control. Todos siguen el mismo camino: medir, comparar, corregir y volver a medir.';
 const REGLAS1 = [
   ['niv', 'mide', 'El transmisor no se adelanta: su corriente cambia cuando el nivel ya cambió.', LAZO], ['mide', 'comp', 'El controlador comparó una medida que todavía no le llegaba.', LAZO],
@@ -65,7 +71,7 @@ const I1 = {
     },
     {
       tipo: 'ordenar', titulo: 'Sigue el lazo', pide: 'El pueblo abre las llaves. Ordena lo que pasa, de principio a fin.', boton: 'Hacer andar el lazo', logro: 'El nivel bajó, el lazo corrigió y el estanque volvió a su valor.', tarjetas: CARTAS1, solucion: ['niv', 'mide', 'comp', 'sal', 'abre', 'sube'],
-      dibujo: (r, { hecho = false } = {}) => ({ h: 296, cuerpo: plano({ en: COMPLETO, orden: r.map((id) => PASO1[id]), anda: hecho, desde: 0.35, nivel: hecho ? 0.6 : 0.35 }), alt: `Plano de la planta con el lazo de nivel 101. Pasos marcados: ${r.length}.` }),
+      dibujo: (r, { viva = false, hecho = false } = {}) => ({ h: 296, cuerpo: plano({ en: COMPLETO, orden: r.map((id) => PASO1[id]), anda: hecho, desde: 0.35, nivel: hecho ? 0.6 : viva ? 0.04 : 0.35, mal: pasosMal(viva, r, REGLAS1), falla: viva && !hecho ? 'El nivel sigue bajando' : '' }), alt: `Plano de la planta con el lazo de nivel 101. Pasos marcados: ${r.length}.` }),
       pistas: ['Parte por lo que cambia en el proceso, no en el tablero.', 'El transmisor informa, el controlador decide y la válvula actúa.'],
       revisar: revisaOrden(REGLAS1, { niv: 'el cambio de nivel', mide: 'la medición', comp: 'la comparación', sal: 'el cambio de la salida', abre: 'el movimiento de la válvula', sube: 'la vuelta del nivel' }),
     },
@@ -124,7 +130,8 @@ const H2 = [
   { id: 'bor', n: 'Bornes del tablero', caja: [220, 164, 76, 56], ops: [{ id: 'tab', n: 'Tablero de la caseta', d: 'Adónde llega', t: ['Tablero', 'caseta'] }, { id: 'reg', n: 'Regleta X1, bornes 5 y 6', d: 'En qué punto', t: ['Regleta X1', '5 y 6'] }] },
   { id: 'ene', n: 'Energía', caja: [276, 32, 112, 46], ops: [{ id: 'con', n: '24 V CC, 20 mA', d: 'Cuánto consume', t: ['24 V CC', '20 mA'] }, { id: 'cor', n: '24 V CC, fusible F1', d: 'De dónde sale', t: ['24 V CC', 'fusible F1'] }] },
 ];
-function dibHoja(r, { hecho = false } = {}) {
+const SIRVE2 = { tit: 'fun', cab: 'num', pan: 'tie', bor: 'reg', ene: 'cor' };
+function dibHoja(r, { viva = false, hecho = false } = {}) {
   // Los trazos van como circula la corriente: sale por el borne 5 y vuelve por el 6. Con la hoja lista, se ve pasar
   const o = Object.fromEntries(H2.map((h) => [h.id, elegida(h, r)])); const T = '#c05a00'; const a = (d) => trazo(d, { c: T, g: 1.8, dash: '6 4' }) + (hecho ? D.viaja(d) : '');
   let s = `<rect width="400" height="300" fill="#dfe5ea"/>` + rect(6, 6, 388, 286, { f: '#fffef9', b: '#475569', g: 1.6, r: 2 }) + linea(214, 6, 214, 246, { c: '#94a3b8', g: 1.2 }) + linea(6, 246, 394, 246, { c: '#475569', g: 1.4 }) + linea(6, 28, 394, 28, { c: '#94a3b8', g: 1.2 });
@@ -139,6 +146,8 @@ function dibHoja(r, { hecho = false } = {}) {
   for (const h of H2) {
     const [x, y, w, alto] = h.caja; const t = o[h.id]?.t; s += rect(x, y, w, alto, { f: t ? '#f1f6fb' : '#fff', b: '#94a3b8', g: 1, r: 5, d: t ? '' : '4 3' });
     if (t) t.forEach((q, i) => { s += texto(x + w / 2, y + alto / 2 + 4.4 + (i - (t.length - 1) / 2) * 14, q, { s: 12, a: 'middle', b: i === 0 }); });
+    // El que llega de noche con esta hoja no encuentra ese dato
+    if (viva && t && o[h.id].id !== SIRVE2[h.id]) s += D.late(rect(x, y, w, alto, { f: 'none', b: D.MAL, g: 3.4, r: 5 })) + D.marca(x + w - 9, y + 5, '?', { f: D.MAL, r: 10 });
   }
   return { h: 300, cuerpo: s, alt: `Hoja del lazo 101, con el transmisor en terreno y la regleta y el PLC en el tablero. ${H2.map((h) => `${h.n}: ${o[h.id]?.n || 'sin completar'}`).join('. ')}.` };
 }
@@ -171,7 +180,7 @@ const I2 = {
       },
     },
     {
-      tipo: 'montar', titulo: 'Deja la hoja del lazo', pide: 'Completa el diagrama de lo que cableaste. Quien venga de noche a buscar una falla solo va a tener esta hoja.', boton: 'Entregar la hoja', logro: 'Con esta hoja cualquiera encuentra el cable, los bornes y dónde cortar la energía.', huecos: H2, dibujo: dibHoja, solucion: { tit: 'fun', cab: 'num', pan: 'tie', bor: 'reg', ene: 'cor' },
+      tipo: 'montar', titulo: 'Deja la hoja del lazo', pide: 'Completa el diagrama de lo que cableaste. Quien venga de noche a buscar una falla solo va a tener esta hoja.', boton: 'Entregar la hoja', logro: 'Con esta hoja cualquiera encuentra el cable, los bornes y dónde cortar la energía.', huecos: H2, dibujo: dibHoja, solucion: SIRVE2,
       pistas: ['Imagina que no conoces la planta. ¿Con ese dato encuentras el cable correcto entre muchos iguales?', 'Para cambiar el transmisor hay que quitarle la energía sin apagar lo demás. La hoja tiene que decir dónde.'],
       revisar(r) {
         const PUNTO = 'Criterio: cada conexión va de punta a punta, con el número o el color de su cable, sus bornes y sus tierras (ISA-5.4-1991, 5.2, número 4).';
@@ -248,6 +257,11 @@ function dibCerro(r, { viva = false, hecho = false } = {}) {
   if (viva && Im > 0) s += D.viaja('M330 40 C236 100 150 118 74 112', '#ffe08a', 5);
   if (hecho) s += D.late(D.resplandor(46, 58, 15, { c: '#ff5a3c' }) + circ(46, 60, 5.5, { f: '#e02d1b', b: '#7d1408', g: 1.6 }));
   s += D.etiqueta(206, 74, `${num(LARGO4, 0)} m`, { f: '#fff', c: TINTA });
+  if (viva && !hecho) {
+    if (Im > 0 && Im < 20) s += ['M334 10 q-13 6 -11 40', 'M374 10 q13 6 11 44'].map((d) => trazo(d, { c: D.AGUA, g: 6 }) + corre(d, '#fff', 2, '5 11')).join('');
+    const t = Im <= 0 ? 'El transmisor no enciende' : Im < 20 ? 'Rebalsa y la pantalla no se mueve' : !ok ? 'El sensor falló y nadie se entera' : r.tub === 'junto' ? 'El nivel salta al partir la bomba' : '';
+    if (t) s += D.etiqueta(176, 26, t, { f: D.MAL, s: 12 });
+  }
   if (r.tub === 'junto') s += D.etiqueta(236, 142, 'Junto con los 380 V de la bomba', { f: '#1b1b1b' });
   // Cómo se reparte la tensión con el transmisor en alarma alta
   s += `<rect y="150" width="400" height="122" fill="#f8fafc"/>` + texto(14, 172, `Reparto de los ${V} V con ${num(IALARMA)} mA`, { b: true, s: 13 });
@@ -290,12 +304,14 @@ const HILO5 = 1.4; const RS5 = rtdR(T5);
 export const ohm5 = (a, b) => (a === b ? 0 : [a, b].includes('A') ? RS5 + 2 * HILO5 : 2 * HILO5);
 const P5 = { A: { x: 66, y: 206, n: 'A', l: 'abajo', d: 'arriba', de: 'Hilo A' }, B: { x: 116, y: 206, n: 'B', l: 'abajo', d: 'arriba', de: 'Hilo B' }, C: { x: 166, y: 206, n: 'C', l: 'abajo', d: 'arriba', de: 'Hilo C' } };
 const sonda = (x, y, alto = 74) => D.cuerpo(x, y, 156, alto, { f: '#cbd5e1', b: '#475569', g: 2, r: 12 }) + texto(x + 78, y + 28, 'Sonda Pt100', { a: 'middle', b: true }) + texto(x + 78, y + 46, `Bomba detenida, a ${T5} °C`, { a: 'middle', s: 12 });
-function dibOhm(r, { a = '', b = '' } = {}) {
+function dibOhm(r, { a = '', b = '', viva = false, hecho = false } = {}) {
   const R = a && b ? ohm5(a, b) : null;
   let s = D.fondoTecnico(256) + sonda(38, 22);
   for (const [k, x] of [['A', 66], ['B', 116], ['C', 166]]) s += linea(x, 96, x, 206, { c: '#64748b', g: 6 }) + linea(x, 96, x, 206, { c: '#94a3b8', g: 3 });
   // La corriente del óhmetro sube por un hilo y baja por el otro
   if (a && b && a !== b) s += corre(`M${P5[a].x} 200 V96`, '#ff9f1c', 3) + corre(`M${P5[b].x} 96 V200`, '#ff9f1c', 3);
+  // Al marcar, cada hilo recibe su cinta: blanca el que está solo y roja los del par
+  if (viva && r.dx) s += (P5[r.dx] ? ['A', 'B', 'C'].map((k) => rect(P5[k].x - 9, 142, 18, 14, { f: k === r.dx ? '#fff' : '#d4342a', b: '#334155', g: 1.6, r: 2 })).join('') : '') + D.etiqueta(116, 126, hecho ? 'Blanco el solo, rojo el par' : r.dx === 'roto' ? 'La sonda no está cortada' : 'Las cintas quedaron cambiadas', { f: hecho ? D.BIEN : D.MAL });
   s += texto(116, 246, 'Los colores se borraron con el calor', { s: 12, a: 'middle', c: GRIS });
   s += D.multimetro(248, 44, { lectura: R === null ? '—' : num(R), u: R === null ? '' : 'Ω', modo: 'Ω', w: 130, h: 158 });
   return { h: 256, cuerpo: s, alt: `Sonda Pt100 con tres hilos sin color, A, B y C, y un óhmetro. Lectura: ${R === null ? 'sin medir' : `${num(R)} ohms`}.` };

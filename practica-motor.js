@@ -73,15 +73,16 @@ export function redes(cables, internos = []) {
 }
 // Por qué cables pasa corriente y hacia dónde, para dibujarla andando: i si va del borne a al b del cable y ~i si va al revés. Se
 // resuelve el circuito tal como quedó armado, así que un cable de más queda quieto y uno mal puesto muestra lo que pasa por él.
-// fuentes: { borne: volts }. cargas: [[borne, borne, ohms], …]. internos: contactos cerrados por dentro de los aparatos.
+// fuentes: { borne: volts }. cargas: [[borne, borne, ohms], …]; con un cuarto dato, la rama empuja esos volts del primer borne al
+// segundo, como un panel solar. internos: contactos cerrados por dentro de los aparatos.
 export function corrientes(cables, fuentes, cargas, internos = []) {
   const HILO = 0.01; const ramas = [...cables.map((c) => [c.a, c.b, HILO]), ...internos.map(([a, b]) => [a, b, HILO]), ...cargas];
   const nudos = [...new Set(ramas.flatMap(([a, b]) => [a, b]))].filter((x) => !(x in fuentes)); const n = nudos.length;
   // Suma de corrientes en cada nudo. La fuga de 1e-9 evita que un borne suelto deje el sistema sin solución
   const m = nudos.map((x, i) => nudos.map((_, j) => (i === j ? 1e-9 : 0)).concat(0));
-  for (const [a, b, r] of ramas) for (const [x, y] of [[a, b], [b, a]]) {
+  for (const [a, b, r, E = 0] of ramas) for (const [x, y, e] of [[a, b, -E], [b, a, E]]) {
     const i = nudos.indexOf(x); if (i < 0) continue;
-    m[i][i] += 1 / r; if (y in fuentes) m[i][n] += fuentes[y] / r; else m[i][nudos.indexOf(y)] -= 1 / r;
+    m[i][i] += 1 / r; m[i][n] += e / r; if (y in fuentes) m[i][n] += fuentes[y] / r; else m[i][nudos.indexOf(y)] -= 1 / r;
   }
   for (let k = 0; k < n; k++) { // la matriz tiene la diagonal dominante: no hace falta reordenar filas
     for (let i = k + 1; i < n; i++) { const f = m[i][k] / m[k][k]; if (f) for (let j = k; j <= n; j++) m[i][j] -= f * m[k][j]; }

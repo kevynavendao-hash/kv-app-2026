@@ -1,6 +1,6 @@
 // Modo práctica, ruta Generación eléctrica, niveles 1 a 5: respaldo del hospital (grupo electrógeno, transferencia y
 // UPS), paneles de la escuela y su conexión a la red.
-import { punto, num, elegida, redes, malColor } from './practica-motor.js';
+import { punto, num, elegida, redes, malColor, corrientes } from './practica-motor.js';
 import { kvaPartida, caidaPartida, CLASES, CONSUMO_L_KWH, FP_GRUPO } from './grupo-electrogeno.js';
 import { porTemp, caidaDC, capacidadCC, PANEL_DEFECTO, INVERSOR_DEFECTO } from './fv.js';
 import * as D from './practica-dibujos.js';
@@ -172,8 +172,8 @@ function dibTransferencia(cs, { viva = false, mandos = {} } = {}) {
   const AZ = '#0a58c2'; const AM = '#d99a00'; const va = (x1, x2, on, c) => linea(x1, 56, x2, 56, { c: on ? c : '#9aa8b8', g: 4 }) + (on ? corre(`M${x1} 56 H${x2}`, '#fff7c2', 1.8, '4 12') : '');
   let s = D.fondoTecnico(322) + '<rect width="400" height="104" fill="#dbeaf3"/><rect y="94" width="400" height="10" fill="#c9d8b4"/><g transform="translate(0 10)">';
   s += trazo('M22 86 L31 14 L40 86 M18 28 H44 M20 42 H42 M26 58 L38 74 M36 58 L24 74', { c: '#475569', g: 2.4 }) + texto(52, 24, 'Red', { s: 12, b: true });
-  s += va(44, 104, red || calle, calle ? AM : AZ) + polo2(104, e.kr, calle ? AM : AZ) + va(142, 176, (e.kr && red) || calle || (e.kg && grupo), e.kg && grupo && !red ? AM : AZ) + texto(121, 34, 'KR', { s: 12.5, a: 'middle', b: true });
-  s += va(224, 258, luz, e.kg && grupo ? AM : AZ) + polo2(258, e.kg, AM) + va(296, 330, grupo, AM) + texto(275, 34, 'KG', { s: 12.5, a: 'middle', b: true });
+  s += va(44, 104, red || calle, calle ? AM : AZ) + polo2(104, e.kr, red ? AZ : calle ? AM : '#475569') + va(142, 176, (e.kr && red) || calle || (e.kg && grupo), e.kg && grupo && !red ? AM : AZ) + texto(121, 34, 'KR', { s: 12.5, a: 'middle', b: true });
+  s += va(224, 258, luz, e.kg && grupo ? AM : AZ) + polo2(258, e.kg, grupo ? AM : '#475569') + va(296, 330, grupo, AM) + texto(275, 34, 'KG', { s: 12.5, a: 'middle', b: true });
   s += rect(178, 38, 44, 46, { f: '#fff', b: '#475569', g: 1.8, r: 2 }) + trazo('M172 40 L200 18 L228 40 Z', { f: '#9c4a32', c: '#5f2a1a', g: 1.8 }) + [184, 204].map((x) => rect(x, 46, 12, 12, { f: luz && !choque ? '#ffe27a' : '#33475c', b: '#475569', g: 1.2, r: 1 })).join('') + rect(194, 64, 12, 20, { f: '#8a5a2b', b: '#5f2a1a', g: 1.2, r: 1 });
   s += grupoG(328, 85, 0.62, { on: grupo }) + texto(362, 32, 'Grupo', { s: 12, a: 'middle', b: true });
   if (calle) s += D.minero(64, 86, { k: 0.62 }) + D.chispa(50, 48, 0.9);
@@ -215,14 +215,14 @@ function dibTormenta(r, { viva = false } = {}) {
   let s = D.fondoPared(300) + D.cuerpo(6, 8, 388, 70, { f: '#22303f', b: '#0f172a', g: 2, r: 8 }) + texto(18, 27, 'Control de transferencia', { s: 12, b: true, c: '#fff' });
   s += [['Parte con menos de', `${num(r.baja, 0)} %`, '#ff9d8a'], ['Espera', `${num(r.espera)} s`, '#ffd35c'], ['Vuelve con más de', `${num(r.alta, 0)} %`, '#9ff2b8']].map(([t, v, c], i) => D.pantalla(16 + i * 124, 34, 120, 38, '', {}) + texto(76 + i * 124, 48, t, { s: 11, a: 'middle', c: '#cbd5e1' }) + texto(76 + i * 124, 66, v, { s: 16, a: 'middle', b: true, c })).join('');
   const grid = Array.from({ length: FIN2 * 10 + 1 }, (_, i) => [i / 10, tormenta2(i / 10)]);
-  s += D.grafico({ x: X, y: Y, w: W, h: H, x0: 0, x1: FIN2, y0: 0, y1: 110, series: [{ pts: grid, c: '#6fb7ff', g: 2.6 }, ...(q ? [{ pts: q.pts, c: '#ffd35c', g: 2.6 }] : [])], marcasY: [[0, '0'], [50, '50'], [100, '100']], marcasX: [[0, '0'], [20, '20 s'], [40, '40 s'], [60, '60 s']] });
+  s += D.grafico({ traza: viva ? 4 : 0, x: X, y: Y, w: W, h: H, x0: 0, x1: FIN2, y0: 0, y1: 110, series: [{ pts: grid, c: '#6fb7ff', g: 2.6 }, ...(q ? [{ pts: q.pts, c: '#ffd35c', g: 2.6 }] : [])], marcasY: [[0, '0'], [50, '50'], [100, '100']], marcasX: [[0, '0'], [20, '20 s'], [40, '40 s'], [60, '60 s']] });
   s += linea(X, y(r.baja), X + W, y(r.baja), { c: '#ff7a66', g: 2, d: '7 5' }) + linea(X, y(r.alta), X + W, y(r.alta), { c: '#5fe08a', g: 2, d: '7 5' });
   s += [['1', 6.15, 24], ['2', 15.2, 60], ['3', 35, 40], ['4', 51, 64]].map(([t, a, b]) => D.marca(x(a), y(b), t, { f: '#475569', r: 8.5 })).join('');
   s += texto(X, 96, 'Tensión en la última tormenta, en % de la nominal', { s: 11.5, c: GRIS });
   s += linea(44, 283, 62, 283, { c: '#2f7fb8', g: 4 }) + texto(67, 287, 'Red', { s: 11.5 }) + (viva ? linea(104, 283, 122, 283, { c: '#d99a00', g: 4 }) + texto(127, 287, 'Hospital', { s: 11.5 }) : '');
   if (q) {
     const t = q.partidas.length === 0 ? 'El grupo nunca partió' : q.mala > 15 + 0.35 ? `${num(q.mala, 0)} s casi sin luz` : q.partidas.length > 1 ? `El grupo partió ${q.partidas.length} veces` : q.queda === 'grupo' ? 'Nunca volvió a la red' : q.vueltas.some(([, v]) => v < 85) ? 'Volvió a una red mala' : 'Una partida y una vuelta';
-    s += D.etiqueta(284, 287, t, { f: t === 'Una partida y una vuelta' ? D.BIEN : D.MAL, s: 12 });
+    s += D.luego(4, D.etiqueta(284, 287, t, { f: t === 'Una partida y una vuelta' ? D.BIEN : D.MAL, s: 12 }));
   }
   return { h: 300, cuerpo: s, alt: `Control de transferencia y registro de la tensión en la última tormenta: un parpadeo de 0,3 segundos, una baja a 72 por ciento, una falla en 52 por ciento y la vuelta en 76 y después 92 por ciento. Parte con menos de ${r.baja} por ciento, espera ${num(r.espera)} segundos y vuelve con más de ${r.alta} por ciento.` };
 }
@@ -236,7 +236,7 @@ const G2 = {
     {
       tipo: 'cablear', titulo: 'Cablea el enclavamiento', pide: 'Lleva la fase de cada fuente a la bobina de su contactor, de modo que uno no pueda entrar si el otro está cerrado.', boton: 'Probar la transferencia', logro: 'Con cualquiera de los dos cerrado, el otro no puede entrar.',
       bornes: B2, hilos: ['C', 'N'], mandos: [{ id: 'corte', n: 'Red', t: 'Cortar o devolver la red' }, { id: 'grupo', n: 'Grupo', t: 'Partir o parar el grupo' }, { id: 'pega', n: 'KR', t: 'Pegar los contactos de KR' }], mueve: mueve2, dibujo: dibTransferencia,
-      vivos: (cs, m) => { const e = estado2(cs, true, m); const q = redes(cs, [...(e.kr ? [] : [['r21', 'r22']]), ...(e.kg ? [] : [['g21', 'g22']])]); return cs.map((c, i) => ((!e.corte && q.juntos(c.a, 'cr')) || (e.grupo && q.juntos(c.a, 'cg')) ? i : -1)).filter((i) => i >= 0); },
+      vivos: (cs, m) => { const e = estado2(cs, true, m); return corrientes(cs, { n: 0, ...(e.corte ? {} : { cr: 220 }), ...(e.grupo ? { cg: 220 } : {}) }, [['ra1', 'ra2', 500], ['ga1', 'ga2', 500]], [...(e.kr ? [] : [['r21', 'r22']]), ...(e.kg ? [] : [['g21', 'g22']])]); },
       solucion: [{ a: 'cr', b: 'g21', k: 'C' }, { a: 'g22', b: 'ra1', k: 'C' }, { a: 'ra2', b: 'n', k: 'N' }, { a: 'cg', b: 'r21', k: 'C' }, { a: 'r22', b: 'ga1', k: 'C' }, { a: 'ga2', b: 'n', k: 'N' }],
       pistas: ['Un contacto NC está cerrado cuando su contactor está suelto, y se abre cuando entra.', 'La fase que va a la bobina de KR pasa antes por el contacto NC de KG. Y al revés.', 'A2 de cada bobina va al neutro.'],
       revisar(cs) {
@@ -483,7 +483,7 @@ const G4 = {
     {
       tipo: 'cablear', titulo: 'Conecta la serie y su tierra', pide: 'Une tres paneles en serie hasta el inversor y lleva los marcos a la barra de tierra. Usa rojo para el positivo y negro para el negativo.', boton: 'Que salga el sol', logro: 'Llegan 149 V con la polaridad correcta, y cada marco tiene su propia tierra.',
       bornes: B4, hilos: ['DP', 'DN', 'PE'], mandos: [{ id: 'saca', n: 'Panel 2', t: 'Sacar el panel 2' }, { id: 'falla', n: 'Panel 1', t: 'Falla en el panel 1' }], dibujo: dibSerie,
-      vivos: (cs, m) => { const e = mide4(cs, { sin: m.saca ? 2 : 0 }); return !m.saca && e.V > 0 && !e.corto.length ? cs.map((c, i) => (c.k !== 'PE' ? i : -1)).filter((i) => i >= 0) : []; },
+      vivos: (cs, m) => { const e = mide4(cs, { sin: m.saca ? 2 : 0 }); return !m.saca && e.V > 0 && !e.corto.length ? corrientes(cs, { in: 0 }, [['ip', 'in', 20], ...[1, 2, 3].map((i) => [`n${i}`, `p${i}`, 1, VOC4])]) : []; },
       solucion: [{ a: 'ip', b: 'p1', k: 'DP' }, { a: 'n1', b: 'p2', k: 'DN' }, { a: 'n2', b: 'p3', k: 'DN' }, { a: 'n3', b: 'in', k: 'DN' }, { a: 'm1', b: 't', k: 'PE' }, { a: 'm2', b: 't', k: 'PE' }, { a: 'm3', b: 't', k: 'PE' }],
       pistas: ['En serie, el negativo de un panel va al positivo del que sigue.', 'Imagina que sacas el panel 2 para limpiarlo. ¿Los marcos 1 y 3 siguen a tierra?', 'Quedan libres un + y un −: esos van al inversor.'],
       revisar(cs) {
