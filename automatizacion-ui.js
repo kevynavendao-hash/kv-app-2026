@@ -4,6 +4,7 @@
 // Mismo formato que CALCS y REFS de app.js.
 import * as AU from './automatizacion.js';
 import * as TX from './transmisor.js';
+import { esquemaPlegado } from './esquemas-ui.js';
 import { ISA_SIMBOLOS as IS, VALVULAS, ACCIONAMIENTOS as AC, COMPONENTES as CO, LADDER as LD, SENSORES } from './simbolos.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -125,6 +126,7 @@ export function calcsAutomatizacion({ fmt, ok }) {
     },
     {
       id: 'lazo-corriente', grupo: 'auto', icon: '🔗', titulo: 'Lazo de 4-20 mA: ¿alcanza la fuente?', sub: 'Carga máxima y caída en el cable',
+      esquemas: ['transmisor-2h'],
       fields: [
         { id: 'Vf', label: 'Tensión de la fuente (V CC)', def: '24' },
         { id: 'Vmin', label: 'Tensión mínima del transmisor (V)', def: '12', hint: 'De la ficha: casi todos los transmisores a 2 hilos necesitan entre 10 y 14 V.' },
@@ -412,6 +414,9 @@ export function refsAutomatizacion({ ref }) {
         <div class="simb-par"><figure>${SENSORES.pnp}<figcaption>PNP: el sensor entrega +24 V a la entrada; el común 1M va a 0 V.</figcaption></figure>
         <figure>${SENSORES.npn}<figcaption>NPN: el sensor lleva la entrada a 0 V; el común 1M va a +24 V.</figcaption></figure></div>
         <p class="note">Colores de los sensores (IEC 60947-5-2): <b>café</b> +24 V, <b>azul</b> 0 V, <b>negro</b> señal. Un sensor PNP en una entrada configurada para NPN no funciona (y al revés).</p>
+        <h4>Transmisores de presión, nivel o caudal en la entrada analógica</h4>
+        <p>Cuenta los hilos del transmisor: con 2, la alimentación y la señal van juntas; con 3, comparten el 0 V; con 4, van separadas.</p>
+        ${['transmisor-2h', 'transmisor-3h', 'transmisor-4h'].map(esquemaPlegado).join('')}
         <h4>Salidas: relé o transistor</h4>
         <table class="grid"><tr><th></th><th>Relé</th><th>Transistor</th></tr>
         <tr><td>Cargas</td><td>CA o CC (bobinas de 220 V, pilotos)</td><td>Solo CC 24 V</td></tr>

@@ -650,3 +650,8 @@ html.prueba-activa .tabbar{bottom:31px}
 html .pchip.on{background:var(--pri);border-color:var(--pri);color:var(--pri-ink,#fff)}
 #pest-lista>.grupo-h:first-child{margin-top:8px}
 @media (min-width:600px){.pest-chips{flex-wrap:wrap;overflow:visible;margin:-4px 0 4px;padding:2px 0 6px}}
+/* Esquemas de conexión */
+.tile[hidden]{display:none}
+.esq-fig{border:1px solid var(--line);border-radius:10px;background:#fff;margin:8px 0;overflow-x:auto}
+.esq-fig svg{display:block;width:100%;min-width:300px;max-width:520px;height:auto;margin:0 auto}
+.esq-det{margin:0 0 10px;font-size:14px}.esq-det summary{font-weight:600}.esq-det h4{margin:10px 0 4px;font-size:14px}

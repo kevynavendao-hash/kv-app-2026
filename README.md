@@ -217,6 +217,17 @@ Lógica en `fv.js` (`fvInstalacion`, `configurarStrings`, `ladoCA`, `documentosT
 
 - **Vehículo que inyecta a la red (V2G):** capacidad instalada (suma de los cargadores que pueden inyectar y la otra generación del empalme), plazo de la distribuidora con el proceso del DS N°57/2019, límites del empalme y del sistema monofásico (NT Netbilling, capítulo 5), equipos del RIC N°15 (16.4.10 y sección 17), ajustes de la protección RI en BT y MT con su valor en volts, pruebas de puesta en servicio y puntos por confirmar con la SEC. En `v2g.js` y `calcs-v2g.js`, pruebas en `tests/v2g.test.mjs`.
 
+## Esquemas de conexión
+
+Pantalla `#/esquemas` (Terreno): 18 fichas con dibujo borne por borne, pasos, pruebas antes de entregar y lo que pide el RIC con su punto.
+
+- **Alumbrado y enchufes:** interruptores 9/12, 9/15 y 9/24, sensor de movimiento, fotocelda sola y con contactor, y enchufes de un circuito.
+- **Conectar el instrumento para medir:** aislamiento, puesta a tierra con el 62 %, bucle de falla en TN-S y TT, y diferencial. Toman los pasos de `guias-medicion.js`, y el mismo dibujo sale en *¿Cómo se mide?* de los informes.
+- **Transmisores al PLC** de 2, 3 y 4 hilos, **generador** con transferencia manual y automática, **cargador** en modo 3 y **cámaras** IP con PoE.
+- Los dibujos son SVG propios, en papel blanco y con los colores del RIC N°04, 5.32, y se guardan o comparten como PNG. Las calculadoras que tienen un esquema (`esquemas: [ids]`) lo muestran plegado.
+
+Datos en `esquemas.js`, dibujos en `esquemas-dibujos.js` con las piezas de `esquemas-svg.js`, pantalla en `esquemas-ui.js`, pruebas en `tests/esquemas.test.mjs`.
+
 ## Zonas de seguridad e instalaciones especiales (RIC N°11)
 
 `#/zonas`: una ficha por recinto con dónde está cada zona, qué se permite, y el pliego y punto de cada regla. Las secciones 3 a 22 del RIC N°11 tienen ficha, además de ambientes explosivos e islas de combustible (RIC N°12), tableros (RIC N°02), subestaciones (RIC N°13), carga de vehículos (RIC N°15), alcance de la mano (RIC N°05) y líneas (RIC N°04). Datos y cálculos en `zonas.js`, pantalla en `zonas-ui.js`, pruebas en `tests/zonas.test.mjs`. El buscador del inicio también encuentra las fichas.

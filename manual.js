@@ -17,7 +17,7 @@ export const GRUPOS_MANUAL = [
   { titulo: 'Paso a paso', ids: ['flujo-obra', 'pdf'] },
   { titulo: 'Proyectar', ids: ['paso-a-paso', 'instalacion', 'plano', 'instalacion-fv', 'arbol-tableros', 'memoria'] },
   { titulo: 'Calcular y consultar', ids: ['calculadoras', 'selectividad', 'sev', 'paso-contacto', 'grupo-electrogeno', 'iluminacion-emergencia', 'v2g', 'it-medico', 'calidad', 'ric14', 'circuitos', 'historial', 'motores', 'automatizacion', 'normativa'] },
-  { titulo: 'En terreno y ante la SEC', ids: ['terreno', 'zonas', 'seguridad', 'informes', 'iviv', 'tramites'] },
+  { titulo: 'En terreno y ante la SEC', ids: ['terreno', 'esquemas', 'zonas', 'seguridad', 'informes', 'iviv', 'tramites'] },
   { titulo: 'Mi negocio', ids: ['negocio', 'cotizaciones', 'bodega', 'compras', 'cobros', 'clientes', 'partidas'] },
   { titulo: 'Ayuda', ids: ['problemas'] },
 ];
@@ -54,8 +54,14 @@ export const MANUAL = [
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.68.0)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.69.0)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
+    <h3>Versión 1.69.0: esquemas de conexión</h3>
+    ${lista([
+      `<b>18 ${ver('esquemas', 'Esquemas de conexión')}</b> en Terreno, borne por borne: interruptores 9/12, 9/15 y 9/24, sensor de movimiento, fotocelda, enchufes, transmisores de 2, 3 y 4 hilos al PLC, generador con transferencia manual y automática, cargador de auto eléctrico y cámaras con PoE.`,
+      `<b>Medir con el dibujo a la vista:</b> cómo conectar el instrumento para el aislamiento, la puesta a tierra con el 62 %, el bucle de falla y el diferencial. También sale en <b>¿Cómo se mide?</b> de los ${ver('informes', 'informes')}.`,
+      '<b>Cada esquema</b> trae los pasos, las pruebas antes de entregar y lo que pide el RIC con su punto. El dibujo se guarda o se comparte como imagen.',
+    ])}
     <h3>Versión 1.68.0: conexión de transmisores de temperatura</h3>
     ${lista([
       `<b>Bornes según la marca</b> en ${ver('automatizacion', 'Automatización')}: elige el transmisor y el sensor (termocupla, mV o PT100 de 2, 3 y 4 hilos) y la app dibuja la conexión completa, con la fuente y la entrada del PLC. Trae cinco modelos de Novus, Endress+Hauser, WIKA y PR electronics, contrastados con sus hojas de datos.`,
@@ -773,7 +779,7 @@ export const MANUAL = [
       '<b>PT100 y termocuplas:</b> temperatura desde la resistencia o los mV, con tolerancia por clase y compensación de unión fría.',
       '<b>Conexión de transmisores de temperatura:</b> elige el modelo y el sensor, y conecta por el número de borne del dibujo. La numeración cambia con la marca: si la tuya no está en la lista, usa el esquema de su etiqueta.',
       '<b>ISA 5.1:</b> escribe un tag (por ejemplo TIC-101) y la app te dice qué significa.',
-      '<b>Sistemas PLC:</b> partes, direcciones por marca, sensores PNP/NPN y diagramas ladder.',
+      '<b>Sistemas PLC:</b> partes, direcciones por marca, sensores PNP/NPN, transmisores de 2, 3 y 4 hilos y diagramas ladder.',
     ])}`,
   },
   {
@@ -801,6 +807,29 @@ export const MANUAL = [
     <h3>Termografía</h3>
     <p>Con la diferencia de temperatura que mediste, la app te dice qué tan grave es la falla y qué hacer.</p>
     ${tip(`Los informes con PDF están en ${ver('informes', 'Informes de verificación')} e ${ver('iviv', 'Informe visual IVIV')}.`)}`,
+  },
+  {
+    id: 'esquemas', icon: '🔌', titulo: 'Esquemas de conexión', rutas: ['esquemas'],
+    html: `<p>Dibujos que muestran qué conductor va en cada borne, con los pasos para conectar, las pruebas antes de entregar y lo que pide el RIC con su punto.</p>
+    <h3>Qué esquemas trae</h3>
+    ${lista([
+      '<b>Alumbrado y enchufes:</b> interruptor simple (9/12), doble (9/15) y de escalera (9/24), sensor de movimiento, fotocelda sola y con contactor, y enchufes de un circuito.',
+      '<b>Conectar el instrumento para medir:</b> aislamiento, puesta a tierra con el 62 %, bucle de falla en TN-S y en TT, y diferencial.',
+      '<b>Transmisores al PLC:</b> de 2, 3 y 4 hilos, con la fuente de 24 V y la entrada analógica.',
+      '<b>Respaldo y autos eléctricos:</b> generador con transferencia manual, grupo con transferencia automática y cargador en modo 3.',
+      '<b>Cámaras:</b> cámaras IP con switch PoE, grabador y UPS.',
+    ])}
+    <h3>Cómo se usan</h3>
+    ${pasos([
+      'Pestaña 🔧 Terreno › <b>Esquemas de conexión</b>. Busca por palabra (9/24, fotocelda, generador, 4-20) o toca un esquema. También los encuentras con el buscador del inicio.',
+      'Lee el aviso del comienzo: dice si se trabaja sin tensión, si hay más de una fuente que cortar o si la medición se hace con tensión.',
+      'Sigue los pasos con el dibujo a la vista y haz las pruebas de la lista antes de entregar.',
+      'Toca <b>🖼 Guardar o compartir imagen</b> para mandar el dibujo o dejarlo en el teléfono.',
+    ])}
+    <p>Los mismos dibujos están en <b>¿Cómo se mide?</b> de los ${ver('informes', 'informes de verificación')}, en <b>Sistemas PLC</b> y en las calculadoras de grupo electrógeno, cargador de vehículo eléctrico, CCTV, aislamiento y lazo de 4-20 mA. Los circuitos de motores están en <b>Esquemas de comandos</b>.</p>
+    <p>Cada regla del RIC lleva su punto, revisado contra el PDF. Lo que no es texto del RIC lleva la etiqueta <b>Criterio</b> (práctica recomendada) o <b>En la app</b> (cómo leer el dibujo).</p>
+    ${tip('Los bornes cambian de nombre con la marca. Antes de conectar, compara el dibujo con el esquema impreso en el equipo: el del fabricante manda.')}
+    ${ir('esquemas', 'Abrir Esquemas de conexión')}`,
   },
   {
     id: 'zonas', icon: '🚿', titulo: 'Zonas de seguridad', rutas: ['zonas'],
@@ -897,7 +926,7 @@ export const MANUAL = [
       'Toca <b>📄 Descargar PDF</b> o <b>Compartir</b>.',
     ])}
     ${lista([
-      '<b>¿Cómo se mide?</b> Cada informe trae el paso a paso de sus pruebas, con el instrumento y el valor exigido.',
+      '<b>¿Cómo se mide?</b> Cada informe trae el paso a paso de sus pruebas, con el instrumento, el dibujo de cómo conectarlo y el valor exigido.',
       '<b>✏️ Editar puntos</b> cambia, quita o agrega puntos. Con <b>💾 Usar estos puntos en mis próximos informes</b> queda como tu plantilla; <b>↺ Volver a la plantilla original</b> la deshace.',
       '<b>Duplicar</b> copia un informe para una obra parecida.',
     ])}

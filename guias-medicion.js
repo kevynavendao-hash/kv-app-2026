@@ -1,9 +1,10 @@
 // "¿Cómo se mide?": paso a paso de cada prueba de los informes de verificación, con su referencia normativa.
 // Son guías prácticas; los valores exigidos salen del pliego citado en cada una.
+// esquema: id del dibujo de esquemas.js que muestra cómo conectar el instrumento.
 
 export const GUIAS_MEDICION = {
   aislacion: {
-    titulo: 'Resistencia de aislamiento (megóhmetro)', ref: 'RIC N°19 7.3 y tabla 19.1; RIC N°05 8.2',
+    titulo: 'Resistencia de aislamiento (megóhmetro)', ref: 'RIC N°19 7.3 y tabla 19.1; RIC N°05 8.2', esquema: 'medir-aislacion',
     equipo: 'Megóhmetro según IEC 61557-2, capaz de entregar la tensión de ensayo con 1 mA.',
     pasos: [
       'Trabaja sin tensión: abre el automático general, bloquéalo y comprueba ausencia de tensión con el tester.',
@@ -31,14 +32,14 @@ export const GUIAS_MEDICION = {
     criterio: 'El pliego no fija un máximo: anota el valor. Debe ser bajo (normalmente bajo 1 Ω) y parejo entre puntos del mismo circuito. Un valor alto o inestable es una unión floja o un conductor cortado.',
   },
   spt: {
-    titulo: 'Resistencia de puesta a tierra (caída de potencial 62 %)', ref: 'RIC N°06 anexo 6.3 y 11',
-    equipo: 'Telurómetro según IEC 61557-5 con estacas auxiliares. La pinza de tierra solo se acepta para inspeccionar una puesta a tierra existente, no para la recepción inicial (anexo 6.3, 3).',
+    titulo: 'Resistencia de puesta a tierra (caída de potencial 62 %)', ref: 'RIC N°06 anexo 6.3 y 11', esquema: 'medir-tierra',
+    equipo: 'Telurómetro de cuatro bornes (anexo 6.3), según IEC 61557-5, con dos estacas auxiliares. La pinza de tierra solo se acepta para inspeccionar una puesta a tierra existente, no para la recepción inicial (anexo 6.3, 3).',
     pasos: [
       'Con la instalación sin tensión, suelta en la cámara de inspección el conductor que une el electrodo con la instalación, para medir solo el electrodo.',
-      'Clava la estaca de corriente (C) en línea recta, a 6 veces o más la diagonal mayor de la puesta a tierra (anexo 6.3, 1). Criterio: para una barra sola o una malla chica, unos 20 a 40 m.',
-      'Clava la estaca de potencial (P) al 62 % de esa distancia, en la misma línea.',
-      'Conecta E al electrodo, P y C a sus estacas y lee la resistencia.',
-      'Mueve P un 10 % hacia adelante y hacia atrás (52 % y 72 %). Si las tres lecturas son parecidas, el valor es válido. Si cambian mucho, aleja C y repite.',
+      'Clava la estaca de corriente (Z) en línea recta, a 6 veces o más la diagonal mayor de la puesta a tierra (anexo 6.3, 1). Criterio: para una barra sola o una malla chica, unos 20 a 40 m.',
+      'Clava la estaca de potencial (Y) cerca del 62 % de esa distancia, en la misma línea (anexo 6.3, 1).',
+      'Conecta los bornes E y ES al electrodo (X), S a la estaca Y y H a la estaca Z, y lee la resistencia. En otros equipos se llaman C1, P1, P2 y C2.',
+      'Mueve la estaca Y un 10 % hacia adelante y hacia atrás (52 % y 72 %). Si las tres lecturas son parecidas, el valor es válido. Si cambian mucho, aleja la estaca Z y repite.',
       'Repite la medición en otra dirección, ojalá perpendicular a la primera: el anexo 6.3 lo aconseja para que el resultado sea más confiable.',
       'Con pinza de tierra (solo en una inspección): mide si el electrodo forma un lazo con otras tierras en paralelo, por ejemplo el neutro de la red. En un electrodo solo no sirve.',
       'Vuelve a apretar la unión y anota la condición del terreno (seco o húmedo). Toma una foto de la medición y guarda el certificado de calibración del instrumento: hasta 24 meses (11.4), pero el anexo 6.3 pide que no tenga más de 1 año al medir.',
@@ -46,7 +47,7 @@ export const GUIAS_MEDICION = {
     criterio: 'Tierra de servicio: 20 Ω o menos (80 Ω si se cumple el 6.2 del RIC N°06). Tierra de protección: RTP ≤ Vs / I0 (50 V en lugar seco, 24 V en húmedo).',
   },
   diferencial: {
-    titulo: 'Prueba del protector diferencial', ref: 'RIC N°19 7.6.7 y anexo 19.3',
+    titulo: 'Prueba del protector diferencial', ref: 'RIC N°19 7.6.7 y anexo 19.3', esquema: 'medir-diferencial',
     equipo: 'Probador de diferenciales según IEC 61557-6 (la mayoría de los multifunción lo traen). El botón de prueba solo comprueba el mecanismo, no reemplaza esta medición.',
     pasos: [
       'Avisa que se cortará la energía y desconecta equipos sensibles del circuito.',
@@ -60,10 +61,11 @@ export const GUIAS_MEDICION = {
     criterio: 'Diferencial general (IEC 61008 y 61009): dispara a IΔn en 300 ms o menos y a 5 × IΔn en 40 ms o menos; no dispara a ½ IΔn.',
   },
   zs: {
-    titulo: 'Impedancia del bucle de falla (Zs)', ref: 'RIC N°19 7.6.6, tabla 19.2.1, y RIC N°05 8.7.6.2',
+    titulo: 'Impedancia del bucle de falla (Zs)', ref: 'RIC N°19 7.6.6, tabla 19.2.1, y RIC N°05 8.7.6.2', esquema: 'medir-bucle',
     equipo: 'Medidor de bucle según IEC 61557-3.',
     pasos: [
-      'Se mide con tensión, en el punto más lejano de cada circuito (último enchufe o luminaria).',
+      'Haz antes la prueba de continuidad del conductor de protección (7.6.6.1).',
+      'Se mide con tensión, en la última toma de cada circuito (anexo 19.2).',
       'Usa el modo "sin disparo" (no trip) para que no salte el diferencial.',
       'Mide fase-tierra (Zs). Si el instrumento lo permite, anota también la corriente de cortocircuito prevista.',
       'Compara con el máximo: Zs ≤ 220 V / Ia, con Ia = 5 × In (curva B), 10 × In (curva C) o 20 × In (curva D). La app lo calcula al escribir la protección (ej: C16).',

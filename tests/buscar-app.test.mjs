@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { buscarEnApp, indice, normalizar, distancia, CLAVES, CLAVES_FICHAS, ACCIONES, esPregunta } from '../buscar-app.js';
 import { ZONAS } from '../zonas.js';
+import { ESQUEMAS } from '../esquemas.js';
 
 // Pantallas reales de la app, leídas de las fuentes (id, ícono, título y subtítulo)
 const fuentes = fs.readdirSync(new URL('..', import.meta.url)).filter((f) => f.endsWith('.js'));
@@ -22,7 +23,7 @@ const cotizaciones = [
   { id: 'c1', numero: '0015', fecha: '2026-12-01', cliente: { nombre: 'Juan Pérez', rut: '12.345.678-5' }, tipoTrabajo: 'Instalación eléctrica nueva', estado: 'enviada' },
   { id: 'c2', numero: '0016', fecha: '2026-12-10', cliente: { nombre: 'Ferretería Muñoz Ltda.' }, tipoTrabajo: 'Mantención', estado: 'borrador' },
 ];
-const idx = indice({ pantallas, fichas: ZONAS, clientes, cotizaciones });
+const idx = indice({ pantallas, fichas: ZONAS, esquemas: ESQUEMAS, clientes, cotizaciones });
 const primero = (q) => buscarEnApp(idx, q)[0]?.ruta;
 const rutas = (q) => buscarEnApp(idx, q).map((r) => r.ruta);
 
@@ -71,6 +72,15 @@ test('las fichas de Zonas de seguridad se encuentran por su nombre y por las pal
   for (const [q, id] of [['v2g', 'v2g'], ['auto que inyecta', 'v2g'], ['hospital', 'it-medico'], ['transformador de aislacion', 'it-medico'], ['varios motores', 'motor-grupo'], ['grupo de motores', 'motor-grupo']]) assert.equal(primero(q), `#/${id}`, q);
   const una = idx.find((it) => it.ruta === '#/zonas/ascensor');
   assert.equal(una.tipo, 'ficha'); assert.match(una.sub, /RIC N°11 sección 8/);
+});
+
+test('los esquemas de conexión se encuentran por su nombre, su número y las palabras de terreno', () => {
+  const casos = { 'interruptor simple': 'interruptor-simple', '9/12': 'interruptor-simple', 'interruptor doble': 'interruptor-doble', '9/24': 'escalera', combinacion: 'escalera', fotocelda: 'fotocelda', 'sensor de movimiento': 'sensor-movimiento', enchufe: 'enchufes', telurometro: 'medir-tierra', 'bucle de falla': 'medir-bucle', 'probar diferencial': 'medir-diferencial', 'transmisor de presion': 'transmisor-2h', 'transmisor 3 hilos': 'transmisor-3h', ats: 'transferencia-auto', 'transferencia manual': 'transferencia-manual' };
+  for (const [q, id] of Object.entries(casos)) assert.equal(primero(q), `#/esquemas/${id}`, q);
+  // Las calculadoras del mismo tema siguen primero
+  for (const [q, id] of [['cctv', 'cctv'], ['wallbox', 'ev-cargador'], ['diferencial', 'tt'], ['puesta a tierra', 'tierra'], ['transmisor', 'transmisor-temp'], ['iluminacion', 'iluminacion']]) assert.equal(primero(q), `#/${id}`, q);
+  assert.ok(rutas('camaras').slice(0, 2).includes('#/cctv'));
+  assert.equal(primero('esquema de conexion'), '#/esquemas');
 });
 
 test('acciones: nueva cotización, nuevo cliente y respaldo', () => {

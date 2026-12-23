@@ -420,7 +420,7 @@ export function dibujoCCTV() {
     + rect(32, 380, 152, 60, { f: '#e2e8f0', r: 5 }) + texto(108, 406, 'UPS', { b: true, a: 'middle' }) + texto(108, 423, 'respaldo de los 3 equipos', { s: 11, a: 'middle' })
     + rect(268, 372, 72, 76, { r: 10 }) + circ(304, 410, 25, { f: '#fff' }) + [-12, 0, 12].map((d) => circ(304 + d, 410, 3.6, { f: TINTA, g: 0.5 })).join('')
     + cordon([[184, 410], [296, 410]]) + rect(286, 402, 20, 16, { f: '#1b1b1b', b: '#1b1b1b', r: 4 })
-    + texto(304, 466, 'Enchufe con tierra', { b: true, a: 'middle' }) + texto(304, 481, 'automático y diferencial propios', { s: 11, a: 'middle' })
+    + texto(304, 466, 'Enchufe con tierra', { b: true, a: 'middle' }) + texto(304, 481, 'con automático y diferencial', { s: 11, a: 'middle' })
     + texto(12, 510, 'Conector RJ45, orden T568B en las dos puntas', { b: true, s: 12 })
     + T568B.map(([c, franja, nombre], k) => { const x = 12 + k * 47.4; return rect(x, 520, 43, 14, { f: franja ? '#fff' : c, b: c, g: 1.6, r: 3 }) + (franja ? linea(x + 5, 527, x + 38, 527, { c, g: 4, d: '6 6' }) : '') + texto(x + 21.5, 546, `${k + 1} ${nombre}`, { s: 9.6, a: 'middle' }); }).join('')
     + l.svg };

@@ -33,6 +33,8 @@ import { rutaComandos } from './comandos-ui.js';
 import { rutaIVIV } from './iviv-ui.js';
 import { rutaFallasCasa } from './fallas-casa-ui.js';
 import { rutaZonas } from './zonas-ui.js';
+import { rutaEsquemas, esquemaPlegado } from './esquemas-ui.js';
+import { ESQUEMAS } from './esquemas.js';
 import { ZONAS } from './zonas.js';
 import { calcsTerreno, refsTerreno, subCalendario } from './calcs-terreno.js';
 import { calcsProtecciones } from './calcs-protecciones.js';
@@ -844,6 +846,7 @@ const CALCS = [
   },
   {
     id: 'aislamiento', icon: '🔍', titulo: 'Resistencia de aislamiento', sub: 'RIC N°19 · Tabla 19.1',
+    esquemas: ['medir-aislacion'],
     fields: [
       { id: 'id', label: 'Tensión nominal del circuito', type: 'select', options: D.AISLAMIENTO.map((a) => [a.id, a.nombre]), def: 'bt' },
       { id: 'MOhm', label: 'Valor medido (MΩ)' },
@@ -1174,6 +1177,7 @@ const CALCS = [
   },
   {
     id: 'ev-cargador', grupo: 'ev', icon: '🚗', titulo: 'Cargador de vehículo eléctrico', sub: 'RIC N°15 · circuito, protección y diferencial',
+    esquemas: ['cargador-modo3'],
     fields: [
       { id: 'modo', label: 'Modo de carga', type: 'select', options: [['3', EV.MODOS[3]], ['2', EV.MODOS[2]], ['4', EV.MODOS[4]], ['1', EV.MODOS[1]]], def: '3' },
       { id: 'save', label: 'Cargador', type: 'select', options: [...EV.SAVE_TIPICOS.map((x) => [x.id, x.nombre]), ['otro', 'Otro: ingresar datos de la placa']], def: '7.4', show: (v) => String(v.modo) === '3' },
@@ -1613,6 +1617,7 @@ const PANTALLAS = [
   { id: 'memoria', icon: '📐', titulo: 'Memoria de cálculo', sub: 'Cuadro de cargas, alimentadores y cortocircuito, con PDF' },
   { id: 'comandos', icon: '🎛️', titulo: 'Esquemas de comandos', sub: '15 circuitos de fuerza y mando con simulador, lógica y fallas' },
   { id: 'fallas-casa', icon: '🩺', titulo: 'Fallas domiciliarias', sub: 'Síntoma, causas, cómo medir y solución' },
+  { id: 'esquemas', icon: '🔌', titulo: 'Esquemas de conexión', sub: 'Interruptores, enchufes, instrumentos, PLC, generador, cargador y cámaras, borne por borne' },
   { id: 'zonas', icon: '🚿', titulo: 'Zonas de seguridad', sub: 'Baños, piscinas, gas, explosivos, ascensores y más, con lo que se permite en cada zona' },
   { id: 'verificacion', icon: '📋', titulo: 'Informes de verificación', sub: 'Pruebas inicial, tierra, FV, electromovilidad y catástrofe, con PDF' },
   { id: 'sev', icon: '🪨', titulo: 'Sondeo eléctrico vertical (SEV)', sub: 'Capas del terreno, curvas patrón y ρ para la malla' },
@@ -1655,7 +1660,7 @@ const SECCIONES_INICIO = [
     { titulo: 'PLC y comunicaciones', ids: ['plc', 'redes-ip', 'redes'] },
     { titulo: 'Neumática e hidráulica', ids: ['cilindros', 'neumatica'] },
   ] },
-  { id: 'terreno', titulo: '📋 Terreno y verificación', ids: ['fallas-casa', 'verificacion', 'iviv', 'mant-plan', 'mant-calendario', 'termografia'] },
+  { id: 'terreno', titulo: '📋 Terreno y verificación', ids: ['fallas-casa', 'esquemas', 'verificacion', 'iviv', 'mant-plan', 'mant-calendario', 'termografia'] },
   { id: 'seguridad', titulo: '🦺 Seguridad eléctrica', ids: ['zonas', 'trabajo-seguro', 'permisos', 'arco-energia', 'arco-categoria', 'distancias-aprox', 'epp-arco'] },
   { id: 'normativa', titulo: '📚 Normativa', grupos: [
     { titulo: 'Preguntas y documentos', ids: ['preguntas', 'biblioteca', 'norma-aplica', 'empalmes'] },
@@ -1838,7 +1843,7 @@ function montarBuscadorInicio(todos) {
     ultimaBusqueda = input.value;
     caja.hidden = !q; secs.hidden = !!q;
     if (!q) { caja.innerHTML = ''; res = []; return; }
-    items ??= indiceBuscar({ pantallas: [...todos.values()], fichas: ZONAS, ...datosParaBuscar() });
+    items ??= indiceBuscar({ pantallas: [...todos.values()], fichas: ZONAS, esquemas: ESQUEMAS, ...datosParaBuscar() });
     res = buscarEnApp(items, q);
     let grupo = '';
     caja.innerHTML = res.map((r, i) => {
@@ -1979,6 +1984,7 @@ function view(calc) {
   calc.alAbrir?.(raw, state);
   app.innerHTML = `<form class="calc" autocomplete="off">
       ${calc.nota ? `<p class="note">${calc.nota}</p>` : ''}
+      ${(calc.esquemas || []).map(esquemaPlegado).join('')}
       ${calc.arriba ? calc.arriba(raw, state) : ''}
       ${puenteHTML(calc, raw)}
       ${calc.fields.map((f) => fieldHTML(f, raw, calc)).join('')}
@@ -2146,6 +2152,7 @@ function route() {
   else if (id.startsWith('partidas')) { $('#back').hidden = false; rutaPartidas(app, id.split('/')[1], { setTitle }); }
   else if (id.startsWith('comandos')) { $('#back').hidden = false; rutaComandos(app, id.split('/')[1], { setTitle }); }
   else if (id === 'zonas' || id.startsWith('zonas/')) { $('#back').hidden = false; rutaZonas(app, id.split('/')[1], { setTitle }); }
+  else if (id === 'esquemas' || id.startsWith('esquemas/')) { $('#back').hidden = false; rutaEsquemas(app, id.split('/')[1], { setTitle }); }
   else if (id === 'fallas-casa' || id.startsWith('fallas-casa/')) { $('#back').hidden = false; rutaFallasCasa(app, id.split('/')[1], { setTitle, state, save }); }
   else if (id === 'iviv' || id.startsWith('iviv/')) { $('#back').hidden = false; rutaIVIV(app, id.split('/')[1], { setTitle }, params); }
   else if (id === 'alumbrado') { $('#back').hidden = false; vistaAlumbrado(app, setTitle); }
@@ -2192,6 +2199,11 @@ function atras() {
   if (/^#\/iviv\/./.test(h)) return '#/iviv';
   if (/^#\/fallas-casa\/./.test(h)) return '#/fallas-casa';
   if (/^#\/zonas\/./.test(h)) return '#/zonas';
+  if (/^#\/esquemas\/./.test(h)) {
+    // Un esquema se abre también desde calculadoras, guías de medición y otros esquemas: vuelve a la pantalla que lo abrió
+    const antes = pila[pila.length - 2]?.ruta;
+    return antes && !INI.pestanaDeRuta(antes) ? `#/${antes}` : '#/esquemas';
+  }
   if (/^#\/comandos\/./.test(h)) return '#/comandos';
   if (h.startsWith('#/preguntas?p=') && history.length > 1) { history.back(); return null; }
   if (h.startsWith('#/ayuda')) {

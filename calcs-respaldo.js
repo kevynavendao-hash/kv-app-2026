@@ -13,6 +13,7 @@ export function calcsRespaldo({ fmt, ok, ref }) {
   return [
     {
       id: 'grupo-electrogeno', icon: '⛽', titulo: 'Grupo electrógeno', sub: 'ISO 8528 · RIC N°07, N°08 y N°09',
+      esquemas: ['transferencia-manual', 'transferencia-auto'],
       nota: 'Potencia del grupo según el régimen y la clase de desempeño de ISO 8528, partida del motor mayor, transferencia y combustible (RIC N°08), operación en paralelo (RIC N°09 y RGR N°05/2020), emisiones y ruido (DS 38/2020 y DS 38/2011 del MMA), estanque (DS 160) y sala (OGUC).',
       fields: [
         { id: 'grupoRIC', label: 'Uso en emergencia (RIC N°08, 7.1)', type: 'select', options: [['1', 'Grupo 1: hasta 15 s sin energía'], ['0', 'Grupo 0: hasta 15 min sin energía'], ['2', 'Grupo 2: sin interrupción'], ['no', 'No es sistema de emergencia']], def: '1' },
