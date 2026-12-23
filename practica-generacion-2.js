@@ -25,7 +25,7 @@ const SITIO6 = {
 };
 const banco6 = (x, y, k = 1) => en(x, y, k, `${rect(0, -44, 28, 44, { f: '#1f6f8b', b: '#0b3a4a', g: 1.8, r: 3 })}${[-36, -25, -14].map((q) => rect(4, q, 20, 8, { f: '#0d1f17', b: '#0b3a4a', g: 0.8, r: 1.5 }) + circ(20, q + 4, 1.8, { f: '#5fe08a', g: 0.4 })).join('')}`);
 const extintor6 = (x, y) => rect(x - 5, y - 20, 10, 20, { f: '#d6322b', b: '#7d1f14', g: 1.4, r: 3 }) + trazo(`M${x} ${y - 20} v-4 h6 l3 7`, { c: '#1f2937', g: 2 });
-const sirena6 = (x, y, on) => `<path d="M${x - 8} ${y} a8 9 0 0 1 16 0 Z" fill="#e8590c" stroke="#7a2e06" stroke-width="1.4"/>${rect(x - 10, y, 20, 5, { f: '#475569', b: '#1f2937', g: 1.2, r: 1.5 })}${on ? trazo(`M${x - 13} ${y - 8} l-7 -5 M${x + 13} ${y - 8} l7 -5 M${x} ${y - 13} v-7`, { c: '#ff9f1c', g: 2.4 }) : ''}`;
+const sirena6 = (x, y, on) => `<path d="M${x - 8} ${y} a8 9 0 0 1 16 0 Z" fill="#e8590c" stroke="#7a2e06" stroke-width="1.4"/>${rect(x - 10, y, 20, 5, { f: '#475569', b: '#1f2937', g: 1.2, r: 1.5 })}${on ? D.late(trazo(`M${x - 13} ${y - 8} l-7 -5 M${x + 13} ${y - 8} l7 -5 M${x} ${y - 13} v-7`, { c: '#ff9f1c', g: 2.4 })) : ''}`;
 const cama6 = (x, y, c) => rect(x, y - 6, 40, 6, { f: '#fff', b: '#64748b', g: 1.2, r: 2 }) + circ(x + 6, y - 9, 4, { f: '#e8b58a', b: '#7a4a2a', g: 1 }) + rect(x + 11, y - 12, 27, 8, { f: c, b: '#334155', g: 1, r: 3 });
 function dibEscuela(r, { viva = false } = {}) {
   const adentro = r.bat && r.bat !== 'cas'; const suena = viva && r.ala === 'ofi'; const pared = viva ? '#5d5244' : '#f6ead2';

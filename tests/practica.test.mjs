@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as M from '../practica-motor.js';
-import { HILOS as HILOS_PRACTICA } from '../practica-dibujos.js';
+import * as D from '../practica-dibujos.js';
 import { HILOS } from '../esquemas-svg.js';
 import { RUTAS, rutaPorId, nivelPorId } from '../practica.js';
 import { ESCENAS, escena } from '../practica-escenas.js';
@@ -309,6 +309,53 @@ test('Todos los dibujos salen completos, vacíos, resueltos y con fallas', () =>
   }
 });
 
+// ---------- Movimiento ----------
+const conCables = (et, r, op) => et.dibujo(r, op).cuerpo + (et.bornes ? D.cables(et.bornes, r, op.viva ? { vivos: et.vivos?.(r, op.mandos), senales: et.senales?.(r, op.mandos) } : {}) : '');
+// Los cables por donde se ve pasar algo, escritos como circula: «F>aL» va del borne F al aL
+const pasaPor = (id, m = {}, que = 'vivos', cs = etapa(id).solucion) => etapa(id)[que](cs, m).map((i) => { const x = cs[i < 0 ? ~i : i]; return i < 0 ? `${x.b}>${x.a}` : `${x.a}>${x.b}`; }).join(' ');
+
+test('Al fallar, el dibujo muestra lo que pasa', () => {
+  for (const [id, et] of etapas) {
+    const mandos = et.mandos0 || {}; const malas = respuestas(et).filter((r) => !M.aprueba(et.revisar(r)));
+    for (const r of malas.filter((_, i) => i % Math.ceil(malas.length / 40) === 0)) assert.notEqual(conCables(et, r, { viva: true, mandos }), conCables(et, r, { mandos }), `${id}: ${JSON.stringify(r)}`);
+  }
+});
+
+test('La corriente se ve solo por donde pasa y en su sentido', () => {
+  const cs = [c('f', 'x', 'F'), c('n', 'y', 'N'), c('x', 'z', 'F')]; const red = { f: 220, n: 0 };
+  assert.deepEqual(M.corrientes(cs, red, [['x', 'y', 100]]), [0, ~1]); assert.deepEqual(M.corrientes(cs, red, []), []); // un cable con tensión y sin carga queda quieto
+  assert.deepEqual(M.corrientes(cs, { n: 0 }, [['n', 'f', 1, 50], ['x', 'y', 100]]), [0, ~1]); // un panel empuja del − al +
+  // Escalera: usa un solo viajero cada vez, y ninguno con la luz apagada
+  assert.equal(pasaPor('v5.2'), 'F>aL a1>b1 bL>lL lN>N'); assert.equal(pasaPor('v5.2', { a: true, b: true }), 'F>aL a2>b2 bL>lL lN>N'); assert.equal(pasaPor('v5.2', { a: true }), '');
+  assert.equal(pasaPor('i2.1'), 'fp>q1 q2>tp tm>ap am>fm'); assert.equal(pasaPor('g4.2'), 'p1>ip p2>n1 p3>n2 in>n3'); assert.equal(pasaPor('g4.2', { saca: true }), '');
+  // La falla del jumbo vuelve al neutro por la resistencia. Con la central, solo lleva corriente la pareja que sigue bien
+  assert.equal(pasaPor('m3.1', { falla: true }), 'r1>x0 bt>r2'); assert.equal(pasaPor('m3.1'), '');
+  assert.equal(pasaPor('g2.1'), 'cr>g21 g22>ra1 ra2>n'); assert.equal(pasaPor('g10.1', { a: true }), 'b14>c21 c24>t1'); assert.equal(pasaPor('g10.1', { a: true, b: true }), '');
+  // En servicio normal, por la protección no pasa corriente
+  for (const [id, et] of etapas) if (et.vivos) for (const i of et.vivos(et.solucion, {})) assert.notEqual(et.solucion[i < 0 ? ~i : i].k, 'PE', id);
+});
+
+test('La señal del relé de chequeo da la vuelta completa, y se corta con la tierra', () => {
+  const sol = etapa('m2.3').solucion; const corto = [...sol.filter((x) => x.k !== 'C'), c('sc', 'st', 'C')];
+  assert.equal(pasaPor('m2.3', {}, 'senales'), 'jt>st sc>jc jc>jt'); assert.equal(pasaPor('m2.3', { corte: true }, 'senales'), '');
+  for (const corte of [false, true]) assert.equal(pasaPor('m2.3', { corte }, 'senales', corto), 'sc>st'); // unida en la subestación, vuelve igual aunque la tierra se corte
+});
+
+test('Con la acción equivocada, los estanques se vacían o rebalsan a la vista', () => {
+  const ve = (ent, sal) => etapa('i8.2').dibujo({ ent, sal }, { viva: true }).cuerpo.match(/Se vacía|Rebalsa|Vuelve a 60 %/g).sort();
+  const { ent, sal } = etapa('i8.2').solucion; const otra = (x) => (x === 'directa' ? 'inversa' : 'directa');
+  assert.deepEqual(ve(ent, sal), ['Vuelve a 60 %', 'Vuelve a 60 %']); assert.deepEqual(ve(otra(ent), otra(sal)), ['Rebalsa', 'Se vacía']);
+});
+
+test('Las líneas que se mueven calzan al repetirse, y se quedan quietas si el teléfono lo pide', () => {
+  const css = leer('styles.css'); assert.match(css, /@keyframes pr-corre\{to\{stroke-dashoffset:-16\}\}/);
+  const revisa = (id, s) => { for (const [x, d] of s.matchAll(/stroke-dasharray="([^"]+)" class="pr-corre"/g)) assert.equal(16 % d.split(' ').reduce((q, v) => q + Number(v), 0), 0, `${id}: ${x}`); };
+  for (const [id, et] of etapas) for (const r of [M.respuestaInicial(et), et.solucion]) for (const op of [{}, { viva: true, mandos: et.mandos0 || {} }, { viva: true, hecho: true, mandos: {} }]) revisa(id, conCables(et, r, op));
+  for (const ruta of RUTAS) for (let i = 0; i <= 10; i++) revisa(ruta.id, escena(ruta.escena, ruta.niveles.slice(0, i).map((n) => n.id), 10).cuerpo);
+  const quietas = css.match(/@media \(prefers-reduced-motion:reduce\)\{(\.pr-[^{]+)\{animation:none\}/)[1].split(',');
+  for (const [, k] of css.matchAll(/(\.pr-[\w.:-]+)\{[^}]*animation:pr-/g)) assert.ok(quietas.includes(k), `${k} se sigue moviendo`);
+});
+
 test('Lo que se toca queda dentro del dibujo y se puede apretar con el dedo', () => {
   for (const [id, et] of etapas) {
     const { h } = et.dibujo(et.solucion, {});
@@ -492,6 +539,6 @@ test('El modo práctica está en el inicio, el manual, el respaldo y el modo sin
 });
 
 test('Los cables de la práctica llevan los mismos colores que los esquemas', () => {
-  assert.equal(HILOS_PRACTICA, HILOS);
+  assert.equal(D.HILOS, HILOS);
   for (const [id, et] of etapas) for (const k of et.hilos || []) assert.ok(HILOS[k]?.n && HILOS[k]?.c, `${id}: ${k}`);
 });

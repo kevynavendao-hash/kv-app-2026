@@ -17,7 +17,7 @@ export const PIEZAS6 = [
 export const perimetro = (p) => 2 * (p.a + p.b);
 export const enchufesMin = (p) => (p.id === 'coc' ? 3 : Math.ceil(perimetro(p) / 8 - 1e-9));
 const CENTROS16 = centrosMaximos({ In: 16, V: 220, Pcentro: 250 }).n;
-function dibPlanta(r, { viva = false } = {}) {
+function dibPlanta(r, { viva = false, hecho = false } = {}) {
   const E = 42; const INI = 0.7; let s = D.fondoPared(288, { tono: '#f4efe6' }); const alfombra = rect(146, 66, 48, 48, { f: '#ead9bd', b: '#b89b6c', r: 24 });
   for (const p of PIEZAS6) {
     const w = p.a * E; const h = p.b * E; const { x, y } = p; const largo = 2 * (w + h); const k = r[p.id]; const P = perimetro(p);
@@ -33,6 +33,9 @@ function dibPlanta(r, { viva = false } = {}) {
     const falta = viva && k < enchufesMin(p); const cordon = (d) => trazo(d, { c: '#7a2e06', g: 5 }) + trazo(d, { c: '#ff9f1c', g: 3 }) + corre(d, '#fff', 1.6);
     if (falta && p.id === 'liv') s += cordon('M213 22 C214 58 204 74 170 90 S70 116 26 106') + `<g opacity="0.7">${alfombra}</g>` + D.late(D.resplandor(170, 90, 22, { c: '#ff5a36', o: 0.9 })) + rect(20, 86, 8, 40, { f: '#1f2933', b: '#0b1520', g: 1.4, r: 2 });
     if (falta && p.id === 'dor') s += cordon('M382 85 C364 88 374 142 340 142 S262 148 265 98') + circ(265, 92, 7, { f: D.LUZ, b: '#8a6500', g: 1.6 });
+    // Con enchufes de sobra, cada aparato queda al lado del suyo
+    if (hecho && p.id === 'liv') s += rect(20, 86, 8, 40, { f: '#1f2933', b: '#0b1520', g: 1.4, r: 2 }) + D.late(`<path d="M30 90 L64 78 V134 L30 122 Z" fill="${D.LUZ}" opacity="0.45"/>`);
+    if (hecho && p.id === 'dor') s += D.resplandor(265, 92, 20) + circ(265, 92, 7, { f: D.LUZ, b: '#8a6500', g: 1.6 });
     for (let i = 0; i < k; i++) {
       const [ex, ey] = p.id === 'coc' ? [x + (w * (i + 0.5)) / k, y + 16] : en(k * 8 <= P ? ((i + 0.5) * 8) / P : (i + 0.5) / k);
       s += rect(ex - 9, ey - 9, 18, 18, { f: '#fff', b: '#12324f', g: 2, r: 4 }) + [-4, 0, 4].map((q) => circ(ex + q, ey, 1.4, { f: TINTA, g: 0.4 })).join('');
@@ -427,7 +430,7 @@ export function estadoOro(orden) {
   }
   return e;
 }
-function dibOro(r, { viva = false } = {}) {
+function dibOro(r, { viva = false, hecho = false } = {}) {
   const e = estadoOro(r); const malo = viva ? ordenMal(r, REGLAS_ORO)[0]?.[0] : ''; const hilo = (d, k) => trazo(d, { c: '#fff', g: 6.4 }) + trazo(d, { c: k, g: 3.6 });
   let s = D.fondoPared(250, { piso: 206 }) + D.cuerpo(12, 14, 150, 180, { f: '#fdfefe', g: 2.4, r: 12 }) + texto(26, 34, 'Tablero', { b: true, s: 13 }) + D.riel(20, 92, 134);
   s += hilo('M52 142 V166 H286 V126', '#1f5fbf') + hilo('M76 142 V176 H322 V126', '#cbd5e1') + rect(24, 180, 60, 8, { f: '#cfe8d2', b: '#2e7d32', g: 1.4, r: 3 }) + trazo('M84 184 H358 V126', { c: '#2e7d32', g: 4 });
@@ -444,6 +447,7 @@ function dibOro(r, { viva = false } = {}) {
   if (e.tierra) s += [['M286 116 C286 158 322 158 322 116'], ['M322 116 C322 158 358 158 358 116']].map(([d]) => trazo(d, { c: '#2e7d32', g: 5.4 }) + trazo(d, { c: '#ffd23f', g: 2, dash: '5 6' })).join('') + [286, 322, 358].map((x) => circ(x, 116, 5, { f: '#e07a1f', b: '#7a3a06', g: 1.6 })).join('');
   if (e.estalla) s += D.chispa(304, 124, 2);
   if (e.zona) s += [176, 388].map((x) => rect(x - 4, 184, 8, 52, { f: '#e07a1f', b: '#7a3a06', g: 1.4, r: 2 })).join('') + rect(176, 196, 212, 13, { f: '#ffd23f', b: '#1f2933', g: 1.2 }) + `<path d="M182 202.5 H386" stroke="#1f2933" stroke-width="11" stroke-dasharray="11 12"/>` + texto(282, 230, 'Zona de trabajo', { s: 12.5, a: 'middle', b: true });
+  if (hecho) s += D.llega(-70, 0, D.minero(236, 196) + trazo('M244 168 L270 128', { c: '#e8b58a', g: 4 }), { seg: 1.2 }) + D.visto(384, 72);
   if (malo === 'bl') s += D.luego(1.6, D.late(D.resplandor(286, 116, 21, { c: '#ff4d2e', o: 0.9 })) + D.chispa(286, 112, 1.3));
   if (malo) s += D.luego(malo === 'bl' ? 1.6 : 0, D.etiqueta(88, 234, { ab: 'Bloqueado con tensión', bl: 'Alguien subió el general', ve: 'A tierra sin medir antes', ti: 'Zona marcada sin tierra' }[malo], { f: D.MAL }));
   return { h: 250, cuerpo: s, alt: `Tablero y caja 1. General ${e.abierto ? 'abierto' : 'conectado'}${e.candado ? ', con candado y tarjeta' : ''}. ${e.lee === null ? 'Sin medir' : `El detector marca ${e.lee} V`}. ${e.tierra ? 'Conductores puestos a tierra' : 'Conductores sin poner a tierra'}.${e.zona ? ' Zona de trabajo delimitada.' : ''}` };

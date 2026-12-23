@@ -303,10 +303,12 @@ const B4 = {
   lL: { x: 262, y: 122, n: 'L', d: 'abajo', de: 'Borne L de la luminaria' }, lN: { x: 306, y: 122, n: 'N', d: 'abajo', de: 'Borne N de la luminaria' }, lPE: { x: 350, y: 122, n: 'PE', d: 'abajo', de: 'Borne de tierra de la luminaria' },
 };
 // Luminaria con su ampolleta arriba y los bornes abajo, para que los cables no la tapen
-const dice = (x, t) => (t ? D.etiqueta(x, 89, t, { f: D.MAL }) : '');
-// Qué se nota en la luminaria con cada posición de los interruptores. ahora: cómo está en este momento
-const avisoLuz = (r, todas, ahora) => (todas.some((e) => e.corto) ? '' : !todas.some((e) => e.on) ? 'No prende' : todas.every((e) => e.on) ? 'No se apaga' : !ahora.on && ahora.conFase ? 'Apagada, con 220 V' : redes(r).juntos('lPE', 'PE') ? '' : 'Carcasa sin tierra');
 const luminaria = (x, y, on) => D.cuerpo(x, y, 148, 134, { f: on ? '#fff8df' : '#f1f5f9', b: '#94a3b8', r: 10 }) + texto(x + 10, y + 18, 'Luminaria', { s: 12, b: true }) + D.foco(x + 92, y, { on, r: 22, alto: 8 });
+const dice = (x, t) => (t ? D.etiqueta(x, 89, t, { f: D.MAL }) : '');
+// Con dos interruptores: cada uno, movido solo, cambia la luz
+const cadaUno = ([q, r, s, t]) => q.on !== r.on && q.on !== s.on && r.on !== t.on && s.on !== t.on;
+// Qué se nota en la luminaria con cada posición de los interruptores. ahora: cómo está en este momento
+const avisoLuz = (r, todas, ahora) => (ahora.corto ? '' : todas.some((e) => e.corto) ? 'Corto en otra posición' : !todas.some((e) => e.on) ? 'No prende' : todas.every((e) => e.on) ? 'No se apaga' : todas.length > 2 && !cadaUno(todas) ? 'No siempre prende' : !ahora.on && ahora.conFase ? 'Apagada, con 220 V' : redes(r).juntos('lPE', 'PE') ? '' : 'Carcasa sin tierra');
 function dibSimple(r, { mandos = {}, viva = false } = {}) {
   const cerrado = !!mandos.s; const e = viva ? estadoLuz(r, cerrado) : {};
   let s = D.fondoPared(336) + D.cuerpo(22, 82, 148, 62, { f: '#f1f5f9', b: '#94a3b8', r: 10 }) + texto(96, 72, 'Caja: viene del tablero', { s: 12, a: 'middle', b: true });
@@ -432,8 +434,7 @@ const V5 = {
       pistas: ['Los viajeros son los dos cables que unen los bornes 1 y 2 de un interruptor con los del otro.', 'La fase entra por el L de un interruptor y sale por el L del otro.', 'El neutro no pasa por ningún interruptor.'],
       revisar(r) {
         const est = COMBOS.map(([a, b]) => estadoEscala(r, a, b)); const corto = est.some((e) => e.corto); const algunaOn = est.some((e) => e.on);
-        // Cada interruptor, movido solo, tiene que cambiar la luz
-        const cambia = est[0].on !== est[1].on && est[0].on !== est[2].on && est[1].on !== est[3].on && est[2].on !== est[3].on;
+        const cambia = cadaUno(est);
         const red = redes(r, [['aL', 'a1'], ['bL', 'b1']]);
         return [
           punto(!corto, 'Las cuatro posiciones están libres de cortos', '¡Chispazo! En una de las cuatro posiciones la fase queda unida con el neutro o con la tierra.', 'Criterio: con dos interruptores hay cuatro posiciones. Se prueban las cuatro sin tensión, midiendo continuidad, antes de energizar.'),

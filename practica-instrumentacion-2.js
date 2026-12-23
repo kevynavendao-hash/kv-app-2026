@@ -2,7 +2,7 @@
 // Siguen a los de practica-instrumentacion-1.js, con la misma planta de agua potable rural.
 import { punto, aprueba, redes, corrientes, colorCC, revisaOrden, simularPI, medirRespuesta, num, elegida } from './practica-motor.js';
 import * as D from './practica-dibujos.js';
-import { plano, COMPLETO } from './practica-instrumentacion-1.js';
+import { plano, COMPLETO, pasosMal } from './practica-instrumentacion-1.js';
 
 const { texto, rect, circ, linea, trazo, corre, TINTA, GRIS } = D;
 
@@ -14,7 +14,7 @@ export const LUG6 = [
 // Dónde va la letra de cada lugar, al lado de la tubería
 const letra6 = (l) => ({ A: [l.x, l.y - 24], B: [l.x - 26, l.y], C: [l.x, l.y - 24], D: [l.x, l.y + 26], E: [l.x + 26, l.y] })[l.id];
 const medidor = (x, y, vertical) => (vertical ? rect(x - 17, y - 20, 34, 40, { f: '#e07a1f', b: '#7a3a06', g: 2, r: 4 }) : rect(x - 20, y - 17, 40, 34, { f: '#e07a1f', b: '#7a3a06', g: 2, r: 4 })) + circ(x, y, 9, { f: '#fff', b: '#7a3a06', g: 1.6 }) + texto(x, y + 4, 'F', { s: 11, a: 'middle', b: true });
-function dibCaudal(r, { hecho = false } = {}) {
+function dibCaudal(r, { viva = false, hecho = false } = {}) {
   let s = D.fondoTecnico(282);
   s += D.canieria([[58, 228], [132, 228]], { w: 15, agua: true }) + D.canieria([[132, 228], [196, 228], [196, 36], [330, 36], [330, 134]], { w: 15, agua: true });
   // Aire en lo alto y chorro que cae
@@ -23,7 +23,17 @@ function dibCaudal(r, { hecho = false } = {}) {
   const l = LUG6.find((x) => x.id === r.fe);
   for (const q of LUG6) if (q !== l) s += D.marca(...letra6(q), q.id);
   if (l) s += medidor(l.x, l.y, ['B', 'E'].includes(l.id));
-  s += D.pantalla(222, 88, 86, 34, !l ? '—' : l.id === 'B' ? '12,0' : { A: '9,1', C: '13,6', D: '15,8', E: '4,3' }[l.id], { u: l ? 'L/s' : '', s: 16, c: l && l.id !== 'B' ? '#ffb4a8' : '#9ff2b8' }) + texto(265, 138, 'Pasan 12 L/s', { s: 12, a: 'middle', c: GRIS });
+  const lee = l && { A: 9.1, B: 12, C: 13.6, D: 15.8, E: 4.3 }[l.id];
+  if (viva && l && !hecho) {
+    s += { // burbujas en la aspiración, remolinos después de la bomba, aire en lo alto y tubo a medio llenar en la bajada
+      A: D.late([[70, 224], [78, 232], [112, 225], [118, 232], [66, 231]].map(([x, y]) => circ(x, y, 3.4, { f: '#fff', b: '#7fb2d9', g: 1 })).join('')),
+      C: D.late(['M190 236 a7 7 0 1 1 6 -12', 'M196 206 a7 7 0 1 1 -6 -12'].map((d) => trazo(d, { c: '#fff', g: 2.4 })).join('')),
+      D: D.late([[238, 32], [288, 32], [296, 30], [228, 30]].map(([x, y]) => circ(x, y, 4, { f: '#fff', b: '#7fb2d9', g: 1 })).join('')),
+      E: rect(330, 46, 7, 18, { f: '#eef3f7', b: 'none', g: 0, r: 0 }) + rect(330, 104, 7, 30, { f: '#eef3f7', b: 'none', g: 0, r: 0 }),
+    }[l.id] || '';
+    s += D.luego(0.6, D.etiqueta(264, 160, `Cobra ${num(Math.abs(lee / 12 - 1) * 100, 0)} % ${lee > 12 ? 'más' : 'menos'}`, { f: D.MAL }));
+  }
+  s += D.pantalla(222, 88, 86, 34, l ? lee.toFixed(1).replace('.', ',') : '—', { u: l ? 'L/s' : '', s: 16, c: l && l.id !== 'B' ? '#ffb4a8' : '#9ff2b8' }) + texto(265, 138, 'Pasan 12 L/s', { s: 12, a: 'middle', c: GRIS });
   return { h: 282, cuerpo: s, alt: `Impulsión: copa, bomba, tubería que sube, pasa por un punto alto y baja al estanque. Caudalímetro ${l ? l.n.slice(3).toLowerCase() : 'sin ubicar'}.${hecho ? ' Mide bien.' : ''}` };
 }
 export const INICIO6 = { H: true, L: true, E: false };
@@ -45,7 +55,9 @@ function dibManifold(r, { viva = false } = {}) {
   s += llave(104, 132, v.H, true) + texto(80, 128, 'H', { b: true, a: 'end' }) + texto(80, 143, 'alta', { s: 11.5, a: 'end', c: GRIS }) + llave(296, 132, v.L, true) + texto(320, 128, 'L', { b: true }) + texto(320, 143, 'baja', { s: 11.5, c: GRIS }) + llave(200, 98, v.E, false) + texto(200, 128, 'E', { b: true, a: 'middle' }) + texto(200, 142, 'igualadora', { s: 11.5, a: 'middle', c: GRIS });
   const dp = v.E ? 0 : v.H && v.L ? 35 : null;
   s += D.cuerpo(150, 10, 100, 62, { f: '#2f5f86', b: '#163b58', g: 2, r: 16 }) + D.pantalla(160, 20, 80, 30, dp === null ? '—' : num(dp), { u: 'kPa', s: 15 }) + texto(200, 66, 'PDT-107', { s: 11.5, a: 'middle', b: true, c: '#fff' });
-  if (paso) s += D.etiqueta(200, 164, 'Agua sin filtrar pasando por el manifold', { f: D.MAL });
+  if (viva && !v.H && !v.L && !v.E) s += D.late(['M150 40 h-16', 'M150 52 l-14 8', 'M250 40 h16', 'M250 52 l14 8'].map((d) => trazo(d, { c: D.AGUA, g: 3.4 })).join(''));
+  const pasa = paso ? (viva ? 'Al pueblo llegó agua sin filtrar' : 'Agua sin filtrar pasando por el manifold') : !viva ? '' : v.H || v.L ? 'El agua sale a presión' : !v.E ? 'Quedó presión atrapada' : '';
+  if (pasa) s += D.etiqueta(200, 164, pasa, { f: D.MAL });
   return { h: 270, cuerpo: s, alt: `Transmisor de presión diferencial de un filtro con manifold de tres válvulas. Alta ${v.H ? 'abierta' : 'cerrada'}, baja ${v.L ? 'abierta' : 'cerrada'}, igualadora ${v.E ? 'abierta' : 'cerrada'}.` };
 }
 const I6 = {
@@ -317,7 +329,7 @@ const P10 = {
 // El cable de vuelta está cortado entre 4 y 5: hasta el 4 llegan los 24 V y desde el 5 hay 0 V
 const V10 = { p1: 24, p2: 24, p3: 24, p4: 24, p5: 0, p6: 0 };
 export const tension10 = (a, b) => V10[a] - V10[b];
-function dibDiagnostico(r, { a = '', b = '', hecho = false } = {}) {
+function dibDiagnostico(r, { a = '', b = '', viva = false, hecho = false } = {}) {
   const V = a && b ? tension10(a, b) : null; let s = D.fondoTecnico(286);
   const h = (d, k = '#c62828') => trazo(d, { c: '#fff', g: 6 }) + trazo(d, { c: k, g: 3 });
   s += D.cuerpo(10, 12, 218, 246, { f: '#fbfcfd', g: 2.2, r: 12 }) + texto(120, 30, 'Tablero', { a: 'middle', b: true });
@@ -326,6 +338,8 @@ function dibDiagnostico(r, { a = '', b = '', hecho = false } = {}) {
   if (hecho) s += ['M44 118 V66 H104', 'M138 66 H196 V92 H300 V78', 'M352 78 V170 H176 V222', 'M84 222 V178 H44 V158'].map((d) => corre(d, '#fff7c2', 2)).join(''); // con el cable reparado, la corriente da toda la vuelta
   s += D.cuerpo(274, 28, 106, 50, { f: '#2f5f86', b: '#163b58', g: 2, r: 14 }) + texto(327, 58, 'LT-101', { s: 13, a: 'middle', b: true, c: '#fff' }) + linea(300, 78, 300, 92, { g: 2.4 }) + linea(352, 78, 352, 92, { g: 2.4 });
   s += D.cuerpo(246, 188, 146, 84, { f: '#f2b705', b: '#8a6500', g: 2, r: 14 }) + D.pantalla(258, 198, 122, 38, V === null ? '—' : num(V), { u: V === null ? '' : 'V', s: 19 }) + texto(319, 260, 'Voltímetro CC', { s: 12, a: 'middle', b: true });
+  const nuevo = viva && !hecho && { fte: [44, 178, 'Nueva'], fus: [121, 90, 'Nuevo'], ida: [250, 110, 'Cable nuevo'], tx: [327, 24, 'Nuevo'], ai: [130, 218, 'Nueva'] }[r.dx];
+  if (nuevo) s += D.etiqueta(...nuevo, { f: '#1f5fbf' }) + D.luego(0.9, D.etiqueta(120, 276, 'Sigue en 0 mA', { f: D.MAL, s: 12.5 }));
   return { h: 286, cuerpo: s, alt: `Lazo del transmisor LT-101 con seis puntos de medida. El PLC marca ${hecho ? '12 mA' : 'cero miliamperes y falla'}. Voltímetro: ${V === null ? 'sin medir' : `${num(V)} volts`}.` };
 }
 const PASO10 = { mon: [100, 60], cab: [262, 14], ene: [150, 104], laz: [350, 78], man: [150, 158], aut: [196, 52] };
@@ -338,6 +352,8 @@ const REGLAS10 = [
   ['laz', 'man', 'Partiste la bomba mirando una pantalla que todavía no sabes si dice la verdad.', `${PM}Se prueba la medida antes de mover el proceso.`],
   ['man', 'aut', 'Pasaste a automático y una válvula se movía al revés. El controlador empeoró todo.', 'Los motores, enclavamientos y sistemas de control se someten a un ensayo funcional (RIC N°19, 7.11.1). Criterio: en manual primero, para poder parar a tiempo.'],
 ];
+// Lo que se nota al saltarse cada paso
+const FALLA10 = { mon: 'Ese instrumento no era', cab: 'Se quemó el fusible', ene: 'La pantalla no se mueve', laz: 'Partió con una medida sin probar', man: 'La válvula se movió al revés' };
 const I10 = {
   id: 'i10', titulo: 'Puesta en marcha', sub: 'Diagnóstico de lazo y arranque', pieza: 'El agua en el pueblo',
   orden: 'Es el día de la inauguración y la pantalla del estanque marca falla. Encuentra el problema con el voltímetro y después pon la planta en marcha.',
@@ -351,7 +367,7 @@ const I10 = {
     },
     {
       tipo: 'ordenar', titulo: 'Pon la planta en marcha', pide: 'Ordena los pasos, del primero al último.', boton: 'Abrir el agua al pueblo', logro: 'El agua llega al pueblo.', tarjetas: CARTAS10, solucion: ['mon', 'cab', 'ene', 'laz', 'man', 'aut'],
-      dibujo: (r, { hecho = false } = {}) => ({ h: 296, cuerpo: plano({ en: COMPLETO, orden: r.map((id) => PASO10[id]), anda: hecho, desde: 0.2, nivel: hecho ? 0.75 : 0.2 }), alt: `Plano de la planta con sus instrumentos. Pasos marcados: ${r.length}.${hecho ? ' El agua corre hacia el pueblo.' : ''}` }),
+      dibujo: (r, { viva = false, hecho = false } = {}) => ({ h: 296, cuerpo: plano({ en: COMPLETO, orden: r.map((id) => PASO10[id]), anda: hecho, desde: 0.2, nivel: hecho ? 0.75 : 0.2, mal: pasosMal(viva, r, REGLAS10), falla: FALLA10[r[pasosMal(viva, r, REGLAS10)[0]]] }), alt: `Plano de la planta con sus instrumentos. Pasos marcados: ${r.length}.${hecho ? ' El agua corre hacia el pueblo.' : ''}` }),
       pistas: ['Lo que se puede revisar sin energía va primero.', 'Automático es lo último: antes todo se probó a mano.'],
       revisar: revisaOrden(REGLAS10, { mon: 'el montaje', cab: 'la medición de los cables', ene: 'energizar', laz: 'la prueba de lazo', man: 'la prueba en manual', aut: 'el automático' }),
     },

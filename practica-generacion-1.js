@@ -338,13 +338,16 @@ function leer3(a, b, modo) {
   const V = BANCO3[modo]; const pot = (x) => { const i = Number(x[1]) - 1; const bajo = V.slice(i + 1).reduce((q, v) => q + v, 0); return x[0] === 'p' ? bajo + V[i] : bajo; };
   return `${num(pot(a) - pot(b), 1)} V`;
 }
-function dibBanco(r, { a, b, modo = 'rep' } = {}) {
+function dibBanco(r, { a, b, modo = 'rep', viva = false, hecho = false } = {}) {
   let s = D.fondoTecnico(290) + rect(6, 60, 388, 116, { f: '#dbe4ee', b: '#94a3b8', g: 1.4, r: 6 });
   [0, 1, 2, 3].forEach((i) => { const x = 23 + i * 92; s += D.cuerpo(x, 96, 78, 74, { f: '#b9dcea', b: '#0f3d50', g: 2, r: 5 }) + texto(x + 39, 142, `Batería ${i + 1}`, { s: 11.5, a: 'middle', b: true }) + texto(x + 39, 158, '12 V', { s: 12, a: 'middle' }); if (i < 3) s += trazo(`M${85 + i * 92} 88 V78 H${131 + i * 92} V88`, { c: '#b7791f', g: 5 }); });
   s += trazo('M39 88 V34 H92', { c: '#c2413a', g: 4 }) + trazo('M361 88 V34 H292', { c: '#1b1b1b', g: 4 }) + D.cuerpo(92, 14, 200, 38, { f: '#2b3a4d', b: '#0f172a', g: 2, r: 6 }) + texto(192, 31, modo === 'car' ? 'UPS con la sala a plena carga' : 'UPS con red, baterías en reposo', { s: 11.5, a: 'middle', b: true, c: '#fff' }) + texto(192, 45, 'Banco de 48 V', { s: 11, a: 'middle', c: '#b8c7d6' });
   if (modo === 'car') s += corre('M39 88 V34 H92', '#fff7c2', 1.6, '4 12') + corre('M292 34 H361 V88', '#fff7c2', 1.6, '4 12');
   s += en(18, 186, 0.62, D.multimetro(0, 0, { lectura: a && b ? leer3(a, b, modo) : '—', modo: 'V CC', w: 150, h: 156 }));
   s += panel(124, 190, 268, 92, 'Prueba anual') + ['La UPS se apagó a los 12 minutos.', 'Mínimo con toda la carga: 40,8 V,', 'que son 10,2 V por batería.'].map((t, i) => texto(136, 224 + i * 18, t, { s: 12 })).join('');
+  // Con el informe entregado: la batería mala, o el próximo corte
+  if (hecho) s += D.late(rect(207, 96, 78, 74, { f: 'none', b: D.MAL, g: 4, r: 5 })) + D.etiqueta(246, 163, '5,9 V', { f: D.MAL });
+  else if (viva && r.dx) s += (r.dx === 'b2' ? D.etiqueta(154, 163, 'Nueva', { f: '#1f5fbf' }) : '') + D.luego(0.7, D.etiqueta(200, 69, 'En el próximo corte se apagó otra vez', { f: D.MAL }));
   return { h: 290, cuerpo: s, alt: `Cuatro baterías de 12 V en serie, unidas a una UPS de 48 V, ${modo === 'car' ? 'alimentando la sala a plena carga' : 'en reposo'}. Un tester mide entre los bornes que elijas.` };
 }
 const G3 = {

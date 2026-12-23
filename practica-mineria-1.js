@@ -174,13 +174,14 @@ export function leer2(a, b, modo) {
   if (x === y) return '0 MΩ';
   return [x, y].sort().join() === 'F2,PE' ? '0,3 MΩ' : 'más de 1.000 MΩ';
 }
-function dibEmpalme(r, { a = '', b = '', modo = 'ohm', hecho = false } = {}) {
+function dibEmpalme(r, { a = '', b = '', modo = 'ohm', viva = false, hecho = false } = {}) {
   let s = D.fondoTecnico(284); const lee = a && b ? leer2(a, b, modo) : '—'; const baja = lee === '0,3 MΩ';
   s += HILOS2.map(([k, n], i) => { const y = 112 + i * 36; const c = D.HILOS[COL2[k]].c; return linea(68, y, 150, y, { c, g: 6 }) + linea(250, y, 332, y, { c, g: 6 }) + texto(110, y - 7, n, { s: 11, a: 'middle', c: GRIS }); }).join('');
   s += `<path d="M150 98 C132 130 132 250 150 270 H250 C268 250 268 130 250 98 Z" fill="#c2410c" stroke="#7a2e06" stroke-width="2.4"/>` + texto(200, 180, 'Empalme', { a: 'middle', b: true, c: '#fff' }) + texto(200, 197, 'vulcanizado', { s: 11.5, a: 'middle', c: '#fff' });
   s += D.cuerpo(96, 8, 208, 74, { f: modo === 'meg' ? '#e8590c' : '#f2b705', b: '#7a2e06', g: 2, r: 13 }) + D.pantalla(106, 16, 188, 34, lee === '—' ? 'Toca dos puntas' : lee, { s: lee.length > 9 || lee === '—' ? 14.5 : 20, c: baja ? '#ffb4a8' : '#9ff2b8' }) + texto(200, 70, modo === 'meg' ? 'Megóhmetro, 1.000 V CC' : 'Óhmetro', { s: 12.5, a: 'middle', b: true, c: modo === 'meg' ? '#fff' : TINTA });
   if (lee === '0,2 Ω') s += corre(`M${PUNTOS2[a].x} ${PUNTOS2[a].y} H${PUNTOS2[b].x}`, '#fff', 2.4);
   if (baja || hecho) s += D.late(trazo('M164 148 q9 12 0 24 q-9 12 0 24 q9 12 0 24', { c: '#8fd3f4', g: 4 })) + (baja ? corre(`M${PUNTOS2[a].x} ${PUNTOS2[a].y} H164 V${PUNTOS2[b].y} H${PUNTOS2[b].x}`, '#fff', 2.4) : '') + D.etiqueta(200, 246, 'Humedad', { f: '#1d6f9c', s: 11 });
+  if (viva && !hecho && r.dx) s += r.dx === 'ok' ? D.late(D.resplandor(176, 172, 56, { c: '#ff5a36', o: 0.9 })) + D.chispa(172, 172, 2.6) + D.etiqueta(200, 246, 'El empalme estalló', { f: D.MAL }) : D.etiqueta(200, 246, 'La falla sigue adentro', { f: D.MAL });
   return { h: 284, cuerpo: s, alt: `Las dos puntas de un cable empalmado, con tres fases, tierra y chequeo, desconectadas de los equipos. ${modo === 'meg' ? 'Megóhmetro en 1.000 V' : 'Óhmetro'}, lectura: ${lee === '—' ? 'sin medir' : lee}.` };
 }
 const B2 = {
@@ -282,7 +283,7 @@ export function estado3(cs, { corte = false, falla = false } = {}) {
   const porR = !directo && !anulada && ((J('x0', 'r1') && J('bt', 'r2')) || (J('x0', 'r2') && J('bt', 'r1')));
   const monitor = !anulada && ((J('m1', 'r1') && J('m2', 'r2')) || (J('m1', 'r2') && J('m2', 'r1')));
   const apaga = corte && porR && monitor;
-  return { fase, directo, porR, monitor, apaga, I: !falla || apaga ? 0 : directo ? FALLA_DIRECTA : porR && !corte ? 5 : 0 };
+  return { fase, directo, porR, monitor, apaga, I: !falla || apaga || fase ? 0 : directo ? FALLA_DIRECTA : porR && !corte ? 5 : 0 };
 }
 function dibNeutro(r, { viva = false, mandos = {} } = {}) {
   const { corte = false, falla = false } = mandos; const e = viva ? estado3(r, { corte, falla }) : {}; let s = D.fondoTecnico(290);
@@ -296,8 +297,8 @@ function dibNeutro(r, { viva = false, mandos = {} } = {}) {
   s += trazo(fase, { c: '#1f5fbf', g: 3.4 }) + trazo(`${chasis} M281 68 H303 M285 72 H299 M289 76 H295`, { c: '#2e7d32', g: 2.4 }) + jumbo(272, 60, { k: 0.46, on: viva && !e.apaga && !e.fase }) + texto(388, 56, 'Jumbo', { s: 12, a: 'end', b: true });
   if (e.I) s += [fase, chasis, 'M107 252 V228'].map((d) => corre(d, '#e02410', 2.4)).join('') + D.late(D.chispa(284, 40, e.I > 100 ? 1.7 : 0.8));
   if (viva) {
-    s += D.cuerpo(284, 236, 108, 46, { f: '#fdfefe', g: 1.6, r: 10 }) + texto(338, 253, 'Corriente de falla', { s: 11, a: 'middle', c: GRIS }) + texto(338, 273, e.apaga ? 'Fuente apagada' : `${num(e.I, 0)} A`, { s: e.apaga ? 12.5 : 16, a: 'middle', b: true, c: e.I > 100 ? D.MAL : TINTA });
-    if (falla) s += D.etiqueta(118, 280, e.apaga ? 'No hay tensión en el jumbo' : e.I > 100 ? 'Arco en el jumbo' : e.I ? 'Una falla de 5 A no quema el cable' : 'Hay una falla y nadie la ve', { f: e.apaga || (e.I && e.I < 100) ? D.BIEN : D.MAL, s: 11 });
+    s += D.cuerpo(284, 236, 108, 46, { f: '#fdfefe', g: 1.6, r: 10 }) + texto(338, 253, 'Corriente de falla', { s: 11, a: 'middle', c: GRIS }) + texto(338, 273, e.fase ? 'Sin control' : e.apaga ? 'Fuente apagada' : `${num(e.I, 0)} A`, { s: e.fase || e.apaga ? 12.5 : 16, a: 'middle', b: true, c: e.fase || e.I > 100 ? D.MAL : TINTA });
+    if (falla || e.fase) s += D.etiqueta(118, 280, e.fase ? 'La fase X1 quedó mal conectada' : e.apaga ? 'No hay tensión en el jumbo' : e.I > 100 ? 'Arco en el jumbo' : e.I ? 'Una falla de 5 A no quema el cable' : 'Hay una falla y nadie la ve', { f: e.apaga || (e.I && e.I < 100) ? D.BIEN : D.MAL, s: 11 });
     if (e.fase) s += D.chispa(160, 80, 1.8);
   }
   return { h: 290, cuerpo: s, alt: `Transformador con su neutro X0, resistencia de 115 ohms, monitor de la resistencia y barra de tierra, con ${r.length} cables. ${viva ? `${falla ? 'Una fase toca el chasis del jumbo. ' : ''}${e.apaga ? 'La fuente está apagada' : `Corriente de falla: ${num(e.I, 0)} A`}.` : ''}` };
@@ -321,7 +322,7 @@ const M3 = {
   etapas: [
     {
       tipo: 'cablear', titulo: 'Conecta el neutro', pide: 'Une el neutro con la tierra a través de la resistencia, y conecta el monitor que la vigila.', boton: 'Energizar la red', logro: 'Una fase a tierra ya no pasa de 5 A, y si la resistencia se corta la fuente se apaga.',
-      bornes: B3, hilos: ['N', 'PE', 'C'], mandos: [{ id: 'falla', n: 'Falla a tierra', t: 'Hacer una falla en el jumbo' }, { id: 'corte', n: 'Resistencia', t: 'Cortar la resistencia' }], dibujo: dibNeutro, vivos: (cs, m) => (estado3(cs, m).I ? corrientes(cs, { bt: 577, x0: 0 }, [['r1', 'r2', 115]]) : []),
+      bornes: B3, hilos: ['N', 'PE', 'C'], mandos: [{ id: 'falla', n: 'Falla a tierra', t: 'Hacer una falla en el jumbo' }, { id: 'corte', n: 'Resistencia', t: 'Cortar la resistencia' }], mandos0: { falla: true }, dibujo: dibNeutro, vivos: (cs, m) => (estado3(cs, m).I ? corrientes(cs, { bt: 577, x0: 0 }, [['r1', 'r2', 115]]) : []),
       solucion: [{ a: 'x0', b: 'r1', k: 'N' }, { a: 'r2', b: 'bt', k: 'N' }, { a: 'm1', b: 'r1', k: 'C' }, { a: 'm2', b: 'r2', k: 'C' }],
       pistas: ['La corriente de falla vuelve al transformador por el neutro. La resistencia tiene que quedar en ese camino.', 'El monitor va en paralelo con la resistencia, uno en cada extremo.'],
       revisar(cs) {
@@ -484,7 +485,7 @@ export function leer5(a, b) {
   const d = Math.hypot(q(a)[0] - q(b)[0], q(a)[1] - q(b)[1]);
   return `${num(d < 1 ? 0.1 : Math.round(d), 1)} V`;
 }
-function dibContactor(r, { a = '', b = '', hecho = false } = {}) {
+function dibContactor(r, { a = '', b = '', viva = false, hecho = false } = {}) {
   let s = D.fondoTecnico(280); const lee = a && b ? leer5(a, b) : '—';
   s += D.cuerpo(84, 96, 232, 82, { f: '#eef2f6', b: '#475569', g: 2.2, r: 12 }) + texto(160, 134, 'KM1', { a: 'middle', b: true }) + texto(160, 150, 'contactor', { s: 11.5, a: 'middle', c: GRIS }) + texto(240, 134, 'Cerrado', { a: 'middle', b: true, c: D.BIEN }) + texto(240, 150, 'con marcha', { s: 11.5, a: 'middle', c: GRIS });
   s += X5.map((x, i) => linea(x, 0, x, 68, { c: ['#1f5fbf', '#1b1b1b', '#c62828'][i], g: 5 }) + linea(x, 206, x, 240, { c: ['#1f5fbf', '#1b1b1b', '#c62828'][i], g: 5 }) + linea(x, 88, x, 122, { g: 3 }) + linea(x, 154, x, 186, { g: 3 }) + linea(x, 154, x + 5, 120, { g: 4 })).join('');
@@ -493,6 +494,8 @@ function dibContactor(r, { a = '', b = '', hecho = false } = {}) {
   s += D.cuerpo(324, 100, 70, 80, { f: '#fff6db', b: '#8a6500', g: 1.8, r: 10 }) + texto(359, 122, ['Relé de', 'asimetría:', 'corta a', 'los 5 s'], { s: 11.5, a: 'middle', b: true });
   // Ya encontrada la falla: el motor trabaja con dos fases, y el polo 2 no conduce
   if (hecho) s += corre('M120 2 V122 L120 154 V254 H150', '#fff', 2.2) + corre('M250 254 H280 V154 V2', '#fff', 2.2) + D.late(circ(202, 137, 14, { f: '#ff5a3655', b: D.MAL, g: 3 })) + D.etiqueta(200, 176, 'Polo quemado', { f: D.MAL });
+  // Lo que se cambió estaba bueno, y el motor sigue con dos fases
+  else if (viva && r.dx) s += D.etiqueta(62, 262, { red: 'Red completa', mot: 'Motor nuevo', ter: 'Térmico más alto' }[r.dx], { f: '#1f5fbf' }) + D.luego(0.8, D.late(D.resplandor(200, 255, r.dx === 'ter' ? 58 : 40, { c: '#ff5a36', o: 0.8 })) + D.etiqueta(338, 262, r.dx === 'ter' ? 'Se quemó' : 'Sigue zumbando', { f: D.MAL }));
   return { h: 280, cuerpo: s, alt: `Contactor con tres entradas L1, L2 y L3 y tres salidas T1, T2 y T3 hacia el motor, que zumba y no parte. Lectura del voltímetro: ${lee === '—' ? 'sin medir' : lee}.` };
 }
 const M5 = {
