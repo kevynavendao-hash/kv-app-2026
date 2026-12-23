@@ -122,8 +122,8 @@ export function minimosRecinto(tipoInst, r) {
   }
   if (r.tipo === 'bano') out.notas.push('Respeta los volúmenes 0 a 3 del baño: sin enchufes ni interruptores en volúmenes 0, 1 y 2, y equipos IPX4 en volúmenes 1 y 2 (RIC N°11, sección 6).');
   if (r.tipo === 'exterior') out.notas.push(tipoInst === 'vivienda'
-    ? 'Equipos exteriores IP44 bajo alero e IP54 expuestos a la lluvia, con protección UV si les da el sol (RIC N°10, 5.2.4).'
-    : 'Analogía: equipos exteriores IP44 bajo alero e IP54 expuestos a la lluvia, con protección UV si les da el sol (RIC N°10, 5.2.4, que está en la sección de viviendas). Los tableros sí lo exigen en todo recinto (RIC N°02, 6.1.21.3).');
+    ? 'Equipos exteriores IP44 o más bajo alero e IP54 o más expuestos a la lluvia (RIC N°10, 5.2.4), con protección UV si les da el sol (RIC N°10, 5.2.5).'
+    : 'Analogía: equipos exteriores IP44 o más bajo alero e IP54 o más expuestos a la lluvia, con protección UV si les da el sol (RIC N°10, 5.2.4 y 5.2.5, que están en la sección de viviendas). Los tableros sí lo exigen en todo recinto (RIC N°02, 6.1.21.3).');
   return out;
 }
 

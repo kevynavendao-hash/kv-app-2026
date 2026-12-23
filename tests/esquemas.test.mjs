@@ -103,6 +103,8 @@ test('Lo que el RIC exige está en la ficha y no como criterio', () => {
   // Intemperie: 10 mA para aparatos móviles o portátiles
   assert.match(norma('enchufes'), /10 mA o menos si el circuito alimenta aparatos móviles o portátiles, salvo que uses tensión extra baja/);
   assert.match(norma('sensor-movimiento'), /el interruptor en paralelo no es opcional/);
+  // La calculadora del grupo muestra el mismo esquema: cita la misma regla
+  assert.match(leer('calcs-respaldo.js'), /jamás estén presentes a la vez en la carga \(RIC N°02, 4\.25\.1\.9\)/);
   // El RIC no trata los transmisores ni las cámaras: se dice
   assert.deepEqual(E.ESQUEMAS.filter((e) => e.alcance).map((e) => e.id), ['transmisor-2h', 'transmisor-3h', 'transmisor-4h', 'cctv-poe']);
 });
@@ -147,6 +149,11 @@ test('La pantalla está en Terreno, en el manual y guardada para usarse sin inte
   assert.match(MANUAL.find((s) => s.id === 'novedades').html, new RegExp(`${E.ESQUEMAS.length} <a`));
   const sw = leer('sw.js');
   for (const f of ['esquemas.js', 'esquemas-ui.js', 'esquemas-svg.js', 'esquemas-dibujos.js']) assert.ok(sw.includes(`'./${f}'`), f);
+});
+
+test('Las tarjetas que el buscador descarta se esconden (también en Zonas de seguridad)', () => {
+  // .tile{display:flex} anula el atributo hidden si no hay una regla propia
+  assert.match(leer('styles.css'), /\.tile\[hidden\]\{display:none\}/);
 });
 
 test('El buscador de la pantalla encuentra por medida, por nombre de terreno y sin tildes', () => {
