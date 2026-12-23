@@ -526,34 +526,5 @@ export function refsAutomatizacion({ ref }) {
         <p class="warn">Antes de intervenir: corta la energía eléctrica con bloqueo, descarga la presión del circuito (y los acumuladores) y apoya o bloquea las cargas que puedan caer.</p>
         <p class="note">Para el motor del compresor o de la bomba usa Motores; la partida con presostato está en Esquemas de comandos.</p></section>`,
     },
-    {
-      id: 'redes', grupo: 'auto', icon: '📡', titulo: 'Comunicaciones industriales', sub: 'RS-485, Modbus, Ethernet e IIoT',
-      html: () => `<section class="result">
-        <h4>RS-485 (Modbus RTU)</h4>
-        <ul><li>Bus de dos hilos (A y B, a veces D+ y D−) más la referencia común (GND o 0 V), con cable de par trenzado apantallado.</li>
-          <li>Conexión en cadena (de equipo en equipo), <b>no en estrella</b>. Ramales cortos, de pocos metros.</li>
-          <li>Resistencia de terminación de 120 Ω solo en los <b>dos extremos</b> del bus.</li>
-          <li>Hasta 32 equipos (más con transceptores de baja carga) y hasta 1.200 m a baja velocidad.</li>
-          <li>Todos con la misma configuración: velocidad, paridad y bits de parada (ej.: 9.600 8N1 o 19.200 8E1). Cada esclavo con una dirección distinta, de 1 a 247.</li>
-          <li>La pantalla del cable a tierra en un solo punto.</li></ul>
-        <h4>Modbus</h4>
-        <table class="grid"><tr><th>Código</th><th>Función</th></tr>
-        <tr><td>01 · 02</td><td>Leer coils · leer entradas discretas</td></tr><tr><td>03 · 04</td><td>Leer registros de retención · de entrada</td></tr>
-        <tr><td>05 · 06</td><td>Escribir un coil · un registro</td></tr><tr><td>15 · 16</td><td>Escribir varios coils · varios registros</td></tr></table>
-        <p class="note">Modbus RTU va por RS-485 con un maestro que pregunta y esclavos que responden. Modbus TCP va por Ethernet al puerto 502 y la dirección del equipo es su IP. Para pasar las direcciones del manual a la trama usa la calculadora Direcciones IP y Modbus. Los inversores FV de más de 5 kW (o 20 kW sumando varios) deben tener comunicación Modbus (RGR N°02/2024).</p>
-        <h4>Si no comunica, revisa en este orden</h4>
-        <ol><li>A y B no invertidos (prueba cruzándolos: no daña nada).</li><li>Misma velocidad, paridad y bits de parada en todos.</li><li>Dirección del esclavo correcta y sin repetir.</li><li>Terminaciones de 120 Ω solo en los extremos (mide ~60 Ω entre A y B con todo apagado).</li><li>Referencia común conectada y pantalla a tierra en un punto.</li><li>Registro bien direccionado (el desfase de 1).</li></ol>
-        <h4>Ethernet industrial</h4>
-        <ul><li>Protocolos: Profinet (Siemens), EtherNet/IP (Allen-Bradley), Modbus TCP (abierto, casi todas las marcas).</li>
-          <li>Cable Cat 5e o Cat 6, máximo 100 m por tramo entre switch y equipo. En tableros con variadores usa cable apantallado y switch industrial (riel DIN, 24 V).</li>
-          <li>Norma de colores T568B (la más usada): blanco-naranjo, naranjo, blanco-verde, azul, blanco-azul, verde, blanco-café, café. T568A cambia el par naranjo por el verde. Con los dos extremos iguales el cable es directo.</li></ul>
-        <h4>IIoT: llevar datos a la nube</h4>
-        <ul><li>Un microcontrolador con WiFi (ESP32, ESP8266) o un gateway lee sensores o un equipo Modbus y publica los datos.</li>
-          <li><b>MQTT</b> es el protocolo más usado: los equipos publican en un tema (topic, ej.: planta/bomba1/corriente) en un servidor (broker), y los paneles o aplicaciones se suscriben a ese tema. Es liviano y funciona con mala conexión.</li>
-          <li>Plataformas de paneles: Ubidots, ThingSpeak, Node-RED, Grafana, entre otras.</li>
-          <li>Para controlar desde la nube, el equipo se suscribe a un tema de comandos. Las acciones de seguridad (paros, enclavamientos) siempre quedan en terreno, nunca dependen de internet.</li></ul>
-        <h4>Seguridad de la red</h4>
-        <ul><li>Separa la red de la planta (OT) de la red de oficina e internet.</li><li>Cambia las claves de fábrica de PLC, HMI, routers y cámaras.</li><li>No expongas un PLC directo a internet: usa VPN.</li><li>Anota en un listado la IP, máscara y función de cada equipo.</li></ul></section>`,
-    },
   ];
 }

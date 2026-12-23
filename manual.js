@@ -16,7 +16,7 @@ export const GRUPOS_MANUAL = [
   { titulo: 'Para empezar', ids: ['primeros-pasos', 'novedades', 'ajustes', 'respaldo', 'suscripcion'] },
   { titulo: 'Paso a paso', ids: ['flujo-obra', 'pdf'] },
   { titulo: 'Proyectar', ids: ['paso-a-paso', 'instalacion', 'plano', 'instalacion-fv', 'arbol-tableros', 'memoria'] },
-  { titulo: 'Calcular y consultar', ids: ['calculadoras', 'selectividad', 'sev', 'paso-contacto', 'grupo-electrogeno', 'iluminacion-emergencia', 'v2g', 'it-medico', 'calidad', 'ric14', 'circuitos', 'practica', 'historial', 'motores', 'automatizacion', 'normativa'] },
+  { titulo: 'Calcular y consultar', ids: ['calculadoras', 'selectividad', 'sev', 'paso-contacto', 'grupo-electrogeno', 'iluminacion-emergencia', 'v2g', 'it-medico', 'calidad', 'ric14', 'circuitos', 'practica', 'historial', 'motores', 'automatizacion', 'redes', 'normativa'] },
   { titulo: 'En terreno y ante la SEC', ids: ['terreno', 'esquemas', 'zonas', 'seguridad', 'informes', 'iviv', 'tramites'] },
   { titulo: 'Mi negocio', ids: ['negocio', 'cotizaciones', 'bodega', 'compras', 'cobros', 'clientes', 'partidas'] },
   { titulo: 'Ayuda', ids: ['problemas'] },
@@ -54,8 +54,17 @@ export const MANUAL = [
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.71.0)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.72.0)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
+    <h3>Versión 1.72.0: redes industriales, práctica de generación y textos del RIC</h3>
+    ${lista([
+      `<b>${ver('normativa', 'Preguntas RIC')}, corregida:</b> faltaban líneas en puntos de los pliegos RIC y RPTD, las RGR y la ITG RIC N°9.1 que citan otro pliego. El 7.1.6 del RIC N°04, sobre canalizaciones de comunicación junto a las eléctricas, se leía al revés. Ahora salen completos. Si copiaste un texto de ahí, vuelve a revisarlo.`,
+      `<b>12 fichas de ${ver('redes', 'Redes industriales')}</b> en 🧮 Calcular › Automatización: topologías, direcciones IP, cables y conectores, PROFINET, PROFIBUS DP, RS-485 y Modbus, redes de sensores, datos a la nube, comparación, diagnóstico y casos de terreno. Traen dibujos, datos clave, fallas típicas y lo que pide el RIC.`,
+      '<b>Siete herramientas:</b> toca un cable del dibujo y mira quién queda sin comunicación, revisa si dos equipos se ven por su IP, separa los datos de la fuerza, cuenta los segmentos de PROFIBUS, arma un mensaje Modbus, compara dos protocolos o busca una falla por el síntoma.',
+      '<b>Láminas para compartir:</b> cada ficha y cada caso se guarda como una sola imagen, con sus dibujos y sus datos.',
+      `<b>Ruta de generación eléctrica</b> en el ${ver('practica', 'Modo práctica')}: 10 niveles en un valle nevado, con el respaldo de un hospital, los paneles y las baterías de una escuela y una central chica de agua. Las reglas salen del RIC y de las instrucciones RGR N°02, N°04 y N°06.`,
+      '<b>Modo práctica, corregido en las cuatro rutas:</b> si un punto no se alcanza a revisar porque falló otro, ya no aparece como bueno.',
+    ])}
     <h3>Versión 1.71.0: práctica de minería e instrumentos según ISA</h3>
     ${lista([
       `<b>Ruta de minería</b> en el ${ver('practica', 'Modo práctica')}: 10 niveles en una mina chica de cobre, desde la subestación móvil hasta el primer día de producción. Las reglas salen de la sección 13 del RIC N°11 y de los pliegos que la completan.`,
@@ -793,7 +802,38 @@ export const MANUAL = [
       '<b>Conexión de transmisores de temperatura:</b> elige el modelo y el sensor, y conecta por el número de borne del dibujo. La numeración cambia con la marca: si la tuya no está en la lista, usa el esquema de su etiqueta.',
       '<b>ISA 5.1:</b> escribe un tag (por ejemplo TIC-101) y la app te dice qué significa. También trae los símbolos del P&ID y qué lleva un diagrama de lazo.',
       '<b>Sistemas PLC:</b> partes, direcciones por marca, sensores PNP/NPN, transmisores de 2, 3 y 4 hilos y diagramas ladder.',
+      `<b>${ver('redes', 'Redes industriales')}:</b> fichas con dibujos para armar, revisar y reparar la comunicación entre PLC, pantallas, variadores y medidores.`,
+      '<b>Direcciones IP y Modbus:</b> la calculadora de subred, de registros y del tiempo que tarda cada consulta.',
     ])}`,
+  },
+  {
+    id: 'redes', icon: '📡', titulo: 'Redes industriales', rutas: ['redes'],
+    html: `<p>Doce fichas para armar, revisar y reparar la red de un PLC. Cada una trae dibujos, datos clave, pasos, fallas típicas y lo que pide el RIC.</p>
+    <h3>Qué trae</h3>
+    ${lista([
+      '<b>Lo básico:</b> topologías, direcciones IP, y cables y conectores (RJ45, PROFINET y DB9).',
+      '<b>Protocolos:</b> PROFINET, PROFIBUS DP, RS-485 y Modbus RTU, Modbus TCP, redes de sensores (AS-i, IO-Link, HART, PROFIBUS PA, DeviceNet y CANopen) y datos a la nube.',
+      '<b>En terreno:</b> comparar protocolos, diagnóstico con lista de revisión, y cuatro casos completos: una máquina, medidores de energía, un panel con dos PLC, e inversores fotovoltaicos con límite de inyección.',
+    ])}
+    <h3>Las herramientas</h3>
+    ${lista([
+      '<b>Prueba una falla</b> (Topologías de red): toca un cable o un equipo del dibujo y la app dice quién queda sin comunicación.',
+      '<b>¿Se ven estos dos equipos?</b> (Direcciones IP): escribe las dos IP y elige la máscara. Si no se ven, dice por qué.',
+      '<b>¿A qué distancia de la fuerza?</b> (Cables y conectores): la separación entre el cable de datos y los de fuerza, según la pantalla, la canalización y los circuitos.',
+      '<b>¿Cuántos segmentos necesitas?</b> (PROFIBUS DP): repetidores y terminadores según la velocidad, el largo y los equipos.',
+      '<b>Arma un mensaje Modbus</b> (Modbus TCP y mensajes): escribe el registro como sale en el manual y la app muestra los bytes que viajan por TCP y por RTU.',
+      '<b>Compara dos</b> (Comparar protocolos): elige lo que necesitas resolver, o dos redes, y míralas lado a lado.',
+      '<b>Busca la falla</b> (Diagnóstico de redes): elige la red y el síntoma, y revisa los puntos en orden.',
+    ])}
+    <h3>Cómo se usan</h3>
+    ${pasos([
+      'Pestaña 🧮 Calcular › Automatización › <b>Redes industriales</b>. Busca por palabra (terminador, GSD, 169.254) o toca una ficha. También las encuentras con el buscador del inicio.',
+      'Mira el dibujo y los datos clave. Los títulos con flecha se tocan para abrir el detalle.',
+      'Toca <b>🖼 Guardar o compartir lámina</b> para mandar la ficha completa como imagen, o dejarla en el teléfono.',
+    ])}
+    <p>El RIC no trata los protocolos industriales, y las fichas lo dicen. Los datos salen de las guías oficiales de cada red, que están en <b>Fuentes de esta ficha</b>. Lo que sí pide el RIC, como separar los datos de la fuerza o la parada de emergencia, lleva su punto. Lo que no es texto del RIC lleva la etiqueta <b>Criterio</b>, <b>Analogía</b> o <b>En la app</b>.</p>
+    ${tip('Antes de cambiar algo en una red en marcha, guarda un respaldo del proyecto y avisa a la operación: un variador puede detenerse al perder la comunicación.')}
+    ${ir('redes', 'Abrir Redes industriales')}`,
   },
   {
     id: 'normativa', icon: '📚', titulo: 'Normativa y preguntas RIC', inicio: 'normativa', rutas: ['norma', 'preguntas', 'biblioteca', 'norma-aplica', 'empalmes'],
@@ -824,11 +864,12 @@ export const MANUAL = [
   {
     id: 'practica', icon: '🔧', titulo: 'Modo práctica', rutas: ['practica'],
     html: `<p>Instalaciones dibujadas donde montas, cableas, ajustas y mides sin riesgo. Si algo queda mal, la app muestra qué pasa y qué regla lo evita.</p>
-    <h3>Las tres rutas</h3>
+    <h3>Las cuatro rutas</h3>
     ${lista([
       '<b>Vivienda:</b> empalme y alimentador, puesta a tierra, tablero, interruptores 9/12 y 9/24, enchufes, baño, cocina, patio y pruebas de entrega. La casa se completa con cada nivel.',
       '<b>Instrumentación:</b> una planta de agua potable rural. Símbolos ISA, transmisor de 2 hilos y su hoja del lazo, rango de 4 a 20 mA, lazo con HART, Pt100, caudal, detectores, válvulas, sintonía de un controlador y puesta en marcha.',
       '<b>Minería:</b> una mina chica de cobre. Subestación móvil, cable de arrastre, neutro con resistencia, correa transportadora, protecciones de su motor, bloqueo con candado, luz del túnel, bomba de drenaje, zonas con vapores inflamables y puesta en marcha.',
+      '<b>Generación:</b> un valle nevado. Grupo electrógeno, transferencia y UPS del hospital, paneles, inversor y baterías de la escuela, y una central chica de agua con su toma, sus transmisores de nivel, su regulador de velocidad, el sincronismo y un disparo de dos de tres.',
     ])}
     <h3>Cómo se hace un nivel</h3>
     ${pasos([
@@ -844,6 +885,7 @@ export const MANUAL = [
     <h3>De dónde salen las reglas</h3>
     <p>Las reglas del RIC llevan su pliego y su punto, revisados contra el PDF. Lo que el RIC no fija lleva la etiqueta <b>Criterio</b>. El RIC no trata los transmisores, el lazo de 4 a 20 mA ni la sintonía: por eso en Instrumentación casi todo es criterio, y cada caso lo dice.</p>
     <p>En Minería las reglas salen de la sección 13 del RIC N°11 y de los pliegos que la completan. Una faena minera cumple además el Reglamento de Seguridad Minera, que esta ruta no revisa.</p>
+    <p>En Generación mandan los pliegos del RIC para el respaldo del hospital y las instrucciones RGR de la SEC para los paneles, las baterías y la central. La de centrales de agua no da márgenes para el sincronismo: se usan por analogía los de cogeneración (RGR N°05/2020, 18.4). La sintonía del regulador y la votación de dos de tres no están en esos textos y van como criterio.</p>
     ${tip('Son casos simplificados para aprender. No reemplazan un curso ni la supervisión de un instalador autorizado. En una instalación real manda el texto vigente del RIC y el manual del equipo.')}
     ${ir('practica', 'Abrir el modo práctica')}`,
   },

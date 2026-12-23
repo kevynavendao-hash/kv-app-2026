@@ -167,9 +167,20 @@ Sección propia en el inicio:
 - **Instrumentos ISA 5.1 y P&ID:** traductor de tags (TIC-101, PDT, LSHH…), tabla de letras y símbolos según ISA-5.1-2024, contenido de un diagrama de lazo (ISA-5.4-1991) y sensores habituales.
 - **Sistemas PLC:** partes, direcciones por marca, sensores PNP/NPN, salidas relé o transistor, lógica en ladder y diagramas ladder en SVG (autorretención, inversión de giro, TON y CTU), y seguridad.
 - **Cilindros neumáticos e hidráulicos** (fuerza, aire libre por ciclo, diámetro mínimo, velocidad y potencia de la bomba) y guía de **neumática e hidráulica** (válvulas, accionamientos, FRL, electroneumática y fallas).
-- **Direcciones IP y Modbus** (subred, misma red, desplazamiento de registros, tiempo de trama RTU) y guía de **comunicaciones industriales** (RS-485, Modbus, Ethernet, IIoT con MQTT y seguridad de la red).
+- **Direcciones IP y Modbus** (subred, misma red, desplazamiento de registros, tiempo de trama RTU). La guía de comunicaciones está en *Redes industriales*.
 
 Lógica en `automatizacion.js`, pantallas en `automatizacion-ui.js`, pruebas en `tests/automatizacion.test.mjs`.
+
+## Redes industriales
+
+Pantalla `#/redes` (Calcular › Automatización): 12 fichas con dibujos propios, datos clave, pasos, fallas típicas y lo que pide el RIC con su punto.
+
+- **Lo básico:** topologías, direcciones IP, y cables y conectores. **Protocolos:** PROFINET, PROFIBUS DP, RS-485 y Modbus RTU, Modbus TCP, redes de sensores y campo, y datos a la nube. **En terreno:** comparar 13 protocolos, diagnóstico de 6 redes por síntoma con lista de revisión, y 4 casos completos.
+- **Herramientas** (`herramienta` de cada ficha): `falla` (a quién deja sin comunicación un cable cortado), `ip`, `separacion` (de los cables de fuerza, guía de montaje PROFINET según la EN 50174-2), `segmentos` (PROFIBUS), `mensaje` (Modbus TCP y RTU, con CRC), `comparar` y `diagnostico`.
+- **Láminas:** cada ficha y cada caso se guarda o comparte como un PNG, que arma `lamina()` con los mismos dibujos y datos.
+- El RIC no trata los protocolos industriales: las fichas lo dicen, y los datos salen de las guías oficiales que están en `FUENTES`. Las notas del RIC siguen la regla de las etiquetas (Criterio, Analogía, En la app).
+
+Textos en `redes.js`, tablas en `redes-datos.js`, cuentas en `redes-calculo.js`, dibujos en `redes-dibujos.js`, pantalla en `redes-ui.js`, pruebas en `tests/redes.test.mjs`.
 
 ## Circuitos CC y CA
 
@@ -230,14 +241,14 @@ Datos en `esquemas.js`, dibujos en `esquemas-dibujos.js` con las piezas de `esqu
 
 ## Modo práctica
 
-Pantalla `#/practica` (Norma › Aprender): tres rutas de 10 niveles, vivienda, instrumentación y minería, donde se monta, se cablea, se ajusta y se mide sobre un dibujo. Al probar, cada punto mal resuelto muestra su consecuencia y su regla: el pliego y punto del RIC, o la etiqueta Criterio o Analogía. En instrumentación el RIC casi no tiene puntos que citar, y cada caso lo dice. En minería manda la sección 13 del RIC N°11.
+Pantalla `#/practica` (Norma › Aprender): cuatro rutas de 10 niveles, vivienda, instrumentación, minería y generación, donde se monta, se cablea, se ajusta y se mide sobre un dibujo. Al probar, cada punto mal resuelto muestra su consecuencia y su regla: el pliego y punto del RIC, o la etiqueta Criterio o Analogía. En instrumentación el RIC casi no tiene puntos que citar, y cada caso lo dice. En minería manda la sección 13 del RIC N°11. En generación mandan el RIC N°08 y la sección 3 del RIC N°11 para el hospital, y las instrucciones RGR N°02, N°04 y N°06 para los paneles, la central de pasada y las baterías.
 
 - **Un nivel** es un objeto con `titulo`, `sub`, `pieza` (lo que aparece en la escena al terminarlo), `orden`, `datos`, `etapas`, `aprendiste` y `enlaces` a otras pantallas.
-- **Una etapa** tiene un `tipo`: `montar` (la pieza de cada recuadro), `ubicar` (el lugar de cada pieza), `cablear` (borne con borne), `ajustar` (deslizadores y listas), `ordenar` (pasos en orden), `medir` (instrumento y diagnóstico) o `maniobrar` (secuencia de maniobras: válvulas, interruptores, candados). En `maniobrar`, `voz` pone las palabras de cada mando e `impide(respuesta, id)` devuelve por qué un movimiento no se puede hacer. Su función `revisar(respuesta)` devuelve los puntos revisados, cada uno con título, consecuencia y regla. Los que llevan `aviso` se muestran, pero no impiden pasar.
+- **Una etapa** tiene un `tipo`: `montar` (la pieza de cada recuadro), `ubicar` (el lugar de cada pieza), `cablear` (borne con borne), `ajustar` (deslizadores y listas), `ordenar` (pasos en orden), `medir` (instrumento y diagnóstico, o con `uno: true` instrumentos ya puestos que se leen tocándolos) o `maniobrar` (secuencia de maniobras: válvulas, interruptores, candados). En `maniobrar`, `voz` pone las palabras de cada mando e `impide(respuesta, id)` devuelve por qué un movimiento no se puede hacer. Su función `revisar(respuesta)` devuelve los puntos revisados, cada uno con título, consecuencia y regla. Los que llevan `aviso` se muestran, pero no impiden pasar. Un punto en `null` todavía no se puede revisar, porque falló otro del que depende: no se muestra ni se cuenta como bueno.
 - **Avance:** 3 estrellas sin tropiezos, 2 con uno o dos y 1 con más. Se guarda en `localStorage` (`ric-practica-v1`) y entra en el respaldo.
-- **Para sumar una ruta** se agregan sus niveles en `practica-<ruta>.js`, su escena en `practica-escenas.js` y una entrada en `RUTAS`. El índice, los candados, las estrellas y el paso de un nivel a otro salen de esa lista. Los archivos nuevos van también en `sw.js`.
+- **Para sumar una ruta** se agregan sus niveles en `practica-<ruta>.js`, su escena en `practica-escenas.js` y una entrada en `RUTAS`. Si la escena recibe el nivel recién terminado y pone su pieza en un grupo con clase `pr-nueva`, como el valle, la pieza cae en su lugar. El índice, los candados, las estrellas y el paso de un nivel a otro salen de esa lista. Los archivos nuevos van también en `sw.js`.
 
-Rutas en `practica.js`, revisión y cálculos en `practica-motor.js`, niveles en `practica-vivienda-1.js`, `practica-vivienda-2.js`, `practica-instrumentacion-1.js`, `practica-instrumentacion-2.js`, `practica-mineria-1.js` y `practica-mineria-2.js`, dibujos en `practica-dibujos.js` y `practica-escenas.js`, pantalla en `practica-ui.js`, pruebas en `tests/practica.test.mjs`.
+Rutas en `practica.js`, revisión y cálculos en `practica-motor.js`, niveles en `practica-vivienda-1.js`, `practica-vivienda-2.js`, `practica-instrumentacion-1.js`, `practica-instrumentacion-2.js`, `practica-mineria-1.js`, `practica-mineria-2.js`, `practica-generacion-1.js` y `practica-generacion-2.js`, dibujos en `practica-dibujos.js`, `practica-escenas.js` y `practica-valle.js`, pantalla en `practica-ui.js`, pruebas en `tests/practica.test.mjs`.
 
 ## Zonas de seguridad e instalaciones especiales (RIC N°11)
 
@@ -315,7 +326,7 @@ Los resultados de las calculadoras, Nueva instalación, el plano, la instalació
 
 ## Preguntas RIC
 
-Buscador sin conexión sobre el texto de los 19 pliegos RIC y las 6 instrucciones RGR (`ric-index.json`, generado con `tools/indexar.py` desde los PDF con `pdftotext -layout`; los textos se nombran `RIC-N-04….txt` o `RGR-N-02-2024.txt`). Muestra los puntos numerados que responden la pregunta, con pliego y número.
+Buscador sin conexión sobre el texto de los 19 pliegos RIC y las 6 instrucciones RGR (`ric-index.json`, generado con `tools/indexar.py` desde los PDF con `pdftotext -layout`; los textos se nombran `RIC-N-04….txt` o `RGR-N-02-2024.txt`). Muestra los puntos numerados que responden la pregunta, con pliego y número. El extractor salta el índice de contenidos y los pies de página, pero conserva las líneas que citan otro pliego (`tests/ric-index.test.mjs`).
 
 ## Calculadoras
 

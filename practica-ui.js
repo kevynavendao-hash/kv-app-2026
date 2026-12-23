@@ -8,8 +8,8 @@ import { ESCENAS, escena } from './practica-escenas.js';
 import { marcar } from './diagramas.js';
 import { svgIcono } from './iconos.js';
 
-// El número no se separa de su unidad ni «RIC» de «N°» al cambiar de línea
-const juntar = (t) => t.replace(/(\d) (?=(?:%|°C|[Mk]?Ω|mm²|m²|mm|cm|m|mA|A|V|kW|W|kPa|bar|s)(?![\wáéíóúñ²]))/g, '$1\u00a0').replace(/RIC N°/g, 'RIC\u00a0N°');
+// El número no se separa de su unidad ni «RIC» o «RGR» de «N°» al cambiar de línea
+const juntar = (t) => t.replace(/(\d) (?=(?:%|°C|[Mk]?Ω|mm²|m²|mm|cm|m|mA|A|V|kWh|kVA|kW|W|Hz|kPa|bar|L|h|min|s)(?![\wáéíóúñ²]))/g, '$1\u00a0').replace(/(RIC|RGR) N°/g, '$1\u00a0N°');
 const esc = (t) => juntar(String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])));
 const conEtiqueta = (t) => juntar(marcar(t));
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
@@ -167,22 +167,31 @@ const TIPOS = {
     },
   },
 
+  // Con uno: true los instrumentos ya están puestos: se lee tocando cada uno, en vez de poner las dos puntas
   medir: {
-    sobre: (et, p) => D.bornesG(et.puntos) + D.puntas(et.puntos[p.u.a], et.puntos[p.u.b]) + Object.entries(et.puntos).map(([id]) => zona('punto', id, nombreB(et.puntos, id), circZ(et.puntos[id].x, et.puntos[id].y, 20), 'borne')).join(''),
+    sobre(et, p) {
+      const leidos = new Set(et.uno ? (p.r.pares || []).map((x) => x.a) : []);
+      return (et.uno ? '' : D.bornesG(et.puntos) + D.puntas(et.puntos[p.u.a], et.puntos[p.u.b]))
+        + Object.entries(et.puntos).map(([id, q]) => zona('punto', id, `${nombreB(et.puntos, id)}${leidos.has(id) ? `: ${et.leer(id, '', p.r.modo ?? et.modo)}` : ''}`, circZ(q.x, q.y, 20), et.uno && !leidos.has(id) ? 'lugar' : 'borne')).join('');
+    },
     bandeja(et, p) {
       const { a, b } = p.u; const corto = (id) => et.puntos[id].c || et.puntos[id].n; const modo = p.r.modo ?? et.modo;
+      const guia = et.uno ? (a ? `${esc(corto(a))}: <b>${esc(et.leer(a, '', modo))}</b>` : 'Toca un instrumento del dibujo para leerlo.')
+        : a && b ? `Entre ${esc(corto(a))} y ${esc(corto(b))}: <b>${esc(et.leer(a, b, modo))}</b>` : a ? `Una punta está en ${esc(corto(a))}. Toca el otro punto.` : 'Toca dos puntos del dibujo para medir entre ellos.';
+      const lista = (p.r.pares || []).filter((x) => !et.uno || x.a !== a); // la lectura de recién ya está en la guía
       return `${et.modos ? `<div class="pr-ctl"><span>${esc(et.modoN)}</span>${grupo(et.modoN, et.modos.map(([v, t]) => boton('modo', v, esc(t), { cl: '', on: v === modo })).join(''), 'seg')}</div>` : ''}
-        <p class="pr-guia" role="status">${a && b ? `Entre ${esc(corto(a))} y ${esc(corto(b))}: <b>${esc(et.leer(a, b, modo))}</b>` : a ? `Una punta está en ${esc(corto(a))}. Toca el otro punto.` : 'Toca dos puntos del dibujo para medir entre ellos.'}</p>
-        ${p.r.pares?.length ? `<ul class="pr-lect">${p.r.pares.map((x) => `<li>${esc(corto(x.a))} con ${esc(corto(x.b))}${et.modos ? `, a ${esc(et.modos.find(([v]) => v === x.modo)[1])}` : ''}: <b>${esc(et.leer(x.a, x.b, x.modo))}</b></li>`).join('')}</ul>` : ''}
+        <p class="pr-guia" role="status">${guia}</p>
+        ${lista.length ? `<ul class="pr-lect">${lista.map((x) => `<li>${esc(corto(x.a))}${x.b ? ` con ${esc(corto(x.b))}` : ''}${et.modos ? `, a ${esc(et.modos.find(([v]) => v === x.modo)[1])}` : ''}: <b>${esc(et.leer(x.a, x.b, x.modo))}</b></li>`).join('')}</ul>` : ''}
         ${p.r.pares?.length ? `<p class="pr-guia">¿Qué encontraste?</p>${grupo('Diagnóstico', et.ops.map((o) => boton('dx', o.id, `<b>${esc(o.n)}</b>`, { on: p.r.dx === o.id })).join(''), 'pr-ops')}` : ''}`;
     },
     toques: {
       punto(p, et, v) {
         const { a, b } = p.u;
+        if (et.uno) { p.u = { a: v, b: '' }; return medido(p, et); }
         if (!a || b) p.u = { a: v, b: '' }; else if (a === v) p.u = { a: '', b: '' }; else { p.u = { a, b: v }; return medido(p, et); }
         return false;
       },
-      modo(p, et, v) { p.r = { ...p.r, modo: v }; if (p.u.a && p.u.b) medido(p, et); return true; },
+      modo(p, et, v) { p.r = { ...p.r, modo: v }; if (p.u.a && (p.u.b || et.uno)) medido(p, et); return true; },
       dx(p, et, v) { p.r = { ...p.r, dx: v }; return true; },
     },
   },
@@ -302,7 +311,7 @@ function vistaNivel(app, { ruta, nivel, i, siguiente }, setTitle) {
     if (!et.dibujo) return '';
     const d = et.dibujo(p.r, { viva: p.viva, hecho: !!paso, mandos: p.mandos, pistas: p.pistas, a: p.u.a, b: p.u.b, modo: p.r.modo ?? et.modo });
     // Con la etapa aprobada quedan los cables y los instrumentos, pero ya no se tocan
-    return lienzo(d, paso ? (et.tipo === 'cablear' || et.tipo === 'medir' ? TIPOS[et.tipo].sobre(et, p) : '') : TIPOS[et.tipo].sobre(et, p));
+    return lienzo(d, paso ? (et.tipo === 'cablear' || (et.tipo === 'medir' && !et.uno) ? TIPOS[et.tipo].sobre(et, p) : '') : TIPOS[et.tipo].sobre(et, p));
   };
   function pintarEtapa({ foco = '' } = {}) {
     const et = etapa(); const s = $('#pr-etapa'); const k = foco || document.activeElement?.closest?.('[data-k]')?.dataset.k; const paso = p.puntos && M.aprueba(p.puntos);
@@ -311,7 +320,7 @@ function vistaNivel(app, { ruta, nivel, i, siguiente }, setTitle) {
     const mandos = p.viva && et.tipo === 'cablear' && et.mandos ? `<div class="pr-ctl"><span>Prueba ahora</span>${grupo('Mandos', et.mandos.map((m) => boton('mando', m.id, esc(m.t || `Mover: ${m.n}`), { cl: 'pr-ficha', on: !!p.mandos[m.id] })).join(''), 'pr-fichas')}</div>` : '';
     s.classList.toggle('aprobada', !!paso);
     s.innerHTML = `<h3>${esc(et.titulo)}</h3><p class="pr-pide">${esc(et.pide)}</p>
-      ${et.dibujo ? `<div class="pr-fig" id="pr-fig">${figura()}</div>` : ''}${mandos}
+      ${et.dibujo ? `<div class="pr-fig${p.puntos && !paso ? ' falla' : ''}" id="pr-fig">${figura()}</div>` : ''}${mandos}
       ${p.puntos ? resultado(et, paso) : `${TIPOS[et.tipo].bandeja(et, p)}${pistas}
         <p class="pr-msg" role="alert">${esc(p.aviso)}</p>
         <div class="actions">${quedan > 0 ? `<button type="button" class="ghost" data-t="pista" data-k="pista">Pista (${quedan})</button>` : ''}<button type="button" data-t="marcha" data-k="marcha">${esc(et.boton)}</button></div>
@@ -322,7 +331,7 @@ function vistaNivel(app, { ruta, nivel, i, siguiente }, setTitle) {
   }
 
   function resultado(et, paso) {
-    const malos = p.puntos.filter((x) => !x.ok && !x.aviso); const ojo = p.puntos.filter((x) => !x.ok && x.aviso); const bien = p.puntos.filter((x) => x.ok);
+    const malos = p.puntos.filter((x) => !x.ok && !x.aviso); const ojo = p.puntos.filter((x) => !x.ok && x.aviso); const bien = p.puntos.filter((x) => x.ok && !x.omite);
     const uno = (x, signo, voz) => `<p class="pr-t"><span class="pr-ic" aria-hidden="true">${signo}</span><b>${x.ok ? esc(x.titulo) : `${voz}: ${esc(M.minus(x.titulo))}`}</b></p>${x.ok ? '' : `<p>${esc(x.pasa)}</p>`}`;
     // Los puntos que comparten regla van en la misma tarjeta, con la regla una sola vez
     const lista = (xs, cl, signo, voz) => {
@@ -346,7 +355,8 @@ function vistaNivel(app, { ruta, nivel, i, siguiente }, setTitle) {
       if (p.aviso) return pintarEtapa();
       p.puntos = et.revisar(p.r); p.viva = true; p.mandos = { ...et.mandos0 }; p.u = et.tipo === 'medir' ? p.u : { k: p.u.k };
       if (!M.aprueba(p.puntos)) { p.tropiezos++; p.fallas++; }
-      pintarEtapa(); $('#pr-res')?.focus({ preventScroll: true }); irA(et.dibujo ? '#pr-fig' : '#pr-res');
+      pintarEtapa(); $('#pr-fig')?.classList.toggle('suena', !M.aprueba(p.puntos)); // el marco rojo late solo al probar
+      $('#pr-res')?.focus({ preventScroll: true }); irA(et.dibujo ? '#pr-fig' : '#pr-res');
     },
     corregir() { cambio(); pintarEtapa({ foco: 'marcha' }); irA('#pr-etapa'); },
     pista() { p.pistas++; p.tropiezos++; pintarEtapa({ foco: p.pistas < etapa().pistas.length ? 'pista' : 'marcha' }); },
@@ -417,7 +427,7 @@ function vistaNivel(app, { ruta, nivel, i, siguiente }, setTitle) {
         <p class="pr-sobre">Nivel ${i + 1} de ${total} terminado</p><h3 tabindex="-1" id="pr-fin">${esc(nivel.titulo)}</h3>
         <p class="pr-gran">${estrellas(e)}</p>
         <p class="pr-guia">${p.tropiezos ? `Con ${plural(p.tropiezos, 'tropiezo', 'tropiezos')}.${antes > e ? ` Tu mejor marca sigue siendo de ${plural(antes, 'estrella', 'estrellas')}.` : ''}` : 'A la primera y sin pistas.'}</p>
-        <div class="pr-fig escena">${lienzo(escena(ruta.escena, hechos, total), `<circle class="pr-pulso" cx="${x}" cy="${y}" r="${radio}" fill="none" stroke="#ffb020" stroke-width="3"/>`)}</div>
+        <div class="pr-fig escena">${lienzo(escena(ruta.escena, hechos, total, antes ? '' : nivel.id), `<circle class="pr-pulso" cx="${x}" cy="${y}" r="${radio}" fill="none" stroke="#ffb020" stroke-width="3"/>`)}</div>
         <p class="pr-guia">${antes ? `Ya estaba en la escena: <b>${esc(nivel.pieza)}</b>.` : `Nuevo en la escena: <b>${esc(nivel.pieza)}</b>.`} ${hechos.length === total ? 'Con esto terminaste la ruta.' : `Van ${hechos.length} de ${total}.`}</p>
         <div class="actions varias">${siguiente ? `<a class="btn" href="#/practica/${siguiente.id}">Nivel ${i + 2}: ${esc(siguiente.titulo)}</a>` : ''}<a class="btn${siguiente ? ' ghost' : ''}" href="#/practica">Ver la ruta completa</a><button type="button" class="ghost" id="pr-otra">Repetir este nivel</button></div></section>
       <section class="result"><h4>Lo que practicaste</h4><ul>${nivel.aprendiste.map((t) => `<li>${conEtiqueta(t)}</li>`).join('')}</ul>

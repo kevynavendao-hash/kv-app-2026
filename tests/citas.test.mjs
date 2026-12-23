@@ -93,3 +93,27 @@ test('Las citas sin pliego de las calculadoras del grupo de motores, V2G y siste
   for (const [k, s] of Object.entries(SALAS_IT)) for (const [n] of s.ref.replace(/anexo [\d.]+/, '').matchAll(/\d+(?:\.\d+)+/g)) if (!existe('RIC N°11', n)) malas.push(`it-medico.js, ${k}: RIC N°11 ${n}`);
   assert.deepEqual(malas, []);
 });
+
+// Las instrucciones RGR no tienen un índice como el de los pliegos. Estos son los puntos que cita el modo práctica, y cada
+// uno se leyó en la página del PDF. Para citar otro, primero se lee ahí y después se agrega.
+const RGR_VISTOS = {
+  'RGR N°02/2024': ['5.4', '5.7', '5.10', '8.2', '8.7', '8.8', '9.1', '9.3.4', '10.1', '11.12', '11.16', '11.17', '11.18', '11.25', '12.2', '12.7', '14.11', '14.12', '14.15', '14.16', '17.2', '17.5', '18.2', '18.4', '19.7', '25.3.3', '25.3.7'],
+  'RGR N°04/2020': ['4.2.8', '5.2', '6.3', '8.2', '8.3.1', '11.5', '11.6', '11.11', '11.15', '13.1', '17.1', '22.1', '22.5', '22.5.4', '22.5.11', '22.7', '22.8', '22.9', '22.10', '22.11', '22.13'],
+  'RGR N°05/2020': ['18.4'],
+  'RGR N°06/2024': ['7.10', '7.10.4', '7.10.6', '7.10.7', '8.2.1', '8.5.1', '8.5.2', '8.5.7', '8.6.2', '8.7.2', '8.8.2', '8.8.4', '11.10.1', '11.10.3', '11.10.4', '11.10.5', '15.15', '4.1 del anexo D'],
+};
+const CITA_RGR = /(RGR N°\d\d\/\d{4}), ((?:\d+(?:\.\d+)+(?: [a-z]\)(?:(?:, | y )[a-z]\))*)?(?:, | y )?)+)( del anexo [A-Z])?/g;
+
+test('Cada punto de las RGR que cita el modo práctica se leyó en el PDF', () => {
+  const malas = []; const usados = new Set();
+  for (const f of fs.readdirSync(RAIZ).filter((x) => /^practica.*\.js$/.test(x))) {
+    for (const [, rgr, lista, anexo = ''] of leer(f).matchAll(CITA_RGR)) {
+      for (const [n] of lista.matchAll(/\d+(?:\.\d+)+/g)) {
+        usados.add(`${rgr} ${n}${anexo}`);
+        if (!RGR_VISTOS[rgr]?.includes(n + anexo)) malas.push(`${f}: ${rgr}, ${n}${anexo}`);
+      }
+    }
+  }
+  assert.deepEqual(malas, []);
+  assert.deepEqual(Object.entries(RGR_VISTOS).flatMap(([r, ns]) => ns.map((n) => `${r} ${n}`)).filter((x) => !usados.has(x)), [], 'puntos de la lista que ya no se citan');
+});

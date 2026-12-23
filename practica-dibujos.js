@@ -30,6 +30,16 @@ export const marca = (x, y, t, { f = '#12324f', r = 11 } = {}) => circ(x, y, r, 
 export const resplandor = (cx, cy, r, { c = LUZ, o = 0.55 } = {}) => [1, 0.72, 0.46].map((k, i) => `<circle cx="${n(cx)}" cy="${n(cy)}" r="${n(r * k)}" fill="${c}" opacity="${n(o * (0.35 + i * 0.3) * 10) / 10}"/>`).join('');
 export const chispa = (x, y, k = 1) => `<path d="M0 -16 L4 -5 L15 -9 L7 1 L16 9 L4 7 L1 18 L-4 7 L-15 11 L-8 1 L-16 -7 L-4 -5 Z" fill="#ffd23f" stroke="#e8590c" stroke-width="1.6" stroke-linejoin="round" transform="translate(${n(x)} ${n(y)}) scale(${k})"/>`;
 
+// ---------- Fondos de las escenas ----------
+export const forma = (d, f, mas = '') => `<path d="${d}" fill="${f}"${mas}/>`;
+export const degradado = (id, paradas) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${paradas.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+// Color intermedio entre dos, con t de 0 a 1
+export function mezcla(a, b, t) {
+  const p = (c, i) => parseInt(c.slice(1 + i * 2, 3 + i * 2), 16);
+  return `#${[0, 1, 2].map((i) => Math.round(p(a, i) + (p(b, i) - p(a, i)) * t).toString(16).padStart(2, '0')).join('')}`;
+}
+export const estrellas = (o = 1) => [[34, 22], [70, 44], [112, 18], [150, 34], [226, 16], [262, 40], [306, 20], [338, 52], [372, 28], [388, 74], [54, 78], [322, 84]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 3 ? 0.9 : 1.4}" fill="#fff" opacity="${n(o * (i % 2 ? 0.6 : 0.9) * 10) / 10}"/>`).join('');
+
 // ---------- Cables ----------
 // Hacia dónde sale el cable de cada borne
 const SALE = { arriba: [0, -1], abajo: [0, 1], izq: [-1, 0], der: [1, 0] };
@@ -91,14 +101,16 @@ export const toma = (cx, cy, { r = 25, ancho = 66, alto = 62 } = {}) => `${cuerp
 // ---------- Rótulos y piezas de la mina ----------
 export const ROCA = '#8b7a68'; export const TIERRA = '#c9ab7e';
 export const en = (x, y, k, s) => `<g transform="translate(${n(x)} ${n(y)})${k === 1 ? '' : ` scale(${k})`}">${s}</g>`;
+// Algo que gira sobre x, y: seg es lo que tarda una vuelta, negativo al revés y 0 quieto
+export const gira = (x, y, seg, s) => en(x, y, 1, seg ? `<g class="pr-gira" style="animation-duration:${n(Math.abs(seg) * 10) / 10}s${seg < 0 ? ';animation-direction:reverse' : ''}">${s}</g>` : s);
 export const visto = (x, y) => circ(x, y, 9, { f: BIEN, b: '#fff', g: 1.8 }) + trazo(`M${n(x - 4)} ${n(y)} l3 3.4 l5.4 -6.6`, { c: '#fff', g: 2.2 });
 // Recuadro con título, para mostrar de cerca una parte
 export const panel = (x, y, w, h, t, f = '#fdfefe') => cuerpo(x, y, w, h, { f, g: 1.8, r: 10 }) + texto(x + w / 2, y + 15, t, { s: 12, a: 'middle', b: true });
 // Jumbo de perforación, de lado y con el brazo a la derecha. x, y: el suelo bajo la rueda de atrás
 export const jumbo = (x, y, { k = 1, on = false, c = '#f2a900' } = {}) => en(x, y, k, `${rect(4, -40, 88, 24, { f: c, b: '#7a5200', g: 2, r: 5 })}${rect(22, -70, 32, 32, { f: c, b: '#7a5200', g: 2, r: 4 })}${rect(27, -64, 22, 16, { f: '#dff1f8', b: '#7a5200', g: 1.4, r: 2 })}${
   linea(88, -34, 132, -52, { c: '#7a5200', g: 9 })}${linea(88, -34, 132, -52, { c, g: 6 })}${rect(104, -64, 74, 9, { f: '#64748b', b: '#334155', g: 1.6, r: 2 })}${linea(178, -59.5, 192, -59.5, { c: '#334155', g: 3.4 })}${[20, 74].map((w) => circ(w, -13, 13, { f: '#263445', g: 2 }) + circ(w, -13, 5, { f: '#cbd5e1', g: 1 })).join('')}${on ? circ(58, -76, 5, { f: '#ffb703', b: '#7a5200', g: 1.4 }) : ''}`);
-// Minero de pie, con casco. x, y: el suelo
-export const minero = (x, y, { k = 1, c = '#e8590c' } = {}) => en(x, y, k, `${rect(-8, -34, 16, 22, { f: c, b: '#7a2e06', g: 1.4, r: 4 })}${linea(-8, -24, 8, -24, { c: '#ffe066', g: 3 })}${rect(-7, -13, 6, 13, { f: '#334155', b: 'none', g: 0, r: 2 })}${rect(1, -13, 6, 13, { f: '#334155', b: 'none', g: 0, r: 2 })}${circ(0, -41, 6.5, { f: '#e8b58a', b: '#7a4a2a', g: 1.2 })}<path d="M-8.5 -42 a8.5 8.5 0 0 1 17 0 Z" fill="#fff" stroke="#475569" stroke-width="1.4"/>`);
+// Trabajador de pie. x, y: el suelo. casco: false para la gente de un edificio
+export const minero = (x, y, { k = 1, c = '#e8590c', casco = true } = {}) => en(x, y, k, `${rect(-8, -34, 16, 22, { f: c, b: '#7a2e06', g: 1.4, r: 4 })}${linea(-8, -24, 8, -24, { c: '#ffe066', g: 3 })}${rect(-7, -13, 6, 13, { f: '#334155', b: 'none', g: 0, r: 2 })}${rect(1, -13, 6, 13, { f: '#334155', b: 'none', g: 0, r: 2 })}${circ(0, -41, 6.5, { f: '#e8b58a', b: '#7a4a2a', g: 1.2 })}${casco ? '<path d="M-8.5 -42 a8.5 8.5 0 0 1 17 0 Z" fill="#fff" stroke="#475569" stroke-width="1.4"/>' : '<path d="M-6.8 -42 a6.8 6.8 0 0 1 13.6 0 q-7 -3 -13.6 0 Z" fill="#4a3322" stroke="#2b1c10" stroke-width="1"/>'}`);
 
 // ---------- Instrumentos ----------
 // Pantalla con cifras claras sobre fondo oscuro
