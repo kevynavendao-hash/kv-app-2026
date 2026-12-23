@@ -40,6 +40,10 @@ export function mezcla(a, b, t) {
 }
 export const estrellas = (o = 1) => [[34, 22], [70, 44], [112, 18], [150, 34], [226, 16], [262, 40], [306, 20], [338, 52], [372, 28], [388, 74], [54, 78], [322, 84]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 3 ? 0.9 : 1.4}" fill="#fff" opacity="${n(o * (i % 2 ? 0.6 : 0.9) * 10) / 10}"/>`).join('');
 
+// ---------- Lo que se mueve ----------
+// Línea de trazos que avanza: la corriente, una señal o el agua. El trazo suma 8 o 16, lo que avanza en cada vuelta; si no, pega saltos
+export const corre = (d, c = '#fff7c2', g = 1.8, dash = '4 12') => trazo(d, { c, g, dash }).replace('/>', ' class="pr-corre"/>');
+
 // ---------- Cables ----------
 // Hacia dónde sale el cable de cada borne
 const SALE = { arriba: [0, -1], abajo: [0, 1], izq: [-1, 0], der: [1, 0] };
@@ -129,7 +133,7 @@ export function estanque(x, y, w, h, nivel, { nombre = '', c = AGUA } = {}) {
     nivel > 1 ? `<path d="M${n(x - 2)} ${n(y + 2)} q-9 14 -5 ${n(h * 0.5)} M${n(x + w + 2)} ${n(y + 2)} q9 14 5 ${n(h * 0.5)}" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round"/>` : ''}${nombre ? texto(x + w / 2, y - 7, nombre, { a: 'middle', b: true }) : ''}`;
 }
 // Tubería de proceso con agua
-export const canieria = (pts, { w = 14, c = '#9fb4c4', agua = false } = {}) => { const p = camino(pts, 10); return `<path d="${p}" fill="none" stroke="#5f7486" stroke-width="${w + 3}" stroke-linejoin="round"/><path d="${p}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/>${agua ? `<path d="${p}" fill="none" stroke="${AGUA}" stroke-width="${n(w * 0.5)}" stroke-linejoin="round" stroke-dasharray="10 9" class="pr-corre"/>` : ''}`; };
+export const canieria = (pts, { w = 14, c = '#9fb4c4', agua = false } = {}) => { const p = camino(pts, 10); return `<path d="${p}" fill="none" stroke="#5f7486" stroke-width="${w + 3}" stroke-linejoin="round"/><path d="${p}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/>${agua ? `<path d="${p}" fill="none" stroke="${AGUA}" stroke-width="${n(w * 0.5)}" stroke-linejoin="round" stroke-dasharray="9 7" class="pr-corre"/>` : ''}`; };
 export const bomba = (cx, cy, { r = 20, on = false, c = '#3b82a6' } = {}) => `${circ(cx, cy, r, { f: c, b: '#1f4457', g: 2.4 })}<path d="M${n(cx - r * 0.42)} ${n(cy - r * 0.55)} L${n(cx + r * 0.68)} ${n(cy)} L${n(cx - r * 0.42)} ${n(cy + r * 0.55)} Z" fill="#fff"/>${on ? circ(cx, cy, r + 5, { f: 'none', b: BIEN, g: 2.4, d: '5 5' }) : ''}`;
 // Válvula de control con su actuador
 export const valvula = (cx, cy, { abierta = true, r = 14, c = '#e07a1f' } = {}) => `<path d="M${n(cx - r)} ${n(cy - r * 0.7)} L${n(cx + r)} ${n(cy + r * 0.7)} L${n(cx + r)} ${n(cy - r * 0.7)} L${n(cx - r)} ${n(cy + r * 0.7)} Z" fill="${abierta ? '#fff' : '#334155'}" stroke="${BORDE}" stroke-width="2" stroke-linejoin="round"/>${linea(cx, cy, cx, cy - r * 1.5, { c: BORDE, g: 2.4 })}<path d="M${n(cx - r)} ${n(cy - r * 1.5)} a${r} ${n(r * 0.8)} 0 0 1 ${2 * r} 0 Z" fill="${c}" stroke="${BORDE}" stroke-width="2"/>`;

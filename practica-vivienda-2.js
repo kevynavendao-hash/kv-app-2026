@@ -5,7 +5,7 @@ import * as D from './practica-dibujos.js';
 import { caidaTension, centrosMaximos, RHO_CAIDA_CU, X_CAIDA } from './calc.js';
 import { caidaAlim } from './practica-vivienda-1.js';
 
-const { texto, rect, circ, linea, trazo, HILOS, TINTA, GRIS } = D;
+const { texto, rect, circ, linea, trazo, corre, HILOS, TINTA, GRIS } = D;
 
 // ============================== 6. Enchufes ==============================
 // Piezas del plano, en metros. cubre: metros de muro que atiende cada enchufe (la cocina va por cantidad)

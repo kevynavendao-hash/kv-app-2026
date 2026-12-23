@@ -4,7 +4,7 @@ import { punto, aprueba, redes, colorCC, revisaOrden, simularPI, medirRespuesta,
 import * as D from './practica-dibujos.js';
 import { plano, COMPLETO } from './practica-instrumentacion-1.js';
 
-const { texto, rect, circ, linea, trazo, TINTA, GRIS } = D;
+const { texto, rect, circ, linea, trazo, corre, TINTA, GRIS } = D;
 
 // ============================== 6. Caudal y presión diferencial ==============================
 export const LUG6 = [

@@ -332,10 +332,24 @@ test('La escena suma una pieza con cada nivel y tiene la marca de los diez', () 
     assert.equal(new Set(vistas).size, 11, `${ruta.id}: un nivel no cambia la escena`);
     for (const v of vistas) assert.doesNotMatch(v, /NaN|undefined|null/);
   }
-  // En el valle, la pieza recién ganada cae en su lugar
-  const ids = rutaPorId('generacion').niveles.map((n) => n.id);
-  ids.forEach((id, i) => assert.equal(escena('valle', ids.slice(0, i + 1), 10, id).cuerpo.split('class="pr-nueva"').length, 2, id));
-  assert.doesNotMatch(escena('valle', ids, 10).cuerpo, /pr-nueva/);
+});
+
+test('En las cuatro escenas la pieza recién ganada cae en su lugar', () => {
+  for (const ruta of RUTAS) {
+    const ids = ruta.niveles.map((n) => n.id);
+    ids.forEach((id, i) => assert.match(escena(ruta.escena, ids.slice(0, i + 1), 10, id).cuerpo, /class="pr-nueva"/, id));
+    assert.doesNotMatch(escena(ruta.escena, ids, 10).cuerpo, /pr-nueva/);
+  }
+});
+
+test('Las marcas de los niveles quedan dentro de la escena y se pueden tocar por separado', () => {
+  for (const [id, e] of Object.entries(ESCENAS)) {
+    const ps = Object.entries(e.marcas);
+    ps.forEach(([n, [x, y]], i) => {
+      assert.ok(x >= 14 && x <= 386 && y >= 14 && y <= e.h - 14, `${id}: ${n} se sale`);
+      for (const [m, [a, b]] of ps.slice(i + 1)) assert.ok(Math.hypot(x - a, y - b) >= 34, `${id}: ${n} y ${m} están muy juntas`);
+    });
+  }
 });
 
 // ---------- Avance ----------

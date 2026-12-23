@@ -6,7 +6,7 @@ import * as D from './practica-dibujos.js';
 import { demandaAlumbrado, caidaTension, capacidadCorregida, RHO_CAIDA_CU, X_CAIDA } from './calc.js';
 import { electrodo } from './electrodos.js';
 
-const { texto, rect, circ, linea, trazo, TINTA, GRIS } = D;
+const { texto, rect, circ, linea, trazo, corre, TINTA, GRIS } = D;
 
 // ============================== 1. Empalme y alimentador ==============================
 export const CASA = { kW: 8, largoAlim: 18, tipo: '70', metodo: 'B1' };

@@ -6,7 +6,7 @@ import { punto, aprueba, redes, hayCable, colorCC, revisaOrden, num, elegida } f
 import * as D from './practica-dibujos.js';
 import { rtdR, rtdT } from './automatizacion.js';
 
-const { texto, rect, circ, linea, trazo, TINTA, GRIS } = D;
+const { texto, rect, circ, linea, trazo, corre, TINTA, GRIS } = D;
 const SENAL = '#c05a00';
 
 // ============================== 1. El plano ==============================
