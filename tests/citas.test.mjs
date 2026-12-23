@@ -12,13 +12,15 @@ const leer = (f) => fs.readFileSync(new URL(f, RAIZ), 'utf8');
 
 // Puntos que existen, pero que el índice no trae separados: su número se comprobó en la página del PDF.
 const VISTOS = {
-  'RIC N°02': ['6.6.4.2'],
+  'RIC N°02': ['6.6.4.2', '6.7.5'],
   'RIC N°04': ['7.10.4.1', '7.11.10.1'],
   'RIC N°09': ['6.5.7.8.3'],
-  'RIC N°10': ['5.2.1', '5.2.2', '5.2.4'], // numeración automática, no sale en el texto
+  'RIC N°10': ['5.2.1', '5.2.2', '5.2.4', '5.2.5', '5.3.9'], // numeración automática, no sale en el texto
   'RIC N°11': ['5.8.4.1', '5.8.4.2', '17.4.2.6.1'],
   'RIC N°12': ['12.2.2.4.3', '12.2.2.4.6', '12.2.2.4.7'],
+  'RIC N°14': ['5.9.2.1.1', '5.9.2.1.2', '5.9.2.1.3'],
   'RIC N°18': ['6.1.1.2', ...[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `6.2.3.2.${i}`)],
+  'RIC N°19': ['7.3.1.1'],
 };
 // Citas de otro pliego entre paréntesis, justo después de nombrar uno
 const DE_OTRO = { 'RIC N°02': ['16.4.2.1', '6.4.9'], 'RIC N°04': ['17.3.3'] }; // son del RIC N°11, N°13 y N°11

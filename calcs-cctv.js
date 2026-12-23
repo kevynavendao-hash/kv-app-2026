@@ -9,6 +9,7 @@ export function calcsCctv({ fmt, ok, ref }) {
   const gb = (x) => (x >= 1000 ? `${fmt(x / 1000, 2)} TB` : `${fmt(x, x < 10 ? 1 : 0)} GB`);
   return [{
     id: 'cctv', icon: '📹', titulo: 'Sistemas CCTV', sub: 'Disco, días de grabación, PoE y UPS',
+    esquemas: ['cctv-poe'],
     nota: 'Cuánto almacenamiento necesita el grabador (NVR o DVR) según las cámaras, su resolución y los días que quieres guardar, o para cuántos días alcanzan los discos que ya tienes. Opcional: consumo PoE del switch y UPS para que siga grabando con corte de luz.',
     fields: [
       { id: 'n', label: 'Cantidad de cámaras', def: '8' },

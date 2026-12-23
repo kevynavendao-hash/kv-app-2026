@@ -2,6 +2,7 @@
 import { TIPOS_INFORME, ESTADOS_ITEM, PLANTILLAS, nuevoInforme, avance, evaluarCircuito, evaluarSPT, calibracionVigente, avisoMetodoSPT, conclusionSugerida, plantillaDesde, seccionesDesde, MIN_AISLACION, T_DIF_MAX, CAIDA_MAX, aUTM, textoUTM, ensayoAislacionFV, evaluarString, evaluarTiemposFV, difIRVE, DIF_IRVE, VOC_MAX_STRING, DESVIO_VOC } from './verificacion.js';
 import { tensionAlCambiarSistema } from './calc.js';
 import { GUIAS_MEDICION, GUIAS_TIPO } from './guias-medicion.js';
+import { esquemaDeGuia } from './esquemas-ui.js';
 import { qhMedicionCircuito, qhMedicionString, qhSPT } from './que-hacer.js';
 import { obtenerGPS } from './iviv-ui.js';
 import { generarPDFInforme, nombreArchivoInforme } from './pdf-verificacion.js';
@@ -177,7 +178,7 @@ function editor(app, inf, ctx) {
 
   // Paso a paso de cada medición
   const guiasHTML = () => { const ks = GUIAS_TIPO[inf.tipo] || []; return ks.length ? `<h3>¿Cómo se mide?</h3>${ks.map((k) => { const G = GUIAS_MEDICION[k]; return `<details class="vf-guia"><summary>${G.titulo}</summary>
-      <p class="min">📘 ${G.ref}</p><p><b>Instrumento:</b> ${G.equipo}</p><ol>${G.pasos.map((p) => `<li>${p}</li>`).join('')}</ol><p class="note"><b>Resultado:</b> ${G.criterio}</p></details>`; }).join('')}` : ''; };
+      <p class="min">📘 ${G.ref}</p><p><b>Instrumento:</b> ${G.equipo}</p>${G.esquema ? esquemaDeGuia(G.esquema) : ''}<ol>${G.pasos.map((p) => `<li>${p}</li>`).join('')}</ol><p class="note"><b>Resultado:</b> ${G.criterio}</p></details>`; }).join('')}` : ''; };
 
   const aisladaHTML = () => `
     <h3>Datos del sistema aislado</h3>

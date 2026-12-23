@@ -163,6 +163,7 @@ Sección propia en el inicio:
 
 - **Señal 4-20 mA y 0-10 V:** escalamiento entre señal, valor del proceso y cuentas del PLC (Siemens, 12/15/16 bits, Arduino), tabla de calibración en 5 puntos y diagnóstico NAMUR NE 43. **Lazo de 4-20 mA:** carga máxima de la fuente y caída en el cable.
 - **PT100 y termocuplas:** Callendar-Van Dusen (IEC 60751) con tolerancia por clase y error a 2 hilos; termocuplas K, J y T con la tabla NIST y compensación de unión fría.
+- **Conexión de transmisores de temperatura:** bornes de cinco transmisores de cabezal a 2 hilos (Novus, Endress+Hauser, WIKA y PR electronics) para termocupla, mV y PT100 de 2, 3 y 4 hilos, con dibujo del lazo completo, datos de cada hoja, comprobaciones, fallas, colores de cables y los puntos del RIC que sí se aplican. Cada borne sale de la hoja de datos citada en `transmisor.js`; pruebas en `tests/transmisor.test.mjs`.
 - **Instrumentos ISA 5.1 y P&ID:** traductor de tags (TIC-101, PDT, LSHH…), tabla de letras, símbolos y sensores habituales.
 - **Sistemas PLC:** partes, direcciones por marca, sensores PNP/NPN, salidas relé o transistor, lógica en ladder y diagramas ladder en SVG (autorretención, inversión de giro, TON y CTU), y seguridad.
 - **Cilindros neumáticos e hidráulicos** (fuerza, aire libre por ciclo, diámetro mínimo, velocidad y potencia de la bomba) y guía de **neumática e hidráulica** (válvulas, accionamientos, FRL, electroneumática y fallas).
@@ -215,6 +216,17 @@ Lógica en `fv.js` (`fvInstalacion`, `configurarStrings`, `ladoCA`, `documentosT
 - **Alimentador y trámite TE6:** potencia instalada y demanda con los factores de la tabla N°15.1 cuando hay gestión de carga, alimentador de cobre de mínimo 4 mm², y lista de errores frecuentes del TE6 según la guía de la SEC. En electroterminales y centros de carga agrega el respaldo, los dos transformadores sobre 1 MW y los protocolos (14.4).
 
 - **Vehículo que inyecta a la red (V2G):** capacidad instalada (suma de los cargadores que pueden inyectar y la otra generación del empalme), plazo de la distribuidora con el proceso del DS N°57/2019, límites del empalme y del sistema monofásico (NT Netbilling, capítulo 5), equipos del RIC N°15 (16.4.10 y sección 17), ajustes de la protección RI en BT y MT con su valor en volts, pruebas de puesta en servicio y puntos por confirmar con la SEC. En `v2g.js` y `calcs-v2g.js`, pruebas en `tests/v2g.test.mjs`.
+
+## Esquemas de conexión
+
+Pantalla `#/esquemas` (Terreno): 18 fichas con dibujo borne por borne, pasos, pruebas antes de entregar y lo que pide el RIC con su punto.
+
+- **Alumbrado y enchufes:** interruptores 9/12, 9/15 y 9/24, sensor de movimiento, fotocelda sola y con contactor, y enchufes de un circuito.
+- **Conectar el instrumento para medir:** aislamiento, puesta a tierra con el 62 %, bucle de falla en TN-S y TT, y diferencial. Toman los pasos de `guias-medicion.js`, y el mismo dibujo sale en *¿Cómo se mide?* de los informes.
+- **Transmisores al PLC** de 2, 3 y 4 hilos, **generador** con transferencia manual y automática, **cargador** en modo 3 y **cámaras** IP con PoE.
+- Los dibujos son SVG propios, en papel blanco y con los colores del RIC N°04, 5.32, y se guardan o comparten como PNG. Las calculadoras que tienen un esquema (`esquemas: [ids]`) lo muestran plegado.
+
+Datos en `esquemas.js`, dibujos en `esquemas-dibujos.js` con las piezas de `esquemas-svg.js`, pantalla en `esquemas-ui.js`, pruebas en `tests/esquemas.test.mjs`.
 
 ## Zonas de seguridad e instalaciones especiales (RIC N°11)
 
