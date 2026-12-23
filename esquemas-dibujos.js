@@ -190,7 +190,7 @@ export function dibujoTierra62() {
 function bucle(tt) {
   const l = leyenda(556, ['F', 'N', 'PE', 'I']);
   const I = (pts) => hilo('I', pts, { w: 3, d: '7 5', halo: false });
-  const aparato = (x, w, t, d = 0) => rect(x, 46, w, 82, { f: '#fff', r: 4 }) + texto(x + w / 2 - d, 142, t, { s: 11.5, a: 'middle' });
+  const aparato = (x, w, t, d = 0) => rect(x, 46, w, 82, { f: '#fff', r: 4 }) + texto(x + w / 2 - d, 142, t, { s: 11, a: 'middle' });
   const contacto = (x, y) => linea(x, y, x + 21, y - 3, { g: 2.4 }) + circ(x, y, 2.4, { f: TINTA }) + circ(x + 20, y, 2.4, { f: TINTA });
   const vara = (x) => rect(x - 3, 420, 6, 50, { f: '#c98b4b', b: '#7a4f22', g: 1.2, r: 2 });
   return { h: l.fin, alt: tt
@@ -200,14 +200,14 @@ function bucle(tt) {
     + rect(38, 36, 66, 104, { f: '#fff' }) + texto(12, 24, 'Transformador', { b: true })
     + trazo('M62 62 v5 a7 7 0 0 1 0 14 a7 7 0 0 1 0 14 a7 7 0 0 1 0 14 v5', { g: 2.4 }) + linea(62, 62, 104, 62) + linea(62, 114, 104, 114)
     + rect(130, 12, 258, 172, { f: '#f8fafc', r: 8, g: 1.8 }) + texto(140, 30, 'Tablero principal', { b: true })
-    + hilo('N', [[104, 62], [190, 62]]) + hilo('F', [[104, 114], [190, 114]]) + aparato(182, 42, 'Automático') + aparato(246, 48, 'Diferencial', 5)
-    + hilo('N', [[214, 62], [254, 62]]) + hilo('F', [[214, 114], [254, 114]])
-    + contacto(192, 62) + contacto(192, 114) + contacto(258, 62) + contacto(258, 114) + rect(263, 80, 14, 14, { f: '#f2b705', b: '#8a6500', g: 0.8, r: 2 }) + texto(270, 91, 'T', { s: 10, a: 'middle', b: true })
-    + hilo('N', [[280, 62], [354, 62], [354, 224]]) + hilo('F', [[280, 114], [306, 114], [306, 224]])
+    + hilo('N', [[104, 62], [198, 62]]) + hilo('F', [[104, 114], [198, 114]]) + aparato(190, 42, 'Automático', 8) + aparato(251, 48, 'Diferencial', 9)
+    + hilo('N', [[222, 62], [259, 62]]) + hilo('F', [[222, 114], [259, 114]])
+    + contacto(200, 62) + contacto(200, 114) + contacto(263, 62) + contacto(263, 114) + rect(268, 80, 14, 14, { f: '#f2b705', b: '#8a6500', g: 0.8, r: 2 }) + texto(275, 91, 'T', { s: 10, a: 'middle', b: true })
+    + hilo('N', [[285, 62], [354, 62], [354, 224]]) + hilo('F', [[285, 114], [306, 114], [306, 224]])
     + hilo('N', [[62, 62], [18, 62], [18, 424]]) + vara(18) + vara(158) + rect(142, 420, 32, 10, { f: '#dbe4ee', r: 2, g: 1.2 })
     + (tt ? '' : hilo('N', [[150, 160], [150, 424]])) + hilo('PE', [[166, 168], [166, 424]]) + hilo('PE', [[230, 168], [230, 204], [330, 204], [330, 224]])
     + barra(144, 156, 100, '', { pe: true }) + texto(250, 167, 'PE', { s: 11.5, b: true })
-    + (tt ? '' : linea(150, 62, 150, 160, { g: 4, c: '#c62828' }) + circ(150, 62, 4.4, { f: '#c62828', b: '#fff', g: 1.2 }) + circ(150, 160, 4.4, { f: '#c62828', b: '#fff', g: 1.2 }) + texto(144, 84, 'unión', { s: 11, b: true, c: '#c62828', a: 'end' }))
+    + (tt ? '' : linea(150, 62, 150, 160, { g: 4, c: '#c62828' }) + circ(150, 62, 4.4, { f: '#c62828', b: '#fff', g: 1.2 }) + circ(150, 160, 4.4, { f: '#c62828', b: '#fff', g: 1.2 }) + texto(156, 92, 'unión', { s: 11, b: true, c: '#c62828' }))
     + enchufe(330, 224) + texto(286, 258, ['Último enchufe', 'del circuito'], { a: 'end', b: true })
     + trazo('M326 274 C326 310 326 300 326 330', { c: '#334155', g: 9 }) + trazo('M326 274 C326 310 326 300 326 330', { c: HILOS.I.c, g: 3, dash: '7 5' })
     + instrumento(262, 330, 126, 92, { pantalla: ['Zs en Ω'], nombre: '' }) + texto(252, 364, ['Medidor', 'de bucle', 'sin disparo'], { a: 'end', b: true, s: 12 })
