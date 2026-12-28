@@ -357,3 +357,30 @@ test('Árbol: al sacar el primer circuito de un diferencial compartido, el sigui
   const g = agruparDiferenciales([{ key: 'x', In: 16, sens: 30, grupo: 'x', difTM: 20 }, { key: 'y', In: 16, sens: 30, grupo: 'x' }]);
   assert.equal(g[0].In, 25); assert.equal(g[0].tm, 20); assert.equal(g[0].ok, true);
 });
+
+test('repartidor opcional: se pide a mano aunque un peine alcance, con un cable a cada equipo', () => {
+  const auto = A.armar(vivienda());
+  assert.equal(auto.repartidores, 0);
+  const a = A.armar(vivienda(), { repartidor: 'si' });
+  const rep = devs(a).filter((x) => x.rol === 'repartidor');
+  assert.equal(rep.length, 1); assert.equal(a.auto, false); assert.equal(a.peinesFuente, 0);
+  assert.equal(rep[0].polos, 2); assert.deepEqual(rep[0].cond, ['L', 'N']); // monofásico: fase y neutro
+  const nDif = devs(a).filter((x) => x.fuente === 'gen').length;
+  assert.deepEqual(a.reps, [{ fuente: 'gen', usadas: nDif, min: Math.ceil(nDif * 1.25) }]);
+  assert.ok(a.reservaOk); // el gabinete cuenta los módulos del repartidor
+  assert.ok(a.avisos.some((x) => x.ref === '6.2.3' && /Repartidor/.test(x.texto)));
+  assert.match(a.avisos.find((x) => x.ref === '6.2.4.1').texto, /repartidor.*Lo elegiste tú/);
+  assert.ok(A.materiales(a).some((m) => /^Repartidor modular 2P .*con tapa, \d+ salidas/.test(m.desc)));
+});
+
+test('repartidor opcional: tetrapolar en trifásico, uno por cada general que reparte, y el dibujo no se sale del gabinete', () => {
+  const t = { id: 't', nombre: 'Taller', tri: true, In: 63, tipoGeneral: 'mcb', curva: 'C', pilotos: true, instrumentos: false, salidas: [
+    ...[1, 2, 3, 4, 5].map((i) => ({ key: `l${i}`, nombre: `Enchufes ${i}`, In: 16, curva: 'C', cant: 1, kW: 1, dif: dif(`e${i}`) })),
+    ...[1, 2, 3, 4].map((i) => ({ key: `m${i}`, nombre: `Motor ${i}`, In: 16, curva: 'C', cant: 1, kW: 3, tri: true, dif: { ...dif(`m${i}`), polos: 4 } })),
+  ] };
+  const a = A.armar(t, { repartidor: 'si' });
+  assert.deepEqual(a.reps.map((q) => q.fuente).sort(), ['gen', 'sec:alumbrado', 'sec:fuerza']);
+  for (const d of devs(a).filter((x) => x.rol === 'repartidor')) assert.deepEqual(d.cond, ['L1', 'L2', 'L3', 'N']);
+  const xs = [...A.svgArmado(a).matchAll(/<path d="([^"]+)" fill="none"/g)].flatMap((m) => [...m[1].matchAll(/[ML](-?[\d.]+) /g)].map((q) => Number(q[1])));
+  assert.ok(Math.min(...xs) >= 4, `cable en x = ${Math.min(...xs)}`);
+});
