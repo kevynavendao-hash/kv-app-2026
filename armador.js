@@ -8,7 +8,9 @@
 //  - 6.1.16.3: 25 % de reserva en riel por cada servicio. 6.1.16.1 y 6.2.12: bandejas y regleta desde 8 circuitos.
 //  - 6.2.4 y 6.2.5: nada de dispositivo a dispositivo salvo protección → diferencial; de una protección a varios
 //    equipos con peine o barra de distribución (repartidor si están en rieles distintos), peines protegidos por la
-//    protección que los alimenta y con el 100 % de sus accesorios.
+//    protección que los alimenta y con el 100 % de sus accesorios. El RIC acepta cualquiera de los dos: el repartidor
+//    se puede pedir aunque un peine alcance (ajuste «repartidor»). Lleva los polos de la general: 2 en monofásico y
+//    4 en trifásico.
 //  - 6.2.2: cableado interno según la tabla 4.4 del RIC N°04, método A1. 6.2.3: barras desnudas con barrera.
 //  - 6.2.9: barras y peines en orden azul, negro, rojo (R-S-T) de izquierda a derecha y de arriba abajo.
 //  - 6.2.13 a 6.2.15: instrumentos desde 100 A; luces piloto en cada fase desde la entrada, con protección ≤ 10 A.
@@ -327,34 +329,42 @@ export function tramosPeine(ds) {
   }
   return runs;
 }
-function conexiones(filas) {
+// repCable: el repartidor lo pidió el usuario y cada equipo sale de él con su propio cable, sin peines.
+function conexiones(filas, repCable = false) {
   const devs = filas.flatMap((f, i) => f.map((d) => ({ ...d, fila: i })));
   const porFuente = {};
   for (const d of devs) if (d.fuente) (porFuente[d.fuente] ??= []).push(d);
   const salidaDif = devs.some((d) => d.rol === 'difGeneral') && !devs.some((d) => d.rol === 'repartidor' && d.bloque === 'gen');
   const out = {};
   for (const [f, ds] of Object.entries(porFuente)) {
-    const runs = tramosPeine(ds);
-    const unPeine = runs.length === 1 && runs[0].length >= 2;
+    const tieneRep = devs.some((d) => d.rol === 'repartidor' && d.bloque === f);
+    const porPeine = tramosPeine(ds);
+    const runs = tieneRep && repCable ? ds.map((d) => [d]) : porPeine;
+    const unPeine = porPeine.length === 1 && porPeine[0].length >= 2;
     let ok;
-    if (f.startsWith('dif:')) ok = ds.length === 1 || runs.length === 1; // diferencial → un automático por cable, o a un peine
+    if (f.startsWith('dif:')) ok = ds.length === 1 || porPeine.length === 1; // diferencial → un automático por cable, o a un peine
     else {
-      const tieneRep = devs.some((d) => d.rol === 'repartidor' && d.bloque === (f === 'gen' ? 'gen' : f));
       // termomagnética → un diferencial por cable; diferencial general → una termomagnética por cable
       const cableOk = ds.length === 1 && (f === 'gen' && salidaDif ? ds[0].rol !== 'dif' : ds[0].rol === 'dif');
       ok = tieneRep || cableOk || unPeine;
     }
-    out[f] = { cargas: ds, runs, ok, rieles: new Set(ds.map((d) => d.fila)).size };
+    // Salidas ocupadas en cada polo del repartidor (la mayor): un cable por tramo
+    const salidas = tieneRep ? Math.max(...['L', 'L1', 'L2', 'L3', 'N'].map((c) => runs.filter((x) => x.some((d) => d.cond.includes(c))).length)) : 0;
+    out[f] = { cargas: ds, runs, ok, salidas, rieles: new Set(ds.map((d) => d.fila)).size };
   }
   return out;
 }
 
+// Con «Juntos en un peine» elegido a mano, el repartidor alimenta ese peine; si no, un cable a cada equipo
+const repPorCable = (aj) => aj.repartidor === 'si' && aj.disposicion !== 'peine';
+
 // ---------- Armado ----------
 // aj (ajustes a mano, todos opcionales): { porFila, filas, orden: [idBloque], nueva: {idBloque: true|false},
 //   polosMono: 1|2, faseMono: 'L1'|'L2'|'L3', fase: {idBloque: 'L1'|'L2'|'L3'}, secciones: 'si'|'no',
-//   inSeccion: {servicio: A} }
+//   inSeccion: {servicio: A}, repartidor: 'si' (con repartidor aunque un peine alcance) }
 export function armar(t, aj = {}) {
-  const modos = ['grupos', 'peine'].includes(aj.disposicion) ? [aj.disposicion] : ['grupos', 'peine'];
+  // Con repartidor pedido no hace falta juntar los diferenciales en un peine: cada uno queda con sus automáticos
+  const modos = ['grupos', 'peine'].includes(aj.disposicion) ? [aj.disposicion] : aj.repartidor === 'si' ? ['grupos'] : ['grupos', 'peine'];
   const xs = modos.map((d) => armarCon(t, aj, d));
   const costo = (x) => [x.rep.size, x.filas.length * x.porFila + 8 * x.filas.length];
   const mejor = xs.reduce((a, b) => { const ca = costo(a); const cb = costo(b); return cb[0] < ca[0] || (cb[0] === ca[0] && cb[1] < ca[1]) ? b : a; });
@@ -366,6 +376,11 @@ export function armar(t, aj = {}) {
 function armarCon(t, aj, disp) {
   let rep = new Set(); const forz = new Set();
   let x;
+  // Repartidor pedido: en la general del tablero y en la de cada sección que alimenta a más de un equipo
+  if (aj.repartidor === 'si') {
+    const con = disponer(t, aj, rep, forz, disp).con;
+    rep = new Set(Object.keys(con).filter((f) => f === 'gen' || (f.startsWith('sec:') && con[f].cargas.length > 1)));
+  }
   for (let k = 0; k < 8; k++) {
     x = disponer(t, aj, rep, forz, disp);
     const nec = Object.entries(x.con).filter(([f, c]) => !c.ok && !f.startsWith('dif:') && !rep.has(f)).map(([f]) => f);
@@ -392,7 +407,7 @@ function disponer(t, aj, rep, forz = new Set(), disp = 'grupos') {
     return { w, r, clave: [filasFijas ? (k <= filasFijas ? 0 : 1) : 0, partido ? 1 : 0, w * k + 8 * k, k] }; // cada riel extra pesa como 8 módulos
   });
   const mejor = cands.sort((a, b) => a.clave[0] - b.clave[0] || a.clave[1] - b.clave[1] || a.clave[2] - b.clave[2] || a.clave[3] - b.clave[3])[0];
-  return { ...B, bloques, porFila: mejor.w, ...mejor.r, con: conexiones(mejor.r.filas), rep };
+  return { ...B, bloques, porFila: mejor.w, ...mejor.r, con: conexiones(mejor.r.filas, repPorCable(aj)), rep };
 }
 
 function resultado(t, aj, x) {
@@ -428,8 +443,8 @@ function resultado(t, aj, x) {
   // Cableado interno (6.2.2)
   const cables = [];
   const gDev = devs.find((d) => d.rol === 'general');
-  if (gDev?.In) cables.push({ tramo: `De la general ${rep.has('gen') ? 'al repartidor y a los peines' : 'a los peines y equipos'}`, In: gDev.In, txt: cableTxt(gDev.In) });
-  for (const s of devs.filter((d) => d.rol === 'seccion')) if (s.In) cables.push({ tramo: `De la general de ${s.servicio} a su peine`, In: s.In, txt: cableTxt(s.In) });
+  if (gDev?.In) cables.push({ tramo: `De la general ${rep.has('gen') ? (repPorCable(aj) ? 'al repartidor y de ahí a cada equipo' : 'al repartidor y a los peines') : 'a los peines y equipos'}`, In: gDev.In, txt: cableTxt(gDev.In) });
+  for (const s of devs.filter((d) => d.rol === 'seccion')) if (s.In) cables.push({ tramo: `De la general de ${s.servicio} ${!rep.has(`sec:${s.servicio}`) ? 'a su peine' : repPorCable(aj) ? 'a su repartidor y de ahí a cada equipo' : 'a su repartidor y a los peines'}`, In: s.In, txt: cableTxt(s.In) });
   // Del diferencial a sus automáticos el cable lo protege la termomagnética de arriba (la general o la de su sección):
   // se dimensiona con la menor entre esa y la del diferencial
   const InFuente = (f) => (f === 'gen' ? gDev?.In : devs.find((d) => d.rol === 'seccion' && `sec:${d.servicio}` === f)?.In) || Infinity;
@@ -457,11 +472,13 @@ function resultado(t, aj, x) {
       : `${nomG(r.grupo)[0].toUpperCase()}${nomG(r.grupo).slice(1)}: ${fmt(r.libre)} módulos libres para ${fmt(r.usado)} ocupados; para ampliar un 25 % se necesitan ${fmt(Math.ceil(RESERVA * r.usado))}. Agrega un riel o usa uno más ancho.`);
   }
   add('exige', '6.1.16.3', 'Deja también posiciones libres en el repartidor o barras y en los peines (con sus tapas) para esa ampliación.');
+  const reps = Object.entries(con).filter(([f]) => rep.has(f)).map(([f, c]) => ({ fuente: f, usadas: c.salidas, min: salidasRepartidor(c.salidas) }));
+  for (const q of reps) add('info', 'Repartidor', `Criterio: el de ${q.fuente === 'gen' ? 'la general' : `la general de ${q.fuente.slice(4)}`} es de ${t.tri ? '4 polos (tres fases y neutro)' : '2 polos (fase y neutro)'} y de ${q.min} salidas por polo o más: ${q.usadas} en uso y 25 % para ampliar. Su ancho en el dibujo es aproximado: revísalo en el catálogo.`);
   // Conexiones (6.2.4 y 6.2.5)
   for (const [f, c] of Object.entries(con).filter(([k]) => !k.startsWith('dif:') && !k.startsWith('tm:'))) {
     const quien = f === 'gen' ? 'la general' : `la general de ${f.slice(4)}`;
     const n = c.cargas.length; const peines = c.runs.filter((r) => r.length > 1).length;
-    if (rep.has(f)) add('ok', '6.2.4.1', `De ${quien} a un repartidor (barra de distribución) y de ahí ${peines ? `a ${peines === 1 ? 'un peine' : `${peines} peines`}${n - c.runs.filter((r) => r.length > 1).flat().length ? ' y por cable a cada equipo suelto' : ''}` : 'por cable a cada equipo'}: lo que alimenta no cabe en un solo peine.`);
+    if (rep.has(f)) add('ok', '6.2.4.1', `De ${quien} a un repartidor (barra de distribución) y de ahí ${peines ? `a ${peines === 1 ? 'un peine' : `${peines} peines`}${n - c.runs.filter((r) => r.length > 1).flat().length ? ' y por cable a cada equipo suelto' : ''}` : n === 1 ? 'por cable a su único equipo' : 'por cable a cada equipo'}${aj.repartidor === 'si' ? '. Lo elegiste tú: el RIC acepta barra de distribución o conexiones prefabricadas (peine)' : ': lo que alimenta no cabe en un solo peine'}.`);
     else if (n === 1) add('ok', '6.2.4.1', `De ${quien} por cable a su único ${c.cargas[0].rol === 'dif' ? 'diferencial' : 'equipo'} (protección termomagnética con diferencial).`);
     else add('ok', '6.2.4.1', `De ${quien} a un peine sobre sus ${n} equipos, contiguos y con los mismos polos.`);
   }
@@ -506,18 +523,21 @@ function resultado(t, aj, x) {
   return {
     id: t.id, nombre: t.nombre, tri: t.tri, faseMono: ['L1', 'L2', 'L3'].includes(aj.faseMono) ? aj.faseMono : 'L3',
     porFila, filas: nFilas, usado, capacidad, libre, reservaOk, reservas, reservaPct: usado > 0 ? (libre / usado) * 100 : 100,
-    auto: !(aj.porFila || aj.filas || aj.orden?.length || Object.keys(aj.nueva || {}).length || Object.keys(aj.fase || {}).length || aj.polosMono === 2 || aj.secciones || Object.keys(aj.inSeccion || {}).length || aj.disposicion),
+    auto: !(aj.porFila || aj.filas || aj.orden?.length || Object.keys(aj.nueva || {}).length || Object.keys(aj.fase || {}).length || aj.polosMono === 2 || aj.secciones || Object.keys(aj.inSeccion || {}).length || aj.disposicion || aj.repartidor),
     dims: { ancho, alto }, S: t.S ?? null, icu, secciones, seccionesAplica: aplica, conSeccion, gruposRiel: grupos,
     rieles: filas.map((f) => f.map(({ bloque, tipo, polos, cond, mod, et1, et2, rol, n, x: px, fase, In, curva, sens, tipoDif, servicio, fuente, grupoDif }) => ({ bloque, tipo, polos, cond, mod, et1, et2, rol, n, x: px, fase, In: In ?? null, curva: curva ?? null, sens: sens ?? null, ...(tipoDif ? { tipoDif } : {}), servicio: servicio ?? null, fuente: fuente ?? null, grupoDif: grupoDif ?? null }))),
     bloques: bloques.map((b) => ({ id: b.id, tipo: b.tipo, nombre: b.nombre, mod: b.mod, fase: b.fase || null, faseManual: !!b.faseManual, servicio: b.servicio || null, fuente: b.fuente, grupo: b.grupo,
       nueva: !!aj.nueva?.[b.id], fila: devs.find((d) => d.bloque === b.id)?.fila ?? 0 })),
     circuitos: circuitos.map((c) => ({ n: c.n, nombre: c.nombre, In: c.In, curva: c.curva, polos: c.polos, fases: c.cond.filter((k) => k !== 'N'), kW: c.kW, servicio: c.servicio,
       dif: (() => { const b = bloques.find((y) => y.id === c.bloque); const df = b?.tipo === 'dif' ? difDe(b) : null; return df ? { nombre: df.nombre, In: df.In, sens: df.sens } : null; })() })),
-    fasesKW, deseq, regletas, bandejas, barraN, nPE, peinesDif, peinesFuente, repartidores: rep.size, disposicion: x.disposicion, cables, avisos,
+    fasesKW, deseq, regletas, bandejas, barraN, nPE, peinesDif, peinesFuente, repartidores: rep.size, reps, ...(rep.size && repPorCable(aj) ? { repCable: true } : {}), disposicion: x.disposicion, cables, avisos,
     modelos: { general: t.modeloG, circuitos: t.modeloC },
     ...(t.cortaNeutro ? { cortaNeutro: true } : {}),
   };
 }
+
+// Salidas por polo para un repartidor con «n» en uso, con el 25 % de ampliación
+const salidasRepartidor = (n) => Math.ceil(n * (1 + RESERVA) - 1e-9);
 
 // Materiales del tablero para la cotización: [{ desc, unidad, cant }]
 export function materiales(a) {
@@ -531,7 +551,7 @@ export function materiales(a) {
   for (const d of a.rieles.flat()) {
     if (d.rol === 'general') sum(aut(d, 'general ', `${d.polos === 4 ? ' (4 polos protegidos)' : ''}${mg}`));
     else if (d.rol === 'seccion') sum(aut(d, `general de ${d.servicio} `, `${d.polos === 4 ? ' (4 polos protegidos)' : ''}${mg}`));
-    else if (d.rol === 'repartidor') sum(`Repartidor modular ${d.polos}P (barra de distribución) de ${d.In || '…'} A o más, con tapa`);
+    else if (d.rol === 'repartidor') sum(`Repartidor modular ${d.polos}P (barra de distribución) de ${d.In || '…'} A o más, con tapa${(() => { const q = a.reps?.find((x) => x.fuente === d.bloque); return q ? `, ${q.min} salidas por polo o más` : ''; })()}`);
     else if (d.rol === 'difTM') sum(aut(d, '', ` (antes del diferencial)${mc}`));
     else if (d.rol === 'difGeneral') sum(`Protector diferencial general ${d.polos}P ${d.In ? `${d.In} A ` : ''}${d.sens} mA`);
     else if (d.rol === 'dif') sum(`Protector diferencial ${d.polos}P ${d.In ? `${d.In} A ` : ''}${d.sens} mA${d.tipoDif ? ` tipo ${d.tipoDif}` : ''}`);
@@ -760,7 +780,14 @@ export function svgArmado(a, opciones = {}) {
     // Se asignan primero los carriles más cercanos a los equipos: neutro, fase 3, 2 y 1, para que de arriba abajo
     // queden azul, negro, rojo y neutro (6.2.9)
     const RANGO = { N: 0, L3: 1, L2: 2, L1: 3, L: 3 };
-    const runs = tramosPeine(dst.map((p) => ({ ...p, x: p.X / U, mod: p.Wd / U })));
+    const enU = dst.map((p) => ({ ...p, x: p.X / U, mod: p.Wd / U }));
+    // Repartidor pedido: un cable por equipo. Si son pocos se dibuja cada cable; si son muchos, van juntos en un mazo
+    const directo = src.rol === 'repartidor' && a.repCable;
+    const suelto = directo && dst.reduce((k, p) => k + p.cond.length, 0) <= 8;
+    const runs = suelto ? enU.map((d) => [d]) : tramosPeine(enU);
+    const nCable = {};
+    const totCable = {};
+    if (suelto) for (const p of dst) for (const c of p.cond) totCable[c] = (totCable[c] || 0) + 1;
     for (const run of runs) {
       const ps = run.map((r) => dst.find((p) => p.X === r.X && p.fila === r.fila));
       const conds = [...new Set(ps.flatMap((p) => p.cond))].sort((x, y) => RANGO[x] - RANGO[y]);
@@ -768,7 +795,9 @@ export function svgArmado(a, opciones = {}) {
       const x0 = Math.min(...ps.map((p) => p.X));
       const misma = fila === src.fila && x0 >= src.X + src.Wd - 1;
       conds.forEach((c, ci) => {
-        const s = sb.find((x) => x.c === c) || (c.startsWith('L') && sb.find((x) => x.c === 'L')); if (!s) return;
+        const b0 = sb.find((x) => x.c === c) || (c.startsWith('L') && sb.find((x) => x.c === 'L')); if (!b0) return;
+        const k = nCable[c] = (nCable[c] ?? -1) + 1;
+        const s = suelto ? { ...b0, x: b0.x + (k - (totCable[c] - 1) / 2) * 6 } : b0;
         const xs = ps.flatMap((p) => bornes(p).filter((b) => b.c === c).map((b) => b.x)); if (!xs.length) return;
         const xMax = Math.max(...xs);
         if (misma) {
@@ -777,19 +806,21 @@ export function svgArmado(a, opciones = {}) {
           const yt = canalEnt[fila](xu, xMax);
           L([[s.x, abajo(src)], [s.x, yb], [xu, yb], [xu, yt], [xMax, yt]], c, 1);
           for (const x of xs) L([[x, yt], [x, arriba(ps[0])]], c, 1);
-          if (ps.length > 1) out.push(peineBarra(xs, yt, Y0, color(c), c));
+          if (ps.length > 1 && !directo) out.push(peineBarra(xs, yt, Y0, color(c), c));
         } else {
-          const kb = `${src.bloque}:${src.rol}:${c}`;
-          xBajada[kb] ??= bajadas(0, 1);
+          const kb = `${src.bloque}:${src.rol}:${c}${suelto ? `:${k}` : ''}`;
+          // El carril se ocupa solo entre el riel de salida y el último al que llega: otra bajada más abajo lo reutiliza
+          xBajada[kb] ??= bajadas(yFila(src.fila), yFila(suelto ? fila : Math.max(...dst.map((p) => p.fila))) - 10);
           const xb = xBajada[kb];
           const yb = canalSal[src.fila](xb, s.x);
           const yt = canalEnt[fila](xb, xMax);
           L([[s.x, abajo(src)], [s.x, yb], [xb, yb], [xb, yt], [xMax, yt]], c, 0);
           for (const x of xs) L([[x, yt], [x, arriba(ps[0])]], c, 1);
-          if (ps.length > 1) out.push(peineBarra(xs, yt, Y0, color(c), c));
+          if (ps.length > 1 && !directo) out.push(peineBarra(xs, yt, Y0, color(c), c));
         }
       });
     }
+    if (directo && !suelto) tag(src.X + 2, abajo(src) + 21, `un cable a cada equipo (${dst.length})`);
   }
 }
 
@@ -815,10 +846,10 @@ function equipo(p, Y0, marcado, color) {
   }
   if (p.tipo === 'repartidor') {
     const filasR = p.cond.length;
-    const hr = (h - 40) / filasR;
+    const hr = (h - 52) / filasR;
     return g(`<rect x="${x}" y="${y + 6}" width="${w}" height="${h - 12}" rx="4" fill="#eef0f2" ${borde}/>${tornillos(y + 14)}
       ${p.cond.map((c, i) => `<rect x="${x + 5}" y="${y + 24 + i * hr}" width="${w - 10}" height="${hr - 4}" rx="2" fill="${c === 'N' ? '#ffffff' : color(c)}" fill-opacity="${c === 'N' ? 1 : 0.85}" stroke="#5b6470" stroke-width="0.6"/>${Array.from({ length: Math.max(2, Math.floor((w - 14) / 9)) }, (_, k) => `<circle cx="${x + 11 + k * 9}" cy="${y + 24 + i * hr + (hr - 4) / 2}" r="2.2" fill="#d9dde2" stroke="#3a434e" stroke-width="0.5"/>`).join('')}`).join('')}
-      ${txt(p.et2, y + h - 18, 7.5)}`);
+      ${txt(p.et2, y + h - 17, 7.5)}`);
   }
   const mccb = p.tipo === 'mccb';
   const dif = p.tipo === 'dif';

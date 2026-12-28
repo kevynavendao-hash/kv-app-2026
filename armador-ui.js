@@ -104,12 +104,13 @@ export function htmlArmador(tableros, store = {}, { cotizar = true } = {}) {
       ${tab.cortaNeutro ? '<p class="lbl">Automáticos de 2 polos (fase y neutro), o de 4 en trifásico: en ferias, eventos y carros de comida todas las termomagnéticas cortan los polos activos y el neutro (RIC N°11, 17.4.2.4).</p>' : `<label class="lbl">Automáticos monofásicos${opc('polosMono', [['1', '1 polo'], ['2', '2 polos (fase y neutro)']], aj.polosMono || 1)}</label>`}
       ${a.tri ? '' : `<label class="lbl">Color de la fase${opc('faseMono', [['L1', 'Azul'], ['L2', 'Negro'], ['L3', 'Rojo']], a.faseMono)}</label>`}
       <label class="lbl">Diferenciales${opc('disposicion', [['', `Automático (${a.disposicion === 'peine' ? 'juntos en un peine' : 'cada uno con sus automáticos'})`], ['grupos', 'Cada uno con sus automáticos'], ['peine', 'Juntos en un peine']], aj.disposicion)}</label>
+      <label class="lbl">Repartidor ${a.tri ? 'tetrapolar' : 'bipolar'}${opc('repartidor', [['', `Automático${aj.repartidor ? '' : a.repartidores ? ' (lo lleva: no alcanza un peine)' : ' (no hace falta)'}`], ['si', 'Sí, ponerlo']], aj.repartidor)}</label>
       ${a.seccionesAplica || aj.secciones ? `<label class="lbl">Secciones por servicio (6.6.3)${opc('secciones', [['', `Automático (${a.secciones ? 'sí' : 'no'})`], ['si', 'Sí'], ['no', 'No']], aj.secciones)}</label>` : ''}
     </div>
     <div class="armado-wrap">${A.svgArmado(a, { sel: sel?.id })}</div>
     ${editor}
     <table class="kv"><tr><td>Gabinete</td><td>${a.filas} riel${a.filas > 1 ? 'es' : ''} de ${a.porFila} módulos (${a.capacidad}): ${fmt(a.usado)} ocupados, ${fmt(a.libre)} libres · aprox. ${a.dims.ancho} × ${a.dims.alto} mm, referencial: elige el modelo comercial igual o mayor</td></tr>
-      <tr><td>Conexiones</td><td>${[a.repartidores ? `${a.repartidores} repartidor${a.repartidores > 1 ? 'es' : ''}` : '', a.peinesDif + a.peinesFuente ? `${a.peinesDif + a.peinesFuente} peine${a.peinesDif + a.peinesFuente > 1 ? 's' : ''}` : '', 'cable solo entre termomagnética y diferencial'].filter(Boolean).join(' · ')}</td></tr>
+      <tr><td>Conexiones</td><td>${[a.repartidores ? `${a.repartidores} repartidor${a.repartidores > 1 ? 'es' : ''}` : '', a.peinesDif + a.peinesFuente ? `${a.peinesDif + a.peinesFuente} peine${a.peinesDif + a.peinesFuente > 1 ? 's' : ''}` : '', a.repCable ? 'un cable del repartidor a cada equipo; fuera de eso, cable solo entre termomagnética y diferencial' : 'cable solo entre termomagnética y diferencial'].filter(Boolean).join(' · ')}</td></tr>
       ${a.cables.length ? `<tr><td>Cableado interno (6.2.2)</td><td>${a.cables.map((c) => `${esc(c.tramo)}: <b>${esc(c.txt)}</b> (${c.In} A)`).join('<br>')}</td></tr>` : ''}</table>
     ${fases}
     ${htmlVerificacion(a.avisos, esc, { titulo: 'Espacio y conexiones (RIC N°02)' })}
@@ -171,7 +172,7 @@ export function cambioArmador(e, ctx) {
     const s = k.slice(10); aj.inSeccion ??= {};
     if (v === '') delete aj.inSeccion[s]; else aj.inSeccion[s] = Number(v);
     if (!Object.keys(aj.inSeccion).length) delete aj.inSeccion;
-  } else if (['disposicion', 'secciones'].includes(k)) { if (v === '') delete aj[k]; else aj[k] = v; }
+  } else if (['disposicion', 'secciones', 'repartidor'].includes(k)) { if (v === '') delete aj[k]; else aj[k] = v; }
   else if (k === 'faseMono') aj.faseMono = v;
   else if (v === '' || (k === 'polosMono' && v === '1')) delete aj[k];
   else aj[k] = Number(v);

@@ -54,8 +54,14 @@ export const MANUAL = [
     ${tip('Si es tu primera vez, completa primero <b>Mis datos</b> en Ajustes: tu nombre, RUT, licencia SEC y logo salen solos en cotizaciones e informes.')}`,
   },
   {
-    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.73.0)', resumen: true,
+    id: 'novedades', icon: '✨', titulo: 'Qué hay de nuevo (versión 1.74.0)', resumen: true,
     html: `<p>Lo que se agregó desde la versión 1.35. Toca cada enlace para ver cómo se usa.</p>
+    <h3>Versión 1.74.0: repartidor opcional en el tablero</h3>
+    ${lista([
+      `<b>Agrega un repartidor cuando quieras:</b> en <b>Armado del tablero</b> (${ver('instalacion', 'Nueva instalación')}, ${ver('paso-a-paso', 'Proyecto paso a paso')}, ${ver('memoria', 'Memoria de cálculo')} y ${ver('arbol-tableros', 'Árbol de tableros')}) busca <b>Repartidor</b> y elige <b>Sí, ponerlo</b>. Es bipolar en monofásico (fase y neutro) y tetrapolar en trifásico (tres fases y neutro), y de él sale un cable a cada diferencial.`,
+      '<b>En automático sigue igual:</b> la app lo pone sola cuando un peine no alcanza. De una termomagnética a más de un diferencial, el RIC N°02 (6.2.4.1) exige barra de distribución o conexiones prefabricadas; cualquiera de las dos sirve.',
+      '<b>Se suma a todo:</b> cuenta en los módulos del gabinete y en la reserva, sale en el dibujo y en los PDF, y va a los materiales de la cotización con su corriente y sus salidas por polo.',
+    ])}
     <h3>Versión 1.73.0: el modo práctica se ve funcionar</h3>
     ${lista([
       `<b>Escenas nuevas en el ${ver('practica', 'Modo práctica')}:</b> la casa, la planta de agua y la mina se ven desde arriba, como el valle, y crecen con cada nivel que terminas. Lo que falta sale en línea punteada.`,
